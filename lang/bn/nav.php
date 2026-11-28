@@ -59,4 +59,11 @@ return [
     'context_super_admin' => 'সুপার অ্যাডমিন',
     'tab_students' => 'শিক্ষার্থী',
     'tab_results' => 'ফলাফল',
+    'main_menu' => 'প্রধান মেনু',
+    'collapse_menu' => 'মেনু ছোট করুন',
+    'expand_menu' => 'মেনু বড় করুন',
+    'group_learning' => 'পড়াশোনা ও পরীক্ষা',
+    'group_progress' => 'অগ্রগতি ও আমল',
+    'group_connect' => 'যোগাযোগ',
+    'group_account' => 'অ্যাকাউন্ট',
 ];

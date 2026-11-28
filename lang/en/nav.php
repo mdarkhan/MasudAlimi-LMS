@@ -59,4 +59,11 @@ return [
     'context_super_admin' => 'Super admin',
     'tab_students' => 'Students',
     'tab_results' => 'Results',
+    'main_menu' => 'Main menu',
+    'collapse_menu' => 'Collapse menu',
+    'expand_menu' => 'Expand menu',
+    'group_learning' => 'Learning & exams',
+    'group_progress' => 'Progress & amol',
+    'group_connect' => 'Communication',
+    'group_account' => 'Account',
 ];

@@ -404,3 +404,25 @@ table.is-sorted [data-reorder] { visibility: hidden; }
     color: #FACC15;
     filter: drop-shadow(0 1px 1px rgba(202, 138, 4, 0.6)) drop-shadow(0 0 4px rgba(250, 204, 21, 0.35));
 }
+
+/* ── Sidebar: clear sections + collapsible icon rail ─────────────────────────────────────────────
+   The rail (html.sidebar-collapsed) is desktop-only; the phone drawer always shows the full menu.
+   nav-label / nav-badge / nav-full hide in the rail; nav-rail-only / nav-dot appear only there. */
+.nav-rail-only,
+.nav-dot { display: none; }
+
+@media (min-width: 64rem) {
+    html.sidebar-collapsed .app-sidebar { width: 4.5rem; }
+    html.sidebar-collapsed .app-sidebar .nav-label,
+    html.sidebar-collapsed .app-sidebar .nav-badge,
+    html.sidebar-collapsed .app-sidebar .nav-full { display: none; }
+    html.sidebar-collapsed .app-sidebar .nav-rail-only { display: block; }
+    html.sidebar-collapsed .app-sidebar .nav-dot { display: block; }
+    html.sidebar-collapsed .app-sidebar .nav-section { padding-top: 0.75rem; }
+    html.sidebar-collapsed .app-sidebar .nav-section-head { justify-content: center; padding: 0 0 0.5rem; }
+    html.sidebar-collapsed .app-sidebar .nav-section-items { margin-inline-start: 0; padding-inline-start: 0; border-inline-start-width: 0; }
+    html.sidebar-collapsed .app-sidebar .nav-link,
+    html.sidebar-collapsed .app-sidebar .sidebar-toggle { justify-content: center; padding-inline: 0; }
+    html.sidebar-collapsed .app-sidebar .sidebar-toggle-icon { transform: scaleX(-1); }
+    html.sidebar-collapsed .app-sidebar > div:first-child { padding-inline: 0; }
+}

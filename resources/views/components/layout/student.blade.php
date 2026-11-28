@@ -15,18 +15,22 @@
         : 0;
 
     $nav = [
-        ['label' => __('nav.dashboard'), 'href' => route('student.dashboard'), 'icon' => 'home', 'active' => request()->routeIs('student.dashboard')],
-        ['label' => __('nav.courses'), 'href' => route('student.courses.index'), 'icon' => 'book', 'active' => request()->routeIs('student.courses.*')],
-        ['label' => __('nav.exams'), 'href' => route('student.exams.index'), 'icon' => 'exam', 'active' => request()->routeIs('student.exams.*') || request()->routeIs('student.attempts.*')],
-        ['label' => __('nav.results'), 'href' => route('student.results.index'), 'icon' => 'results', 'active' => request()->routeIs('student.results.*')],
-        ['label' => __('nav.practice'), 'href' => route('student.practice.index'), 'icon' => 'practice', 'active' => request()->routeIs('student.practice.*')],
-        ['label' => __('nav.leaderboard'), 'href' => route('student.leaderboards.overall'), 'icon' => 'leaderboard', 'active' => request()->routeIs('student.leaderboards.*')],
-        ['label' => __('nav.point_history'), 'href' => route('student.points'), 'icon' => 'points', 'active' => request()->routeIs('student.points')],
-        ['label' => __('nav.messages'), 'href' => route('student.messages.index'), 'icon' => 'message', 'active' => request()->routeIs('student.messages.*'), 'badge' => $unreadMessages ?: null],
-        ['label' => __('nav.amol'), 'href' => route('student.amol.index'), 'icon' => 'checklist', 'active' => request()->routeIs('student.amol.*'), 'badge' => $unseenAmolNotes ?: null],
-        ['label' => __('nav.feedback'), 'href' => route('student.feedback.index'), 'icon' => 'checklist', 'active' => request()->routeIs('student.feedback.*'), 'badge' => $pendingFeedback ?: null],
-        ['label' => __('nav.profile'), 'href' => route('student.profile.edit'), 'icon' => 'profile', 'active' => request()->routeIs('student.profile.*')],
+        ['label' => __('nav.dashboard'), 'group' => 'main', 'href' => route('student.dashboard'), 'icon' => 'home', 'active' => request()->routeIs('student.dashboard')],
+        ['label' => __('nav.courses'), 'group' => 'learning', 'href' => route('student.courses.index'), 'icon' => 'book', 'active' => request()->routeIs('student.courses.*')],
+        ['label' => __('nav.exams'), 'group' => 'learning', 'href' => route('student.exams.index'), 'icon' => 'exam', 'active' => request()->routeIs('student.exams.*') || request()->routeIs('student.attempts.*')],
+        ['label' => __('nav.results'), 'group' => 'learning', 'href' => route('student.results.index'), 'icon' => 'results', 'active' => request()->routeIs('student.results.*')],
+        ['label' => __('nav.practice'), 'group' => 'learning', 'href' => route('student.practice.index'), 'icon' => 'practice', 'active' => request()->routeIs('student.practice.*')],
+        ['label' => __('nav.leaderboard'), 'group' => 'progress', 'href' => route('student.leaderboards.overall'), 'icon' => 'leaderboard', 'active' => request()->routeIs('student.leaderboards.*')],
+        ['label' => __('nav.point_history'), 'group' => 'progress', 'href' => route('student.points'), 'icon' => 'points', 'active' => request()->routeIs('student.points')],
+        ['label' => __('nav.messages'), 'group' => 'connect', 'href' => route('student.messages.index'), 'icon' => 'message', 'active' => request()->routeIs('student.messages.*'), 'badge' => $unreadMessages ?: null],
+        ['label' => __('nav.amol'), 'group' => 'progress', 'href' => route('student.amol.index'), 'icon' => 'checklist', 'active' => request()->routeIs('student.amol.*'), 'badge' => $unseenAmolNotes ?: null],
+        ['label' => __('nav.feedback'), 'group' => 'connect', 'href' => route('student.feedback.index'), 'icon' => 'checklist', 'active' => request()->routeIs('student.feedback.*'), 'badge' => $pendingFeedback ?: null],
+        ['label' => __('nav.profile'), 'group' => 'account', 'href' => route('student.profile.edit'), 'icon' => 'profile', 'active' => request()->routeIs('student.profile.*')],
     ];
+
+    // Sidebar sections, in this order (stable sort keeps each section's own order).
+    $groupOrder = ['main' => 0, 'learning' => 1, 'progress' => 2, 'connect' => 3, 'account' => 4];
+    usort($nav, fn ($a, $b) => ($groupOrder[$a['group'] ?? 'main'] ?? 9) <=> ($groupOrder[$b['group'] ?? 'main'] ?? 9));
 
     // Pending bonus-point rewards → the congratulations screen (shown after login).
     $pendingRewards = auth()->check()

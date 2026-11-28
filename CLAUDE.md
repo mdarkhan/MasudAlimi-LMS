@@ -201,6 +201,15 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
   `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial` (the stack flynode.io renders
   with — its Geist Sans is declared but never applied) and keeps `'kalpurush'` AFTER it, so Bengali content (always Bengali,
   even in the English UI) still falls through to Kalpurush. Bengali UI is unchanged (Kalpurush first). No extra font download.
+- **Sidebar = `x-layout.sidebar-nav`** (desktop sidebar and phone drawer both use it). Nav items carry a `group`;
+  consecutive items of one group render as a section with a coloured header (icon tile + label + rule) and a matching
+  left rail — section look is the `$sections`/`$tones` map there. Admin groups: academic, content, system; student
+  groups: learning, progress, connect, account (each layout sorts its `$nav` by a `$groupOrder`; a new item needs a
+  group or it lands in the top "main" block). The desktop sidebar collapses to an icon rail (`html.sidebar-collapsed`,
+  toggled by the button at its foot or the `[` key, stored in localStorage `sidebar` and applied pre-paint in
+  base.blade.php); rail CSS lives in app.css (`.nav-label`/`.nav-badge` hide, `.nav-rail-only`/`.nav-dot` show).
+  Also: never put `@js(...)` inside an `<x-...>` tag's attributes — it silently breaks the Alpine expression
+  (put `x-data` on a plain wrapping element instead).
 - **Never put `@disabled` / `@checked` / `@selected` directives inside an `<x-...>`
   component tag** — it generates a dangling `endif`. Use a bound attribute
   (`:disabled="$expr"`) instead. Plain HTML elements are fine.

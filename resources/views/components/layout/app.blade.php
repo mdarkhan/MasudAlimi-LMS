@@ -33,24 +33,27 @@
     <div x-data="{ mobileNav: false }" class="min-h-screen lg:flex">
 
         {{-- Sidebar (desktop) --}}
-        {{-- sticky + full viewport height: the menu stays put while the page scrolls (its own list scrolls if long) --}}
-        <aside class="hidden lg:flex lg:flex-col w-64 shrink-0 lg:sticky lg:top-0 lg:h-dvh border-r border-line bg-surface-raised print:hidden">
+        {{-- sticky + full viewport height: the menu stays put while the page scrolls (its own list scrolls if long).
+             It can collapse to an icon-only rail (html.sidebar-collapsed, remembered per browser; set before first
+             paint in base.blade.php so there is no jump on page loads). --}}
+        <aside class="app-sidebar hidden lg:flex lg:flex-col w-64 shrink-0 lg:sticky lg:top-0 lg:h-dvh border-r border-line bg-surface-raised print:hidden transition-[width] duration-200">
             <div class="h-16 flex items-center px-5 border-b border-line">
-                <x-ui.brand :sub="false" />
+                <x-ui.brand :sub="false" class="nav-full" />
+                <x-ui.brand :compact="true" class="nav-rail-only mx-auto" />
             </div>
-            <nav class="flex-1 p-3 space-y-1 overflow-y-auto hide-scrollbar">
-                @if ($context)
-                    <p class="px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-muted">{{ $context }}</p>
-                @endif
-                @php $prevGroup = null; @endphp
-                @foreach ($nav as $item)
-                    @if (($item['group'] ?? null) && $item['group'] !== 'main' && $item['group'] !== $prevGroup)
-                        <p class="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-muted">{{ __('nav.group_'.$item['group']) }}</p>
-                    @endif
-                    @php $prevGroup = $item['group'] ?? null; @endphp
-                    <x-layout.nav-item :item="$item" />
-                @endforeach
+            <nav class="flex-1 p-3 overflow-y-auto overflow-x-hidden hide-scrollbar" aria-label="{{ __('nav.main_menu') }}">
+                <x-layout.sidebar-nav :nav="$nav" :context="$context" />
             </nav>
+            <div class="border-t border-line p-3">
+                <button type="button" onclick="window.toggleSidebar()"
+                        class="sidebar-toggle w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-muted hover:text-ink hover:bg-ink/5 transition-colors"
+                        aria-controls="main" aria-label="{{ __('nav.collapse_menu') }}" title="{{ __('nav.collapse_menu') }}">
+                    <svg class="sidebar-toggle-icon w-5 h-5 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path d="m15.5 10-2 2 2 2"/>
+                    </svg>
+                    <span class="nav-label">{{ __('nav.collapse_menu') }}</span>
+                </button>
+            </div>
         </aside>
 
         {{-- Mobile drawer --}}
@@ -63,15 +66,8 @@
                     <x-ui.brand :sub="false" />
                     <button @click="mobileNav = false" class="size-11 -mr-2.5 grid place-items-center rounded-lg text-muted hover:text-ink" aria-label="{{ __('nav.close_menu') }}"><x-ui.icon name="close" /></button>
                 </div>
-                <nav class="flex-1 p-3 space-y-1 overflow-y-auto pb-10 [mask-image:linear-gradient(to_bottom,black_calc(100%-2.5rem),transparent)]">
-                    @php $prevGroup = null; @endphp
-                    @foreach ($nav as $item)
-                        @if (($item['group'] ?? null) && $item['group'] !== 'main' && $item['group'] !== $prevGroup)
-                            <p class="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-muted">{{ __('nav.group_'.$item['group']) }}</p>
-                        @endif
-                        @php $prevGroup = $item['group'] ?? null; @endphp
-                        <x-layout.nav-item :item="$item" />
-                    @endforeach
+                <nav class="flex-1 p-3 overflow-y-auto pb-10 [mask-image:linear-gradient(to_bottom,black_calc(100%-2.5rem),transparent)]" aria-label="{{ __('nav.main_menu') }}">
+                    <x-layout.sidebar-nav :nav="$nav" />
                 </nav>
                 {{-- Language + theme live here on phones (the header hides them below sm). --}}
                 <div class="sm:hidden border-t border-line px-4 py-3 flex items-center justify-between gap-3">
@@ -239,6 +235,31 @@
     </div>
 
     <script>
+        // Collapse / expand the desktop sidebar to an icon rail; remembered per browser.
+        (function () {
+            const sync = function () {
+                const collapsed = document.documentElement.classList.contains('sidebar-collapsed');
+                const label = collapsed ? @js(__('nav.expand_menu')) : @js(__('nav.collapse_menu'));
+                document.querySelectorAll('.sidebar-toggle').forEach(b => {
+                    b.title = label; b.setAttribute('aria-label', label); b.setAttribute('aria-expanded', String(! collapsed));
+                    b.querySelector('.nav-label').textContent = label;
+                });
+            };
+            window.toggleSidebar = function () {
+                const collapsed = document.documentElement.classList.toggle('sidebar-collapsed');
+                try { localStorage.setItem('sidebar', collapsed ? 'collapsed' : 'open'); } catch (e) {}
+                sync();
+            };
+            sync();
+        })();
+        // Keyboard: "[" toggles the sidebar (ignored while typing).
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== '[' || e.ctrlKey || e.metaKey || e.altKey) return;
+            const t = e.target;
+            if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
+            window.toggleSidebar();
+        });
+
         // Send any form with a data-confirm attribute through the custom modal. form.submit()
         // in the modal bypasses this listener (it doesn't fire the submit event), so there's
         // no loop.

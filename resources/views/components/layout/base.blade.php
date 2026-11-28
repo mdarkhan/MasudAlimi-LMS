@@ -42,6 +42,8 @@
             var t = localStorage.getItem('theme')
                 || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
             if (t === 'dark') document.documentElement.classList.add('dark');
+            // Collapsed desktop sidebar (icon rail), applied before first paint so pages never jump.
+            try { if (localStorage.getItem('sidebar') === 'collapsed') document.documentElement.classList.add('sidebar-collapsed'); } catch (e) {}
 
             // Scroll-reveal sections ([data-reveal]) are only hidden while this class is on. If app.js never
             // marks itself ready (failed/blocked/very slow), the class is dropped and everything shows — a
