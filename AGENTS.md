@@ -15,8 +15,8 @@ php artisan app:verify-integrity
 php artisan legacy:verify
 ```
 
-Tests use MySQL (`masudalimi_test`), not SQLite. On this Windows workstation use
-`C:\Users\mdark\tools\php83\php.exe`; XAMPP's PHP 8.0 is too old. Do not run `composer update` for
+Tests use MySQL (`masudalimi_test`), not SQLite. Development is on a Mac with Homebrew `php@8.3`,
+`composer` and MariaDB (`brew services start mariadb`); see README.md. Do not run `composer update` for
 a deployment; production uses `composer install --no-dev --optimize-autoloader` from the lock file.
 
 ## Invariants

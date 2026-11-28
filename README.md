@@ -53,34 +53,40 @@ cPanel hosting.
 
 ## Local setup
 
-XAMPP's bundled PHP 8.0 cannot run this application. A side-by-side PHP 8.3 is
-installed at `C:\Users\mdark\tools\php83`, leaving XAMPP untouched (it still supplies
-MariaDB).
+The development machine is a Mac with Homebrew. PHP 8.3 matches production (the
+lock file targets `^8.3`); MariaDB stands in for cPanel MySQL.
 
 ```bash
-# 1. MariaDB
-/c/xampp/mysql/bin/mysqld.exe --standalone &
+# 1. Toolchain
+brew install php@8.3 composer mariadb node
+brew link --overwrite --force php@8.3     # make `php` resolve to 8.3
+brew services start mariadb               # starts now and at login
 
-# 2. Databases
-/c/xampp/mysql/bin/mysql.exe -u root -e "CREATE DATABASE IF NOT EXISTS masudalimi CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE DATABASE IF NOT EXISTS masudalimi_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+# 2. Databases + a local-only user (put the same password in .env)
+mariadb -e "CREATE DATABASE IF NOT EXISTS masudalimi CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+  CREATE DATABASE IF NOT EXISTS masudalimi_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+  CREATE USER IF NOT EXISTS 'masudalimi'@'localhost' IDENTIFIED BY 'choose-a-local-password';
+  CREATE USER IF NOT EXISTS 'masudalimi'@'127.0.0.1' IDENTIFIED BY 'choose-a-local-password';
+  GRANT ALL ON masudalimi.* TO 'masudalimi'@'localhost', 'masudalimi'@'127.0.0.1';
+  GRANT ALL ON masudalimi_test.* TO 'masudalimi'@'localhost', 'masudalimi'@'127.0.0.1';"
 
-# 3. Environment
+# 3. Environment (set DB_USERNAME=masudalimi and DB_PASSWORD in .env)
 cp .env.example .env
-"C:/Users/mdark/tools/php83/php.exe" artisan key:generate
+composer install
+php artisan key:generate
 
 # 4. Schema + seed data (roles, settings, 42 migrated lessons, dev accounts)
-"C:/Users/mdark/tools/php83/php.exe" artisan migrate:fresh --seed
+php artisan migrate:fresh --seed
 ```
 
-Dev logins (local only): `admin` / `password`, or student roll
-`১০১`–`১০৬` / `password`.
+Dev logins (local only, password `password`): `superadmin`, `admin`, or student roll `101`.
 
 Build assets and run the app / tests:
 
 ```bash
-npm install && npm run build
-"C:/Users/mdark/tools/php83/php.exe" artisan serve
-"C:/Users/mdark/tools/php83/php.exe" artisan test
+npm ci && npm run build
+php artisan serve        # http://127.0.0.1:8000
+php artisan test
 ```
 
 ---

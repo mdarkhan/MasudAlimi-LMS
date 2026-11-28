@@ -101,21 +101,19 @@ Existing migrated slugs are never regenerated (slug is set on create only).
 
 ## Local toolchain
 
-XAMPP's PHP is 8.0 and cannot run this app. A side-by-side PHP 8.3 lives at
-`C:\Users\mdark\tools\php83`. XAMPP itself is untouched and still provides
-MariaDB.
-
-```bash
-"C:/Users/mdark/tools/php83/php.exe" artisan test
-```
+Development moved to a Mac on 2026-11-28 (the old Windows/XAMPP workstation is no longer
+available). Homebrew supplies everything: `php` is `php@8.3` (linked, matching production —
+a newer `php` formula may also be installed as a Composer dependency; keep it unlinked),
+`composer`, and MariaDB as a `brew services` background service. The DB user is
+`masudalimi` (password only in the gitignored `.env`). Setup steps are in README.md.
 
 | Task | Command |
 |---|---|
 | Run tests | `php artisan test` |
 | One suite | `php artisan test --testsuite=Feature` |
 | Rebuild db | `php artisan migrate:fresh --seed` |
-| Composer | `php "C:/Users/mdark/tools/php83/composer.phar" ...` |
-| Start MariaDB | `/c/xampp/mysql/bin/mysqld.exe --standalone &` |
+| Composer | `composer ...` |
+| Start MariaDB | `brew services start mariadb` |
 
 Databases: `masudalimi` (dev), `masudalimi_test` (tests, configured in
 `phpunit.xml`). Tests run on **MySQL, not sqlite** — the point ledger and attempt
@@ -384,7 +382,8 @@ hand-marked exam = stored as NULL (unknown, ranks after real times); the attempt
 quiz's real `total_marks` (mega questions make score > question-count); `সীরাত-২০`'s one blank key was set to
 "১৩/১৪ দিন" by the owner; `সীরাত-২১`'s copied dates were cleared; `সীরাত-১০`'s sheet title typo ("১১") is ignored;
 `সীরাত-২৫`'s stray header row is dropped; imported quizzes are archived with `counts_toward_overall = false`
-until staff decide otherwise. Source files and reports live in `D:\Work\Private\MasudAlimi LMS\` (outside the repo).
+until staff decide otherwise. Source files and reports lived in `D:\Work\Private\MasudAlimi LMS\` on the old Windows workstation
+(outside the repo) and are not on the Mac; ask the owner for any file needed from there.
 
 The **secure live OFFICIAL exam** IS built (Phase 7): start/resume, per-question
 autosave, the authoritative server timer, expiry finalisation and a released-score
