@@ -185,7 +185,7 @@ class FeedbackFormTest extends TestCase
         $this->assertSame(0, FeedbackResponse::query()->count());
     }
 
-    public function test_structure_and_anonymity_freeze_once_someone_answers(): void
+    public function test_anonymity_freezes_once_someone_answers_and_metadata_only_posts_keep_questions(): void
     {
         $admin = $this->makeAdmin();
         $student = $this->makeStudent();
@@ -193,20 +193,18 @@ class FeedbackFormTest extends TestCase
         $this->openForm($admin, $form);
         $this->actingAs($student)->post(route('student.feedback.store', $form), ['answers' => $this->answers($form)]);
 
-        // Metadata still editable; posted questions are ignored because the request carries none when locked.
-        $this->actingAs($admin)->put(route('admin.feedback.update', $form), $this->payload([
-            'title' => 'নতুন শিরোনাম',
-            'questions' => [['type' => 'short_text', 'body' => 'বদলানো প্রশ্ন']],
-        ]))->assertRedirect();
+        // A post without a question list changes metadata only.
+        $payload = $this->payload(['title' => 'নতুন শিরোনাম']);
+        unset($payload['questions']);
+        $this->actingAs($admin)->put(route('admin.feedback.update', $form), $payload)->assertRedirect();
 
         $form->refresh();
         $this->assertSame('নতুন শিরোনাম', $form->title);
         $this->assertSame(4, $form->questions()->count());
-        $this->assertSame('ক্লাসের সময় কেমন?', $form->questions()->first()->body);
 
         // Flipping anonymity after responses would change who is visible — refused.
-        $this->actingAs($admin)->put(route('admin.feedback.update', $form), $this->payload(['is_anonymous' => '1']))
-            ->assertSessionHasErrors('questions');
+        $payload['is_anonymous'] = '1';
+        $this->actingAs($admin)->put(route('admin.feedback.update', $form), $payload)->assertSessionHasErrors('questions');
         $this->assertFalse($form->fresh()->is_anonymous);
     }
 

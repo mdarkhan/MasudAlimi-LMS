@@ -2,11 +2,14 @@
 
 namespace App\Services\Feedback;
 
+use App\Models\FeedbackAnswer;
 use App\Models\FeedbackForm;
+use App\Models\FeedbackOption;
 use App\Models\FeedbackQuestion;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Notifications\NotificationService;
+use App\Support\Slug;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -23,6 +26,10 @@ class FeedbackFormService
 {
     public const NOTIFICATION_SUBJECT = 'feedback_form';
 
+    // Open-link token: 10 random letters/digits (62^10 ≈ 8×10^17) — short to share, still unguessable behind
+    // the per-IP throttle. Older 32-character links keep working (the route accepts 10–32).
+    public const TOKEN_LENGTH = 10;
+
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly NotificationService $notifications,
@@ -37,6 +44,7 @@ class FeedbackFormService
         return DB::transaction(function () use ($meta, $questions, $actor) {
             $form = FeedbackForm::query()->create([
                 'title' => $meta['title'],
+                'slug' => $this->uniqueSlug((string) $meta['title']),
                 'description' => $meta['description'] ?? null,
                 'course_id' => $meta['course_id'] ?? null,
                 'is_anonymous' => (bool) ($meta['is_anonymous'] ?? false),
@@ -66,7 +74,8 @@ class FeedbackFormService
             $form = FeedbackForm::query()->lockForUpdate()->findOrFail($form->getKey());
             $locked = $form->structureLocked();
 
-            if ($locked && ($questions !== null || (bool) ($meta['is_anonymous'] ?? $form->is_anonymous) !== $form->is_anonymous)) {
+            // Anonymity is a promise to whoever already answered — it never flips after responses.
+            if ($locked && (bool) ($meta['is_anonymous'] ?? $form->is_anonymous) !== $form->is_anonymous) {
                 throw ValidationException::withMessages(['questions' => __('feedback.locked_error')]);
             }
 
@@ -92,9 +101,24 @@ class FeedbackFormService
             }
             $form->save();
 
+            // A question list from a builder that does not send row ids (a page opened before this version was
+            // deployed, or any other client) can only rebuild — on a form with responses that would delete every
+            // answer, so it is ignored there and only the metadata above is saved.
+            if ($locked && ! ($meta['builder_sync'] ?? false)) {
+                $questions = null;
+            }
+
             if ($questions !== null) {
-                $form->questions()->delete();   // options cascade; no answers exist (not locked)
-                $this->writeQuestions($form, $questions);
+                $changes = $this->syncQuestions($form, $questions);
+                // Deleting answered rows was confirmed against the counts the builder showed. If responses arrived
+                // since the page loaded, those counts are stale — refuse (the transaction rolls everything back).
+                if ($changes['answers_removed'] > 0 && $meta['responses_seen'] !== null
+                    && $form->responses()->count() !== $meta['responses_seen']) {
+                    throw ValidationException::withMessages(['questions' => __('feedback.responses_arrived')]);
+                }
+                if ($locked && array_sum($changes) > 0) {
+                    $this->audit->log('feedback.structure_edited', $form, null, $changes, $actor);
+                }
             }
             $this->syncRecipients($form, $meta['recipients'] ?? []);
 
@@ -148,9 +172,50 @@ class FeedbackFormService
         $this->audit->log('feedback.link_regenerated', $form, null, ['title' => $form->title], $actor);
     }
 
+    /**
+     * Rename the student link. English letters, digits and "-" only (spaces/symbols become "-",
+     * capitals are lowered); Bengali is refused so the link never turns into %E0%A6… when copied.
+     * An empty value goes back to the automatic name built from the title. A name another form
+     * already uses is refused (not suffixed), so staff get exactly what they typed.
+     */
+    public function updateSlug(FeedbackForm $form, ?string $text, User $actor): FeedbackForm
+    {
+        $text = trim((string) $text);
+
+        if ($text === '') {
+            $slug = $this->uniqueSlug($form->title, $form);
+        } else {
+            if (preg_match('/[^\x00-\x7F]/', $text)) {
+                throw ValidationException::withMessages(['slug' => __('feedback.slug_english_only')]);
+            }
+            $slug = trim(substr((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($text)), 0, 80), '-');
+            if ($slug === '') {
+                throw ValidationException::withMessages(['slug' => __('feedback.slug_invalid')]);
+            }
+            if (FeedbackForm::query()->where('slug', $slug)->whereKeyNot($form->getKey())->exists()) {
+                throw ValidationException::withMessages(['slug' => __('feedback.slug_taken')]);
+            }
+        }
+
+        $before = $form->slug;
+        $form->forceFill(['slug' => $slug])->save();
+        $this->audit->log('feedback.slug_changed', $form, ['slug' => $before], ['slug' => $slug], $actor);
+
+        return $form;
+    }
+
+    /** The automatic student link: the title in English letters, -2/-3 on collision. */
+    public function uniqueSlug(string $title, ?FeedbackForm $except = null): string
+    {
+        return Slug::unique(Slug::latin($title, 'form', 60), fn ($s) => FeedbackForm::query()
+            ->where('slug', $s)
+            ->when($except, fn ($q) => $q->whereKeyNot($except->getKey()))
+            ->exists(), 'form');
+    }
+
     private function newToken(): string
     {
-        return Str::random(32);
+        return Str::random(self::TOKEN_LENGTH);
     }
 
     /** @param list<int> $ids */
@@ -286,27 +351,198 @@ class FeedbackFormService
         ], $questions, $actor);
     }
 
-    /** @param list<array<string, mixed>> $questions */
-    private function writeQuestions(FeedbackForm $form, array $questions): void
+    /**
+     * Answer counts the builder shows next to each question/option, so staff can see what an edit touches.
+     *
+     * @return array{questions: array<int, int>, options: array<int, int>, other: array<int, int>}
+     */
+    public function answerCounts(FeedbackForm $form): array
     {
+        $questionIds = $form->questions()->pluck('id');
+
+        return [
+            'questions' => FeedbackAnswer::query()->whereIn('feedback_question_id', $questionIds)
+                ->selectRaw('feedback_question_id, COUNT(*) AS n')->groupBy('feedback_question_id')->pluck('n', 'feedback_question_id')
+                ->map(fn ($n) => (int) $n)->all(),
+            'options' => DB::table('feedback_answer_options')
+                ->join('feedback_options', 'feedback_options.id', '=', 'feedback_answer_options.feedback_option_id')
+                ->whereIn('feedback_options.feedback_question_id', $questionIds)
+                ->selectRaw('feedback_option_id, COUNT(*) AS n')->groupBy('feedback_option_id')->pluck('n', 'feedback_option_id')
+                ->map(fn ($n) => (int) $n)->all(),
+            'other' => FeedbackAnswer::query()->whereIn('feedback_question_id', $questionIds)->whereNotNull('text_value')
+                ->whereHas('question', fn ($q) => $q->whereIn('type', [FeedbackQuestion::TYPE_SINGLE, FeedbackQuestion::TYPE_MULTIPLE]))
+                ->selectRaw('feedback_question_id, COUNT(*) AS n')->groupBy('feedback_question_id')->pluck('n', 'feedback_question_id')
+                ->map(fn ($n) => (int) $n)->all(),
+        ];
+    }
+
+    /**
+     * Apply the builder's question list IN PLACE, matching rows by id, so stored answers keep pointing at
+     * the same question/option after a spelling fix. Rules once a question has answers:
+     *   - body, help text, required, order and option text may change (the builder warns about meaning);
+     *   - options/questions may be added (earlier respondents simply did not see them);
+     *   - deleting an answered option/question deletes those answers (the builder confirms first);
+     *   - the type is frozen, except single → multiple (every single answer is a valid multiple answer);
+     *   - "Other" cannot be switched off while "other" answers exist.
+     * A posted id that is not this form's own row fails closed.
+     *
+     * @param  list<array<string, mixed>>  $questions
+     * @return array<string, int> what changed, for the audit log
+     */
+    private function syncQuestions(FeedbackForm $form, array $questions): array
+    {
+        $existing = $form->questions()->with('options')->get()->keyBy('id');
+        $counts = $this->answerCounts($form);
+        $stats = ['questions_added' => 0, 'questions_edited' => 0, 'questions_deleted' => 0, 'options_added' => 0,
+            'options_edited' => 0, 'options_deleted' => 0, 'answers_removed' => 0];
+        $kept = [];
+
         foreach (array_values($questions) as $i => $q) {
-            $question = $form->questions()->create([
+            $id = isset($q['id']) ? (int) $q['id'] : null;
+            if ($id === null) {
+                $this->createQuestion($form, $q, $i + 1);
+                $stats['questions_added']++;
+
+                continue;
+            }
+
+            /** @var FeedbackQuestion|null $question */
+            $question = $existing->get($id);
+            if ($question === null || in_array($id, $kept, true)) {
+                throw ValidationException::withMessages(['questions' => __('feedback.question_stale')]);
+            }
+            $kept[] = $id;
+            $answered = ($counts['questions'][$id] ?? 0) > 0;
+
+            if ($q['type'] !== $question->type && $answered
+                && ! ($question->type === FeedbackQuestion::TYPE_SINGLE && $q['type'] === FeedbackQuestion::TYPE_MULTIPLE)) {
+                throw ValidationException::withMessages(['questions' => __('feedback.type_locked', ['n' => bn($i + 1)])]);
+            }
+            $allowOther = FeedbackQuestion::supportsOther($q['type']) && (bool) ($q['allow_other'] ?? false);
+            if ($question->allow_other && ! $allowOther && ($counts['other'][$id] ?? 0) > 0) {
+                throw ValidationException::withMessages(['questions' => __('feedback.other_locked', ['n' => bn($i + 1)])]);
+            }
+
+            $typeChanged = $q['type'] !== $question->type;
+            $question->fill([
                 'type' => $q['type'],
                 'body' => trim((string) $q['body']),
                 'help_text' => filled($q['help_text'] ?? null) ? trim((string) $q['help_text']) : null,
                 'is_required' => (bool) ($q['is_required'] ?? false),
-                'allow_other' => FeedbackQuestion::supportsOther($q['type']) && (bool) ($q['allow_other'] ?? false),
+                'allow_other' => $allowOther,
                 'sort_order' => $i + 1,
             ]);
-
-            if ($question->hasOptions()) {
-                $options = $question->type === FeedbackQuestion::TYPE_YES_NO
-                    ? FeedbackQuestion::YES_NO_OPTIONS
-                    : ($q['options'] ?? []);
-                foreach (array_values($options) as $j => $body) {
-                    $question->options()->create(['body' => trim((string) $body), 'sort_order' => $j + 1]);
-                }
+            if ($question->isDirty(['type', 'body', 'help_text', 'is_required', 'allow_other'])) {
+                $stats['questions_edited']++;
             }
+            $question->save();
+
+            $this->syncOptions($question, $q['options'] ?? [], $counts['options'], $stats, $typeChanged);
+        }
+
+        foreach ($existing->except($kept) as $gone) {
+            $stats['answers_removed'] += $counts['questions'][$gone->id] ?? 0;
+            $stats['questions_deleted']++;
+            $gone->delete();   // options and answers cascade
+        }
+
+        return $stats;
+    }
+
+    /**
+     * @param  list<array{id?: int|null, body: string}|string>  $posted
+     * @param  array<int, int>  $picks  answers per option id
+     * @param  array<string, int>  $stats
+     */
+    private function syncOptions(FeedbackQuestion $question, array $posted, array $picks, array &$stats, bool $typeChanged = false): void
+    {
+        $current = $question->options->keyBy('id');
+
+        if (! $question->hasOptions()) {
+            $question->options()->delete();
+
+            return;
+        }
+        if ($question->type === FeedbackQuestion::TYPE_YES_NO) {
+            // Fixed options, never touched once saved (their answers point at them). Only a question that just
+            // BECAME yes/no — possible only while it has no answers — gets its old choices replaced.
+            if ($typeChanged || $current->isEmpty()) {
+                $question->options()->delete();
+                $this->writeOptions($question, FeedbackQuestion::YES_NO_OPTIONS);
+            }
+
+            return;
+        }
+
+        $kept = [];
+        foreach (array_values($posted) as $j => $o) {
+            $o = is_array($o) ? $o : ['id' => null, 'body' => (string) $o];
+            $id = isset($o['id']) ? (int) $o['id'] : null;
+            $body = trim((string) $o['body']);
+
+            if ($id === null) {
+                $question->options()->create(['body' => $body, 'sort_order' => $j + 1]);
+                $stats['options_added']++;
+
+                continue;
+            }
+            $option = $current->get($id);
+            if ($option === null || in_array($id, $kept, true)) {
+                throw ValidationException::withMessages(['questions' => __('feedback.question_stale')]);
+            }
+            $kept[] = $id;
+            $option->fill(['body' => $body, 'sort_order' => $j + 1]);
+            if ($option->isDirty('body')) {
+                $stats['options_edited']++;
+            }
+            $option->save();
+        }
+
+        $gone = $current->except($kept);   // Eloquent except() = by primary key; result is re-indexed
+        if ($gone->isNotEmpty()) {
+            $stats['options_deleted'] += $gone->count();
+            $stats['answers_removed'] += $gone->sum(fn ($o) => $picks[$o->id] ?? 0);
+            FeedbackOption::query()->whereKey($gone->modelKeys())->delete();   // their picks cascade
+            // An answer whose only pick was a deleted option (and has no "other" text) is no answer at all now.
+            FeedbackAnswer::query()->where('feedback_question_id', $question->id)
+                ->whereDoesntHave('options')->whereNull('text_value')->whereNull('rating_value')->delete();
+        }
+    }
+
+    /** @param list<array<string, mixed>> $questions */
+    private function writeQuestions(FeedbackForm $form, array $questions): void
+    {
+        foreach (array_values($questions) as $i => $q) {
+            $this->createQuestion($form, $q, $i + 1);
+        }
+    }
+
+    /** @param array<string, mixed> $q */
+    private function createQuestion(FeedbackForm $form, array $q, int $order): FeedbackQuestion
+    {
+        $question = $form->questions()->create([
+            'type' => $q['type'],
+            'body' => trim((string) $q['body']),
+            'help_text' => filled($q['help_text'] ?? null) ? trim((string) $q['help_text']) : null,
+            'is_required' => (bool) ($q['is_required'] ?? false),
+            'allow_other' => FeedbackQuestion::supportsOther($q['type']) && (bool) ($q['allow_other'] ?? false),
+            'sort_order' => $order,
+        ]);
+
+        if ($question->hasOptions()) {
+            $this->writeOptions($question, $question->type === FeedbackQuestion::TYPE_YES_NO
+                ? FeedbackQuestion::YES_NO_OPTIONS
+                : array_map(fn ($o) => is_array($o) ? (string) ($o['body'] ?? '') : (string) $o, $q['options'] ?? []));
+        }
+
+        return $question;
+    }
+
+    /** @param list<string> $bodies */
+    private function writeOptions(FeedbackQuestion $question, array $bodies): void
+    {
+        foreach (array_values($bodies) as $j => $body) {
+            $question->options()->create(['body' => trim($body), 'sort_order' => $j + 1]);
         }
     }
 }

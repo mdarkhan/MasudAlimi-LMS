@@ -1,11 +1,15 @@
 {{--
     Google-Forms-style builder. The whole question list lives in Alpine state and is posted as
-    questions[i][type|body|help_text|is_required|options[]]; the server re-validates everything
-    (FeedbackFormRequest). When the form already has responses ($locked) the structure is shown
-    read-only and not posted at all.
+    questions[i][id|type|body|help_text|is_required|allow_other|options[j][id|body]]; the server re-validates
+    everything (FeedbackFormRequest) and updates rows in place by id (FeedbackFormService::syncQuestions).
+
+    Once the form has responses ($locked) it stays editable, but every question/option shows how many answers it
+    holds: editing answered text warns "fix spelling, don't change the meaning", deleting answered rows asks for
+    confirmation with the count, and an answered question's type is frozen (except single → multiple).
 --}}
 @php
     $locked ??= false;
+    $counts ??= ['questions' => [], 'options' => [], 'other' => []];
     $types = \App\Models\FeedbackQuestion::TYPES;
     $typeLabels = collect($types)->mapWithKeys(fn ($t) => [$t => __('feedback.type_'.$t)])->all();
 
@@ -15,19 +19,42 @@
             ? $templateQuestions
             : ($form->exists
             ? $form->questions->map(fn ($q) => [
-                'type' => $q->type, 'body' => $q->body, 'help_text' => $q->help_text,
-                'is_required' => $q->is_required, 'allow_other' => $q->allow_other, 'options' => $q->options->pluck('body')->all(),
+                'id' => $q->id, 'type' => $q->type, 'body' => $q->body, 'help_text' => $q->help_text,
+                'is_required' => $q->is_required, 'allow_other' => $q->allow_other,
+                'options' => $q->options->map(fn ($o) => ['id' => $o->id, 'body' => $o->body])->all(),
             ])->all()
             : [['type' => 'single', 'body' => '', 'help_text' => '', 'is_required' => true, 'allow_other' => false, 'options' => ['', '']]]);
     }
-    $initial = array_values(array_map(fn ($q) => [
-        'type' => in_array($q['type'] ?? null, $types, true) ? $q['type'] : 'single',
-        'body' => (string) ($q['body'] ?? ''),
-        'help_text' => (string) ($q['help_text'] ?? ''),
-        'is_required' => filter_var($q['is_required'] ?? false, FILTER_VALIDATE_BOOL),
-        'allow_other' => filter_var($q['allow_other'] ?? false, FILTER_VALIDATE_BOOL),
-        'options' => array_values(array_map('strval', (array) ($q['options'] ?? []))),
-    ], $initial));
+    // Saved rows carry their original text/type and answer counts, so the builder can warn about edits.
+    $saved = $form->exists ? $form->questions->keyBy('id') : collect();
+    $initial = array_values(array_map(function ($q) use ($types, $saved, $counts) {
+        $id = filled($q['id'] ?? null) && $saved->has((int) $q['id']) ? (int) $q['id'] : null;
+        $orig = $id ? $saved->get($id) : null;
+        $origOptions = $orig ? $orig->options->keyBy('id') : collect();
+
+        return [
+            'id' => $id,
+            'type' => in_array($q['type'] ?? null, $types, true) ? $q['type'] : 'single',
+            'body' => (string) ($q['body'] ?? ''),
+            'help_text' => (string) ($q['help_text'] ?? ''),
+            'is_required' => filter_var($q['is_required'] ?? false, FILTER_VALIDATE_BOOL),
+            'allow_other' => filter_var($q['allow_other'] ?? false, FILTER_VALIDATE_BOOL),
+            'orig_type' => $orig?->type,
+            'orig_body' => $orig?->body,
+            'answers' => $id ? ($counts['questions'][$id] ?? 0) : 0,
+            'others' => $id ? ($counts['other'][$id] ?? 0) : 0,
+            'options' => array_values(array_map(function ($o) use ($origOptions, $counts) {
+                $oid = is_array($o) && filled($o['id'] ?? null) && $origOptions->has((int) $o['id']) ? (int) $o['id'] : null;
+
+                return [
+                    'id' => $oid,
+                    'body' => (string) (is_array($o) ? ($o['body'] ?? '') : $o),
+                    'orig' => $oid ? $origOptions->get($oid)->body : null,
+                    'picks' => $oid ? ($counts['options'][$oid] ?? 0) : 0,
+                ];
+            }, (array) ($q['options'] ?? []))),
+        ];
+    }, $initial));
 
     $closesAt = old('closes_at', $form->closes_at?->format('Y-m-d\TH:i'));
     $audience = old('audience', $form->audience ?? \App\Models\FeedbackForm::AUDIENCE_ALL);
@@ -41,9 +68,19 @@
 @endphp
 
 <form method="POST" action="{{ $action }}" class="space-y-5 pb-24"
-      x-data="feedbackBuilder(@js($initial), @js($typeLabels))">
+      x-data="feedbackBuilder(@js($initial), @js($typeLabels), @js($locked), @js([
+          'answers' => __('feedback.edit_answers'),
+          'picks' => __('feedback.edit_picks'),
+          'bodyChanged' => __('feedback.edit_body_changed'),
+          'optionChanged' => __('feedback.edit_option_changed'),
+          'deleteOption' => __('feedback.edit_delete_option'),
+          'deleteQuestion' => __('feedback.edit_delete_question'),
+      ]))">
     @csrf
     @if ($method !== 'POST') @method($method) @endif
+    {{-- Marks an id-aware post, and the response count the answer badges below were computed from. --}}
+    <input type="hidden" name="builder_sync" value="1">
+    @if ($form->exists)<input type="hidden" name="responses_seen" value="{{ $form->responses()->count() }}">@endif
 
     {{-- Title card --}}
     <x-ui.card class="!p-0 overflow-hidden">
@@ -148,34 +185,22 @@
     @endif
 
     @if ($locked)
-        {{-- Read-only structure --}}
-        <x-ui.alert>{{ __('feedback.locked_notice') }}</x-ui.alert>
-        @foreach ($form->questions as $i => $q)
-            <x-ui.card>
-                <p class="text-xs text-muted mb-1">{{ bn($i + 1) }} · {{ __('feedback.type_'.$q->type) }}@if ($q->is_required) · <span class="text-rose-500">{{ __('feedback.required') }}</span>@endif</p>
-                <p class="font-semibold text-ink whitespace-pre-line">{{ $q->body }}</p>
-                @if ($q->help_text)<p class="text-xs text-muted mt-1">{{ $q->help_text }}</p>@endif
-                @if ($q->hasOptions())
-                    <ul class="mt-3 space-y-1.5 text-sm text-ink">
-                        @foreach ($q->options as $o)
-                            <li class="flex items-center gap-2"><span class="w-4 h-4 border-2 border-line {{ $q->type === 'multiple' ? 'rounded' : 'rounded-full' }}"></span>{{ $o->body }}</li>
-                        @endforeach
-                        @if ($q->acceptsOther())
-                            <li class="flex items-center gap-2 text-muted"><span class="w-4 h-4 border-2 border-line {{ $q->type === 'multiple' ? 'rounded' : 'rounded-full' }}"></span>{{ __('feedback.other') }}: ____</li>
-                        @endif
-                    </ul>
-                @elseif ($q->type === 'scale')
-                    <p class="mt-2 text-sm text-muted">{{ __('feedback.preview_scale') }}</p>
-                @endif
-            </x-ui.card>
-        @endforeach
-    @else
+        <x-ui.alert type="warning">{{ __('feedback.locked_notice') }}</x-ui.alert>
+    @endif
+
         {{-- Editable question cards --}}
         <template x-for="(q, i) in questions" :key="q.uid">
             <div class="bg-card border border-line rounded-[--radius-card] shadow-[--shadow-soft] overflow-hidden transition-shadow focus-within:shadow-md focus-within:border-brand/50">
                 <div class="flex">
                     <div class="w-1.5 shrink-0 bg-transparent transition-colors" :class="active === q.uid ? 'bg-brand' : ''"></div>
                     <div class="flex-1 p-4 sm:p-5 space-y-3" @focusin="active = q.uid">
+                        <input type="hidden" :name="`questions[${i}][id]`" :value="q.id ?? ''">
+                        <div x-show="q.answers > 0 || (locked && !q.id)" class="flex flex-wrap items-center gap-2 text-xs">
+                            <span x-show="q.answers > 0" class="inline-flex items-center gap-1 rounded-full bg-sky-500/10 text-sky-700 dark:text-sky-300 px-2 py-0.5 font-semibold"
+                                  x-text="msg.answers.replace(':n', toBn(q.answers))"></span>
+                            <span x-show="q.answers > 0" class="text-muted">{{ __('feedback.edit_type_frozen') }}</span>
+                            <span x-show="locked && !q.id" class="inline-flex items-center gap-1 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 px-2 py-0.5 font-semibold">{{ __('feedback.edit_new_question') }}</span>
+                        </div>
                         <div class="flex flex-col sm:flex-row gap-3">
                             <div class="flex-1">
                                 <label class="sr-only" :for="'q-body-' + q.uid">{{ __('feedback.question') }}</label>
@@ -189,7 +214,7 @@
                                 <select :id="'q-type-' + q.uid" :name="`questions[${i}][type]`" x-model="q.type" @change="typeChanged(q)"
                                         class="w-full rounded-xl bg-surface-raised text-ink border border-line focus:border-brand focus:ring-4 focus:ring-brand/15 px-4 py-3 text-sm outline-none">
                                     <template x-for="(label, value) in typeLabels" :key="value">
-                                        <option :value="value" x-text="label" :selected="value === q.type"></option>
+                                        <option :value="value" x-text="label" :selected="value === q.type" :disabled="!typeAllowed(q, value)"></option>
                                     </template>
                                 </select>
                             </div>
@@ -198,30 +223,43 @@
                         <input type="text" :name="`questions[${i}][help_text]`" x-model="q.help_text" maxlength="500"
                                placeholder="{{ __('feedback.help_placeholder') }}"
                                class="w-full bg-transparent border-0 border-b border-line focus:border-brand outline-none py-1.5 text-sm text-muted placeholder-muted/60">
+                        <p x-show="q.answers > 0 && q.body.trim() !== (q.orig_body || '').trim()" x-cloak
+                           class="text-xs rounded-lg bg-amber-500/10 text-amber-800 dark:text-amber-300 px-3 py-2"
+                           x-text="msg.bodyChanged.replace(':n', toBn(q.answers))"></p>
 
                         {{-- Choices --}}
                         <template x-if="['single', 'multiple', 'dropdown'].includes(q.type)">
                             <div class="space-y-2">
-                                <template x-for="(opt, j) in q.options" :key="j">
-                                    <div class="flex items-center gap-3 group">
-                                        <span x-show="q.type !== 'dropdown'" class="w-4 h-4 shrink-0 border-2 border-muted/50" :class="q.type === 'single' ? 'rounded-full' : 'rounded'"></span>
-                                        <span x-show="q.type === 'dropdown'" class="w-4 shrink-0 text-sm text-muted tabular-nums text-end" x-text="toBn(j + 1) + '.'"></span>
-                                        <input type="text" :name="`questions[${i}][options][]`" x-model="q.options[j]" maxlength="500"
-                                               :placeholder="`{{ __('feedback.option') }} ${toBn(j + 1)}`"
-                                               @keydown.enter.prevent="addOption(q, j)"
-                                               :data-opt="q.uid + '-' + j"
-                                               class="flex-1 bg-transparent border-0 border-b border-transparent hover:border-line focus:border-brand outline-none py-1.5 text-sm text-ink placeholder-muted/60">
-                                        <button type="button" @click="removeOption(q, j)" x-show="q.options.length > 2"
-                                                class="p-1.5 rounded-lg text-muted hover:text-rose-600 hover:bg-rose-500/10" title="{{ __('feedback.remove_option') }}">
-                                            <x-ui.icon name="close" class="w-4 h-4" />
-                                        </button>
+                                <template x-for="(opt, j) in q.options" :key="opt.key">
+                                    <div>
+                                        <div class="flex items-center gap-3 group">
+                                            <span x-show="q.type !== 'dropdown'" class="w-4 h-4 shrink-0 border-2 border-muted/50" :class="q.type === 'single' ? 'rounded-full' : 'rounded'"></span>
+                                            <span x-show="q.type === 'dropdown'" class="w-4 shrink-0 text-sm text-muted tabular-nums text-end" x-text="toBn(j + 1) + '.'"></span>
+                                            <input type="hidden" :name="`questions[${i}][options][${j}][id]`" :value="opt.id ?? ''">
+                                            <input type="text" :name="`questions[${i}][options][${j}][body]`" x-model="opt.body" maxlength="500"
+                                                   :placeholder="`{{ __('feedback.option') }} ${toBn(j + 1)}`"
+                                                   @keydown.enter.prevent="addOption(q, j)"
+                                                   :data-opt="q.uid + '-' + j"
+                                                   class="flex-1 bg-transparent border-0 border-b border-transparent hover:border-line focus:border-brand outline-none py-1.5 text-sm text-ink placeholder-muted/60">
+                                            <span x-show="opt.picks > 0" class="shrink-0 text-[11px] font-semibold rounded-full bg-sky-500/10 text-sky-700 dark:text-sky-300 px-2 py-0.5 tabular-nums"
+                                                  x-text="msg.picks.replace(':n', toBn(opt.picks))"></span>
+                                            <span x-show="q.answers > 0 && !opt.id" class="shrink-0 text-[11px] font-semibold rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 px-2 py-0.5">{{ __('feedback.edit_new_option') }}</span>
+                                            <button type="button" @click="removeOption(q, j)" x-show="q.options.length > 2"
+                                                    class="p-1.5 rounded-lg text-muted hover:text-rose-600 hover:bg-rose-500/10" title="{{ __('feedback.remove_option') }}">
+                                                <x-ui.icon name="close" class="w-4 h-4" />
+                                            </button>
+                                        </div>
+                                        <p x-show="opt.picks > 0 && opt.body.trim() !== (opt.orig || '').trim()" x-cloak
+                                           class="ms-7 mt-1 text-xs text-amber-700 dark:text-amber-300" x-text="msg.optionChanged.replace(':n', toBn(opt.picks))"></p>
                                     </div>
                                 </template>
+                                <p x-show="q.answers > 0 && q.options.some(o => !o.id)" x-cloak class="text-xs text-muted">{{ __('feedback.edit_new_option_hint') }}</p>
                                 {{-- "Other: ____" row (radio / checkbox questions only) --}}
                                 <div x-show="q.allow_other && q.type !== 'dropdown'" class="flex items-center gap-3">
                                     <span class="w-4 h-4 shrink-0 border-2 border-muted/50" :class="q.type === 'single' ? 'rounded-full' : 'rounded'"></span>
                                     <span class="flex-1 text-sm text-muted border-b border-dashed border-line py-1.5">{{ __('feedback.other') }}: ____</span>
-                                    <button type="button" @click="q.allow_other = false" class="p-1.5 rounded-lg text-muted hover:text-rose-600 hover:bg-rose-500/10" title="{{ __('feedback.remove_option') }}">
+                                    <span x-show="q.others > 0" class="shrink-0 text-[11px] font-semibold rounded-full bg-sky-500/10 text-sky-700 dark:text-sky-300 px-2 py-0.5" x-text="msg.picks.replace(':n', toBn(q.others))"></span>
+                                    <button type="button" x-show="q.others === 0" @click="q.allow_other = false" class="p-1.5 rounded-lg text-muted hover:text-rose-600 hover:bg-rose-500/10" title="{{ __('feedback.remove_option') }}">
                                         <x-ui.icon name="close" class="w-4 h-4" />
                                     </button>
                                 </div>
@@ -308,12 +346,11 @@
                 class="w-full flex items-center justify-center gap-2 rounded-[--radius-card] border-2 border-dashed border-line hover:border-brand hover:bg-brand-tint/40 text-brand font-semibold py-4 transition-colors">
             <x-ui.icon name="plus" class="w-5 h-5" /> {{ __('feedback.add_question') }}
         </button>
-    @endif
 
     {{-- Sticky save bar --}}
     <div class="fixed bottom-0 inset-x-0 z-30 lg:static lg:z-auto bg-card/95 backdrop-blur lg:bg-transparent border-t border-line lg:border-0 px-4 py-3 lg:p-0 mb-16 lg:mb-0">
         <div class="flex items-center justify-end gap-3 max-w-5xl mx-auto">
-            @unless ($locked)<span class="text-xs text-muted me-auto" x-text="`{{ __('feedback.question_count') }}: ${toBn(questions.length)}`"></span>@endunless
+            <span class="text-xs text-muted me-auto" x-text="`{{ __('feedback.question_count') }}: ${toBn(questions.length)}`"></span>
             <x-ui.button :href="route('admin.feedback.index')" variant="ghost">{{ __('ui.cancel') }}</x-ui.button>
             <x-ui.button type="submit"><x-ui.icon name="check" class="w-4 h-4" /> {{ __('feedback.save') }}</x-ui.button>
         </div>
@@ -322,18 +359,31 @@
 
 @once
     <script>
-        function feedbackBuilder(initial, typeLabels) {
+        function feedbackBuilder(initial, typeLabels, locked, msg) {
             let seq = 0;
-            const withUid = (q) => ({ allow_other: false, ...q, options: [...(q.options || [])], uid: ++seq });
+            const opt = (o) => (typeof o === 'string' || o == null)
+                ? { id: null, body: o ?? '', orig: null, picks: 0, key: ++seq }
+                : { id: o.id ?? null, body: o.body ?? '', orig: o.orig ?? null, picks: o.picks ?? 0, key: ++seq };
+            const withUid = (q) => ({ id: null, allow_other: false, orig_type: null, orig_body: null, answers: 0, others: 0,
+                ...q, options: (q.options || []).map(opt), uid: ++seq });
             const bnDigits = '০১২৩৪৫৬৭৮৯';
             const isBn = document.documentElement.lang !== 'en';
+            // Uses the layout's confirm modal (native confirm() is blocked in the desktop app).
+            const ask = (message, action) => window.dispatchEvent(new CustomEvent('app-confirm', { detail: { message, action } }));
 
             return {
                 questions: initial.map(withUid),
                 typeLabels,
+                locked,
+                msg,
                 active: null,
                 toBn(n) { return isBn ? String(n).replace(/\d/g, d => bnDigits[d]) : String(n); },
                 autosize(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; },
+                // An answered question keeps its type; only single → multiple is safe (every single answer still fits).
+                typeAllowed(q, value) {
+                    if (q.answers === 0) return true;
+                    return value === q.orig_type || (q.orig_type === 'single' && value === 'multiple');
+                },
                 add() {
                     const q = withUid({ type: 'single', body: '', help_text: '', is_required: true, allow_other: false, options: ['', ''] });
                     this.questions.push(q);
@@ -341,12 +391,18 @@
                     this.$nextTick(() => document.getElementById('q-body-' + q.uid)?.focus());
                 },
                 duplicate(i) {
-                    const q = withUid(JSON.parse(JSON.stringify(this.questions[i])));
+                    // A copy is a NEW question: no ids, no answers.
+                    const src = JSON.parse(JSON.stringify(this.questions[i]));
+                    const q = withUid({ ...src, id: null, orig_type: null, orig_body: null, answers: 0, others: 0,
+                        options: src.options.map(o => o.body) });
                     this.questions.splice(i + 1, 0, q);
                     this.active = q.uid;
                 },
                 remove(i) {
-                    if (this.questions.length > 1) this.questions.splice(i, 1);
+                    if (this.questions.length <= 1) return;
+                    const q = this.questions[i];
+                    const go = () => this.questions.splice(this.questions.indexOf(q), 1);
+                    q.answers > 0 ? ask(this.msg.deleteQuestion.replace(':n', this.toBn(q.answers)), go) : go();
                 },
                 move(i, dir) {
                     const j = i + dir;
@@ -356,18 +412,21 @@
                 },
                 typeChanged(q) {
                     if (['single', 'multiple', 'dropdown'].includes(q.type)) {
-                        while (q.options.length < 2) q.options.push('');
+                        while (q.options.length < 2) q.options.push(opt(''));
                     }
-                    if (!['single', 'multiple'].includes(q.type)) q.allow_other = false;
+                    if (!['single', 'multiple'].includes(q.type) && q.others === 0) q.allow_other = false;
                 },
                 addOption(q, after = null) {
                     const at = after === null ? q.options.length : after + 1;
-                    q.options.splice(at, 0, '');
+                    q.options.splice(at, 0, opt(''));
                     // x-for renders the new row after this tick; wait a frame so the input exists.
                     this.$nextTick(() => requestAnimationFrame(() => document.querySelector(`[data-opt="${q.uid}-${at}"]`)?.focus()));
                 },
                 removeOption(q, j) {
-                    if (q.options.length > 2) q.options.splice(j, 1);
+                    if (q.options.length <= 2) return;
+                    const o = q.options[j];
+                    const go = () => q.options.splice(q.options.indexOf(o), 1);
+                    o.picks > 0 ? ask(this.msg.deleteOption.replace(':n', this.toBn(o.picks)), go) : go();
                 },
             };
         }

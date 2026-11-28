@@ -23,6 +23,15 @@
         <x-ui.button :href="route('admin.feedback.results', $form)" variant="subtle" size="sm"><x-ui.icon name="results" class="w-4 h-4" /> {{ __('feedback.results') }}</x-ui.button>
     @endif
 
+    @if ($form->slug && $state !== 'draft' && ($showEdit ?? true))
+        <div x-data="{ copied: false }">
+            <x-ui.button type="button" variant="subtle" size="sm" title="{{ urldecode($form->shareUrl()) }}"
+                         @click="navigator.clipboard.writeText($el.title).then(() => { copied = true; setTimeout(() => copied = false, 2000) })">
+                <x-ui.icon name="share" class="w-4 h-4" /> <span x-text="copied ? @js(__('feedback.copied')) : @js(__('feedback.share_link'))"></span>
+            </x-ui.button>
+        </div>
+    @endif
+
     @if ($showEdit ?? true)
         <x-ui.button :href="route('admin.feedback.edit', $form)" variant="ghost" size="sm"><x-ui.icon name="edit" class="w-4 h-4" /> {{ __('feedback.edit') }}</x-ui.button>
     @endif

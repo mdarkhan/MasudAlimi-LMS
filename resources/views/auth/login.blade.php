@@ -1,6 +1,17 @@
 <x-layout.guest :title="__('auth.enter')">
     <x-ui.card>
         <x-flash inline />
+        @php $invite = session(\App\Http\Controllers\FeedbackShareController::SESSION_KEY); @endphp
+        @if (is_array($invite))
+            {{-- Arrived from a shared feedback link: say which form waits after login. --}}
+            <div class="mb-5 rounded-xl border border-brand/30 bg-brand-tint/40 p-3.5 text-sm">
+                <p class="font-semibold text-ink flex items-center gap-1.5"><x-ui.icon name="checklist" class="w-4 h-4 text-brand shrink-0" /> {{ $invite['title'] }}</p>
+                <p class="text-muted mt-1">{{ __('feedback.share_login_hint') }}</p>
+                @if (! empty($invite['guest_url']))
+                    <a href="{{ $invite['guest_url'] }}" class="inline-block mt-2 text-xs font-semibold text-brand hover:underline">{{ __('feedback.share_guest_link') }}</a>
+                @endif
+            </div>
+        @endif
         <div class="text-center mb-6">
             <p class="font-arabic text-xl text-brand mb-3">بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>
             <h1 class="text-xl font-bold text-ink">{{ __('auth.sign_in') }}</h1>

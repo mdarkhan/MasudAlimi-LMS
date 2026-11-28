@@ -540,16 +540,35 @@ Admin builder/results under `perm:feedback.manage` (`Admin\FeedbackController`);
 - **Templates:** "new form" opens a gallery — blank, the built-ins in `FeedbackTemplates::builtIn()` (Bengali content
   in code), and admin-saved `feedback_templates` rows ("save as template" on a form). A template only pre-fills the
   builder (`?template=key` / `saved-{id}`); nothing is stored until the admin saves.
-- **Public link** (`is_public` + 32-char `public_token`, `/f/{token}`, `PublicFeedbackController`): anyone may answer
+- **Public link** (`is_public` + 10-char `public_token` — older 32-char tokens still route, `/f/{token}`, `PublicFeedbackController`): anyone may answer
   while the form is open — name plus phone or email first, except on an anonymous form where nothing identifying is
   asked or stored. Responses have `user_id = NULL`, `source = public` and the respondent's details. Honeypot field
   `website` + `throttle:10,10` per IP; a session flag shows "already answered" on refresh (not a hard limit — there is
   no identity to enforce one). Drafts and switched-off links 404. "Make a new link" rotates the token. Public answers
   appear in results/CSV (marked "লিংক থেকে") but are excluded from the students' response rate.
-- **Structure freezes once a response exists** (`structureLocked()`): questions, options, types and
-  `is_anonymous` cannot change, so stored answers keep their meaning. The builder then posts no questions;
-  title/description/course/`closes_at` stay editable. Need new questions → duplicate the form. The builder
-  rewrites questions (delete + recreate) only while unlocked.
+- **Student share link** (`feedback_forms.slug`, `/form/{slug}`, `FeedbackShareController`): **English-only** by owner
+  decision (a Bengali URL becomes %E0%A6… when copied). Built on create by `Slug::latin()` (Bengali transliterated,
+  word-final inherent "a" dropped, ≤60 chars, `-2` on collision); staff may rename it (a–z, 0–9, "-"; Bengali refused,
+  a taken name refused not suffixed; empty = back to the automatic name). It holds no form itself — it routes: guest → login (session `login_feedback` names the form
+  and offers the public link if one is live) → back to the link via `url.intended`; student → `student.feedback.show`
+  (which shows the form or "already submitted"), or the list with a message if not in the audience; staff → results
+  (edit while draft). Drafts 404 for students/guests. `EnsurePasswordChanged` stores the intended URL so a forced
+  password change also lands on the form.
+- **Editing after responses (owner decision 2026-11-29)**: the builder stays editable; `FeedbackFormService::
+  syncQuestions()` updates rows IN PLACE by posted id (never delete + recreate — that would wipe answers), so a
+  spelling fix keeps every answer. Once a question has answers (`structureLocked()` = the form has any): its
+  type is frozen except single → multiple; "Other" stays on while "other" answers exist; adding options/questions
+  is fine; deleting an answered option/question deletes those answers (an answer left with no pick/text/rating
+  is removed too). The builder shows per-question/per-option answer counts (`answerCounts()`), warns "fix spelling,
+  don't change the meaning" on edited answered text, and confirms answered deletes with the count via the layout's
+  confirm modal (`app-confirm` event with an `action` callback). A posted id that is not this form's row fails
+  closed. Edits after responses are audited as `feedback.structure_edited` (counts only). `is_anonymous` stays frozen.
+  **Answer-safety guards (owner: submitted answers must never change by accident):** a question list without the
+  builder's `builder_sync` marker (e.g. a page opened before this release) is IGNORED on a form with responses;
+  clearing a saved option's text is refused, never treated as a delete; if responses arrived after the page loaded
+  (`responses_seen` ≠ current count) a save that would remove answers is refused; saved yes/no options are never
+  replaced. `FeedbackAnswersSafetyTest` snapshots every answer row (student, link, anonymous) around each action —
+  keep it passing.
 - **Submissions are validated server-side against the stored questions** — required answers, rating 1–5,
   text length caps, and every option id must belong to THAT question (fail closed, like `saveAnswer`).
   One response per student per form (`unique(feedback_form_id, user_id)` is the final guard); no editing

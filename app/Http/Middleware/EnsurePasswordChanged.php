@@ -21,6 +21,11 @@ class EnsurePasswordChanged
             && $user->force_password_change
             && ! $request->routeIs('password.change', 'password.change.update', 'logout')
         ) {
+            // Remember where they were going (e.g. a shared feedback link) so the change can return there.
+            if ($request->isMethod('GET') && ! $request->expectsJson()) {
+                redirect()->setIntendedUrl($request->fullUrl());
+            }
+
             return redirect()->route('password.change');
         }
 

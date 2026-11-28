@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  * Open = status "open" AND closes_at not yet passed — window-governed by the server
  * clock, no cron (same posture as quizzes and notices).
  */
-#[Fillable(['title', 'description', 'course_id', 'audience', 'is_public', 'public_token', 'status', 'is_anonymous', 'closes_at', 'published_at', 'reminded_at', 'closing_reminder_sent_at', 'created_by'])]
+#[Fillable(['title', 'slug', 'description', 'course_id', 'audience', 'is_public', 'public_token', 'status', 'is_anonymous', 'closes_at', 'published_at', 'reminded_at', 'closing_reminder_sent_at', 'created_by'])]
 class FeedbackForm extends Model
 {
     public const STATUS_DRAFT = 'draft';
@@ -149,6 +149,12 @@ class FeedbackForm extends Model
     public function publicLinkOpenAt(?\DateTimeInterface $now = null): bool
     {
         return $this->is_public && $this->public_token !== null && $this->isOpenAt($now);
+    }
+
+    /** The readable link students share: /form/{slug}. Logs in first if needed, then opens the form. */
+    public function shareUrl(): ?string
+    {
+        return $this->slug ? route('feedback.share', $this->slug) : null;
     }
 
     public function publicUrl(): ?string

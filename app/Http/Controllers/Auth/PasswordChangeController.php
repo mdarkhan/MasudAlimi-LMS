@@ -43,7 +43,7 @@ class PasswordChangeController extends Controller
         $audit->log('password.self_changed', $user);
 
         return redirect()
-            ->route($user->isAdmin() ? 'admin.dashboard' : 'student.dashboard')
+            ->intended(route($user->isAdmin() ? 'admin.dashboard' : 'student.dashboard'))
             ->with('success', 'আপনার পাসওয়ার্ড সফলভাবে পরিবর্তন করা হয়েছে।');
     }
 }

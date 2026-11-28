@@ -47,9 +47,12 @@ Route::post('contact', [ContactController::class, 'store'])->name('contact.store
 
 // Feedback form shared by link — anyone may answer while it is open (name/phone/email first,
 // except on an anonymous form). Unguessable token; rate-limited per IP.
-Route::get('f/{token}', [\App\Http\Controllers\PublicFeedbackController::class, 'show'])->name('feedback.public.show')->where('token', '[A-Za-z0-9]{32}');
-Route::post('f/{token}', [\App\Http\Controllers\PublicFeedbackController::class, 'store'])->name('feedback.public.store')->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:10,10');
-Route::get('f/{token}/thanks', [\App\Http\Controllers\PublicFeedbackController::class, 'thanks'])->name('feedback.public.thanks')->where('token', '[A-Za-z0-9]{32}');
+Route::get('f/{token}', [\App\Http\Controllers\PublicFeedbackController::class, 'show'])->name('feedback.public.show')->where('token', '[A-Za-z0-9]{10,32}');
+Route::post('f/{token}', [\App\Http\Controllers\PublicFeedbackController::class, 'store'])->name('feedback.public.store')->where('token', '[A-Za-z0-9]{10,32}')->middleware('throttle:10,10');
+Route::get('f/{token}/thanks', [\App\Http\Controllers\PublicFeedbackController::class, 'thanks'])->name('feedback.public.thanks')->where('token', '[A-Za-z0-9]{10,32}');
+
+// Readable share link for students (/form/{slug}): logs in first if needed, then opens the form.
+Route::get('form/{slug}', \App\Http\Controllers\FeedbackShareController::class)->name('feedback.share')->where('slug', '[^/]+');
 
 Route::get('sitemap.xml', [SitemapController::class, 'sitemap'])->name('sitemap');
 Route::get('robots.txt', [SitemapController::class, 'robots'])->name('robots');
@@ -331,6 +334,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         Route::put('feedback/{feedbackForm}/status', [Admin\FeedbackController::class, 'updateStatus'])->name('feedback.status');
         Route::delete('feedback/templates/{template}', [Admin\FeedbackController::class, 'destroyTemplate'])->name('feedback.templates.destroy');
         Route::post('feedback/{feedbackForm}/save-template', [Admin\FeedbackController::class, 'saveTemplate'])->name('feedback.save-template');
+        Route::put('feedback/{feedbackForm}/slug', [Admin\FeedbackController::class, 'updateSlug'])->name('feedback.slug');
         Route::post('feedback/{feedbackForm}/regenerate-link', [Admin\FeedbackController::class, 'regenerateLink'])->name('feedback.regenerate-link');
         Route::post('feedback/{feedbackForm}/remind', [Admin\FeedbackController::class, 'remind'])->name('feedback.remind');
         Route::post('feedback/{feedbackForm}/duplicate', [Admin\FeedbackController::class, 'duplicate'])->name('feedback.duplicate');

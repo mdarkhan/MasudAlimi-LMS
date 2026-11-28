@@ -78,6 +78,7 @@ class FeedbackController extends Controller
         return view('admin.feedback.edit', [
             'form' => $feedbackForm,
             'locked' => $feedbackForm->structureLocked(),
+            'counts' => $this->forms->answerCounts($feedbackForm),
             'recipientIds' => $feedbackForm->recipients()->pluck('users.id')->all(),
             ...$this->builderData(),
         ]);
@@ -220,6 +221,14 @@ class FeedbackController extends Controller
         $template->delete();
 
         return back()->with('success', __('feedback.template_deleted'));
+    }
+
+    public function updateSlug(Request $request, FeedbackForm $feedbackForm): RedirectResponse
+    {
+        $data = $request->validate(['slug' => ['nullable', 'string', 'max:150']]);
+        $this->forms->updateSlug($feedbackForm, $data['slug'] ?? null, $request->user());
+
+        return back()->with('success', __('feedback.slug_saved'));
     }
 
     public function regenerateLink(Request $request, FeedbackForm $feedbackForm): RedirectResponse
