@@ -44,6 +44,10 @@
         $nav[] = ['label' => __('nav.amol'), 'group' => 'content', 'href' => route('admin.amol.index'), 'icon' => 'checklist', 'active' => request()->routeIs('admin.amol.*')];
     }
 
+    if ($user?->hasPermission('feedback.manage')) {
+        $nav[] = ['label' => __('nav.feedback'), 'group' => 'content', 'href' => route('admin.feedback.index'), 'icon' => 'checklist', 'active' => request()->routeIs('admin.feedback.*')];
+    }
+
     if ($user?->hasPermission('notices.manage')) {
         $nav[] = ['label' => __('nav.notices'), 'group' => 'content', 'href' => route('admin.notices.index'), 'icon' => 'megaphone', 'active' => request()->routeIs('admin.notices.*')];
     }

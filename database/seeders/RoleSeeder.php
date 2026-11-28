@@ -21,6 +21,7 @@ class RoleSeeder extends Seeder
         'content' => ['posts.manage', 'notices.manage', 'faqs.manage'],
         'messages' => ['messages.view'],
         'amol' => ['amol.view'],
+        'feedback' => ['feedback.manage'],
         'system' => ['settings.manage', 'audit.view'],
     ];
 

@@ -9,6 +9,10 @@
     $unseenAmolNotes = auth()->check()
         ? app(\App\Services\Amol\AmolService::class)->unseenNoteCountFor(auth()->user())
         : 0;
+    // Open feedback forms this student has not answered yet.
+    $pendingFeedback = auth()->check()
+        ? app(\App\Services\Feedback\FeedbackResponseService::class)->pendingCountFor(auth()->user())
+        : 0;
 
     $nav = [
         ['label' => __('nav.dashboard'), 'href' => route('student.dashboard'), 'icon' => 'home', 'active' => request()->routeIs('student.dashboard')],
@@ -20,6 +24,7 @@
         ['label' => __('nav.point_history'), 'href' => route('student.points'), 'icon' => 'points', 'active' => request()->routeIs('student.points')],
         ['label' => __('nav.messages'), 'href' => route('student.messages.index'), 'icon' => 'message', 'active' => request()->routeIs('student.messages.*'), 'badge' => $unreadMessages ?: null],
         ['label' => __('nav.amol'), 'href' => route('student.amol.index'), 'icon' => 'checklist', 'active' => request()->routeIs('student.amol.*'), 'badge' => $unseenAmolNotes ?: null],
+        ['label' => __('nav.feedback'), 'href' => route('student.feedback.index'), 'icon' => 'checklist', 'active' => request()->routeIs('student.feedback.*'), 'badge' => $pendingFeedback ?: null],
         ['label' => __('nav.profile'), 'href' => route('student.profile.edit'), 'icon' => 'profile', 'active' => request()->routeIs('student.profile.*')],
     ];
 

@@ -11,9 +11,11 @@ use App\Models\User;
 use App\Services\Amol\AmolService;
 use App\Services\Amol\AmolStatsService;
 use App\Services\Calendar\PrayerTimeService;
+use App\Services\Feedback\FeedbackResponseService;
 use App\Services\Progress\LessonProgressService;
 use App\Services\Quiz\LeaderboardService;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -24,6 +26,7 @@ class DashboardController extends Controller
         private readonly AmolService $amol,
         private readonly AmolStatsService $amolStats,
         private readonly PrayerTimeService $prayers,
+        private readonly FeedbackResponseService $feedback,
     ) {}
 
     public function index(): View
@@ -80,6 +83,8 @@ class DashboardController extends Controller
                 ->orderByDesc('priority')
                 ->limit(3)
                 ->get(),
+            // Open feedback forms not yet answered — shown until submitted or closed.
+            'pendingFeedback' => $this->feedback->pendingFormsFor($user),
             'recent' => $recent,
             'recentPoints' => $user->pointTransactions()->latest('id')->limit(5)->get(),
             'courses' => $courses,
@@ -225,9 +230,9 @@ class DashboardController extends Controller
      * Official and practice attempts the student left mid-way — a still-valid resume
      * target, never one already past its deadline (that would 409 and finalise as expired).
      *
-     * @return \Illuminate\Support\Collection<int, QuizAttempt>
+     * @return Collection<int, QuizAttempt>
      */
-    private function resumableAttempts(User $user, CarbonImmutable $now): \Illuminate\Support\Collection
+    private function resumableAttempts(User $user, CarbonImmutable $now): Collection
     {
         return QuizAttempt::query()
             ->where('user_id', $user->getKey())
@@ -243,9 +248,9 @@ class DashboardController extends Controller
      * Released official results the student has not yet looked at (results_seen_at is
      * set the moment they open /results, so this naturally clears itself).
      *
-     * @return \Illuminate\Support\Collection<int, QuizAttempt>
+     * @return Collection<int, QuizAttempt>
      */
-    private function unseenResults(User $user, CarbonImmutable $now): \Illuminate\Support\Collection
+    private function unseenResults(User $user, CarbonImmutable $now): Collection
     {
         return QuizAttempt::query()
             ->where('user_id', $user->getKey())
@@ -264,9 +269,9 @@ class DashboardController extends Controller
      * Quizzes the student has already sat officially, where Practice Mode has since
      * opened (brief §10 — never before results are released) and they haven't tried yet.
      *
-     * @return \Illuminate\Support\Collection<int, Quiz>
+     * @return Collection<int, Quiz>
      */
-    private function practiceSuggestions(User $user, CarbonImmutable $now): \Illuminate\Support\Collection
+    private function practiceSuggestions(User $user, CarbonImmutable $now): Collection
     {
         $attemptedQuizIds = QuizAttempt::query()
             ->where('user_id', $user->getKey())

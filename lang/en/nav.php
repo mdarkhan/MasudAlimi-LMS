@@ -15,6 +15,7 @@ return [
     'point_history' => 'Point History',
     'messages' => 'Messages',
     'amol' => 'Daily Amol Tracker',
+    'feedback' => 'Feedback',
     'profile' => 'Profile',
     'account' => 'My account',
     'logout' => 'Log out',

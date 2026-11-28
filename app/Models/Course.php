@@ -2,15 +2,17 @@
 
 namespace App\Models;
 
+use Database\Factories\CourseFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['slug', 'title', 'description', 'sort_order', 'is_published', 'topper_rewards'])]
 class Course extends Model
 {
-    /** @use HasFactory<\Database\Factories\CourseFactory> */
+    /** @use HasFactory<CourseFactory> */
     use HasFactory;
 
     protected function casts(): array
@@ -26,6 +28,17 @@ class Course extends Model
     public function lessons(): HasMany
     {
         return $this->hasMany(Lesson::class)->orderBy('sort_order');
+    }
+
+    /**
+     * Students enrolled in this course (course_user). Used to address a course's students —
+     * e.g. a feedback form — never to gate lessons or exams.
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function students(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class)->withPivot('enrolled_at');
     }
 
     /** @return HasMany<Quiz, $this> */

@@ -398,3 +398,9 @@ table.is-sorted [data-reorder] { visibility: hidden; }
 .rich-text ol { list-style: decimal; padding-inline-start: 1.5em; margin: 0 0 .6em; }
 .rich-text li { margin: .2em 0; }
 .rich-text blockquote { border-inline-start: 4px solid color-mix(in oklab, var(--color-brand) 45%, transparent); padding-inline-start: 1em; margin: .6em 0; font-style: italic; }
+
+/* Feedback charts & ratings: a bright, glossy yellow star (a soft golden glow under the fill). */
+.star-gloss {
+    color: #FACC15;
+    filter: drop-shadow(0 1px 1px rgba(202, 138, 4, 0.6)) drop-shadow(0 0 4px rgba(250, 204, 21, 0.35));
+}

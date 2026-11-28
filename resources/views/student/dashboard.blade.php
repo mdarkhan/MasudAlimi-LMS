@@ -27,6 +27,52 @@
         </div>
     </x-ui.card>
 
+    {{-- Feedback the ustaz is waiting for. Shown only while a form is open AND unanswered; it disappears
+         from here the moment the student submits (the form stays reachable under "ফিডব্যাক"). --}}
+    @if ($pendingFeedback->isNotEmpty())
+        <section class="mb-6" aria-labelledby="feedback-heading">
+            <div class="rounded-[--radius-card] border-2 border-brand/40 bg-brand-tint/40 p-4 sm:p-5">
+                <div class="flex items-center gap-3 mb-3">
+                    <span class="shrink-0 grid place-items-center w-10 h-10 rounded-xl bg-brand text-brand-ink shadow-sm">
+                        <x-ui.icon name="checklist" class="w-5 h-5" />
+                    </span>
+                    <div class="min-w-0">
+                        <h2 id="feedback-heading" class="font-bold text-ink leading-snug">{{ __('feedback.dashboard_title') }}</h2>
+                        <p class="text-xs text-muted">{{ __('feedback.dashboard_hint') }}</p>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    @foreach ($pendingFeedback->take(3) as $form)
+                        <a href="{{ route('student.feedback.show', $form) }}"
+                           class="group flex items-center gap-3 rounded-xl bg-card border border-line px-4 py-3 hover:border-brand/60 hover:shadow-sm transition">
+                            <div class="flex-1 min-w-0">
+                                <p class="font-semibold text-ink group-hover:text-brand truncate">{{ $form->title }}</p>
+                                <p class="text-xs text-muted mt-0.5 flex flex-wrap gap-x-2">
+                                    @if ($form->course)<span>{{ $form->course->title }}</span><span>·</span>@endif
+                                    <span class="tabular-nums">{{ __('feedback.question_count') }}: {{ bn($form->questions_count) }}</span>
+                                    @if ($form->closes_at)
+                                        <span>·</span>
+                                        <span @class(['font-semibold text-rose-600 dark:text-rose-400' => $form->closes_at->lte(now()->addDay())])>{{ __('feedback.closes_on', ['date' => dt_label($form->closes_at)]) }}</span>
+                                    @endif
+                                </p>
+                            </div>
+                            <span class="shrink-0 inline-flex items-center gap-1 rounded-lg bg-brand text-brand-ink text-sm font-semibold px-3 py-1.5">
+                                {{ __('feedback.fill_now') }} <x-ui.icon name="chevron" class="w-4 h-4" />
+                            </span>
+                        </a>
+                    @endforeach
+                </div>
+
+                @if ($pendingFeedback->count() > 3)
+                    <a href="{{ route('student.feedback.index') }}" class="mt-3 inline-block text-sm font-semibold text-brand hover:underline">
+                        {{ __('feedback.dashboard_more', ['n' => bn($pendingFeedback->count() - 3)]) }}
+                    </a>
+                @endif
+            </div>
+        </section>
+    @endif
+
     {{-- Today: one focus card (the single next step) + three small facts. Everything here is a link. --}}
     @php
         $focusLabel = $focus ? [

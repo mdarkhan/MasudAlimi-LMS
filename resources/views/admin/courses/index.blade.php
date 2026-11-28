@@ -12,6 +12,7 @@
                 <th class="px-4 py-3">{{ __('courses.title') }}</th>
                 <th class="px-4 py-3 hidden sm:table-cell">{{ __('admin.slug') }}</th>
                 <th class="px-4 py-3 text-right">{{ __('nav.lessons') }}</th>
+                <th class="px-4 py-3 text-right">{{ __('courses.students_col') }}</th>
                 <th class="px-4 py-3 text-right">{{ __('courses.completions_col') }}</th>
                 <th class="px-4 py-3">{{ __('ui.status') }}</th>
                 <th class="px-4 py-3"></th>
@@ -44,6 +45,7 @@
                     <td class="px-4 py-3 font-semibold text-ink">{{ $course->title }}</td>
                     <td class="px-4 py-3 text-muted hidden sm:table-cell font-mono text-xs">{{ $course->slug }}</td>
                     <td class="px-4 py-3 text-right text-ink tabular-nums">{{ bn($course->lessons_count) }}</td>
+                    <td class="px-4 py-3 text-right tabular-nums"><a href="{{ route('admin.courses.students.index', $course) }}" class="font-semibold text-brand hover:underline">{{ bn($course->students_count) }}</a></td>
                     <td class="px-4 py-3 text-right text-muted tabular-nums">{{ bn($course->completions_count) }}</td>
                     <td class="px-4 py-3">
                         <x-ui.badge :color="$course->is_published ? 'success' : 'neutral'">{{ $course->is_published ? __('admin.published') : __('admin.draft') }}</x-ui.badge>
@@ -54,6 +56,7 @@
                                 @csrf @method('PUT')
                                 <button class="text-xs font-semibold text-muted hover:text-brand">{{ $course->is_published ? __('admin.unpublish') : __('admin.publish') }}</button>
                             </form>
+                            <a href="{{ route('admin.courses.students.index', $course) }}" class="text-muted font-semibold hover:text-brand text-sm">{{ __('courses.students_link') }}</a>
                             <a href="{{ route('admin.courses.edit', $course) }}" class="text-brand font-semibold hover:underline text-sm">{{ __('ui.edit') }}</a>
                         </div>
                     </td>

@@ -508,6 +508,64 @@ Ask Ustaz form** (rule 1) — see the note there before touching either.
   (`message.thread_deleted` with a count); the message bodies are deliberately never copied into
   the audit payload.
 
+## Feedback forms
+
+A Google-Forms-style survey the ustaz sends to students (`feedback_forms` → `feedback_questions` →
+`feedback_options`; submissions in `feedback_responses` → `feedback_answers` → `feedback_answer_options`).
+Admin builder/results under `perm:feedback.manage` (`Admin\FeedbackController`); students answer at `/feedback`.
+
+- **Two writers only.** `FeedbackFormService` owns structure + status (create/update/open/close/duplicate/
+  delete, audited `feedback.*`); `FeedbackResponseService` owns submissions and the results `report()`.
+- **Lifecycle:** `draft` (staff only, students get 404) → `open` → `closed`. Open is window-governed by the
+  server clock (`closes_at` optional, no cron): `FeedbackForm::isOpenAt()` / `effectiveStatus()`. Opening
+  notifies every ACTIVE student who has not answered (bell, upserted per form); reopening does the same.
+- **Audience** (`feedback_forms.audience`): `all` (every active student), `course` (active students enrolled in
+  `course_id` via `course_user`), or `selected` (`feedback_form_recipients`). `FeedbackForm::scopeAddressedTo()` (is this
+  form for me?) and `FeedbackForm::audienceQuery()` (who is it for?) are the ONLY two definitions — the student list,
+  badge, dashboard card, form page (404 otherwise), submit guard, notifications, reminders, non-responders and the
+  response rate all go through them. Widening an open form's audience notifies only the newly addressed students.
+  A student who already answered keeps seeing the form even if the audience later excludes them.
+- **Course enrolment** (`course_user`, `CourseEnrollmentService`, admin `courses/{course}/students`, perm
+  `courses.manage`) exists to address a course's students. It does NOT gate lessons or exams — everything stays open
+  to every student. "Add exam participants" enrols everyone with an official attempt on that course's quizzes.
+- **Templates:** "new form" opens a gallery — blank, the built-ins in `FeedbackTemplates::builtIn()` (Bengali content
+  in code), and admin-saved `feedback_templates` rows ("save as template" on a form). A template only pre-fills the
+  builder (`?template=key` / `saved-{id}`); nothing is stored until the admin saves.
+- **Public link** (`is_public` + 32-char `public_token`, `/f/{token}`, `PublicFeedbackController`): anyone may answer
+  while the form is open — name plus phone or email first, except on an anonymous form where nothing identifying is
+  asked or stored. Responses have `user_id = NULL`, `source = public` and the respondent's details. Honeypot field
+  `website` + `throttle:10,10` per IP; a session flag shows "already answered" on refresh (not a hard limit — there is
+  no identity to enforce one). Drafts and switched-off links 404. "Make a new link" rotates the token. Public answers
+  appear in results/CSV (marked "লিংক থেকে") but are excluded from the students' response rate.
+- **Structure freezes once a response exists** (`structureLocked()`): questions, options, types and
+  `is_anonymous` cannot change, so stored answers keep their meaning. The builder then posts no questions;
+  title/description/course/`closes_at` stay editable. Need new questions → duplicate the form. The builder
+  rewrites questions (delete + recreate) only while unlocked.
+- **Submissions are validated server-side against the stored questions** — required answers, rating 1–5,
+  text length caps, and every option id must belong to THAT question (fail closed, like `saveAnswer`).
+  One response per student per form (`unique(feedback_form_id, user_id)` is the final guard); no editing
+  after submit. Answers are plain text, always rendered escaped.
+- **Anonymous forms** still store `user_id` (only to enforce one response each) but the results page, the
+  individual view and the CSV never show a name or roll. That is why `is_anonymous` is frozen with the
+  structure — flipping it after responses would expose people who answered under the promise of anonymity.
+- **Question types:** single (radio), multiple (checkbox), dropdown, yes_no, rating (1–5 stars), scale (1–10),
+  short_text, paragraph. Yes/No always gets the two fixed options `হ্যাঁ`/`না` server-side (posted options ignored).
+  Rating and scale share `rating_value`; `FeedbackQuestion::maxValue()` is the bound.
+- **"Other: ____"** (`allow_other`, radio/checkbox only — never dropdown): the student posts `other` as a choice
+  plus `other[question id]`; the text is stored in `feedback_answers.text_value` beside any picked option ids.
+  "Other" without text, or on a question that does not allow it, is refused.
+- **Results:** single/dropdown/yes-no → donut + legend, multiple → bars (percentages can exceed 100), rating →
+  average + 5…1 distribution, scale → 1–10 histogram + average, text → list, "other" texts in a fold-out.
+  Percentages are of students who answered that question.
+- **Non-responders & reminders:** `FeedbackFormService::nonRespondersQuery()` (active students without a
+  response) is the one definition. The results page lists them by name — but on an anonymous form only the
+  count (listing non-responders would reveal the responders). `remind()` pings only them, only while open,
+  at most once per `REMIND_COOLDOWN_MINUTES` (60), audited `feedback.reminded`. `feedback:send-reminders`
+  (scheduler, every 10 min) sends ONE automatic "last chance" reminder per deadline when a form closes within
+  24 h — `closing_reminder_sent_at` is claimed with a conditional update first (no double send) and reset
+  when `closes_at` changes. All reminders upsert the same bell row per form.
+- **Admin dashboard widget** lists open forms (closing soonest first) with answered / active students.
+
 ## Daily amol tracker
 
 "দৈনন্দিন আমলনামা" — a digitised version of the institution's paper daily-deed checklist

@@ -187,4 +187,10 @@ class User extends Authenticatable
     {
         return $this->hasMany(RewardGrant::class);
     }
+
+    /** Courses this student is enrolled in (course_user). @return BelongsToMany<Course, $this> */
+    public function enrolledCourses(): BelongsToMany
+    {
+        return $this->belongsToMany(Course::class)->withPivot('enrolled_at');
+    }
 }

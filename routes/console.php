@@ -27,3 +27,7 @@ Schedule::command('rewards:award-quiz-bonuses')->everyFiveMinutes()->withoutOver
 // bell feed and by email. Once-only per student+quiz+kind and capped per run, so a few
 // minutes' cadence is safe for shared-hosting SMTP limits.
 Schedule::command('exams:send-notifications')->everyTenMinutes()->withoutOverlapping();
+
+// Feedback forms closing within 24 hours: one "last chance" bell reminder per deadline to the
+// students who have not answered. Once-only (closing_reminder_sent_at), so the cadence is safe.
+Schedule::command('feedback:send-reminders')->everyTenMinutes()->withoutOverlapping();

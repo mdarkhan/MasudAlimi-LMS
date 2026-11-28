@@ -64,4 +64,11 @@ return [
     'rt_clear' => 'ফরম্যাট মুছুন',
     'skip_to_content' => 'মূল অংশে যান',
     'display_settings' => 'ভাষা ও থিম',
+
+    // Student picker
+    'picker_search' => 'নাম বা রোল দিয়ে খুঁজুন',
+    'picker_select_shown' => 'দেখানো সবাইকে বাছাই',
+    'picker_clear_shown' => 'দেখানো সবাইকে বাদ',
+    'picker_selected' => 'বাছাই করা',
+    'picker_none' => 'কাউকে পাওয়া যায়নি',
 ];

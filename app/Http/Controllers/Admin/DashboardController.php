@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
+use App\Models\FeedbackForm;
 use App\Models\Lesson;
 use App\Models\PointTransaction;
 use App\Models\Quiz;
 use App\Models\User;
 use App\Services\Messaging\MessageService;
+use App\Services\Profile\ProfileChangeService;
 use Carbon\CarbonImmutable;
 use Illuminate\View\View;
 
@@ -27,8 +29,21 @@ class DashboardController extends Controller
             : 0;
         $unreadMessages = $user->hasPermission('messages.view') ? $this->messages->unreadCountFor($user) : 0;
 
+        $activeStudents = User::query()->students()->where('status', User::STATUS_ACTIVE)->count();
+
         return view('admin.dashboard', [
-            'activeStudents' => User::query()->students()->where('status', User::STATUS_ACTIVE)->count(),
+            'activeStudents' => $activeStudents,
+            // Feedback forms taking answers right now, closing soonest first, with their response counts.
+            'openFeedback' => $user->hasPermission('feedback.manage')
+                ? FeedbackForm::query()->openAt($now)
+                    ->orderByRaw('closes_at IS NULL')->orderBy('closes_at')->latest('published_at')->limit(4)->get()
+                    ->each(function (FeedbackForm $f) {
+                        // Rate against the students the form is addressed to (public-link answers aside).
+                        $f->setAttribute('eligible_count', $f->audienceQuery()->count());
+                        $f->setAttribute('answered_count', $f->audienceQuery()
+                            ->whereIn('id', $f->responses()->whereNotNull('user_id')->select('user_id'))->count());
+                    })
+                : collect(),
             'suspendedStudents' => User::query()->students()->where('status', User::STATUS_SUSPENDED)->count(),
             'courseCount' => Course::query()->count(),
             'lessonCount' => Lesson::query()->count(),
@@ -80,7 +95,7 @@ class DashboardController extends Controller
             ];
         }
         if ($user->hasPermission('students.update')) {
-            $requests = app(\App\Services\Profile\ProfileChangeService::class)->pendingCount();
+            $requests = app(ProfileChangeService::class)->pendingCount();
             if ($requests > 0) {
                 $tasks[] = [
                     'icon' => 'edit', 'title' => __('nav.profile_requests'),

@@ -9,7 +9,6 @@ use App\Services\Audit\AuditLogger;
 use App\Services\Rewards\RewardService;
 use App\Support\Slug;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -20,7 +19,7 @@ class CourseController extends Controller
     public function index(): View
     {
         $courses = Course::query()
-            ->withCount(['lessons', 'completions'])
+            ->withCount(['lessons', 'completions', 'students'])
             ->orderBy('sort_order')
             ->get();
 

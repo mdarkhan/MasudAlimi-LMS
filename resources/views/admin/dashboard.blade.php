@@ -53,6 +53,36 @@
         <x-ui.stat :label="__('dashboard.total_points_held')" :value="bn($pointsHeld)" tone="ink" />
     </div>
 
+    {{-- Open feedback forms: how many students have answered so far. --}}
+    @if ($openFeedback->isNotEmpty())
+        <section class="mb-8" aria-labelledby="feedback-widget">
+            <div class="flex items-baseline justify-between gap-3 mb-3">
+                <h2 id="feedback-widget" class="text-lg font-bold text-ink">{{ __('feedback.widget_title') }}</h2>
+                <a href="{{ route('admin.feedback.index') }}" class="text-sm font-semibold text-brand hover:underline">{{ __('feedback.widget_all') }}</a>
+            </div>
+            <div class="grid gap-3 sm:grid-cols-2">
+                @foreach ($openFeedback as $f)
+                    @php
+                        $eligible = $f->eligible_count;
+                        $rate = $eligible > 0 ? (int) round($f->answered_count * 100 / $eligible) : 0;
+                        $soon = $f->closes_at && $f->closes_at->lte(now()->addDay());
+                    @endphp
+                    <a href="{{ route('admin.feedback.results', $f) }}" class="group block rounded-[--radius-card] border border-line bg-card p-4 shadow-[--shadow-soft] hover:border-brand/60 transition">
+                        <div class="flex items-start justify-between gap-3">
+                            <p class="font-semibold text-ink group-hover:text-brand leading-snug line-clamp-2">{{ $f->title }}</p>
+                            <span class="shrink-0 text-xl font-black tabular-nums" style="color: #10B981">{{ bn($rate) }}%</span>
+                        </div>
+                        <div class="mt-3 h-2 rounded-full bg-line overflow-hidden"><div class="h-full rounded-full" style="width: {{ $rate }}%; background: linear-gradient(180deg, #6EE7B7 0%, #10B981 45%, #047857 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.45)"></div></div>
+                        <p class="mt-2 text-xs text-muted flex flex-wrap gap-x-2 tabular-nums">
+                            <span>{{ __('feedback.widget_answered', ['n' => bn($f->answered_count), 'total' => bn($eligible)]) }}</span>
+                            @if ($f->closes_at)<span>·</span><span @class(['font-semibold text-rose-600 dark:text-rose-400' => $soon])>{{ __('feedback.closes_on', ['date' => dt_label($f->closes_at)]) }}</span>@endif
+                        </p>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     <div class="grid gap-6 lg:grid-cols-2">
         {{-- Quick actions --}}
         <x-ui.card>

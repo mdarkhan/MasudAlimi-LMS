@@ -45,6 +45,12 @@ Route::get('contact', [ContactController::class, 'show'])->name('contact.show');
 // Email-only; rate-limited per IP. The message is never persisted.
 Route::post('contact', [ContactController::class, 'store'])->name('contact.store')->middleware('throttle:5,10');
 
+// Feedback form shared by link — anyone may answer while it is open (name/phone/email first,
+// except on an anonymous form). Unguessable token; rate-limited per IP.
+Route::get('f/{token}', [\App\Http\Controllers\PublicFeedbackController::class, 'show'])->name('feedback.public.show')->where('token', '[A-Za-z0-9]{32}');
+Route::post('f/{token}', [\App\Http\Controllers\PublicFeedbackController::class, 'store'])->name('feedback.public.store')->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:10,10');
+Route::get('f/{token}/thanks', [\App\Http\Controllers\PublicFeedbackController::class, 'thanks'])->name('feedback.public.thanks')->where('token', '[A-Za-z0-9]{32}');
+
 Route::get('sitemap.xml', [SitemapController::class, 'sitemap'])->name('sitemap');
 Route::get('robots.txt', [SitemapController::class, 'robots'])->name('robots');
 
@@ -134,6 +140,12 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'role:student']
     Route::get('amol', [Student\AmolController::class, 'index'])->name('student.amol.index');
     Route::put('amol/{amol}/toggle', [Student\AmolController::class, 'toggle'])->name('student.amol.toggle')->middleware('throttle:120,1');
 
+    // Feedback forms from the ustaz. Drafts 404; one response per form, only while open
+    // (FeedbackResponseService enforces both).
+    Route::get('feedback', [Student\FeedbackController::class, 'index'])->name('student.feedback.index');
+    Route::get('feedback/{feedbackForm}', [Student\FeedbackController::class, 'show'])->name('student.feedback.show');
+    Route::post('feedback/{feedbackForm}', [Student\FeedbackController::class, 'store'])->name('student.feedback.store')->middleware('throttle:20,1');
+
     Route::get('profile', [Student\ProfileController::class, 'edit'])->name('student.profile.edit');
     Route::put('profile', [Student\ProfileController::class, 'update'])->name('student.profile.update');
     Route::put('profile/password', [Student\ProfileController::class, 'updatePassword'])->name('student.profile.password');
@@ -186,6 +198,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         Route::put('courses/{course}/move/{direction}', [Admin\CourseController::class, 'move'])->name('courses.move')->whereIn('direction', ['up', 'down']);
         Route::put('courses/{course}/publish', [Admin\CourseController::class, 'togglePublish'])->name('courses.publish');
         Route::post('courses/{course}/award-toppers', [Admin\CourseController::class, 'awardToppers'])->name('courses.award-toppers');
+        // Enrolment (who takes the course) — used to send things to one course's students.
+        Route::get('courses/{course}/students', [Admin\CourseStudentController::class, 'index'])->name('courses.students.index');
+        Route::post('courses/{course}/students', [Admin\CourseStudentController::class, 'store'])->name('courses.students.store');
+        Route::post('courses/{course}/students/from-exams', [Admin\CourseStudentController::class, 'fromExams'])->name('courses.students.from-exams');
+        Route::delete('courses/{course}/students/{student}', [Admin\CourseStudentController::class, 'destroy'])->name('courses.students.destroy');
         Route::resource('courses', Admin\CourseController::class)->except(['show']);
     });
 
@@ -302,6 +319,24 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         Route::get('amol/{student}', [Admin\AmolController::class, 'show'])->name('amol.show');
         Route::post('amol/{student}/note', [Admin\AmolController::class, 'saveNote'])->name('amol.note');
         Route::delete('amol/{student}/note', [Admin\AmolController::class, 'destroyNote'])->name('amol.note.destroy');
+    });
+
+    // Feedback forms (Google-Forms-style surveys). create is declared before the {feedbackForm} wildcard.
+    Route::middleware('perm:feedback.manage')->group(function () {
+        Route::get('feedback', [Admin\FeedbackController::class, 'index'])->name('feedback.index');
+        Route::get('feedback/create', [Admin\FeedbackController::class, 'create'])->name('feedback.create');
+        Route::post('feedback', [Admin\FeedbackController::class, 'store'])->name('feedback.store');
+        Route::get('feedback/{feedbackForm}/edit', [Admin\FeedbackController::class, 'edit'])->name('feedback.edit');
+        Route::put('feedback/{feedbackForm}', [Admin\FeedbackController::class, 'update'])->name('feedback.update');
+        Route::put('feedback/{feedbackForm}/status', [Admin\FeedbackController::class, 'updateStatus'])->name('feedback.status');
+        Route::delete('feedback/templates/{template}', [Admin\FeedbackController::class, 'destroyTemplate'])->name('feedback.templates.destroy');
+        Route::post('feedback/{feedbackForm}/save-template', [Admin\FeedbackController::class, 'saveTemplate'])->name('feedback.save-template');
+        Route::post('feedback/{feedbackForm}/regenerate-link', [Admin\FeedbackController::class, 'regenerateLink'])->name('feedback.regenerate-link');
+        Route::post('feedback/{feedbackForm}/remind', [Admin\FeedbackController::class, 'remind'])->name('feedback.remind');
+        Route::post('feedback/{feedbackForm}/duplicate', [Admin\FeedbackController::class, 'duplicate'])->name('feedback.duplicate');
+        Route::delete('feedback/{feedbackForm}', [Admin\FeedbackController::class, 'destroy'])->name('feedback.destroy');
+        Route::get('feedback/{feedbackForm}/results', [Admin\FeedbackController::class, 'results'])->name('feedback.results');
+        Route::get('feedback/{feedbackForm}/export', [Admin\FeedbackController::class, 'export'])->name('feedback.export');
     });
 
     // Settings (general / zakat / calendar). Secrets are never editable here.

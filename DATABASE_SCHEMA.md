@@ -428,6 +428,27 @@ Known keys: `hijri_offset_days` (−1/0/+1), `gold_price_per_gram`, `silver_pric
 
 ---
 
+### Course enrolment (`2026_11_28_000050_create_course_user_table`)
+
+`course_user` — `course_id`, `user_id` (both cascade, composite PK), `enrolled_at`. Who takes which course; used to
+address a course's students (feedback forms). Never gates lessons or exams.
+
+### Feedback forms (`2026_11_28_000100_create_feedback_tables`)
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `feedback_forms` | `title`, `description`, `course_id` (nullable, `nullOnDelete`), `status` (`draft`/`open`/`closed`), `audience` (`all`/`course`/`selected`), `is_public`, `public_token` (unique), `is_anonymous`, `closes_at`, `published_at`, `reminded_at`, `closing_reminder_sent_at`, `created_by` | Index `(status, closes_at)` serves the "open now" query. `reminded_at` = last manual reminder (cooldown); `closing_reminder_sent_at` = the automatic 24-hour reminder went out for the current deadline. |
+| `feedback_questions` | `feedback_form_id` (cascade), `type` (`single`/`multiple`/`dropdown`/`yes_no`/`rating`/`scale`/`short_text`/`paragraph`), `body`, `help_text`, `is_required`, `allow_other`, `sort_order` | Frozen once the form has a response. `allow_other` only for single/multiple. |
+| `feedback_options` | `feedback_question_id` (cascade), `body`, `sort_order` | For choice types; yes/no gets the fixed `হ্যাঁ`/`না`. |
+| `feedback_form_recipients` | `feedback_form_id`, `user_id` (both cascade) | Hand-picked recipients when `audience = selected`. |
+| `feedback_templates` | `title`, `description`, `questions` (JSON), `created_by` | Admin-saved templates; built-ins live in code. |
+| `feedback_responses` | `feedback_form_id` (cascade), `user_id` (nullable, cascade), `source` (`student`/`public`), `respondent_name`, `respondent_phone`, `respondent_email`, `submitted_at` | `unique(feedback_form_id, user_id)` — one response per student; public-link responses have `user_id = NULL` (never collide). |
+| `feedback_answers` | `feedback_response_id` (cascade), `feedback_question_id` (cascade), `text_value` (text answer or the "other" text), `rating_value` (rating 1–5 / scale 1–10) | `unique(response, question)`; an optional question left blank has no row. |
+| `feedback_answer_options` | `feedback_answer_id`, `feedback_option_id` (both cascade) | Composite primary key. |
+
+Deleting a form (an explicit, confirmed admin action) removes its responses with it. Anonymous forms still
+store `user_id`, used only for the one-response rule and never displayed or exported.
+
 ## 7. Audit log
 
 ### `audit_logs`

@@ -61,4 +61,11 @@ return [
     'rt_clear' => 'Clear formatting',
     'skip_to_content' => 'Skip to main content',
     'display_settings' => 'Language & theme',
+
+    // Student picker
+    'picker_search' => 'Search by name or roll',
+    'picker_select_shown' => 'Select all shown',
+    'picker_clear_shown' => 'Clear all shown',
+    'picker_selected' => 'Selected',
+    'picker_none' => 'Nobody found',
 ];
