@@ -67,7 +67,7 @@
     $questionErrors = collect($errors->getMessages())->filter(fn ($m, $k) => str_starts_with($k, 'questions'))->flatten()->unique();
 @endphp
 
-<form method="POST" action="{{ $action }}" class="space-y-5 pb-24"
+<form method="POST" action="{{ $action }}" class="space-y-5"
       x-data="feedbackBuilder(@js($initial), @js($typeLabels), @js($locked), @js([
           'answers' => __('feedback.edit_answers'),
           'picks' => __('feedback.edit_picks'),
@@ -81,6 +81,12 @@
     {{-- Marks an id-aware post, and the response count the answer badges below were computed from. --}}
     <input type="hidden" name="builder_sync" value="1">
     @if ($form->exists)<input type="hidden" name="responses_seen" value="{{ $form->responses()->count() }}">@endif
+
+    {{-- Phones/tablets: a save button at the top too, so a quick fix does not need a scroll to the end. --}}
+    <div class="lg:hidden flex items-center justify-between gap-3">
+        <span class="text-xs text-muted" x-text="`{{ __('feedback.question_count') }}: ${toBn(questions.length)}`"></span>
+        <x-ui.button type="submit" size="sm" class="min-h-10 px-4"><x-ui.icon name="check" class="w-4 h-4" /> {{ __('feedback.save') }}</x-ui.button>
+    </div>
 
     {{-- Title card --}}
     <x-ui.card class="!p-0 overflow-hidden">
@@ -347,13 +353,12 @@
             <x-ui.icon name="plus" class="w-5 h-5" /> {{ __('feedback.add_question') }}
         </button>
 
-    {{-- Sticky save bar --}}
-    <div class="fixed bottom-0 inset-x-0 z-30 lg:static lg:z-auto bg-card/95 backdrop-blur lg:bg-transparent border-t border-line lg:border-0 px-4 py-3 lg:p-0 mb-16 lg:mb-0">
-        <div class="flex items-center justify-end gap-3 max-w-5xl mx-auto">
-            <span class="text-xs text-muted me-auto" x-text="`{{ __('feedback.question_count') }}: ${toBn(questions.length)}`"></span>
-            <x-ui.button :href="route('admin.feedback.index')" variant="ghost">{{ __('ui.cancel') }}</x-ui.button>
-            <x-ui.button type="submit"><x-ui.icon name="check" class="w-4 h-4" /> {{ __('feedback.save') }}</x-ui.button>
-        </div>
+    {{-- Save row at the end of the form, part of the page (not floating). On phones <main> already leaves room for the
+         bottom tab bar (pb-28 in x-layout.app), so this row is never hidden behind it. --}}
+    <div class="flex items-center justify-end gap-2 sm:gap-3 pt-1">
+        <span class="text-xs text-muted me-auto" x-text="`{{ __('feedback.question_count') }}: ${toBn(questions.length)}`"></span>
+        <x-ui.button :href="route('admin.feedback.index')" variant="ghost">{{ __('ui.cancel') }}</x-ui.button>
+        <x-ui.button type="submit" class="min-h-11 px-5"><x-ui.icon name="check" class="w-4 h-4" /> {{ __('feedback.save') }}</x-ui.button>
     </div>
 </form>
 
