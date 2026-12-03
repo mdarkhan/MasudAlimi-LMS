@@ -47,3 +47,8 @@
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Database dumps hold real student data (names, phones, emails, password hashes, messages) — never commit.
+*.sql
+*.sql.gz
+/database/dumps/

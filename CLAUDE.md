@@ -393,6 +393,22 @@ quiz's real `total_marks` (mega questions make score > question-count); `সী�
 `সীরাত-২৫`'s stray header row is dropped; imported quizzes are archived with `counts_toward_overall = false`
 until staff decide otherwise. Source files and reports lived in `D:\Work\Private\MasudAlimi LMS\` on the old Windows workstation
 (outside the repo) and are not on the Mac; ask the owner for any file needed from there.
+**Old-site reconciliation CLOSED (2026-12-02/03, live).** The old results table was re-checked against the site; rows typed
+without a roll number were decided one by one by the owner (attributed, new accounts, or dropped), and every duplicate official
+attempt was removed (audited). Nothing is pending. Final audit on a copy of live: 0 problems, 1158 official attempts, 71 students
+ranked. **This repository is public, so names and per-person decisions are NOT written here** — they are in the gitignored
+`database/dumps/legacy/reports/reconciliation-notes.md` on the owner's Mac; read it before touching any historical result.
+Rules that still bind:
+- **Never re-run the legacy importer**: it would re-add rows the owner had removed or dropped.
+- **A score of zero is a real result** — import and show it (only negatives are rejected).
+- Sheet exams (০১–০৩, মৌখিক) follow their signed sheets unless the owner says otherwise. In ০১–০৩ the sheet order equals the old
+  submission order (`sheet_position` = old row id − 40 / − 94 / − 162), except where the owner replaced one ০৩ result, which moved
+  rolls 22 and 19 down one position on purpose.
+- A legacy fingerprint (`legacy_source_key`) has no name and uses the UTC form of the old timestamp (old Dhaka time − 6 h);
+  colliding rows use `sha256(key|old#id)`.
+- Live data changes are guarded, all-or-nothing SQL files (gitignored) imported with "Replace everything" UNCHECKED, after a backup.
+- `scripts/import-live-dump.sh <dump.sql.gz>` replaces the LOCAL database with a copy of live (refuses unless local + `MAIL_MAILER=log`).
+- Staff still need to reset passwords for the accounts created during this work (rolls 64–69, 73–81).
 
 The **secure live OFFICIAL exam** IS built (Phase 7): start/resume, per-question
 autosave, the authoritative server timer, expiry finalisation and a released-score
