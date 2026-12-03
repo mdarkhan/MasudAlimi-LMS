@@ -131,4 +131,24 @@
             </x-ui.card>
         </div>
     </div>
+
+    {{-- Super admin only: delete the account for good (test/demo/mistaken accounts). Roll typed back. --}}
+    @if ($me->hasRole(\App\Models\Role::SUPER_ADMIN) && $student->id !== $me->id)
+        @php($attemptCount = $student->quizAttempts()->count())
+        <x-ui.card class="mt-8 border-rose-500/40">
+            <h3 class="font-bold text-rose-600 dark:text-rose-400 flex items-center gap-2"><x-ui.icon name="trash" class="w-4 h-4" /> {{ __('students.purge_heading') }}</h3>
+            <p class="mt-1 text-sm text-muted">{{ __('students.purge_hint') }}</p>
+            @if ($attemptCount > 0)
+                <p class="mt-2 text-sm font-semibold text-rose-600 dark:text-rose-400">{{ __('students.purge_has_results', ['count' => bn($attemptCount)]) }}</p>
+            @endif
+            <form method="POST" action="{{ route('admin.students.purge', $student) }}" class="mt-4 flex flex-col sm:flex-row gap-3 sm:items-end"
+                  data-confirm="{{ __('students.purge_confirm') }}">
+                @csrf @method('DELETE')
+                <x-ui.field class="flex-1" :label="__('students.purge_type_roll', ['roll' => bn($student->roll)])" name="confirm_roll">
+                    <x-ui.input name="confirm_roll" autocomplete="off" inputmode="numeric" />
+                </x-ui.field>
+                <x-ui.button type="submit" variant="danger">{{ __('students.purge_button') }}</x-ui.button>
+            </form>
+        </x-ui.card>
+    @endif
 </x-layout.admin>

@@ -10,6 +10,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Import\BengaliText;
+use App\Services\Students\StudentPurgeService;
 use App\Support\StudentSort;
 use App\Support\TemporaryPassword;
 use Illuminate\Database\Eloquent\Builder;
@@ -260,6 +261,28 @@ class StudentController extends Controller
         return back()
             ->with('success', 'নতুন অস্থায়ী পাসওয়ার্ড তৈরি করা হয়েছে। এটি শিক্ষার্থীকে জানিয়ে দিন।')
             ->with('temp_password', $temp);
+    }
+
+    /**
+     * Super admin only (route-gated): delete a student account for good — see StudentPurgeService.
+     * The roll must be typed back (Bengali or Latin digits), so a real student cannot vanish by a stray click.
+     */
+    public function purge(Request $request, User $student, StudentPurgeService $purger): RedirectResponse
+    {
+        $this->ensureStudent($student);
+        $request->validate(['confirm_roll' => ['required', 'string', 'max:50']]);
+
+        if (User::normaliseRoll((string) $request->input('confirm_roll')) !== User::normaliseRoll((string) $student->roll)) {
+            return back()->withErrors(['confirm_roll' => __('students.purge_mismatch')]);
+        }
+
+        $roll = $student->roll;
+        $stats = $purger->purge($student, $request->user());
+
+        return redirect()->route('admin.students.index')->with('success', __('students.purge_done', [
+            'roll' => bn($roll),
+            'attempts' => bn($stats['attempts']),
+        ]));
     }
 
     private function ensureStudent(User $student): void

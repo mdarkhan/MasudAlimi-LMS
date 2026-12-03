@@ -31,7 +31,11 @@ accident. Full reasoning lives in `PROJECT_PLAN.md`, `DATABASE_SCHEMA.md`,
    answers; show "detailed answers unavailable", never invent them. The ONE owner-requested
    exception is a super admin's typed-title "delete exam completely" (`QuizPurgeService`): it
    removes a quiz with all its attempts, refunds fees through `PointService`, and boards re-rank
-   live. Never call it from code paths, imports or migrations.
+   live. Never call it from code paths, imports or migrations. The SECOND owner-requested exception
+   (2026-12-04) is a super admin's typed-roll "delete account permanently" on a student
+   (`StudentPurgeService`, for test/demo or mistaken accounts): it removes the student with their attempts,
+   own ledger rows and everything that cascades; their own audit rows keep their entry with the actor
+   emptied. Staff accounts are refused. Same restriction — never from code paths, imports or migrations.
 7. **Per-question marks stay hidden during a live official exam.** Legacy behaviour,
    deliberate — students must not be steered toward mega questions.
 8. **Terminal attempt states are one-way.** `submitted` / `expired` / `voided` never

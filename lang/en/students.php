@@ -85,4 +85,12 @@ return [
     'course_access_enrollment' => 'By enrolment',
     'signup_self' => 'Signed up themselves (email)',
     'signup_google' => 'Signed up themselves (Google)',
+    'purge_heading' => 'Delete account permanently',
+    'purge_hint' => 'For test or mistakenly created accounts. Deletes this student\'s account together with every exam attempt and result, points history, messages, amol, feedback answers and course enrolments; leaderboards re-rank by themselves. This cannot be undone. For a real student who leaves, archive instead.',
+    'purge_has_results' => 'Warning: this student has :count exam attempt(s) — they will be deleted too.',
+    'purge_type_roll' => 'Type the roll number to confirm: :roll',
+    'purge_button' => 'Delete permanently',
+    'purge_confirm' => 'This student\'s account and all their data will be deleted forever. Are you sure?',
+    'purge_mismatch' => 'The roll you typed does not match — nothing was deleted.',
+    'purge_done' => 'Roll :roll was deleted permanently (with :attempts exam attempt(s)).',
 ];

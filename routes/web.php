@@ -385,6 +385,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
     Route::middleware('role:super_admin')->group(function () {
         // removing a quiz WITH its attempts and results — never delegable, like staff management
         Route::delete('quizzes/{quiz}/purge', [Admin\QuizController::class, 'purge'])->name('quizzes.purge');
+        // deleting a student account for good (test/demo/mistaken accounts) — roll typed back
+        Route::delete('students/{student}/purge', [Admin\StudentController::class, 'purge'])->name('students.purge');
 
         // Email setup: SMTP server, sender, staff notice recipients (password stored encrypted).
         Route::get('mail-settings', [Admin\MailSettingController::class, 'edit'])->name('mail-settings.edit');
