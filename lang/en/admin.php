@@ -46,6 +46,9 @@ return [
     // Temp password one-time reveal
     'temp_password_title' => 'Temporary password (shown once)',
     'temp_password_body' => 'Share this with the student. A password change is required at first login.',
+    'temp_password_mailed' => 'The password was also emailed to the student: :email',
+    'temp_password_mail_failed' => 'Could not email it (:email) — please share it yourself.',
+    'temp_password_no_email' => 'This student has no email, so nothing was emailed — please share it yourself.',
     'copy' => 'Copy',
     'copied' => 'Copied ✓',
 

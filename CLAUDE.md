@@ -258,7 +258,10 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
 - `force_password_change` → `EnsurePasswordChanged` redirects every protected page to
   `password.change` until the student sets a new password.
 - Admin-issued temp passwords are shown once (flash `temp_password`) for delivery,
-  hashed immediately, never stored in plaintext or logged. Reset also drops the
+  hashed immediately, never stored in plaintext or logged. A student "reset password" ALSO mails it to
+  the student's own address when one is on file (`TemporaryPasswordMail`, owner decision 2026-12-04) —
+  sent synchronously, never queued (a queued job would store the plaintext); a failed send keeps the reset
+  and the banner tells the admin to share it by hand. Reset also drops the
   student's DB sessions.
 - **Student self sign-up** (owner decision 2026-12-04; `RegisterController`, `GoogleAuthController`,
   `StudentRegistrationService` = the only creator of self-signed-up accounts). Two ways in:

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StudentStoreRequest;
 use App\Http\Requests\Admin\StudentUpdateRequest;
+use App\Mail\TemporaryPasswordMail;
 use App\Models\Conversation;
 use App\Models\Role;
 use App\Models\User;
@@ -18,6 +19,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -256,11 +259,25 @@ class StudentController extends Controller
         DB::table('sessions')->where('user_id', $student->id)->delete();
         $student->rotateRememberToken();
 
-        $this->audit->log('student.password_reset', $student);
+        // Also mail it to the student's own address (owner decision 2026-12-04). Synchronous, never
+        // queued or logged; a failed send only changes the notice — the reset itself stands.
+        $mailed = 'none';
+        if (filled($student->email)) {
+            try {
+                Mail::to($student->email)->send(new TemporaryPasswordMail($student->name, (string) $student->roll, $temp));
+                $mailed = 'sent';
+            } catch (\Throwable $e) {
+                Log::warning('Temporary password mail could not be sent', ['user_id' => $student->id, 'error' => $e::class]);
+                $mailed = 'failed';
+            }
+        }
+
+        $this->audit->log('student.password_reset', $student, after: ['emailed' => $mailed === 'sent']);
 
         return back()
             ->with('success', 'নতুন অস্থায়ী পাসওয়ার্ড তৈরি করা হয়েছে। এটি শিক্ষার্থীকে জানিয়ে দিন।')
-            ->with('temp_password', $temp);
+            ->with('temp_password', $temp)
+            ->with('temp_password_mail', ['status' => $mailed, 'email' => $student->email]);
     }
 
     /**

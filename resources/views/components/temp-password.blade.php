@@ -12,6 +12,16 @@
                         <span x-show="!copied">{{ __('admin.copy') }}</span><span x-show="copied" x-cloak>{{ __('admin.copied') }}</span>
                     </button>
                 </div>
+                @php($mail = session('temp_password_mail'))
+                @if (is_array($mail))
+                    @if ($mail['status'] === 'sent')
+                        <p class="mt-2 text-sm text-brand flex items-center gap-1.5"><x-ui.icon name="mail" class="w-4 h-4" /> {{ __('admin.temp_password_mailed', ['email' => $mail['email']]) }}</p>
+                    @elseif ($mail['status'] === 'failed')
+                        <p class="mt-2 text-sm text-rose-600 dark:text-rose-400">{{ __('admin.temp_password_mail_failed', ['email' => $mail['email']]) }}</p>
+                    @else
+                        <p class="mt-2 text-sm text-amber-800 dark:text-amber-300">{{ __('admin.temp_password_no_email') }}</p>
+                    @endif
+                @endif
             </div>
         </div>
     </div>

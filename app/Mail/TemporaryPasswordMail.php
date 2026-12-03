@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Mail;
+
+use Illuminate\Bus\Queueable;
+use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Content;
+use Illuminate\Mail\Mailables\Envelope;
+
+/**
+ * The temporary password a staff member issued with "reset password", sent to the student's own
+ * address on file (owner decision 2026-12-04). Sent synchronously, never queued — a queued copy
+ * would write the plaintext into the jobs table. The password is never logged; it still forces a
+ * change at the next login.
+ */
+class TemporaryPasswordMail extends Mailable
+{
+    use Queueable;
+
+    public function __construct(
+        public string $recipientName,
+        public string $roll,
+        public string $password,
+    ) {}
+
+    public function envelope(): Envelope
+    {
+        return new Envelope(subject: 'আপনার নতুন অস্থায়ী পাসওয়ার্ড · মাসউদ আলিমী');
+    }
+
+    public function content(): Content
+    {
+        return new Content(markdown: 'emails.temporary-password');
+    }
+}
