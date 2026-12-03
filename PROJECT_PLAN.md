@@ -465,6 +465,21 @@ DB/audit record, no submission table), notices (window/audience/priority/permiss
 access boundaries. Manual browser QA: homepage desktop + 375px, live date widget (sunset rollover),
 Zakat live preview matching the server, dark mode.
 
+**Student self sign-up, email codes and Email setup (2026-12-04, built and tested locally; NOT yet deployed)**
+- Email sign-up with a 6-digit verification code (nothing stored before the code), Google sign-in
+  (Socialite; hidden until GOOGLE_CLIENT_ID/SECRET are set), automatic next roll, bilingual names
+  (Bengali + English, guardian too) shown per interface language, required email + phone.
+- Password reset by an emailed 6-digit code (replaces the reset link).
+- Self sign-ups open a course's lessons/official exams only after an approved enrolment request
+  (student apply → admin approve/reject, bell + email both ways); practice stays open; every
+  existing/admin-created student keeps every course open.
+- Super admin → Email setup (SMTP, sender, staff notice recipients; password encrypted, write-only,
+  test-mail button). Live sending still needs: the deploy, the mailbox password typed into this
+  page, and SPF/DKIM DNS records for masudalimi.com.
+- Feature tests: SelfSignupTest, GoogleSignupTest, PasswordResetTest, CourseEnrollmentGateTest,
+  MailSettingsTest, BilingualNamesTest (full suite green on MySQL); browser-checked locally
+  (sign-up → code from the log mailer → dashboard → apply → admin approve; English UI names).
+
 ### Not executed in production
 
 Phase 10 student/result tooling, exact quiz reconciliation, provenance, preflight and integrity

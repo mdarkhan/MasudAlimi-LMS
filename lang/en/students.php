@@ -61,7 +61,7 @@ return [
     'col_roll_required' => 'Roll No. (required)',
     'col_name_required' => 'Name (required)',
     'col_guardian' => "Father's/Husband's Name",
-    'import_security_note' => "Any legacy password in the spreadsheet will not be used, for security. Each student gets a fresh temporary password (change required at first login), downloadable once as a CSV at the end. Existing rolls are skipped.",
+    'import_security_note' => 'Any legacy password in the spreadsheet will not be used, for security. Each student gets a fresh temporary password (change required at first login), downloadable once as a CSV at the end. Existing rolls are skipped.',
     'parse_error_title' => 'Could not read the file',
 
     'preview_heading' => 'Import Preview',
@@ -77,4 +77,12 @@ return [
     'status_error' => 'Error — skipped',
     'confirm_import_count' => 'Confirm import of :count',
     'clear_selection' => 'Clear selection',
+    'name_en' => 'Name (English)',
+    'guardian_name_en' => 'Father\'s/husband\'s name (English)',
+    'course_access' => 'Course access',
+    'course_access_hint' => '"By enrolment" opens only approved courses\' lessons and exams (automatic for self sign-ups). Practice is always open.',
+    'course_access_open' => 'All courses open',
+    'course_access_enrollment' => 'By enrolment',
+    'signup_self' => 'Signed up themselves (email)',
+    'signup_google' => 'Signed up themselves (Google)',
 ];

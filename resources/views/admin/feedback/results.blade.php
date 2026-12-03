@@ -140,7 +140,7 @@
                         @foreach ($nonResponders as $k => $s)
                             <a href="{{ route('admin.students.show', $s) }}" @if ($k >= 12) x-show="showAll" x-cloak @endif
                                class="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-raised px-3 py-1 text-sm text-ink hover:border-brand hover:text-brand">
-                                {{ $s->name }} <span class="text-xs text-muted tabular-nums">{{ bn($s->roll) }}</span>
+                                {{ $s->display_name }} <span class="text-xs text-muted tabular-nums">{{ bn($s->roll) }}</span>
                             </a>
                         @endforeach
                         @if ($nonResponders->count() > 12)
@@ -304,7 +304,7 @@
                         </button>
                         <select x-model.number="current" class="flex-1 max-w-sm rounded-xl bg-surface-raised text-ink border border-line px-3 py-2 text-sm outline-none focus:border-brand">
                             @foreach ($individual as $n => $r)
-                                <option value="{{ $n }}">{{ bn($n + 1) }}. {{ $anon ? __('feedback.respondent', ['n' => bn($n + 1)]) : ($r->isPublic() ? $r->respondent_name.' · '.__('feedback.via_link') : $r->student?->name.($r->student?->roll ? ' ('.bn($r->student->roll).')' : '')) }}</option>
+                                <option value="{{ $n }}">{{ bn($n + 1) }}. {{ $anon ? __('feedback.respondent', ['n' => bn($n + 1)]) : ($r->isPublic() ? $r->respondent_name.' · '.__('feedback.via_link') : $r->student?->display_name.($r->student?->roll ? ' ('.bn($r->student->roll).')' : '')) }}</option>
                             @endforeach
                         </select>
                         <button type="button" @click="current = Math.min(total - 1, current + 1)" :disabled="current === total - 1"
@@ -324,7 +324,7 @@
                                 @elseif ($r->isPublic())
                                     {{ $r->respondent_name }}
                                 @else
-                                    <a href="{{ route('admin.students.show', $r->user_id) }}" class="hover:text-brand">{{ $r->student?->name }}</a>
+                                    <a href="{{ route('admin.students.show', $r->user_id) }}" class="hover:text-brand">{{ $r->student?->display_name }}</a>
                                     @if ($r->student?->roll)<span class="text-sm text-muted font-normal tabular-nums"> · {{ __('students.roll_col') }} {{ bn($r->student->roll) }}</span>@endif
                                 @endif
                                 @if ($r->isPublic())<x-ui.badge color="info" class="ms-1 align-middle"><x-ui.icon name="share" class="w-3 h-3" /> {{ __('feedback.via_link') }}</x-ui.badge>@endif

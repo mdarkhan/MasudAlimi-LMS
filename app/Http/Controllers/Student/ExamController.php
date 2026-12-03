@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
+use App\Services\Import\BengaliText;
+use App\Support\TableSort;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
@@ -15,7 +18,7 @@ use Illuminate\View\View;
  */
 class ExamController extends Controller
 {
-    public function index(\Illuminate\Http\Request $request): View
+    public function index(Request $request): View
     {
         $user = auth()->user();
         $now = CarbonImmutable::now();
@@ -30,10 +33,10 @@ class ExamController extends Controller
             ->get()
             // by start time; exams imported without a date come first (they are the oldest), in exam-number order
             ->sort(fn (Quiz $a, Quiz $b) => match (true) {
-                $a->starts_at === null && $b->starts_at === null => \App\Support\TableSort::compare($a->title, $b->title),
+                $a->starts_at === null && $b->starts_at === null => TableSort::compare($a->title, $b->title),
                 $a->starts_at === null => -1,
                 $b->starts_at === null => 1,
-                default => ($a->starts_at->getTimestamp() <=> $b->starts_at->getTimestamp()) ?: \App\Support\TableSort::compare($a->title, $b->title),
+                default => ($a->starts_at->getTimestamp() <=> $b->starts_at->getTimestamp()) ?: TableSort::compare($a->title, $b->title),
             })
             ->values();
 
@@ -45,7 +48,7 @@ class ExamController extends Controller
         }
         if ($search !== '') {
             // Bengali or Latin digits, either spelling of য়/ড়/ঢ়, any case: "সীরাত ২৮" finds "সীরাত-২৮", so does "28".
-            $key = fn (string $text) => mb_strtolower(\App\Services\Import\BengaliText::toLatinDigits(strtr($text, [
+            $key = fn (string $text) => mb_strtolower(BengaliText::toLatinDigits(strtr($text, [
                 "\u{09DF}" => "\u{09AF}\u{09BC}", "\u{09DC}" => "\u{09A1}\u{09BC}", "\u{09DD}" => "\u{09A2}\u{09BC}",
             ])));
             $needle = preg_replace('/[\s\-–—_]+/u', '', $key($search));
@@ -83,6 +86,7 @@ class ExamController extends Controller
     private function card(Quiz $quiz, ?QuizAttempt $attempt, $user, CarbonImmutable $now): array
     {
         $state = $quiz->officialState($now);
+        $locked = ! $user->canAccessCourse($quiz->course_id);
         $completed = $attempt !== null && $attempt->isSubmitted();
         $inProgress = $attempt !== null && $attempt->isInProgress();
         $resultsReleased = $quiz->resultsReleasedAt($now);
@@ -108,7 +112,9 @@ class ExamController extends Controller
             'state' => $state,
             'completed' => $completed,
             'resume' => $inProgress && $quiz->isOpenAt($now),
-            'startable' => $startable && ! $inProgress,
+            'startable' => $startable && ! $inProgress && ! $locked,
+            // Self sign-up not yet enrolled in this exam's course: show "apply" instead of "start".
+            'locked' => $locked && ! $completed,
             'has_questions' => $quiz->active_questions_count > 0,
             'attempt_id' => $attempt?->id,
             'enough_points' => $user->points_balance >= $quiz->point_cost,

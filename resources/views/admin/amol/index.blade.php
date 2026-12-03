@@ -20,7 +20,7 @@
                         {{ $student->roll ? bn($student->roll) : '—' }}
                     </span>
                     <div class="min-w-0 flex-1">
-                        <p class="font-semibold text-ink truncate pl-1.5 -ml-1.5">{{ $student->name }}</p>
+                        <p class="font-semibold text-ink truncate pl-1.5 -ml-1.5">{{ $student->display_name }}</p>
                         @if ($student->guardian_name)
                             <p class="text-sm text-muted truncate pl-1.5 -ml-1.5">
                                 {{ $student->guardian_name }}

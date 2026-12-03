@@ -10,6 +10,7 @@ use App\Models\QuizAttempt;
 use App\Models\QuizOption;
 use App\Models\QuizQuestion;
 use App\Models\User;
+use App\Services\Points\InsufficientPointsException;
 use App\Services\Points\PointService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +38,7 @@ class QuizAttemptService
      * untouched before any point logic runs.
      *
      * @throws AttemptNotAllowedException
-     * @throws \App\Services\Points\InsufficientPointsException
+     * @throws InsufficientPointsException
      */
     public function startOfficial(Quiz $quiz, User $user, ?CarbonImmutable $now = null): QuizAttempt
     {
@@ -45,6 +46,11 @@ class QuizAttemptService
 
         if (! $user->isActive()) {
             throw new AttemptNotAllowedException('আপনার অ্যাকাউন্ট সক্রিয় নয়।');
+        }
+
+        // Self-signed-up students sit a course's official exams only once enrolled in it.
+        if (! $user->canAccessCourse($quiz->course_id)) {
+            throw new AttemptNotAllowedException(__('enrollment.exam_locked'));
         }
 
         if (! $quiz->isOpenAt($now)) {
@@ -172,7 +178,7 @@ class QuizAttemptService
      * authoritative. An empty selection clears the answer (unanswered).
      *
      * @param  array<int, int>  $optionIds
-     * @return QuizAnswer|null  null when the selection was cleared
+     * @return QuizAnswer|null null when the selection was cleared
      *
      * @throws AttemptNotAllowedException
      * @throws InvalidAnswerSelectionException
@@ -277,7 +283,7 @@ class QuizAttemptService
      * from the scheduler (attempts:finalize-expired). Idempotent — an already-terminal
      * attempt is skipped by finalise().
      *
-     * @return int  number of attempts finalised
+     * @return int number of attempts finalised
      */
     public function finalizeExpired(?CarbonImmutable $now = null): int
     {

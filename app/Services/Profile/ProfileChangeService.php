@@ -38,16 +38,19 @@ class ProfileChangeService
     }
 
     /** @throws ValidationException */
-    public function submit(User $student, string $name, ?string $guardian, string $reason): ProfileChangeRequest
+    public function submit(User $student, string $name, ?string $guardian, string $reason, ?string $nameEn = null, ?string $guardianEn = null): ProfileChangeRequest
     {
         $name = $this->clean($name);
         $guardian = $this->clean((string) $guardian) ?: null;
+        $nameEn = $this->clean((string) $nameEn) ?: null;
+        $guardianEn = $this->clean((string) $guardianEn) ?: null;
 
-        if ($name === ($student->name ?? '') && $guardian === (($student->guardian_name ?? '') ?: null)) {
+        if ($name === ($student->name ?? '') && $guardian === (($student->guardian_name ?? '') ?: null)
+            && $nameEn === (($student->name_en ?? '') ?: null) && $guardianEn === (($student->guardian_name_en ?? '') ?: null)) {
             throw ValidationException::withMessages(['name' => __('profile_requests.nothing_changed')]);
         }
 
-        $request = DB::transaction(function () use ($student, $name, $guardian, $reason) {
+        $request = DB::transaction(function () use ($student, $name, $guardian, $reason, $nameEn, $guardianEn) {
             // Serialise per student so a double-click cannot create two pending requests.
             User::query()->whereKey($student->getKey())->lockForUpdate()->first();
 
@@ -61,6 +64,10 @@ class ProfileChangeService
                 'old_guardian_name' => $student->guardian_name,
                 'new_name' => $name,
                 'new_guardian_name' => $guardian,
+                'old_name_en' => $student->name_en,
+                'old_guardian_name_en' => $student->guardian_name_en,
+                'new_name_en' => $nameEn,
+                'new_guardian_name_en' => $guardianEn,
                 'reason' => trim($reason),
             ]);
         });
@@ -101,8 +108,15 @@ class ProfileChangeService
             }
 
             $student = User::query()->lockForUpdate()->findOrFail($fresh->user_id);
-            $before = $student->only(['name', 'guardian_name']);
-            $student->forceFill(['name' => $fresh->new_name, 'guardian_name' => $fresh->new_guardian_name])->save();
+            $fields = ['name', 'guardian_name', 'name_en', 'guardian_name_en'];
+            $before = $student->only($fields);
+            $student->forceFill([
+                'name' => $fresh->new_name,
+                'guardian_name' => $fresh->new_guardian_name,
+                // Requests made before English names existed carry no English values: leave them as they are.
+                'name_en' => $fresh->new_name_en ?? ($fresh->old_name_en === null ? $student->name_en : null),
+                'guardian_name_en' => $fresh->new_guardian_name_en ?? ($fresh->old_guardian_name_en === null ? $student->guardian_name_en : null),
+            ])->save();
 
             $fresh->forceFill([
                 'status' => ProfileChangeRequest::APPROVED,
@@ -111,7 +125,7 @@ class ProfileChangeService
                 'review_note' => $this->noteOrNull($note),
             ])->save();
 
-            $this->audit->log('student.profile_change_approved', $student, $before, $student->only(['name', 'guardian_name']), $admin);
+            $this->audit->log('student.profile_change_approved', $student, $before, $student->only($fields), $admin);
 
             return true;
         });

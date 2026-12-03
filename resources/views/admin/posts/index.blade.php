@@ -43,7 +43,7 @@
                         <tr class="hover:bg-surface-raised/50">
                             <td class="px-4 py-3">
                                 <a href="{{ route('admin.posts.edit', $post) }}" class="font-medium text-ink hover:text-brand">{{ $post->title }}</a>
-                                <div class="text-xs text-muted">{{ $post->author?->name }}</div>
+                                <div class="text-xs text-muted">{{ $post->author?->display_name }}</div>
                             </td>
                             <td class="px-4 py-3 text-muted">{{ $post->category?->name }}</td>
                             <td class="px-4 py-3"><x-ui.badge :color="$statusTone[$post->status] ?? 'neutral'">{{ __('posts.status_'.$post->status) }}</x-ui.badge></td>

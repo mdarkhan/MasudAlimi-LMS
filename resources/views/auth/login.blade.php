@@ -41,7 +41,19 @@
             <p class="text-sm text-center"><a href="{{ route('password.request') }}" class="text-brand font-semibold hover:underline">{{ __('auth.forgot_link') }}</a></p>
         </form>
 
-        <p class="text-xs text-muted text-center mt-6">
+        @if (\App\Http\Controllers\Auth\GoogleAuthController::enabled())
+            <div class="flex items-center gap-3 my-5 text-xs text-muted">
+                <span class="h-px flex-1 bg-line"></span>{{ __('auth.or') }}<span class="h-px flex-1 bg-line"></span>
+            </div>
+            @include('auth.partials.google-button')
+        @endif
+
+        <div class="mt-6 rounded-xl border border-line bg-surface-sunken/60 p-3.5 text-center text-sm">
+            <span class="text-muted">{{ __('auth.no_account') }}</span>
+            <a href="{{ route('register') }}" class="ml-1 font-semibold text-brand hover:underline">{{ __('auth.create_account') }}</a>
+        </div>
+
+        <p class="text-xs text-muted text-center mt-4">
             {{ __('auth.help') }}
         </p>
     </x-ui.card>

@@ -59,7 +59,7 @@ class LeaderboardService
                 'quiz_attempts.total_marks_snapshot', 'quiz_attempts.time_taken_seconds',
                 'quiz_attempts.submitted_at', 'quiz_attempts.submission_seq',
                 'quiz_attempts.sheet_position', 'quiz_attempts.special_consideration',
-                'users.roll', 'users.name',
+                'users.roll', 'users.name', 'users.name_en',
             ]);
 
         // One best attempt per student, then order the winners and assign ranks.
@@ -72,7 +72,7 @@ class LeaderboardService
             'special' => (bool) $a->special_consideration,
             'user_id' => (int) $a->user_id,
             'roll' => $a->roll,
-            'name' => $a->name,
+            'name' => User::localisedName($a->name, $a->name_en),
             'obtained' => (int) $a->final_score,
             'total' => (int) $a->total_marks_snapshot,
             'percentage' => $this->percentage((int) $a->final_score, (int) $a->total_marks_snapshot),
@@ -177,7 +177,7 @@ class LeaderboardService
                 'quiz_attempts.id', 'quiz_attempts.user_id', 'quiz_attempts.quiz_id',
                 'quiz_attempts.final_score', 'quiz_attempts.total_marks_snapshot',
                 'quiz_attempts.time_taken_seconds', 'quiz_attempts.submitted_at',
-                'users.roll', 'users.name',
+                'users.roll', 'users.name', 'users.name_en',
             ]);
 
         $students = $attempts
@@ -194,6 +194,7 @@ class LeaderboardService
                     'user_id' => (int) $first->user_id,
                     'roll' => $first->roll,
                     'name' => $first->name,
+                    'name_en' => $first->name_en,
                     'exams_counted' => $bestPerQuiz->count(),
                     'time_taken_seconds' => $bestPerQuiz->contains(fn ($a) => $a->time_taken_seconds === null)
                         ? null
@@ -218,7 +219,7 @@ class LeaderboardService
                 'rank' => $rank,
                 'user_id' => $a->user_id,
                 'roll' => $a->roll,
-                'name' => $a->name,
+                'name' => User::localisedName($a->name, $a->name_en),
                 'exams_counted' => $a->exams_counted,
                 'time_taken_seconds' => $a->time_taken_seconds,
                 'obtained' => $a->obtained,

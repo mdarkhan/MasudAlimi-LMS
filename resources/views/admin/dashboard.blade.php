@@ -111,8 +111,8 @@
                 @forelse ($recentPoints as $tx)
                     <div class="flex items-center justify-between px-5 py-3">
                         <div class="min-w-0">
-                            <p class="text-sm text-ink truncate">{{ $tx->user?->name ?? '—' }}</p>
-                            <p class="text-xs text-muted truncate">{{ $tx->reason ?? '—' }} · {{ $tx->performedBy?->name ?? __('dashboard.system') }}</p>
+                            <p class="text-sm text-ink truncate">{{ $tx->user?->display_name ?? '—' }}</p>
+                            <p class="text-xs text-muted truncate">{{ $tx->reason ?? '—' }} · {{ $tx->performedBy?->display_name ?? __('dashboard.system') }}</p>
                         </div>
                         <span class="font-bold tabular-nums {{ $tx->amount >= 0 ? 'text-brand' : 'text-rose-500' }}">{{ $tx->amount >= 0 ? '+' : '' }}{{ bn($tx->amount) }}</span>
                     </div>

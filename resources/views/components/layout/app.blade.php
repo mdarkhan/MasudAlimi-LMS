@@ -117,7 +117,7 @@
                     @endauth
                     <div class="hidden sm:flex items-center gap-2 pl-2 ml-1 border-l border-line">
                         <div class="text-right leading-tight">
-                            <p class="text-sm font-semibold text-ink truncate max-w-[10rem]">{{ $user?->name }}</p>
+                            <p class="text-sm font-semibold text-ink truncate max-w-[10rem]">{{ $user?->display_name }}</p>
                             <p class="text-xs text-muted">{{ $context }}</p>
                         </div>
                     </div>

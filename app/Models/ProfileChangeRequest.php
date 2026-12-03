@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** One student's request to correct their name / guardian name. Written only by ProfileChangeService. */
-#[Fillable(['user_id', 'old_name', 'old_guardian_name', 'new_name', 'new_guardian_name', 'reason', 'status', 'reviewed_by', 'reviewed_at', 'review_note'])]
+#[Fillable(['user_id', 'old_name', 'old_guardian_name', 'new_name', 'new_guardian_name', 'old_name_en', 'old_guardian_name_en', 'new_name_en', 'new_guardian_name_en', 'reason', 'status', 'reviewed_by', 'reviewed_at', 'review_note'])]
 class ProfileChangeRequest extends Model
 {
     public const PENDING = 'pending';
@@ -43,6 +43,16 @@ class ProfileChangeRequest extends Model
     public function changesGuardian(): bool
     {
         return ($this->new_guardian_name ?? '') !== ($this->old_guardian_name ?? '');
+    }
+
+    public function changesNameEn(): bool
+    {
+        return ($this->new_name_en ?? '') !== ($this->old_name_en ?? '');
+    }
+
+    public function changesGuardianEn(): bool
+    {
+        return ($this->new_guardian_name_en ?? '') !== ($this->old_guardian_name_en ?? '');
     }
 
     /** @return BelongsTo<User, $this> */

@@ -54,12 +54,12 @@
                     @foreach ($students as $student)
                         <div class="flex items-center gap-3 rounded-2xl border border-line bg-card p-4">
                             @if (auth()->user()->hasPermission('students.suspend'))
-                                <input type="checkbox" value="{{ $student->id }}" x-model="selected" class="shrink-0 size-4 rounded border-line text-brand focus:ring-brand" aria-label="{{ $student->name }}">
+                                <input type="checkbox" value="{{ $student->id }}" x-model="selected" class="shrink-0 size-4 rounded border-line text-brand focus:ring-brand" aria-label="{{ $student->display_name }}">
                             @endif
                             <a href="{{ route('admin.students.show', $student) }}" class="flex items-center gap-3 min-w-0 flex-1">
                                 <span class="shrink-0 grid place-items-center size-10 rounded-full bg-gradient-to-br from-brand to-brand-strong text-brand-ink font-bold tabular-nums shadow-sm ring-[3px] ring-brand-tint {{ mb_strlen((string) $student->roll) > 3 ? 'text-xs' : 'text-base' }}">{{ $student->roll ? bn($student->roll) : '—' }}</span>
                                 <div class="min-w-0 flex-1">
-                                    <p class="font-semibold text-ink leading-snug pl-1.5 -ml-1.5">{{ $student->name }}</p>
+                                    <p class="font-semibold text-ink leading-snug pl-1.5 -ml-1.5">{{ $student->display_name }}</p>
                                     @if ($student->guardian_name)<p class="text-xs text-muted truncate pl-1.5 -ml-1.5">{{ $student->guardian_name }}</p>@endif
                                     <div class="mt-1"><x-ui.status-badge :status="$student->status" /></div>
                                 </div>
@@ -94,7 +94,7 @@
                                     <input type="checkbox" value="{{ $student->id }}" x-model="selected" class="rounded border-line text-brand focus:ring-brand">
                                 </td>
                             @endif
-                            <td class="px-4 py-3 font-semibold text-ink">{{ $student->name }}</td>
+                            <td class="px-4 py-3 font-semibold text-ink">{{ $student->display_name }}</td>
                             <td class="px-4 py-3 text-center text-muted tabular-nums">{{ bn($student->roll) }}</td>
                             <td class="px-4 py-3 text-muted hidden sm:table-cell">{{ $student->guardian_name ?? '—' }}</td>
                             <td class="px-4 py-3 text-center font-semibold text-ink tabular-nums">{{ bn($student->points_balance) }}</td>

@@ -1,4 +1,4 @@
-@props(['title' => null])
+@props(['title' => null, 'wide' => false])
 
 <x-layout.base :title="$title">
     <div class="min-h-screen flex flex-col">
@@ -11,13 +11,14 @@
         </header>
 
         <main id="main" tabindex="-1" class="flex-1 grid place-items-center px-4 py-8">
-            <div class="w-full max-w-md animate-rise">
+            <div class="w-full {{ $wide ? 'max-w-2xl' : 'max-w-md' }} animate-rise">
                 {{ $slot }}
             </div>
         </main>
 
         <footer class="py-6 text-center text-xs text-muted">
             {{ __('ui.copyright', ['year' => date('Y')]) }} · মাসউদ আলিমী
+            · <a href="{{ route('privacy') }}" class="hover:text-brand">{{ __('privacy.footer_link') }}</a>
             <x-layout.dev-credit class="mt-2" />
         </footer>
     </div>

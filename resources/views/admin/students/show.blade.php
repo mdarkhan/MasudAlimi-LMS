@@ -1,6 +1,6 @@
 @php $me = auth()->user(); @endphp
-<x-layout.admin :title="$student->name" :heading="$student->name">
-    <x-ui.breadcrumbs :items="[__('nav.students') => route('admin.students.index'), $student->name => null]" class="mb-5" />
+<x-layout.admin :title="$student->display_name" :heading="$student->display_name">
+    <x-ui.breadcrumbs :items="[__('nav.students') => route('admin.students.index'), $student->display_name => null]" class="mb-5" />
 
     <x-temp-password />
 
@@ -11,15 +11,20 @@
                 <div class="flex items-center gap-3">
                     <div class="w-12 h-12 rounded-2xl bg-brand-tint text-brand grid place-items-center shrink-0"><x-ui.icon name="profile" class="w-6 h-6" /></div>
                     <div class="min-w-0">
-                        <h2 class="font-bold text-ink truncate">{{ $student->name }}</h2>
+                        <h2 class="font-bold text-ink truncate">{{ $student->display_name }}</h2>
+                        @if ($student->name_en)<p class="text-sm text-ink/80 truncate" lang="en">{{ $student->name_en }}</p>@endif
                         <p class="text-sm text-muted">{{ __('dashboard.roll') }}: {{ bn($student->roll) }}</p>
                     </div>
                 </div>
                 <dl class="mt-5 space-y-2.5 text-sm">
-                    <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('profile.guardian') }}</dt><dd class="text-ink text-right">{{ $student->guardian_name ?? '—' }}</dd></div>
+                    <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('profile.guardian') }}</dt><dd class="text-ink text-right">{{ $student->guardian_name ?? '—' }}@if ($student->guardian_name_en)<span class="block text-muted" lang="en">{{ $student->guardian_name_en }}</span>@endif</dd></div>
                     <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('students.email') }}</dt><dd class="text-ink text-right truncate">{{ $student->email ?? '—' }}</dd></div>
                     <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('students.phone') }}</dt><dd class="text-ink text-right">{{ $student->phone ?? '—' }}</dd></div>
                     <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('students.status_col') }}</dt><dd><x-ui.status-badge :status="$student->status" /></dd></div>
+                    <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('students.course_access') }}</dt><dd class="text-ink text-right">{{ $student->course_access === 'enrollment' ? __('students.course_access_enrollment') : __('students.course_access_open') }}</dd></div>
+                    @if ($student->signup_method)
+                        <div class="flex justify-between gap-3"><dt class="text-muted"></dt><dd><x-ui.badge color="info">{{ $student->signup_method === 'google' ? __('students.signup_google') : __('students.signup_self') }}</x-ui.badge></dd></div>
+                    @endif
                     <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('students.points_col') }}</dt><dd class="font-bold text-brand">{{ bn($student->points_balance) }}</dd></div>
                 </dl>
                 @if ($me->hasPermission('students.update'))
@@ -98,7 +103,7 @@
                         <div class="flex items-center justify-between px-5 py-3">
                             <div class="min-w-0">
                                 <p class="text-sm text-ink truncate">{{ $tx->reason ?? __('students.adjustment') }}</p>
-                                <p class="text-xs text-muted">{{ dt_label($tx->created_at) }} · {{ $tx->performedBy?->name ?? __('dashboard.system') }}</p>
+                                <p class="text-xs text-muted">{{ dt_label($tx->created_at) }} · {{ $tx->performedBy?->display_name ?? __('dashboard.system') }}</p>
                             </div>
                             <span class="font-bold tabular-nums {{ $tx->amount >= 0 ? 'text-brand' : 'text-rose-500' }}">{{ $tx->amount >= 0 ? '+' : '' }}{{ bn($tx->amount) }}</span>
                         </div>

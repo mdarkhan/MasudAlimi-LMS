@@ -46,7 +46,7 @@
                         <label class="flex items-center gap-3 px-4 py-3 hover:bg-ink/[0.02] cursor-pointer">
                             <input type="checkbox" name="student_ids[]" value="{{ $student->id }}" class="rounded border-line text-brand focus:ring-brand">
                             <span class="flex-1 min-w-0">
-                                <span class="block text-sm font-medium text-ink truncate">{{ $student->name }}</span>
+                                <span class="block text-sm font-medium text-ink truncate">{{ $student->display_name }}</span>
                                 <span class="block text-xs text-muted">{{ __('points.roll_prefix') }} {{ bn($student->roll) }}</span>
                             </span>
                             <span class="text-sm font-semibold text-brand tabular-nums">{{ bn($student->points_balance) }}</span>

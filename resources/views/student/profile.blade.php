@@ -6,7 +6,7 @@
                 <div class="mx-auto w-16 h-16 rounded-2xl bg-brand-tint text-brand grid place-items-center mb-3">
                     <x-ui.icon name="profile" class="w-8 h-8" />
                 </div>
-                <h2 class="font-bold text-ink text-lg">{{ $user->name }}</h2>
+                <h2 class="font-bold text-ink text-lg">{{ $user->display_name }}</h2>
                 <p class="text-sm text-muted">{{ __('dashboard.roll') }}: {{ bn($user->roll) }}</p>
             </div>
             <dl class="mt-6 space-y-3 text-sm">
@@ -39,6 +39,12 @@
                             @if ($pendingReq->changesGuardian())
                                 <div class="flex flex-wrap gap-x-2"><dt class="text-muted">{{ __('profile_requests.guardian') }}:</dt><dd class="text-ink"><s class="text-muted">{{ $pendingReq->old_guardian_name ?: '—' }}</s> → <b>{{ $pendingReq->new_guardian_name ?: '—' }}</b></dd></div>
                             @endif
+                            @if ($pendingReq->changesNameEn())
+                                <div class="flex flex-wrap gap-x-2"><dt class="text-muted">{{ __('signup.name_en') }}:</dt><dd class="text-ink"><s class="text-muted">{{ $pendingReq->old_name_en ?: '—' }}</s> → <b>{{ $pendingReq->new_name_en ?: '—' }}</b></dd></div>
+                            @endif
+                            @if ($pendingReq->changesGuardianEn())
+                                <div class="flex flex-wrap gap-x-2"><dt class="text-muted">{{ __('signup.guardian_en') }}:</dt><dd class="text-ink"><s class="text-muted">{{ $pendingReq->old_guardian_name_en ?: '—' }}</s> → <b>{{ $pendingReq->new_guardian_name_en ?: '—' }}</b></dd></div>
+                            @endif
                         </dl>
                         <p class="text-xs text-muted mt-2">{{ __('profile_requests.pending_body') }}</p>
                         <form method="POST" action="{{ route('student.profile.request.cancel', $pendingReq) }}" class="mt-3">
@@ -63,8 +69,14 @@
                         <x-ui.field :label="__('profile_requests.name')" name="name" required>
                             <x-ui.input name="name" type="text" :value="old('name', $user->name)" maxlength="150" />
                         </x-ui.field>
+                        <x-ui.field :label="__('signup.name_en')" name="name_en">
+                            <x-ui.input name="name_en" type="text" :value="old('name_en', $user->name_en)" maxlength="150" lang="en" placeholder="Md Abdullah" />
+                        </x-ui.field>
                         <x-ui.field :label="__('profile_requests.guardian')" name="guardian_name">
                             <x-ui.input name="guardian_name" type="text" :value="old('guardian_name', $user->guardian_name)" maxlength="150" />
+                        </x-ui.field>
+                        <x-ui.field :label="__('signup.guardian_en')" name="guardian_name_en">
+                            <x-ui.input name="guardian_name_en" type="text" :value="old('guardian_name_en', $user->guardian_name_en)" maxlength="150" lang="en" />
                         </x-ui.field>
                         <x-ui.field :label="__('profile_requests.reason')" name="reason" :hint="__('profile_requests.reason_hint')" required>
                             <x-ui.textarea name="reason" rows="2" maxlength="500">{{ old('reason') }}</x-ui.textarea>

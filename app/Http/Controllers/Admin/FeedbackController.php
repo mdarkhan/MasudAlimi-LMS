@@ -134,7 +134,7 @@ class FeedbackController extends Controller
 
         // Individual responses, oldest first so an anonymous "#n" label is stable.
         $individual = $feedbackForm->responses()
-            ->with(['student:id,name,roll', 'answers.options:id,body'])
+            ->with(['student:id,name,name_en,roll', 'answers.options:id,body'])
             ->oldest('submitted_at')->oldest('id')->get();
 
         // Who has not answered yet. Names only on a named form — on an anonymous one, listing the
@@ -147,7 +147,7 @@ class FeedbackController extends Controller
             'individual' => $individual,
             'questions' => $feedbackForm->questions()->get(),
             'nonResponderCount' => (clone $nonResponders)->count(),
-            'nonResponders' => $feedbackForm->is_anonymous ? collect() : $nonResponders->orderByRoll()->get(['id', 'name', 'roll']),
+            'nonResponders' => $feedbackForm->is_anonymous ? collect() : $nonResponders->orderByRoll()->get(['id', 'name', 'name_en', 'roll']),
         ]);
     }
 
@@ -164,7 +164,7 @@ class FeedbackController extends Controller
             fputcsv($out, array_merge($head, $questions->map(fn ($q) => csv_safe($q->body))->all()));
 
             $n = 0;
-            $feedbackForm->responses()->with(['student:id,name,roll', 'answers.options:id,body'])
+            $feedbackForm->responses()->with(['student:id,name,name_en,roll', 'answers.options:id,body'])
                 ->oldest('submitted_at')->oldest('id')
                 ->chunk(200, function ($chunk) use ($out, $questions, $anonymous, &$n) {
                     foreach ($chunk as $response) {
@@ -243,7 +243,7 @@ class FeedbackController extends Controller
     {
         return [
             'courses' => Course::query()->withCount('students')->orderBy('sort_order')->get(['id', 'title']),
-            'students' => User::query()->students()->where('status', User::STATUS_ACTIVE)->orderByRoll()->get(['id', 'name', 'roll']),
+            'students' => User::query()->students()->where('status', User::STATUS_ACTIVE)->orderByRoll()->get(['id', 'name', 'name_en', 'roll']),
         ];
     }
 }

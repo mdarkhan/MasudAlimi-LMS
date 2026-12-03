@@ -19,11 +19,11 @@
                     <ul class="divide-y divide-line max-h-[32rem] overflow-y-auto">
                         @foreach ($enrolled as $s)
                             <li class="flex items-center gap-3 px-5 py-2.5">
-                                <a href="{{ route('admin.students.show', $s) }}" class="flex-1 min-w-0 truncate text-sm text-ink hover:text-brand">{{ $s->name }}</a>
+                                <a href="{{ route('admin.students.show', $s) }}" class="flex-1 min-w-0 truncate text-sm text-ink hover:text-brand">{{ $s->display_name }}</a>
                                 <span class="text-xs text-muted tabular-nums">{{ bn($s->roll) }}</span>
                                 @if ($s->status !== 'active')<x-ui.badge color="warning">{{ __('courses.inactive') }}</x-ui.badge>@endif
                                 <form method="POST" action="{{ route('admin.courses.students.destroy', [$course, $s]) }}"
-                                      data-confirm="{{ __('courses.unenroll_confirm', ['name' => $s->name]) }}">
+                                      data-confirm="{{ __('courses.unenroll_confirm', ['name' => $s->display_name]) }}">
                                     @csrf @method('DELETE')
                                     <button type="submit" class="p-1.5 rounded-lg text-muted hover:text-rose-600 hover:bg-rose-500/10" title="{{ __('courses.unenroll') }}">
                                         <x-ui.icon name="close" class="w-4 h-4" />

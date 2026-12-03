@@ -24,7 +24,7 @@
                 <a href="{{ route('admin.points.show', $student) }}" class="flex items-center gap-3 rounded-2xl border border-line bg-card p-4 hover:border-brand/40 transition">
                     <span class="shrink-0 grid place-items-center size-10 rounded-full bg-gradient-to-br from-brand to-brand-strong text-brand-ink font-bold tabular-nums shadow-sm ring-[3px] ring-brand-tint {{ mb_strlen((string) $student->roll) > 3 ? 'text-xs' : 'text-base' }}">{{ $student->roll ? bn($student->roll) : '—' }}</span>
                     <div class="min-w-0 flex-1">
-                        <p class="font-semibold text-ink leading-snug pl-1.5 -ml-1.5">{{ $student->name }}</p>
+                        <p class="font-semibold text-ink leading-snug pl-1.5 -ml-1.5">{{ $student->display_name }}</p>
                         <div class="mt-0.5"><x-ui.status-badge :status="$student->status" /></div>
                     </div>
                     <div class="text-end shrink-0">
@@ -45,7 +45,7 @@
             </x-slot:head>
             @foreach ($students as $student)
                 <tr class="hover:bg-ink/[0.02]">
-                    <td class="px-4 py-3 font-semibold text-ink">{{ $student->name }}</td>
+                    <td class="px-4 py-3 font-semibold text-ink">{{ $student->display_name }}</td>
                     <td class="px-4 py-3 text-muted tabular-nums">{{ bn($student->roll) }}</td>
                     <td class="px-4 py-3"><x-ui.status-badge :status="$student->status" /></td>
                     <td class="px-4 py-3 text-right font-bold text-brand tabular-nums">{{ bn($student->points_balance) }}</td>

@@ -49,7 +49,7 @@ class MessagePresenter
             'id' => (int) $message->getKey(),
             'body' => $message->body,
             'mine' => (int) $message->sender_id === (int) $viewer->getKey(),
-            'author' => $message->sender?->name ?? '—',
+            'author' => $message->sender?->display_name ?? '—',
             'at' => $message->created_at?->format('d/m/Y H:i') ?? '',
             'day' => $message->created_at?->format('Y-m-d') ?? '',
             'day_label' => self::dayLabel($message),

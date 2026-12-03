@@ -10,6 +10,7 @@ use App\Models\Tag;
 use App\Services\Audit\AuditLogger;
 use App\Support\HtmlSanitizer;
 use App\Support\Slug;
+use App\Support\TableSort;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -32,9 +33,9 @@ class PostController extends Controller
             'q' => trim($request->string('q')->toString()),
         ];
 
-        $sort = \App\Support\TableSort::from($request, ['default', 'title', 'category', 'status'], 'default');
+        $sort = TableSort::from($request, ['default', 'title', 'category', 'status'], 'default');
         $posts = Post::query()
-            ->with(['category:id,name', 'author:id,name'])
+            ->with(['category:id,name', 'author:id,name,name_en'])
             ->when($filters['status'], fn ($query, $s) => $query->where('status', $s))
             ->when($filters['category'], fn ($query, $c) => $query->where('post_category_id', $c))
             ->when($filters['q'] !== '', fn ($query) => $query->where('title', 'like', "%{$filters['q']}%"))
@@ -105,7 +106,7 @@ class PostController extends Controller
     /** Render the public detail view for any post (draft included) so admins can preview. */
     public function preview(Post $post): View
     {
-        $post->load(['category', 'author:id,name']);
+        $post->load(['category', 'author:id,name,name_en']);
 
         return view('public.posts.show', ['post' => $post, 'related' => collect(), 'preview' => true]);
     }

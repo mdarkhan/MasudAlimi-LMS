@@ -263,7 +263,7 @@ class FeedbackResponseService
 
         $answers = FeedbackAnswer::query()
             ->whereIn('feedback_question_id', $questions->modelKeys())
-            ->with(['options:id', 'response:id,user_id,source,respondent_name,submitted_at', 'response.student:id,name,roll'])
+            ->with(['options:id', 'response:id,user_id,source,respondent_name,submitted_at', 'response.student:id,name,name_en,roll'])
             ->get()
             ->groupBy('feedback_question_id');
 

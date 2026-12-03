@@ -5,7 +5,9 @@ namespace App\Services\Settings;
 use App\Models\Setting;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -75,6 +77,23 @@ class SettingService
         'prayer_fajr_angle' => ['default' => '18', 'type' => 'decimal', 'group' => 'calendar'],
         'prayer_isha_angle' => ['default' => '18', 'type' => 'decimal', 'group' => 'calendar'],
         'prayer_asr_factor' => ['default' => 2, 'type' => 'integer', 'group' => 'calendar'],
+
+        // Outgoing mail (super admin → "Email setup"). Defaults = the cPanel mailbox hello@masudalimi.com on its
+        // server (use the server's own name: its TLS certificate does not cover mail.masudalimi.com), so the
+        // owner only has to type the mailbox password. When mail_host is filled these override the
+        // MAIL_* environment values at boot (MailSettings::apply) — except where the environment
+        // chose the log/array mailer (local copies, tests), which never send real mail.
+        // mail_password is the ONE secret kept here, by owner decision (2026-12-04): stored
+        // encrypted with APP_KEY ('secret' type), write-only in the UI, never logged or shown.
+        'mail_host' => ['default' => 'turbo.secureservercompany.com', 'type' => 'string', 'group' => 'mail'],
+        'mail_port' => ['default' => 465, 'type' => 'integer', 'group' => 'mail'],
+        'mail_encryption' => ['default' => 'ssl', 'type' => 'string', 'group' => 'mail'],
+        'mail_username' => ['default' => 'hello@masudalimi.com', 'type' => 'string', 'group' => 'mail'],
+        'mail_password' => ['default' => '', 'type' => 'secret', 'group' => 'mail'],
+        'mail_from_address' => ['default' => 'hello@masudalimi.com', 'type' => 'string', 'group' => 'mail'],
+        'mail_from_name' => ['default' => 'মাসউদ আলিমী', 'type' => 'string', 'group' => 'mail'],
+        // Where staff notices go (new sign-up, course enrolment request). Comma separated.
+        'admin_notify_emails' => ['default' => 'hello@masudalimi.com', 'type' => 'string', 'group' => 'mail'],
     ];
 
     /** Typed value for a key, falling back to the registered default. */
@@ -131,10 +150,15 @@ class SettingService
                     continue;
                 }
 
+                $stored = $value === null ? null : (string) $value;
+                if ($stored !== null && $stored !== '' && self::REGISTRY[$key]['type'] === 'secret') {
+                    $stored = Crypt::encryptString($stored);
+                }
+
                 Setting::query()->updateOrCreate(
                     ['key' => $key],
                     [
-                        'value' => $value === null ? null : (string) $value,
+                        'value' => $stored,
                         'type' => self::REGISTRY[$key]['type'],
                         'group' => self::REGISTRY[$key]['group'],
                         'updated_by' => $by?->getKey(),
@@ -177,8 +201,24 @@ class SettingService
         return match ($type) {
             'integer' => (int) $value,
             'boolean' => filter_var($value, FILTER_VALIDATE_BOOLEAN),
+            // Encrypted with APP_KEY. A copy of the database under another key (e.g. live imported
+            // to a laptop) simply reads as "not set" instead of failing.
+            'secret' => $this->decrypt($value),
             // decimals stay STRING for BCMath money-safety; callers decide precision.
             default => $value,
         };
+    }
+
+    private function decrypt(string $value): string
+    {
+        if ($value === '') {
+            return '';
+        }
+
+        try {
+            return Crypt::decryptString($value);
+        } catch (DecryptException) {
+            return '';
+        }
     }
 }

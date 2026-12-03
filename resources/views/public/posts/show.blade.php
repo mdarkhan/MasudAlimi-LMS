@@ -71,7 +71,7 @@
                         </svg>
                         <span class="tabular-nums">{{ bn($post->views_count) }}</span>
                     </span>
-                    @if ($post->author)<span>· {{ __('posts.by') }} {{ $post->author->name }}</span>@endif
+                    @if ($post->author)<span>· {{ __('posts.by') }} {{ $post->author->display_name }}</span>@endif
                 </div>
             </header>
 

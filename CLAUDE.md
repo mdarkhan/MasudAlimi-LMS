@@ -236,21 +236,44 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
   `x-ui.locale-toggle` (in every layout header; the profile page deliberately does not repeat it) posts to
   `locale.update`, which saves to the user and the session.
 - The site name **মাসউদ আলিমী** and the Arabic bismillah are never translated.
+- **People's names follow the interface language** (owner decision 2026-12-04): `users.name` (Bengali, the record)
+  and optional `name_en`; likewise `guardian_name` / `guardian_name_en`. Render `$user->display_name` /
+  `guardian_display_name` (English in the English UI when filled, else Bengali) — never `->name` in a view; raw
+  rows use `User::localisedName()` (leaderboards). Queries that load only some user columns must include
+  `name_en`. Students change names (both languages) only through the profile change request.
 - New user-facing chrome must use `__()` keys, not hardcoded strings. `admin.php` holds
   generic cross-entity CRUD vocabulary (order, slug, publish/unpublish, delete confirms,
   status badge, temp-password reveal); entity-specific copy lives in its own file.
 
 ## Auth
 
-- One login screen. Identifier with `@` → staff email; else student roll (normalised).
+- One login screen. Identifier with `@` → any account's email (staff or student); else student roll (normalised).
   Credentials are verified before any account-status message, so a suspended notice
   never leaks account existence. Rate-limited per identifier+IP.
-- Students authenticate by roll (Bengali or Latin digits). No public registration.
+- Students authenticate by roll (Bengali or Latin digits) or by their email.
 - `force_password_change` → `EnsurePasswordChanged` redirects every protected page to
   `password.change` until the student sets a new password.
 - Admin-issued temp passwords are shown once (flash `temp_password`) for delivery,
   hashed immediately, never stored in plaintext or logged. Reset also drops the
   student's DB sessions.
+- **Student self sign-up** (owner decision 2026-12-04; `RegisterController`, `GoogleAuthController`,
+  `StudentRegistrationService` = the only creator of self-signed-up accounts). Two ways in:
+  - **Email**: Bengali + English name, guardian (father/husband) Bengali + English, email and phone are all
+    required; the student sets their own password. Nothing is written to `users` until the 6-digit code
+    mailed to the address is typed back (details wait in the session, password already hashed). An address
+    that already has an account gets an "you already have an account" mail instead of a code and the visitor
+    sees the identical "code sent" page — the form never reveals who is registered.
+  - **Google** (Socialite, hidden until `GOOGLE_CLIENT_ID`/`SECRET` are set): a known `google_id` signs in; a
+    STUDENT with that verified email is linked; a staff email is refused (staff use their password); a
+    different Google account already linked is refused; anyone new completes names/guardian/phone.
+  - The account is active at once with the next numeric roll (max numeric roll + 1; the unique index settles
+    a race), `email_verified_at` set, `signup_method` = email|google and **`course_access = enrollment`**.
+    Staff get a bell + an email to `admin_notify_emails`; the student a welcome mail with the roll.
+  - Admins still create students by roll WITHOUT an email (admin form, import): those, and every account
+    that existed before sign-up, have `signup_method = null` and `course_access = open`.
+- **One-time codes** (`email_codes`, `EmailCodeService` only writer): 6 digits, only the hash stored, 10-min
+  expiry, 5 wrong tries kill it, a new code voids the previous one, one send per address per 60 s (a send that
+  fails is removed so it does not start the wait), Bengali digits accepted, pruned daily.
 
 ---
 
@@ -474,8 +497,13 @@ Ustaz, Zakat calculator and the calendar. Conventions, all centralised:
 
 - **Settings go through `SettingService`** (typed, cached, default-backed) — never
   `Setting::where(...)` in a controller/Blade. `set()` ignores unknown keys and invalidates the
-  cache. Decimals (rates/money) are returned as STRINGS for BCMath safety. Secrets (SMTP password,
-  APP_KEY, DB creds) live in the environment only and are NEVER stored or shown here.
+  cache. Decimals (rates/money) are returned as STRINGS for BCMath safety. Secrets (APP_KEY, DB creds,
+  Google client secret) live in the environment only and are NEVER stored or shown here. **The one
+  exception, by owner decision (2026-12-04): `mail_password`** (super admin → Email setup,
+  `MailSettingController`) is a `secret`-type setting — encrypted with APP_KEY, write-only in the UI (blank
+  keeps it), never in the audit log; a copy under another APP_KEY reads it as unset. `MailSettings::apply()`
+  points the smtp mailer at the stored values at boot **unless the environment chose the log/array mailer**
+  (laptop copies of live and tests must never send real mail). `admin_notify_emails` is where staff notices go.
 - **Post content is HTML from the admin WYSIWYG editor**, reduced to a strict element/attribute
   allow-list by `App\Support\HtmlSanitizer::clean()` on save AND again on display (`Post::
   renderedBody()`) — so a body is safe no matter how it reached the database (editor, seeder,
@@ -551,8 +579,14 @@ Admin builder/results under `perm:feedback.manage` (`Admin\FeedbackController`);
   response rate all go through them. Widening an open form's audience notifies only the newly addressed students.
   A student who already answered keeps seeing the form even if the audience later excludes them.
 - **Course enrolment** (`course_user`, `CourseEnrollmentService`, admin `courses/{course}/students`, perm
-  `courses.manage`) exists to address a course's students. It does NOT gate lessons or exams — everything stays open
-  to every student. "Add exam participants" enrols everyone with an official attempt on that course's quizzes.
+  `courses.manage`) exists to address a course's students. It gates lessons and official exams ONLY for students whose
+  `users.course_access = enrollment` (self sign-ups; staff can switch it on the student edit form) —
+  `User::canAccessCourse()` is the one rule (lesson page, exam list/start in `QuizAttemptService::startOfficial`,
+  dashboard suggestions, exam notifications). Everyone else keeps every course open. Practice, results, leaderboards,
+  amol, messages and feedback are never gated. Such students apply per course (`course_enrollment_requests`, one row
+  per student+course, a rejected one may re-apply); staff approve/reject at admin `enrollment-requests` (bell + email
+  both ways), approval enrols through this service. "Add exam participants" enrols everyone with an official attempt
+  on that course's quizzes.
 - **Templates:** "new form" opens a gallery — blank, the built-ins in `FeedbackTemplates::builtIn()` (Bengali content
   in code), and admin-saved `feedback_templates` rows ("save as template" on a form). A template only pre-fills the
   builder (`?template=key` / `saved-{id}`); nothing is stored until the admin saves.
@@ -699,10 +733,10 @@ common header (`x-layout.app`) — never a role-specific copy.
   user+quiz+kind); bell copy for everyone, email only if the student has an address and
   `users.notify_by_email`. Capped per run; a failing mailbox is logged and never retried forever.
   Emails never contain a score.
-- **Self-service password reset** (`PasswordResetController`, `/password/forgot`): the link goes only
-  to the address already on the account, the response is identical for unknown / no-email /
-  suspended accounts, IP-throttled; a reset drops sessions + remember tokens and applies
-  `User::passwordRule()`.
+- **Self-service password reset** (`PasswordResetController`, `/password/forgot`): a 6-digit code
+  (`EmailCodeService`) goes only to the address already on the account (typed roll or email), the response is
+  identical for unknown / no-email / suspended accounts, IP-throttled; a reset drops sessions + remember tokens
+  and applies `User::passwordRule()`. (The old emailed reset LINK is gone.)
 - **Question analysis** (`QuestionAnalysisService`, admin `quizzes.analysis`, perm `results.view`):
   each student's best finished official attempt; uses stored `is_correct`, so it follows regrades.
 - **Per-student order** (`quizzes.shuffle_per_student`, official attempts only): derived from the

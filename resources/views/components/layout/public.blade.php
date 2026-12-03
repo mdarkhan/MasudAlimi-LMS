@@ -137,6 +137,7 @@
 
                 <div class="mt-10 pt-6 border-t border-line text-center text-sm text-muted">
                     {{ __('ui.copyright', ['year' => date('Y')]) }} · মাসউদ আলিমী
+                    · <a href="{{ route('privacy') }}" class="hover:text-brand">{{ __('privacy.footer_link') }}</a>
                     <x-layout.dev-credit class="mt-2" />
                 </div>
             </div>

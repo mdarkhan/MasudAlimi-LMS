@@ -92,6 +92,10 @@
                                     <x-ui.button :href="route('student.attempts.show', $card['attempt_id'])" size="sm" class="w-full">
                                         <x-ui.icon name="exam" class="w-4 h-4" /> {{ __('exams.resume') }}
                                     </x-ui.button>
+                                @elseif ($card['locked'] && in_array($key, ['open', 'upcoming'], true))
+                                    <x-ui.button :href="route('student.courses.index', ['enroll' => $quiz->course_id])" variant="secondary" size="sm" class="w-full">
+                                        <x-ui.icon name="lock" class="w-4 h-4" /> {{ __('enrollment.apply_to_sit') }}
+                                    </x-ui.button>
                                 @elseif ($card['startable'])
                                     @if ($card['enough_points'])
                                         <form method="POST" action="{{ route('student.exams.start', $quiz) }}">

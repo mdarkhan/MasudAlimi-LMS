@@ -66,4 +66,6 @@ return [
     'group_progress' => 'Progress & amol',
     'group_connect' => 'Communication',
     'group_account' => 'Account',
+    'enrollment_requests' => 'Enrolment requests',
+    'mail_settings' => 'Email setup',
 ];

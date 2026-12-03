@@ -2,14 +2,20 @@
 
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\AskUstazController;
+use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordChangeController;
 use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\CronController;
+use App\Http\Controllers\FeedbackShareController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PublicController;
+use App\Http\Controllers\PublicFeedbackController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\Student;
@@ -19,10 +25,10 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [PublicController::class, 'home'])->name('home');
 
 // External scheduler trigger (no cron on the host). 404 unless CRON_TOKEN matches.
-Route::get('cron/{token}', \App\Http\Controllers\CronController::class)->name('cron.run')->middleware('throttle:120,1');
+Route::get('cron/{token}', CronController::class)->name('cron.run')->middleware('throttle:120,1');
 
 // Interface language toggle (available to everyone, including guests).
-Route::post('locale', [\App\Http\Controllers\LocaleController::class, 'update'])->name('locale.update');
+Route::post('locale', [LocaleController::class, 'update'])->name('locale.update');
 
 /*
  * Public knowledge platform (Phase 9) — no login required.
@@ -41,18 +47,19 @@ Route::get('ask-ustaz', [AskUstazController::class, 'show'])->name('ask-ustaz.sh
 // Email-only; rate-limited per IP. The question is never persisted.
 Route::post('ask-ustaz', [AskUstazController::class, 'store'])->name('ask-ustaz.store')->middleware('throttle:5,10');
 
+Route::view('privacy', 'public.privacy')->name('privacy');
 Route::get('contact', [ContactController::class, 'show'])->name('contact.show');
 // Email-only; rate-limited per IP. The message is never persisted.
 Route::post('contact', [ContactController::class, 'store'])->name('contact.store')->middleware('throttle:5,10');
 
 // Feedback form shared by link — anyone may answer while it is open (name/phone/email first,
 // except on an anonymous form). Unguessable token; rate-limited per IP.
-Route::get('f/{token}', [\App\Http\Controllers\PublicFeedbackController::class, 'show'])->name('feedback.public.show')->where('token', '[A-Za-z0-9]{10,32}');
-Route::post('f/{token}', [\App\Http\Controllers\PublicFeedbackController::class, 'store'])->name('feedback.public.store')->where('token', '[A-Za-z0-9]{10,32}')->middleware('throttle:10,10');
-Route::get('f/{token}/thanks', [\App\Http\Controllers\PublicFeedbackController::class, 'thanks'])->name('feedback.public.thanks')->where('token', '[A-Za-z0-9]{10,32}');
+Route::get('f/{token}', [PublicFeedbackController::class, 'show'])->name('feedback.public.show')->where('token', '[A-Za-z0-9]{10,32}');
+Route::post('f/{token}', [PublicFeedbackController::class, 'store'])->name('feedback.public.store')->where('token', '[A-Za-z0-9]{10,32}')->middleware('throttle:10,10');
+Route::get('f/{token}/thanks', [PublicFeedbackController::class, 'thanks'])->name('feedback.public.thanks')->where('token', '[A-Za-z0-9]{10,32}');
 
 // Readable share link for students (/form/{slug}): logs in first if needed, then opens the form.
-Route::get('form/{slug}', \App\Http\Controllers\FeedbackShareController::class)->name('feedback.share')->where('slug', '[^/]+');
+Route::get('form/{slug}', FeedbackShareController::class)->name('feedback.share')->where('slug', '[^/]+');
 
 Route::get('sitemap.xml', [SitemapController::class, 'sitemap'])->name('sitemap');
 Route::get('robots.txt', [SitemapController::class, 'robots'])->name('robots');
@@ -64,11 +71,24 @@ Route::middleware('guest')->group(function () {
     Route::get('login', [LoginController::class, 'show'])->name('login');
     Route::post('login', [LoginController::class, 'store'])->name('login.store');
 
-    // Self-service reset by email (accounts that have one). Same response whatever the account.
+    // Self-service reset with a 6-digit code mailed to the account's own address. Same response
+    // whatever the account.
     Route::get('password/forgot', [PasswordResetController::class, 'request'])->name('password.request');
-    Route::post('password/forgot', [PasswordResetController::class, 'sendLink'])->middleware('throttle:6,1')->name('password.email');
-    Route::get('password/reset/{token}', [PasswordResetController::class, 'form'])->name('password.reset');
+    Route::post('password/forgot', [PasswordResetController::class, 'sendCode'])->middleware('throttle:6,1')->name('password.email');
+    Route::get('password/reset', [PasswordResetController::class, 'form'])->name('password.reset');
     Route::post('password/reset', [PasswordResetController::class, 'reset'])->middleware('throttle:10,1')->name('password.update');
+
+    // Student self sign-up: email + 6-digit code, or Google. Nothing is stored until verified.
+    Route::get('register', [RegisterController::class, 'create'])->name('register');
+    Route::post('register', [RegisterController::class, 'store'])->middleware('throttle:6,10')->name('register.store');
+    Route::get('register/verify', [RegisterController::class, 'verifyForm'])->name('register.verify');
+    Route::post('register/verify', [RegisterController::class, 'verify'])->middleware('throttle:10,1')->name('register.verify.check');
+    Route::post('register/resend', [RegisterController::class, 'resend'])->middleware('throttle:4,10')->name('register.resend');
+
+    Route::get('auth/google', [GoogleAuthController::class, 'redirect'])->middleware('throttle:20,1')->name('auth.google');
+    Route::get('auth/google/callback', [GoogleAuthController::class, 'callback'])->middleware('throttle:20,1')->name('auth.google.callback');
+    Route::get('register/google', [GoogleAuthController::class, 'form'])->name('register.google.form');
+    Route::post('register/google', [GoogleAuthController::class, 'store'])->middleware('throttle:6,10')->name('register.google.store');
 });
 
 Route::middleware(['auth', 'account.active'])->group(function () {
@@ -99,6 +119,7 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'role:student']
 
     Route::get('courses', [Student\CourseController::class, 'index'])->name('student.courses.index');
     Route::get('courses/{lesson:slug}', [Student\CourseController::class, 'show'])->name('student.courses.show');
+    Route::post('courses/{course}/apply', [Student\CourseController::class, 'apply'])->middleware('throttle:10,10')->name('student.courses.apply');
 
     Route::get('exams', [Student\ExamController::class, 'index'])->name('student.exams.index');
 
@@ -169,6 +190,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
 
     // Students — literal routes are declared before the {student} wildcard so
     // /students/create and /students/import are never captured as an id.
+    Route::get('enrollment-requests', [Admin\EnrollmentRequestController::class, 'index'])->name('enrollment-requests.index')->middleware('perm:courses.manage');
+    Route::post('enrollment-requests/{enrollmentRequest}/approve', [Admin\EnrollmentRequestController::class, 'approve'])->name('enrollment-requests.approve')->middleware('perm:courses.manage');
+    Route::post('enrollment-requests/{enrollmentRequest}/reject', [Admin\EnrollmentRequestController::class, 'reject'])->name('enrollment-requests.reject')->middleware('perm:courses.manage');
     Route::get('profile-requests', [Admin\ProfileRequestController::class, 'index'])->name('profile-requests.index')->middleware('perm:students.update');
     Route::post('profile-requests/{changeRequest}/approve', [Admin\ProfileRequestController::class, 'approve'])->name('profile-requests.approve')->middleware('perm:students.update');
     Route::post('profile-requests/{changeRequest}/reject', [Admin\ProfileRequestController::class, 'reject'])->name('profile-requests.reject')->middleware('perm:students.update');
@@ -361,6 +385,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
     Route::middleware('role:super_admin')->group(function () {
         // removing a quiz WITH its attempts and results — never delegable, like staff management
         Route::delete('quizzes/{quiz}/purge', [Admin\QuizController::class, 'purge'])->name('quizzes.purge');
+
+        // Email setup: SMTP server, sender, staff notice recipients (password stored encrypted).
+        Route::get('mail-settings', [Admin\MailSettingController::class, 'edit'])->name('mail-settings.edit');
+        Route::put('mail-settings', [Admin\MailSettingController::class, 'update'])->name('mail-settings.update');
+        Route::post('mail-settings/test', [Admin\MailSettingController::class, 'test'])->middleware('throttle:10,10')->name('mail-settings.test');
 
         Route::get('staff', [Admin\StaffController::class, 'index'])->name('staff.index');
         Route::get('staff/create', [Admin\StaffController::class, 'create'])->name('staff.create');

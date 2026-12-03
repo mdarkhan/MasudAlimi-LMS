@@ -7,7 +7,7 @@
 @php
     $selected = array_map('intval', (array) $selected);
     $toLatin = fn ($s) => strtr((string) $s, ['০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4', '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9']);
-    $rows = $students->map(fn ($s) => ['id' => (int) $s->id, 'name' => $s->name, 'roll' => (string) $s->roll, 'key' => mb_strtolower($s->name.' '.$toLatin($s->roll))])->values();
+    $rows = $students->map(fn ($s) => ['id' => (int) $s->id, 'name' => $s->display_name, 'roll' => (string) $s->roll, 'key' => mb_strtolower($s->name.' '.$s->name_en.' '.$toLatin($s->roll))])->values();
 @endphp
 
 <div {{ $attributes->merge(['class' => 'rounded-xl border border-line bg-surface-raised']) }}

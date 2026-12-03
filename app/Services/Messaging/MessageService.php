@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Notifications\NotificationService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -68,12 +69,12 @@ class MessageService
      * author check is the whole rule, so it lives here and not only in a controller. The new
      * text is not copied anywhere (no audit payload, no notification) — only the fact is audited.
      *
-     * @throws \Illuminate\Auth\Access\AuthorizationException
+     * @throws AuthorizationException
      */
     public function edit(Message $message, User $editor, string $body): Message
     {
         if ((int) $message->sender_id !== (int) $editor->getKey() || ! $editor->isAdmin()) {
-            throw new \Illuminate\Auth\Access\AuthorizationException('Only the author may edit this message.');
+            throw new AuthorizationException('Only the author may edit this message.');
         }
 
         $body = trim($body);
@@ -94,7 +95,7 @@ class MessageService
     private function notifyOfMessage(Conversation $conversation, User $sender, Message $message): void
     {
         if ($this->readsAsStudent($conversation, $sender)) {
-            $conversation->loadMissing('student:id,name');
+            $conversation->loadMissing('student:id,name,name_en');
 
             foreach ($this->adminsWithMessagingAccess() as $admin) {
                 $this->notifications->notify(
@@ -180,7 +181,7 @@ class MessageService
     {
         return $conversation->messages()
             ->when($afterId !== null, fn ($q) => $q->where('id', '>', $afterId))
-            ->with('sender:id,name')
+            ->with('sender:id,name,name_en')
             ->orderBy('id')
             ->get();
     }
@@ -196,7 +197,7 @@ class MessageService
         // A thread opened via "start a new conversation" but never written in stays out of the list.
         return Conversation::query()
             ->has('messages')
-            ->with(['student:id,name,roll,guardian_name', 'latestMessage'])
+            ->with(['student:id,name,name_en,roll,guardian_name', 'latestMessage'])
             ->withCount(['messages as unread_count' => fn ($q) => $q
                 ->whereNull('messages.read_at')
                 ->whereColumn('messages.sender_id', 'conversations.user_id'),

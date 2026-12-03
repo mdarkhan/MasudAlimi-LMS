@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Mail\PasswordResetLink;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -12,7 +11,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 
@@ -21,7 +19,7 @@ use Illuminate\Validation\Rules\Password;
  * by PointService, inside the same transaction as the point_transactions row.
  */
 #[Fillable([
-    'roll', 'name', 'guardian_name', 'email', 'phone', 'password',
+    'roll', 'name', 'name_en', 'guardian_name', 'guardian_name_en', 'email', 'phone', 'password',
     'status', 'force_password_change', 'is_legacy_import', 'legacy_import_batch_id',
     'legacy_source_key', 'locale',
 ])]
@@ -36,6 +34,16 @@ class User extends Authenticatable
     public const STATUS_SUSPENDED = 'suspended';
 
     public const STATUS_ARCHIVED = 'archived';
+
+    /** Every course is open (admin-created, imported and all accounts that existed before self sign-up). */
+    public const ACCESS_OPEN = 'open';
+
+    /** Only courses staff approved an enrolment request for (self sign-ups). Practice stays open. */
+    public const ACCESS_ENROLLMENT = 'enrollment';
+
+    public const SIGNUP_EMAIL = 'email';
+
+    public const SIGNUP_GOOGLE = 'google';
 
     protected function casts(): array
     {
@@ -69,14 +77,51 @@ class User extends Authenticatable
         ]);
     }
 
-    /** Sends the self-service reset link (called by the password broker with a fresh token). */
-    public function sendPasswordResetNotification($token): void
+    /**
+     * The person's name for the CURRENT interface language: the English name in the English UI
+     * when one is on file, otherwise the Bengali name (which every account has).
+     */
+    public function getDisplayNameAttribute(): string
     {
-        Mail::to($this->email)->send(new PasswordResetLink(
-            $this->name,
-            route('password.reset', ['token' => $token, 'email' => $this->email]),
-            (int) config('auth.passwords.users.expire', 60),
-        ));
+        return self::localisedName($this->name, $this->name_en);
+    }
+
+    /** Guardian (father / husband) name for the current interface language, or null. */
+    public function getGuardianDisplayNameAttribute(): ?string
+    {
+        $name = self::localisedName((string) $this->guardian_name, $this->guardian_name_en);
+
+        return $name !== '' ? $name : null;
+    }
+
+    /** Shared rule for places that only have the raw columns (e.g. leaderboard query rows). */
+    public static function localisedName(?string $bn, ?string $en): string
+    {
+        if (app()->getLocale() === 'en' && filled($en)) {
+            return trim((string) $en);
+        }
+
+        return (string) ($bn ?: $en);
+    }
+
+    /** Whether this student may open the lessons and official exams of the given course. */
+    public function canAccessCourse(?int $courseId): bool
+    {
+        if ($courseId === null || $this->course_access !== self::ACCESS_ENROLLMENT) {
+            return true;
+        }
+
+        return $this->enrolledCourses()->whereKey($courseId)->exists();
+    }
+
+    /** Ids of the courses this student may open, or null when every course is open. @return list<int>|null */
+    public function accessibleCourseIds(): ?array
+    {
+        if ($this->course_access !== self::ACCESS_ENROLLMENT) {
+            return null;
+        }
+
+        return $this->enrolledCourses()->pluck('courses.id')->map(fn ($id) => (int) $id)->all();
     }
 
     public function isActive(): bool

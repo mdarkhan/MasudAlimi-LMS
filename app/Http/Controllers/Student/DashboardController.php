@@ -205,6 +205,8 @@ class DashboardController extends Controller
             ->withCount(['questions as active_questions_count' => fn ($q) => $q->where('is_active', true)])
             ->get()
             ->filter(fn (Quiz $quiz) => in_array($quiz->officialState($now), [Quiz::STATE_OPEN, Quiz::STATE_UPCOMING], true))
+            // A self sign-up only sees exams of courses they are enrolled in here.
+            ->filter(fn (Quiz $quiz) => $user->canAccessCourse($quiz->course_id))
             ->sort(function (Quiz $a, Quiz $b) use ($now) {
                 $aOpen = $a->officialState($now) === Quiz::STATE_OPEN;
                 $bOpen = $b->officialState($now) === Quiz::STATE_OPEN;

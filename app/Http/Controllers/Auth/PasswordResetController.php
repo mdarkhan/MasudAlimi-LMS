@@ -3,33 +3,38 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\EmailCode;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Services\Auth\EmailCodeService;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Password as PasswordBroker;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 /**
- * Self-service password reset by email, for accounts that have one. The link goes ONLY
- * to the address already on the account — never to an address typed into this form —
- * and the response is identical whether or not the account exists, has an email, or is
- * suspended, so the form cannot be used to probe for accounts.
+ * Self-service password reset with a 6-digit code mailed to the address ALREADY on the account
+ * (never to an address typed into this form). The visitor sees the same "if an account with an
+ * email exists, a code was sent" page whether or not the account exists, has an email, or is
+ * suspended, so the form cannot be used to probe for accounts. The session only remembers which
+ * account (if any) the code was for; a wrong or missing code is reported identically.
  */
 class PasswordResetController extends Controller
 {
+    private const SESSION = 'password.reset';
+
+    public function __construct(private readonly EmailCodeService $codes) {}
+
     public function request(): View
     {
         return view('auth.forgot-password');
     }
 
-    public function sendLink(Request $request): RedirectResponse
+    public function sendCode(Request $request): RedirectResponse
     {
         $data = $request->validate(['identifier' => ['required', 'string', 'max:190']]);
 
@@ -40,63 +45,72 @@ class PasswordResetController extends Controller
         RateLimiter::hit($key, 3600);
 
         $user = $this->resolveUser($data['identifier']);
+        $eligible = $user && $user->isActive() && filled($user->email);
 
-        if ($user && $user->isActive() && filled($user->email)) {
+        $request->session()->put(self::SESSION, ['user_id' => $eligible ? $user->id : null]);
+
+        if ($eligible && $this->codes->cooldown(EmailCode::RESET, $user->email) === 0) {
             try {
-                PasswordBroker::broker()->sendResetLink(['email' => $user->email]);
+                $this->codes->issue(EmailCode::RESET, $user->email, $user->name, $user->id);
             } catch (\Throwable $e) {
                 // Never tell the visitor (that would confirm the account); never log the address.
-                Log::warning('Password reset mail could not be sent', ['user_id' => $user->id, 'error' => $e::class]);
+                Log::warning('Password reset code could not be sent', ['user_id' => $user->id, 'error' => $e::class]);
             }
         }
 
-        return back()->with('status', __('auth.reset_link_sent'));
+        return redirect()->route('password.reset')->with('status', __('auth.reset_code_sent'));
     }
 
-    public function form(Request $request, string $token): View
+    public function form(Request $request): View|RedirectResponse
     {
-        return view('auth.reset-password', ['token' => $token, 'email' => (string) $request->query('email', '')]);
+        if (! $request->session()->has(self::SESSION)) {
+            return redirect()->route('password.request');
+        }
+
+        return view('auth.reset-password');
     }
 
     public function reset(Request $request, AuditLogger $audit): RedirectResponse
     {
-        $request->validate(['token' => ['required', 'string'], 'email' => ['required', 'email']]);
+        $state = $request->session()->get(self::SESSION);
+        if (! is_array($state)) {
+            return redirect()->route('password.request');
+        }
 
-        $account = User::query()->where('email', $request->input('email'))->first();
+        $account = $state['user_id'] ? User::query()->find($state['user_id']) : null;
+
         $request->validate([
+            'code' => ['required', 'string', 'max:20'],
             'password' => ['required', 'confirmed', $account?->passwordRule() ?? Password::min(6)],
         ]);
 
-        $invalid = fn () => back()->withInput($request->only('email'))
-            ->withErrors(['email' => __('auth.reset_invalid')]);
+        $result = ($account && $account->isActive() && filled($account->email))
+            ? $this->codes->verify(EmailCode::RESET, $account->email, (string) $request->input('code'))
+            : 'wrong';
 
-        if ($account && ! $account->isActive()) {
-            return $invalid();
+        if ($result !== 'ok') {
+            return back()->withErrors(['code' => __($result === 'expired' ? 'auth.reset_code_expired' : 'auth.reset_code_wrong')]);
         }
 
-        $status = PasswordBroker::broker()->reset(
-            $request->only('email', 'password', 'password_confirmation', 'token'),
-            function (User $user, string $password) use ($audit) {
-                $user->forceFill(['password' => Hash::make($password), 'force_password_change' => false])->save();
-                $user->rotateRememberToken();
-                DB::table('sessions')->where('user_id', $user->id)->delete();   // signed-in copies of the old password die
+        DB::transaction(function () use ($account, $request, $audit) {
+            $account->forceFill(['password' => $request->input('password'), 'force_password_change' => false])->save();
+            $account->rotateRememberToken();
+            DB::table('sessions')->where('user_id', $account->id)->delete();   // signed-in copies of the old password die
+            $audit->log('password.reset_by_email', $account, actor: $account);
+        });
+        event(new PasswordReset($account));
 
-                $audit->log('password.reset_by_email', $user, actor: $user);
-                event(new PasswordReset($user));
-            }
-        );
-
-        if ($status !== PasswordBroker::PASSWORD_RESET) {
-            return $invalid();
-        }
+        $request->session()->forget(self::SESSION);
 
         return redirect()->route('login')->with('success', __('auth.reset_done'));
     }
 
     private function resolveUser(string $identifier): ?User
     {
+        $identifier = trim($identifier);
+
         if (str_contains($identifier, '@')) {
-            return User::query()->where('email', trim($identifier))->first();
+            return User::query()->where('email', $identifier)->first();
         }
 
         return User::query()->where('roll', User::normaliseRoll($identifier))->first();

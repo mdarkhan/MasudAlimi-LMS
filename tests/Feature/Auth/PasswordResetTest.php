@@ -2,15 +2,19 @@
 
 namespace Tests\Feature\Auth;
 
-use App\Mail\PasswordResetLink;
+use App\Mail\OneTimeCode;
+use App\Models\EmailCode;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
+/** Self-service password reset with a 6-digit code mailed to the account's own address. */
 class PasswordResetTest extends TestCase
 {
     use RefreshDatabase;
@@ -19,6 +23,7 @@ class PasswordResetTest extends TestCase
     {
         parent::setUp();
         Cache::flush();
+        Mail::fake();
     }
 
     private function studentWithEmail(string $email = 'kid@example.com'): User
@@ -29,110 +34,125 @@ class PasswordResetTest extends TestCase
         return $s->fresh();
     }
 
-    /** Request a link and return the token + url from the mail that would have been sent. */
-    private function requestLink(string $identifier): ?string
+    /** Ask for a code and return it from the mail that would have been sent (null if none). */
+    private function requestCode(string $identifier): ?string
     {
-        Mail::fake();
-        $this->post(route('password.email'), ['identifier' => $identifier])->assertSessionHas('status');
+        $this->post(route('password.email'), ['identifier' => $identifier])
+            ->assertRedirect(route('password.reset'))->assertSessionHas('status');
 
-        $url = null;
-        Mail::assertSent(PasswordResetLink::class, function (PasswordResetLink $m) use (&$url) {
-            $url = $m->url;
+        $code = null;
+        Mail::assertSent(OneTimeCode::class, function (OneTimeCode $m) use (&$code) {
+            $code = $m->code;
 
             return true;
         });
 
-        return $url;
+        return $code;
     }
 
-    public function test_a_student_with_an_email_gets_a_link_by_roll_and_can_reset(): void
+    private function submit(string $code, string $password = 'নতুনপাস১২৩'): TestResponse
+    {
+        return $this->post(route('password.update'), [
+            'code' => $code, 'password' => $password, 'password_confirmation' => $password,
+        ]);
+    }
+
+    public function test_a_student_gets_a_code_by_roll_and_can_reset(): void
     {
         $s = $this->studentWithEmail();
-        $oldHash = $s->password;
+        $code = $this->requestCode($s->roll);
+        $this->assertMatchesRegularExpression('/^\d{6}$/', $code);
+        Mail::assertSent(OneTimeCode::class, fn ($m) => $m->hasTo('kid@example.com') && $m->purpose === EmailCode::RESET);
 
-        $url = $this->requestLink($s->roll);
-        $this->assertStringContainsString('password/reset/', $url);
+        $this->get(route('password.reset'))->assertOk();
+        $this->submit($code)->assertRedirect(route('login'))->assertSessionHas('success');
 
-        $this->get($url)->assertOk();
-
-        parse_str(parse_url($url, PHP_URL_QUERY), $q);
-        $token = basename(parse_url($url, PHP_URL_PATH));
-
-        $this->post(route('password.update'), [
-            'token' => $token, 'email' => $q['email'], 'password' => 'newsecret1', 'password_confirmation' => 'newsecret1',
-        ])->assertRedirect(route('login'));
-
-        $s->refresh();
-        $this->assertNotSame($oldHash, $s->password);
-        $this->assertTrue(Hash::check('newsecret1', $s->password));
-        $this->assertFalse($s->force_password_change);
-        $this->assertDatabaseHas('audit_logs', ['action' => 'password.reset_by_email']);
+        $this->assertTrue(Hash::check('নতুনপাস১২৩', $s->fresh()->password));
+        $this->assertDatabaseHas('audit_logs', ['action' => 'password.reset_by_email', 'auditable_id' => $s->id]);
     }
 
-    public function test_the_link_is_single_use(): void
+    public function test_the_code_works_by_email_too_and_bengali_digits_are_accepted(): void
+    {
+        $s = $this->studentWithEmail('Mixed@Example.com');
+        $code = $this->requestCode('mixed@example.com');
+
+        $bn = strtr($code, ['0' => '০', '1' => '১', '2' => '২', '3' => '৩', '4' => '৪', '5' => '৫', '6' => '৬', '7' => '৭', '8' => '৮', '9' => '৯']);
+        $this->submit($bn, 'secret12')->assertRedirect(route('login'));
+        $this->assertTrue(Hash::check('secret12', $s->fresh()->password));
+    }
+
+    public function test_the_code_is_single_use(): void
     {
         $s = $this->studentWithEmail();
-        $url = $this->requestLink($s->email);
-        $token = basename(parse_url($url, PHP_URL_PATH));
-        $payload = ['token' => $token, 'email' => $s->email, 'password' => 'newsecret1', 'password_confirmation' => 'newsecret1'];
+        $code = $this->requestCode($s->roll);
+        $this->submit($code, 'first-pass')->assertRedirect(route('login'));
 
-        $this->post(route('password.update'), $payload)->assertRedirect(route('login'));
-        $this->post(route('password.update'), array_merge($payload, ['password' => 'another22', 'password_confirmation' => 'another22']))
-            ->assertSessionHasErrors('email');
-
-        $this->assertTrue(Hash::check('newsecret1', $s->fresh()->password));
+        // A second try with the same code (session gone → back to the start; re-armed session → refused).
+        $this->post(route('password.email'), ['identifier' => $s->roll]);
+        $this->submit($code, 'second-pass')->assertSessionHasErrors('code');
+        $this->assertTrue(Hash::check('first-pass', $s->fresh()->password));
     }
 
-    public function test_a_wrong_token_or_email_changes_nothing(): void
+    public function test_wrong_codes_are_counted_and_the_code_dies_after_five(): void
     {
         $s = $this->studentWithEmail();
-        $this->requestLink($s->email);
+        $code = $this->requestCode($s->roll);
+        $wrong = $code === '111111' ? '222222' : '111111';
 
-        $this->post(route('password.update'), ['token' => 'nope', 'email' => $s->email, 'password' => 'newsecret1', 'password_confirmation' => 'newsecret1'])
-            ->assertSessionHasErrors('email');
-
-        $this->assertFalse(Hash::check('newsecret1', $s->fresh()->password));
+        for ($i = 0; $i < 5; $i++) {
+            $this->submit($wrong)->assertSessionHasErrors('code');
+        }
+        // Even the right code is now refused.
+        $this->submit($code)->assertSessionHasErrors('code');
+        $this->assertFalse(Hash::check('নতুনপাস১২৩', $s->fresh()->password));
     }
 
-    public function test_the_response_is_identical_and_nothing_is_sent_for_unknown_no_email_or_suspended_accounts(): void
+    public function test_an_expired_code_is_refused(): void
     {
-        Mail::fake();
+        $s = $this->studentWithEmail();
+        $code = $this->requestCode($s->roll);
+        $this->travel(11)->minutes();
+
+        $this->submit($code)->assertSessionHasErrors('code');
+        $this->assertFalse(Hash::check('নতুনপাস১২৩', $s->fresh()->password));
+    }
+
+    public function test_unknown_no_email_and_suspended_accounts_get_the_same_answer_and_no_mail(): void
+    {
         $noEmail = $this->makeStudent();
         $noEmail->forceFill(['email' => null])->save();
         $suspended = $this->studentWithEmail('sus@example.com');
         $suspended->forceFill(['status' => User::STATUS_SUSPENDED])->save();
+        $this->withoutMiddleware(ThrottleRequests::class);
 
-        $messages = [];
-        foreach (['99999', $noEmail->roll, 'sus@example.com', 'ghost@example.com'] as $id) {
-            $r = $this->post(route('password.email'), ['identifier' => $id]);
-            $r->assertSessionHas('status')->assertSessionHasNoErrors();
-            $messages[] = session('status');
+        foreach (['99999', $noEmail->roll, $suspended->roll, 'nobody@example.com'] as $id) {
+            $this->post(route('password.email'), ['identifier' => $id])
+                ->assertRedirect(route('password.reset'))->assertSessionHas('status', __('auth.reset_code_sent'));
+            $this->submit('123456')->assertSessionHasErrors('code');
         }
 
-        $this->assertCount(1, array_unique($messages));
         Mail::assertNothingSent();
     }
 
-    public function test_a_link_is_never_sent_to_an_address_supplied_in_the_form(): void
+    public function test_a_code_is_never_sent_to_an_address_supplied_in_the_form(): void
     {
         $s = $this->studentWithEmail('real@example.com');
-        Mail::fake();
+        $this->post(route('password.email'), ['identifier' => 'attacker@example.com']);
+        Mail::assertNothingSent();
 
-        $this->post(route('password.email'), ['identifier' => $s->roll, 'email' => 'attacker@example.com']);
-
-        Mail::assertSent(PasswordResetLink::class, fn ($m) => $m->hasTo('real@example.com') && ! $m->hasTo('attacker@example.com'));
+        $this->requestCode($s->roll);
+        Mail::assertSent(OneTimeCode::class, fn ($m) => $m->hasTo('real@example.com') && ! $m->hasTo('attacker@example.com'));
     }
 
     public function test_reset_drops_existing_sessions_and_remember_tokens(): void
     {
         $s = $this->studentWithEmail();
-        DB::table('sessions')->insert(['id' => 'abc', 'user_id' => $s->id, 'ip_address' => '1.1.1.1', 'user_agent' => 'x', 'payload' => '', 'last_activity' => time()]);
         $s->forceFill(['remember_token' => 'old-token'])->save();
+        DB::table('sessions')->insert(['id' => 'live-sess', 'user_id' => $s->id, 'ip_address' => '1.1.1.1', 'user_agent' => 'x', 'payload' => 'x', 'last_activity' => time()]);
 
-        $token = basename(parse_url($this->requestLink($s->email), PHP_URL_PATH));
-        $this->post(route('password.update'), ['token' => $token, 'email' => $s->email, 'password' => 'newsecret1', 'password_confirmation' => 'newsecret1']);
+        $this->submit($this->requestCode($s->roll))->assertRedirect(route('login'));
 
-        $this->assertDatabaseMissing('sessions', ['user_id' => $s->id]);
+        $this->assertDatabaseMissing('sessions', ['id' => 'live-sess']);
         $this->assertNotSame('old-token', $s->fresh()->remember_token);
     }
 
@@ -140,28 +160,27 @@ class PasswordResetTest extends TestCase
     {
         $admin = $this->makeAdmin();
         $admin->forceFill(['email' => 'boss@example.com'])->save();
-        $token = basename(parse_url($this->requestLink('boss@example.com'), PHP_URL_PATH));
+        $code = $this->requestCode('boss@example.com');
 
-        $this->post(route('password.update'), ['token' => $token, 'email' => 'boss@example.com', 'password' => 'short123', 'password_confirmation' => 'short123'])
-            ->assertSessionHasErrors('password');
-        $this->post(route('password.update'), ['token' => $token, 'email' => 'boss@example.com', 'password' => 'longenough123', 'password_confirmation' => 'longenough123'])
-            ->assertRedirect(route('login'));
+        $this->submit($code, 'short1')->assertSessionHasErrors('password');
+        $this->submit($code, 'LongEnough123')->assertRedirect(route('login'));
+        $this->assertTrue(Hash::check('LongEnough123', $admin->fresh()->password));
     }
 
-    public function test_the_request_form_is_throttled_per_ip(): void
+    public function test_resend_is_rate_limited_per_address(): void
     {
-        Mail::fake();
-        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);   // isolate the controller's own hourly cap
-        for ($i = 0; $i < 10; $i++) {
-            $this->post(route('password.email'), ['identifier' => 'x'.$i])->assertSessionHas('status');
-        }
+        $s = $this->studentWithEmail();
+        $this->requestCode($s->roll);
+        $this->post(route('password.email'), ['identifier' => $s->roll]);
 
-        $this->post(route('password.email'), ['identifier' => 'x-final'])->assertSessionHasErrors('identifier');
+        Mail::assertSentCount(1);   // the second request inside a minute sends nothing new
+        $this->travel(61)->seconds();
+        $this->post(route('password.email'), ['identifier' => $s->roll]);
+        Mail::assertSentCount(2);
     }
 
-    public function test_the_login_page_links_to_the_reset_form(): void
+    public function test_reset_page_without_a_request_goes_back_to_the_start(): void
     {
-        $this->get(route('login'))->assertSee(route('password.request'), false);
-        $this->get(route('password.request'))->assertOk();
+        $this->get(route('password.reset'))->assertRedirect(route('password.request'));
     }
 }

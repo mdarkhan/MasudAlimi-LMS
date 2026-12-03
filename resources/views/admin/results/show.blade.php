@@ -15,7 +15,7 @@
         {{-- Left: identity + scores + adjustment --}}
         <div class="space-y-5">
             <x-ui.card>
-                <h2 class="font-bold text-ink">{{ $attempt->user->name }}</h2>
+                <h2 class="font-bold text-ink">{{ $attempt->user->display_name }}</h2>
                 <p class="text-sm text-muted tabular-nums">{{ __('results_admin.col_roll') }}: {{ $attempt->user->roll ? bn($attempt->user->roll) : '—' }}</p>
                 <p class="text-sm text-ink mt-1">{{ $quiz->title }}</p>
                 <div class="mt-3 flex flex-wrap items-center gap-2">
@@ -80,7 +80,7 @@
                     <ul class="space-y-2 text-sm">
                         @foreach ($attempt->scoreAdjustments->sortByDesc('created_at') as $adj)
                             <li class="border-b border-line pb-2 last:border-0">
-                                <p class="text-ink">{{ __('results_admin.adjusted_by', ['name' => $adj->admin->name, 'old' => bn($adj->old_final), 'new' => bn($adj->new_final)]) }}</p>
+                                <p class="text-ink">{{ __('results_admin.adjusted_by', ['name' => $adj->admin->display_name, 'old' => bn($adj->old_final), 'new' => bn($adj->new_final)]) }}</p>
                                 <p class="text-xs text-muted">{{ $adj->reason }} · {{ $fmt($adj->created_at) }}</p>
                             </li>
                         @endforeach

@@ -1,4 +1,4 @@
-<x-layout.admin :title="__('amol.heading')" :heading="$student->name">
+<x-layout.admin :title="__('amol.heading')" :heading="$student->display_name">
     <div class="flex items-center gap-3 mb-4">
         <x-ui.button :href="route('admin.amol.index')" variant="ghost" size="sm">
             <x-ui.icon name="chevron" class="w-4 h-4 rotate-180" /> {{ __('messages.back_to_inbox') }}

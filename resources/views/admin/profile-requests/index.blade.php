@@ -9,16 +9,17 @@
                 <x-ui.card>
                     <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
                         <div>
-                            <a href="{{ route('admin.students.show', $r->student) }}" class="font-bold text-ink hover:text-brand">{{ $r->student->name }}</a>
+                            <a href="{{ route('admin.students.show', $r->student) }}" class="font-bold text-ink hover:text-brand">{{ $r->student->display_name }}</a>
                             <span class="text-sm text-muted tabular-nums"> · {{ __('students.roll_col') }} {{ bn($r->student->roll) }}</span>
                         </div>
                         <span class="text-xs text-muted tabular-nums">{{ dt_label($r->created_at) }}</span>
                     </div>
 
                     <div class="grid sm:grid-cols-2 gap-3 mb-3">
-                        @foreach ([['name', 'old_name', 'new_name', $r->changesName()], ['guardian', 'old_guardian_name', 'new_guardian_name', $r->changesGuardian()]] as [$label, $old, $new, $changed])
+                        @foreach ([['profile_requests.name', 'old_name', 'new_name', $r->changesName()], ['profile_requests.guardian', 'old_guardian_name', 'new_guardian_name', $r->changesGuardian()], ['signup.name_en', 'old_name_en', 'new_name_en', $r->changesNameEn()], ['signup.guardian_en', 'old_guardian_name_en', 'new_guardian_name_en', $r->changesGuardianEn()]] as [$label, $old, $new, $changed])
+                            @continue(str_starts_with($label, 'signup.') && ! $changed)
                             <div @class(['rounded-xl border p-3 text-sm', 'border-brand/40 bg-brand-tint/30' => $changed, 'border-line opacity-60' => ! $changed])>
-                                <p class="text-xs text-muted mb-1">{{ __('profile_requests.'.$label) }}@unless ($changed) · {{ __('profile_requests.unchanged') }}@endunless</p>
+                                <p class="text-xs text-muted mb-1">{{ __($label) }}@unless ($changed) · {{ __('profile_requests.unchanged') }}@endunless</p>
                                 <p class="text-muted"><s>{{ $r->{$old} ?: '—' }}</s></p>
                                 <p class="font-bold text-ink">→ {{ $r->{$new} ?: '—' }}</p>
                             </div>
@@ -60,10 +61,10 @@
             </x-slot:head>
             @foreach ($recent as $r)
                 <tr>
-                    <td class="px-4 py-3">{{ $r->student?->name }}</td>
+                    <td class="px-4 py-3">{{ $r->student?->display_name }}</td>
                     <td class="px-4 py-3 text-muted"><s>{{ $r->old_name }}</s> → {{ $r->new_name }}</td>
                     <td class="px-4 py-3 text-center"><x-ui.badge :color="$r->status === 'approved' ? 'success' : 'danger'">{{ __('profile_requests.status_'.$r->status) }}</x-ui.badge></td>
-                    <td class="px-4 py-3 text-xs text-muted">{{ $r->reviewer?->name ?? '—' }} · {{ dt_label($r->reviewed_at) }}</td>
+                    <td class="px-4 py-3 text-xs text-muted">{{ $r->reviewer?->display_name ?? '—' }} · {{ dt_label($r->reviewed_at) }}</td>
                 </tr>
             @endforeach
         </x-ui.table>

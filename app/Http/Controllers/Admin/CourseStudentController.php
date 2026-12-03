@@ -23,7 +23,7 @@ class CourseStudentController extends Controller
             'course' => $course,
             'enrolled' => $enrolled,
             'candidates' => User::query()->students()->where('status', User::STATUS_ACTIVE)
-                ->whereNotIn('id', $enrolled->modelKeys())->orderByRoll()->get(['id', 'name', 'roll']),
+                ->whereNotIn('id', $enrolled->modelKeys())->orderByRoll()->get(['id', 'name', 'name_en', 'roll']),
         ]);
     }
 

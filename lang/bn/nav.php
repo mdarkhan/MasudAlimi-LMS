@@ -66,4 +66,6 @@ return [
     'group_progress' => 'অগ্রগতি ও আমল',
     'group_connect' => 'যোগাযোগ',
     'group_account' => 'অ্যাকাউন্ট',
+    'enrollment_requests' => 'ভর্তির আবেদন',
+    'mail_settings' => 'ইমেইল সেটআপ',
 ];

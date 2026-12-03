@@ -17,7 +17,7 @@
                     <div class="space-y-2">
                         @foreach ($results['students'] as $student)
                             <a href="{{ route('admin.students.show', $student) }}" class="flex items-center justify-between p-3 rounded-xl border border-line bg-card hover:border-brand/40">
-                                <span class="font-semibold text-ink">{{ $student->name }}</span>
+                                <span class="font-semibold text-ink">{{ $student->display_name }}</span>
                                 <span class="text-xs text-muted tabular-nums">{{ bn($student->roll) }}</span>
                             </a>
                         @endforeach

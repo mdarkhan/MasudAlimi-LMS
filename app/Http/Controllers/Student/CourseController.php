@@ -5,17 +5,28 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\Lesson;
+use App\Services\Courses\CourseEnrollmentService;
 use App\Services\Progress\LessonProgressService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class CourseController extends Controller
 {
-    public function __construct(private readonly LessonProgressService $progress) {}
+    public function __construct(
+        private readonly LessonProgressService $progress,
+        private readonly CourseEnrollmentService $enrollment,
+    ) {}
 
     public function index(Request $request): View
     {
-        $courses = Course::query()->where('is_published', true)->orderBy('sort_order')->get();
+        $user = $request->user();
+        $allCourses = Course::query()->where('is_published', true)->orderBy('sort_order')->get();
+
+        // Self sign-ups see lessons of the courses they are enrolled in; every other course
+        // appears in the enrolment panel with an "apply" button. Everyone else: all courses.
+        $allowed = $user->accessibleCourseIds();
+        $courses = $allowed === null ? $allCourses : $allCourses->whereIn('id', $allowed)->values();
 
         $search = trim((string) $request->query('q', ''));
         $courseFilter = $request->query('course');
@@ -23,6 +34,7 @@ class CourseController extends Controller
         $lessons = Lesson::query()
             ->where('is_published', true)
             ->whereHas('course', fn ($q) => $q->where('is_published', true))
+            ->when($allowed !== null, fn ($q) => $q->whereIn('course_id', $allowed))
             ->when($courseFilter, fn ($q) => $q->whereHas('course', fn ($c) => $c->where('slug', $courseFilter)))
             ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
                 ->where('title', 'like', "%{$search}%")
@@ -33,12 +45,36 @@ class CourseController extends Controller
             ->paginate(18)
             ->withQueryString();
 
-        return view('student.courses.index', compact('courses', 'lessons', 'search', 'courseFilter'));
+        return view('student.courses.index', [
+            'courses' => $courses,
+            'lessons' => $lessons,
+            'search' => $search,
+            'courseFilter' => $courseFilter,
+            'enrollmentMode' => $allowed !== null,
+            'allCourses' => $allCourses,
+            'allowed' => $allowed ?? [],
+            'requests' => $allowed !== null ? $this->enrollment->requestsFor($user) : collect(),
+            'focusCourse' => (int) $request->query('enroll'),
+        ]);
     }
 
-    public function show(Request $request, Lesson $lesson): View
+    /** A self-signed-up student applies to join a course. */
+    public function apply(Request $request, Course $course): RedirectResponse
+    {
+        $data = $request->validate(['message' => ['nullable', 'string', 'max:500']]);
+        $this->enrollment->apply($request->user(), $course, $data['message'] ?? null);
+
+        return redirect()->route('student.courses.index')->with('success', __('enrollment.applied', ['course' => $course->title]));
+    }
+
+    public function show(Request $request, Lesson $lesson): View|RedirectResponse
     {
         abort_unless($lesson->is_published && $lesson->course->is_published, 404);
+
+        if (! $request->user()->canAccessCourse($lesson->course_id)) {
+            return redirect()->route('student.courses.index', ['enroll' => $lesson->course_id])
+                ->with('error', __('enrollment.lesson_locked'));
+        }
 
         $lesson->load('resources', 'course');
 

@@ -9,8 +9,10 @@ use App\Models\Conversation;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Services\Import\BengaliText;
 use App\Support\StudentSort;
 use App\Support\TemporaryPassword;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -65,14 +67,14 @@ class StudentController extends Controller
     }
 
     /**
-     * @return \Illuminate\Database\Eloquent\Builder<User>
+     * @return Builder<User>
      */
     private function filteredQuery(string $search, ?string $status)
     {
         return User::query()->students()
             ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
                 ->where('name', 'like', "%{$search}%")
-                ->orWhere('roll', 'like', '%'.\App\Services\Import\BengaliText::toLatinDigits($search).'%')))
+                ->orWhere('roll', 'like', '%'.BengaliText::toLatinDigits($search).'%')))
             ->when(in_array($status, ['active', 'suspended', 'archived'], true), fn ($q) => $q->where('status', $status));
     }
 
@@ -97,7 +99,9 @@ class StudentController extends Controller
             $student = User::query()->create([
                 'roll' => $data['roll'],
                 'name' => $data['name'],
+                'name_en' => $data['name_en'] ?? null,
                 'guardian_name' => $data['guardian_name'] ?? null,
+                'guardian_name_en' => $data['guardian_name_en'] ?? null,
                 'email' => $data['email'] ?? null,
                 'phone' => $data['phone'] ?? null,
                 'password' => Hash::make($plain),   // hashed immediately; plaintext never stored
@@ -149,12 +153,16 @@ class StudentController extends Controller
     {
         $this->ensureStudent($student);
 
-        $before = $student->only(['roll', 'name', 'guardian_name', 'email', 'phone']);
-        $student->fill($request->validated())->save();
+        $fields = ['roll', 'name', 'name_en', 'guardian_name', 'guardian_name_en', 'email', 'phone', 'course_access'];
+        $before = $student->only($fields);
+        $data = $request->validated();
+        // course_access is not mass-assignable: only this staff form may change it.
+        $student->fill(collect($data)->except('course_access')->all());
+        $student->forceFill(['course_access' => $data['course_access'] ?? $student->course_access])->save();
 
         $this->audit->log('student.updated', $student,
             before: $before,
-            after: $student->only(['roll', 'name', 'guardian_name', 'email', 'phone']),
+            after: $student->only($fields),
         );
 
         return redirect()->route('admin.students.show', $student)

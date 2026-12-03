@@ -7,6 +7,7 @@ use App\Models\CourseCompletion;
 use App\Models\Lesson;
 use App\Models\LessonView;
 use App\Models\User;
+use Illuminate\Support\Collection;
 
 /**
  * The single place that tracks which lessons a student has opened — the basis for
@@ -74,6 +75,8 @@ class LessonProgressService
             ->whereHas('course', fn ($q) => $q->where('is_published', true))
             ->whereDoesntHave('views', fn ($q) => $q->where('user_id', $user->getKey()))
             ->when($course, fn ($q) => $q->where('course_id', $course->getKey()))
+            // never suggest a lesson of a course a self sign-up is not enrolled in
+            ->when($user->accessibleCourseIds() !== null, fn ($q) => $q->whereIn('course_id', $user->accessibleCourseIds()))
             ->orderBy('course_id')
             ->orderBy('sort_order')
             ->first();
@@ -99,8 +102,8 @@ class LessonProgressService
         }
     }
 
-    /** @return \Illuminate\Support\Collection<int, int> */
-    private function publishedLessonIds(Course $course): \Illuminate\Support\Collection
+    /** @return Collection<int, int> */
+    private function publishedLessonIds(Course $course): Collection
     {
         return Lesson::query()->where('course_id', $course->getKey())->where('is_published', true)->pluck('id');
     }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Auth\EmailCodeService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -31,3 +32,6 @@ Schedule::command('exams:send-notifications')->everyTenMinutes()->withoutOverlap
 // Feedback forms closing within 24 hours: one "last chance" bell reminder per deadline to the
 // students who have not answered. Once-only (closing_reminder_sent_at), so the cadence is safe.
 Schedule::command('feedback:send-reminders')->everyTenMinutes()->withoutOverlapping();
+
+// Used / expired sign-up and password-reset codes (only hashes are stored) — nothing to keep.
+Schedule::call(fn () => app(EmailCodeService::class)->prune())->name('email-codes:prune')->daily();

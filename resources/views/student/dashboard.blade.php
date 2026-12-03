@@ -3,6 +3,20 @@
         <div class="mb-6"><x-ui.notice-banner :notices="$notices" /></div>
     @endif
 
+    {{-- Just signed up: say hello once, with the roll and the one next step (enrol in a course). --}}
+    @if (session('signup_welcome'))
+        <div class="mb-6 rounded-[--radius-card] border border-brand/40 bg-brand-tint/50 p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-brand text-brand-ink grid place-items-center shrink-0"><x-ui.icon name="check" class="w-6 h-6" /></div>
+            <div class="flex-1 min-w-0">
+                <p class="font-bold text-ink">{{ __('signup.welcome_title') }}</p>
+                <p class="text-sm text-muted mt-0.5">{{ __('signup.welcome_body', ['roll' => bn(session('signup_welcome'))]) }}</p>
+            </div>
+            @if ($user->course_access === \App\Models\User::ACCESS_ENROLLMENT)
+                <x-ui.button :href="route('student.courses.index')" class="shrink-0">{{ __('signup.welcome_cta') }}</x-ui.button>
+            @endif
+        </div>
+    @endif
+
     {{-- Welcome --}}
     <x-ui.card class="relative overflow-hidden mb-6">
         <div class="absolute inset-0 geo-accent opacity-50" aria-hidden="true"></div>
@@ -16,9 +30,9 @@
             </div>
             <div class="min-w-0">
                 <p class="text-sm text-muted">{{ __('dashboard.greeting') }}</p>
-                <h2 class="text-2xl font-black text-ink mt-0.5 leading-snug pl-1.5 -ml-1.5">{{ $user->name }}</h2>
-                @if ($user->guardian_name)
-                    <p class="text-sm text-muted leading-snug pl-1.5 -ml-1.5">{{ $user->guardian_name }}</p>
+                <h2 class="text-2xl font-black text-ink mt-0.5 leading-snug pl-1.5 -ml-1.5">{{ $user->display_name }}</h2>
+                @if ($user->guardian_display_name)
+                    <p class="text-sm text-muted leading-snug pl-1.5 -ml-1.5">{{ $user->guardian_display_name }}</p>
                 @endif
                 <div class="mt-2">
                     <x-ui.badge color="success">{{ __('dashboard.active') }}</x-ui.badge>

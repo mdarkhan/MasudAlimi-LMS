@@ -30,7 +30,7 @@ class BlogController extends Controller
 
         $posts = Post::query()
             ->public()
-            ->with(['category', 'author:id,name'])
+            ->with(['category', 'author:id,name,name_en'])
             ->when($category, fn ($query) => $query->where('post_category_id', $category->id))
             ->when($tag, fn ($query) => $query->whereHas('tags', fn ($t) => $t->whereKey($tag->getKey())))
             ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w
@@ -61,7 +61,7 @@ class BlogController extends Controller
         // Route binding resolves any slug; the gate keeps drafts/archived/scheduled out.
         abort_unless($post->isPublic(), 404);
 
-        $post->load(['category', 'author:id,name', 'tags']);
+        $post->load(['category', 'author:id,name,name_en', 'tags']);
         $this->recordView($post);
 
         $related = Post::query()

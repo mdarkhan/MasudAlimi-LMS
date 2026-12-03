@@ -50,7 +50,7 @@ class MessageController extends Controller
 
         if ($request->wantsJson()) {
             return response()->json([
-                'message' => MessagePresenter::one($message->load('sender:id,name'), $student),
+                'message' => MessagePresenter::one($message->load('sender:id,name,name_en'), $student),
             ], 201);
         }
 

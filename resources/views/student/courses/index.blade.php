@@ -1,4 +1,12 @@
 <x-layout.student :title="__('nav.courses')" :heading="__('courses.heading')">
+    @if ($enrollmentMode)
+        @include('student.courses._enrollment')
+        @if ($courses->isEmpty())
+            <x-ui.card><x-ui.empty :title="__('enrollment.no_lessons_yet')">{{ __('enrollment.no_lessons_hint') }}</x-ui.empty></x-ui.card>
+        @endif
+    @endif
+
+    @if (! $enrollmentMode || $courses->isNotEmpty())
     {{-- Filters --}}
     <form method="GET" class="flex flex-col sm:flex-row gap-3 mb-6">
         <div class="flex gap-2 overflow-x-auto hide-scrollbar pb-1">
@@ -44,5 +52,6 @@
             @endforeach
         </div>
         <div class="mt-6">{{ $lessons->links('components.pagination') }}</div>
+    @endif
     @endif
 </x-layout.student>

@@ -19,6 +19,7 @@ class SitemapController extends Controller
             ['loc' => route('blog.index'), 'priority' => '0.8'],
             ['loc' => route('zakat.index'), 'priority' => '0.7'],
             ['loc' => route('ask-ustaz.show'), 'priority' => '0.6'],
+            ['loc' => route('privacy'), 'priority' => '0.3'],
         ];
 
         foreach (Post::query()->public()->latest('published_at')->get(['slug', 'updated_at']) as $post) {

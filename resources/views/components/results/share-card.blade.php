@@ -11,7 +11,7 @@
         'score' => bn($attempt->final_score),
         'total' => bn($attempt->total_marks_snapshot),
         'rank' => $rank ? __('results.card_rank', ['rank' => bn($rank)]) : null,
-        'name' => $attempt->user->name,
+        'name' => $attempt->user->display_name,
         'roll' => __('results.card_roll', ['roll' => bn($attempt->user->roll)]),
         'footer' => date_label($attempt->submitted_at),
         // always the main site's address, whichever host the card was made on

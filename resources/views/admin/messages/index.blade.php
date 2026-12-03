@@ -10,7 +10,7 @@
                     <x-ui.select name="student_id" required>
                         <option value="">{{ __('messages.pick_student') }}</option>
                         @foreach ($students as $student)
-                            <option value="{{ $student->id }}">{{ $student->roll ? bn($student->roll).' — ' : '' }}{{ $student->name }}</option>
+                            <option value="{{ $student->id }}">{{ $student->roll ? bn($student->roll).' — ' : '' }}{{ $student->display_name }}</option>
                         @endforeach
                     </x-ui.select>
                 </label>
@@ -40,7 +40,7 @@
                     </span>
                     <div class="min-w-0 flex-1">
                         <p class="truncate pl-1.5 -ml-1.5">
-                            <span class="font-semibold text-ink">{{ $conversation->student->name }}</span>
+                            <span class="font-semibold text-ink">{{ $conversation->student->display_name }}</span>
                             @if ($conversation->student->guardian_name)
                                 <span class="text-sm text-muted">· {{ $conversation->student->guardian_name }}</span>
                             @endif

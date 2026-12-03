@@ -17,9 +17,9 @@ class ProfileRequestController extends Controller
     public function index(): View
     {
         return view('admin.profile-requests.index', [
-            'pending' => ProfileChangeRequest::query()->pending()->with('student:id,name,roll,guardian_name')->oldest()->get(),
+            'pending' => ProfileChangeRequest::query()->pending()->with('student:id,name,name_en,roll,guardian_name')->oldest()->get(),
             'recent' => ProfileChangeRequest::query()->whereIn('status', [ProfileChangeRequest::APPROVED, ProfileChangeRequest::REJECTED])
-                ->with(['student:id,name,roll', 'reviewer:id,name'])->latest('reviewed_at')->limit(15)->get(),
+                ->with(['student:id,name,name_en,roll', 'reviewer:id,name,name_en'])->latest('reviewed_at')->limit(15)->get(),
         ]);
     }
 

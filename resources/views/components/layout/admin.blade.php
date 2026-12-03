@@ -16,6 +16,12 @@
         $nav[] = ['label' => __('nav.profile_requests'), 'group' => 'academic', 'href' => route('admin.profile-requests.index'), 'icon' => 'edit', 'active' => request()->routeIs('admin.profile-requests.*'), 'badge' => $pendingRequests ?: null];
     }
 
+    // Self-signed-up students asking to join a course.
+    if ($user?->hasPermission('courses.manage')) {
+        $pendingEnrollments = \App\Models\CourseEnrollmentRequest::query()->pending()->count();
+        $nav[] = ['label' => __('nav.enrollment_requests'), 'group' => 'academic', 'href' => route('admin.enrollment-requests.index'), 'icon' => 'user-plus', 'active' => request()->routeIs('admin.enrollment-requests.*'), 'badge' => $pendingEnrollments ?: null];
+    }
+
     if ($user?->hasPermission('books.manage')) {
         $nav[] = ['label' => __('nav.books'), 'group' => 'content', 'href' => route('admin.books.index'), 'icon' => 'book', 'active' => request()->routeIs('admin.books.*')];
     }
@@ -66,6 +72,7 @@
     // Staff & role management — super_admin only, deliberately not a perm: gate (see
     // routes/web.php): a regular admin must never see or reach this area.
     if ($user?->hasRole(\App\Models\Role::SUPER_ADMIN)) {
+        $nav[] = ['label' => __('nav.mail_settings'), 'group' => 'system', 'href' => route('admin.mail-settings.edit'), 'icon' => 'mail', 'active' => request()->routeIs('admin.mail-settings.*')];
         $nav[] = ['label' => __('nav.staff'), 'group' => 'system', 'href' => route('admin.staff.index'), 'icon' => 'students', 'active' => request()->routeIs('admin.staff.*')];
         $nav[] = ['label' => __('nav.roles'), 'group' => 'system', 'href' => route('admin.roles.index'), 'icon' => 'key', 'active' => request()->routeIs('admin.roles.*')];
     }

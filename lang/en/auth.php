@@ -23,14 +23,27 @@ return [
     'change_password' => 'Change password',
     'forgot_link' => 'Forgot your password?',
     'forgot_title' => 'Reset password',
-    'forgot_hint' => 'Enter your roll number or email. If the account has an email, a reset link is sent there.',
-    'send_reset_link' => 'Send reset link',
+    'forgot_hint' => 'Enter your roll number or email. If the account has an email, a 6-digit code is sent there.',
+    'send_reset_link' => 'Send code',
     'back_to_login' => 'Back to sign in',
-    'reset_link_sent' => 'If the account has an email, a reset link has been sent. Check your inbox (and spam). If there is no email on the account, please contact your teacher.',
     'reset_throttled' => 'Too many attempts. Try again in :seconds seconds.',
-    'reset_invalid' => 'This reset link is invalid or has expired. Please request a new one.',
     'reset_done' => 'Your password has been changed. Sign in with the new password.',
     'email' => 'Email',
     'min_chars_reset' => 'Students: at least 6 characters. Staff: at least 10, with a letter and a number.',
     'hide_password' => 'Hide password',
+
+    // Password reset with an emailed code
+    'reset_code_sent' => 'If the account has an email, a 6-digit code has been sent there (valid for 10 minutes). Check your inbox and spam folder. If there is no email on the account, please contact your teacher.',
+    'reset_code_title' => 'Set a new password',
+    'reset_code_label' => '6-digit code from your email',
+    'reset_code_wrong' => 'That code is not correct. Please check and type it again.',
+    'reset_code_expired' => 'The code has expired or was entered wrongly too many times. Please get a new code.',
+    'reset_new_code' => 'Get a new code',
+    'reset_submit' => 'Change password',
+
+    // Sign-up links on the login page
+    'no_account' => "Don't have an account?",
+    'create_account' => 'Create an account',
+    'or' => 'or',
+    'continue_google' => 'Continue with Google',
 ];

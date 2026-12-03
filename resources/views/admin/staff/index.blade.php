@@ -17,7 +17,7 @@
             @foreach ($staff as $member)
                 <tr class="hover:bg-ink/[0.02]">
                     <td class="px-4 py-3 font-semibold text-ink">
-                        {{ $member->name }}
+                        {{ $member->display_name }}
                         @if ($member->id === auth()->id())
                             <span class="text-xs text-muted font-normal">({{ __('ui.you') }})</span>
                         @endif

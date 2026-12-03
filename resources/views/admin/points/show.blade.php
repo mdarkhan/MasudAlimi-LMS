@@ -1,12 +1,12 @@
-<x-layout.admin :title="$student->name.' — '.__('nav.points')" :heading="__('points.ledger_heading')">
-    <x-ui.breadcrumbs :items="[__('nav.points') => route('admin.points.index'), $student->name => null]" class="mb-5" />
+<x-layout.admin :title="$student->display_name.' — '.__('nav.points')" :heading="__('points.ledger_heading')">
+    <x-ui.breadcrumbs :items="[__('nav.points') => route('admin.points.index'), $student->display_name => null]" class="mb-5" />
 
     <div class="grid gap-6 lg:grid-cols-3">
         {{-- Adjust form --}}
         <div class="space-y-6">
             <x-ui.card>
                 <div class="text-center pb-4 border-b border-line">
-                    <p class="text-sm text-muted">{{ $student->name }} · {{ __('points.roll_prefix') }} {{ bn($student->roll) }}</p>
+                    <p class="text-sm text-muted">{{ $student->display_name }} · {{ __('points.roll_prefix') }} {{ bn($student->roll) }}</p>
                     <p class="text-3xl font-black text-brand mt-1">{{ bn($student->points_balance) }}</p>
                     <p class="text-xs text-muted">{{ __('points.current_balance_short') }}</p>
                 </div>
@@ -56,7 +56,7 @@
                             <td class="px-4 py-3 text-muted whitespace-nowrap">{{ dt_label($tx->created_at) }}</td>
                             <td class="px-4 py-3"><x-ui.badge :color="$tx->amount >= 0 ? 'success' : 'danger'">{{ $tx->type }}</x-ui.badge></td>
                             <td class="px-4 py-3 text-ink">{{ $tx->reason ?? '—' }}</td>
-                            <td class="px-4 py-3 text-muted hidden sm:table-cell">{{ $tx->performedBy?->name ?? __('dashboard.system') }}</td>
+                            <td class="px-4 py-3 text-muted hidden sm:table-cell">{{ $tx->performedBy?->display_name ?? __('dashboard.system') }}</td>
                             <td class="px-4 py-3 text-right font-bold tabular-nums {{ $tx->amount >= 0 ? 'text-brand' : 'text-rose-500' }}">{{ $tx->amount >= 0 ? '+' : '' }}{{ bn($tx->amount) }}</td>
                             <td class="px-4 py-3 text-right text-muted tabular-nums">{{ bn($tx->balance_after) }}</td>
                         </tr>

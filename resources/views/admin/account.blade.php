@@ -5,7 +5,7 @@
             <div class="mx-auto size-16 rounded-2xl bg-brand-tint text-brand grid place-items-center">
                 <x-ui.icon name="profile" class="w-8 h-8" />
             </div>
-            <p class="mt-3 font-bold text-ink text-lg break-words">{{ $user->name }}</p>
+            <p class="mt-3 font-bold text-ink text-lg break-words">{{ $user->display_name }}</p>
             <p class="text-sm text-muted break-all">{{ $user->email }}</p>
             <div class="mt-3">
                 <x-ui.badge color="brand">{{ $user->hasRole(\App\Models\Role::SUPER_ADMIN) ? __('nav.context_super_admin') : __('nav.context_admin') }}</x-ui.badge>

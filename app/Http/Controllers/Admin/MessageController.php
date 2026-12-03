@@ -35,7 +35,7 @@ class MessageController extends Controller
             'students' => User::query()->students()
                 ->where('status', User::STATUS_ACTIVE)
                 ->orderByRoll()
-                ->get(['id', 'name', 'roll']),
+                ->get(['id', 'name', 'name_en', 'roll']),
         ]);
     }
 
@@ -50,7 +50,7 @@ class MessageController extends Controller
         $this->notifications->markReadForSubject($admin, 'conversation', $conversation->getKey());
 
         return view('admin.messages.show', [
-            'conversation' => $conversation->load('student:id,name,roll'),
+            'conversation' => $conversation->load('student:id,name,name_en,roll'),
             'messages' => MessagePresenter::collection(
                 $this->messages->messages($conversation), $admin,
             ),
@@ -65,7 +65,7 @@ class MessageController extends Controller
 
         if ($request->wantsJson()) {
             return response()->json([
-                'message' => MessagePresenter::one($message->load('sender:id,name'), $admin),
+                'message' => MessagePresenter::one($message->load('sender:id,name,name_en'), $admin),
             ], 201);
         }
 
@@ -79,7 +79,7 @@ class MessageController extends Controller
         $admin = $request->user();
         $message = $this->messages->edit($message, $admin, $request->validated()['body']);
 
-        return response()->json(['message' => MessagePresenter::one($message->load('sender:id,name'), $admin)]);
+        return response()->json(['message' => MessagePresenter::one($message->load('sender:id,name,name_en'), $admin)]);
     }
 
     public function destroyMessage(Request $request, Conversation $conversation, Message $message): JsonResponse

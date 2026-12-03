@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Mail;
+
+use Illuminate\Bus\Queueable;
+use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Content;
+use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Queue\SerializesModels;
+
+/**
+ * A short account / enrolment message: welcome, "you already have an account", new sign-up and
+ * enrolment-request notices to staff, and the enrolment decision to the student. Plain text lines
+ * only (always escaped) — never a password or a score.
+ */
+class AccountMail extends Mailable
+{
+    use Queueable, SerializesModels;
+
+    /**
+     * @param  list<string>  $lines
+     * @param  array<string, string>  $facts  label => value, shown as a small table
+     */
+    public function __construct(
+        public string $mailSubject,
+        public string $headline,
+        public ?string $recipientName,
+        public array $lines,
+        public ?string $buttonUrl = null,
+        public ?string $buttonLabel = null,
+        public array $facts = [],
+        public ?string $footnote = null,
+    ) {}
+
+    public function envelope(): Envelope
+    {
+        return new Envelope(subject: $this->mailSubject);
+    }
+
+    public function content(): Content
+    {
+        return new Content(markdown: 'emails.account');
+    }
+}

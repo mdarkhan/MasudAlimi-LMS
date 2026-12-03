@@ -2,19 +2,176 @@
 
 namespace App\Services\Courses;
 
+use App\Mail\AccountMail;
 use App\Models\Course;
+use App\Models\CourseEnrollmentRequest;
 use App\Models\QuizAttempt;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Services\Auth\StudentRegistrationService;
+use App\Services\Notifications\NotificationService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 
 /**
- * The only writer of course_user. Enrolment says who takes a course so things can be sent to
- * that course's students; it never gates lessons or exams.
+ * The only writer of course_user and course_enrollment_requests. Enrolment says who takes a course
+ * (so things can be sent to its students). It gates lessons and official exams ONLY for students
+ * whose course_access is 'enrollment' (self sign-ups): User::canAccessCourse(). Everyone else keeps
+ * every course open, as before.
  */
 class CourseEnrollmentService
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly NotificationService $notifications,
+        private readonly StudentRegistrationService $registration,
+    ) {}
+
+    /** The student's request for each course, keyed by course id. */
+    public function requestsFor(User $student)
+    {
+        return CourseEnrollmentRequest::query()->where('user_id', $student->getKey())->get()->keyBy('course_id');
+    }
+
+    /**
+     * A student asks to join a course. One row per student+course: a rejected request can be sent
+     * again (it becomes pending once more). Staff are told by bell and by email.
+     *
+     * @throws ValidationException
+     */
+    public function apply(User $student, Course $course, ?string $message): CourseEnrollmentRequest
+    {
+        if (! $course->is_published || $student->canAccessCourse($course->getKey())) {
+            throw ValidationException::withMessages(['course' => __('enrollment.not_needed')]);
+        }
+
+        $request = DB::transaction(function () use ($student, $course, $message) {
+            $row = CourseEnrollmentRequest::query()->lockForUpdate()
+                ->firstOrNew(['user_id' => $student->getKey(), 'course_id' => $course->getKey()]);
+
+            if ($row->exists && $row->isPending()) {
+                throw ValidationException::withMessages(['course' => __('enrollment.already_pending')]);
+            }
+
+            $row->fill([
+                'status' => CourseEnrollmentRequest::PENDING,
+                'message' => trim((string) $message) ?: null,
+                'decided_by' => null, 'decided_at' => null, 'decision_note' => null,
+            ])->save();
+
+            return $row;
+        });
+
+        $this->audit->log('enrollment.requested', $request, null, ['course_id' => $course->getKey()], $student);
+
+        foreach ($this->registration->staffWith('courses.manage') as $admin) {
+            $this->notifications->notify(
+                $admin,
+                'enrollment_request',
+                $student->name.' (রোল '.$student->roll.') "'.$course->title.'" কোর্সে ভর্তির আবেদন করেছেন',
+                $request->message,
+                route('admin.enrollment-requests.index'),
+                'enrollment_request',
+                (int) $request->getKey(),
+            );
+        }
+
+        $this->registration->mailStaff(
+            'কোর্সে ভর্তির আবেদন — '.$course->title,
+            'নতুন ভর্তির আবেদন',
+            ['একজন শিক্ষার্থী কোর্সে ভর্তির আবেদন করেছেন। অনুমোদন দিলে কোর্সের পাঠ ও পরীক্ষা তার জন্য খুলে যাবে।'],
+            array_filter([
+                'কোর্স' => $course->title,
+                'শিক্ষার্থী' => $student->name.' / '.$student->name_en,
+                'রোল' => $student->roll,
+                'ফোন' => $student->phone,
+                'ইমেইল' => $student->email,
+                'বার্তা' => $request->message,
+            ]),
+            route('admin.enrollment-requests.index'),
+            'আবেদন দেখুন',
+        );
+
+        return $request;
+    }
+
+    /** Approve: enrol the student and tell them. Returns false if it was already decided. */
+    public function approve(CourseEnrollmentRequest $request, User $admin, ?string $note = null): bool
+    {
+        return $this->decide($request, $admin, CourseEnrollmentRequest::APPROVED, $note);
+    }
+
+    public function reject(CourseEnrollmentRequest $request, User $admin, ?string $note = null): bool
+    {
+        return $this->decide($request, $admin, CourseEnrollmentRequest::REJECTED, $note);
+    }
+
+    private function decide(CourseEnrollmentRequest $request, User $admin, string $status, ?string $note): bool
+    {
+        $note = trim((string) $note) ?: null;
+
+        $done = DB::transaction(function () use ($request, $admin, $status, $note) {
+            $fresh = CourseEnrollmentRequest::query()->lockForUpdate()->find($request->getKey());
+            if ($fresh === null || ! $fresh->isPending()) {
+                return false;
+            }
+
+            $fresh->forceFill([
+                'status' => $status, 'decided_by' => $admin->getKey(), 'decided_at' => now(), 'decision_note' => $note,
+            ])->save();
+
+            if ($status === CourseEnrollmentRequest::APPROVED) {
+                $this->enroll($fresh->course, [(int) $fresh->user_id], $admin);
+            }
+
+            $this->audit->log('enrollment.'.$status, $fresh, null, ['course_id' => $fresh->course_id, 'user_id' => $fresh->user_id], $admin);
+
+            return true;
+        });
+
+        if (! $done) {
+            return false;
+        }
+
+        $request->refresh()->load('student', 'course');
+        $student = $request->student;
+        $approved = $status === CourseEnrollmentRequest::APPROVED;
+
+        $this->notifications->forgetSubject('enrollment_request', (int) $request->getKey());
+        $this->notifications->notify(
+            $student,
+            'enrollment_decision',
+            $approved ? '"'.$request->course->title.'" কোর্সে আপনার ভর্তি অনুমোদিত হয়েছে' : '"'.$request->course->title.'" কোর্সে ভর্তির আবেদন গ্রহণ করা হয়নি',
+            $note,
+            route('student.courses.index'),
+            'enrollment_decision',
+            (int) $request->getKey(),
+        );
+
+        if (filled($student->email)) {
+            try {
+                Mail::to($student->email)->send(new AccountMail(
+                    mailSubject: ($approved ? 'ভর্তি অনুমোদিত — ' : 'ভর্তির আবেদন — ').$request->course->title,
+                    headline: $approved ? 'আপনার ভর্তি অনুমোদিত হয়েছে' : 'ভর্তির আবেদন গ্রহণ করা হয়নি',
+                    recipientName: $student->name,
+                    lines: array_values(array_filter([
+                        $approved
+                            ? '"'.$request->course->title.'" কোর্সে আপনাকে ভর্তি করা হয়েছে। এখন থেকে এই কোর্সের পাঠ দেখতে ও পরীক্ষায় অংশ নিতে পারবেন।'
+                            : '"'.$request->course->title.'" কোর্সে আপনার ভর্তির আবেদন এবার গ্রহণ করা হয়নি। প্রয়োজনে উস্তাযের সাথে বার্তায় যোগাযোগ করুন।',
+                        $note ? 'মন্তব্য: '.$note : null,
+                    ])),
+                    buttonUrl: route('student.courses.index'),
+                    buttonLabel: $approved ? 'কোর্স শুরু করুন' : 'কোর্স পেজ দেখুন',
+                ));
+            } catch (\Throwable $e) {
+                Log::warning('Enrolment decision mail could not be sent', ['user_id' => $student->id, 'error' => $e::class]);
+            }
+        }
+
+        return true;
+    }
 
     /**
      * Enrol the given students (non-students and unknown ids are ignored). Returns how many were added.

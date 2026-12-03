@@ -69,7 +69,7 @@
                     <div class="flex items-center gap-3">
                         <span class="shrink-0 grid place-items-center size-10 rounded-full bg-gradient-to-br from-brand to-brand-strong text-brand-ink font-bold tabular-nums shadow-sm ring-[3px] ring-brand-tint {{ mb_strlen((string) $a->user->roll) > 3 ? 'text-xs' : 'text-base' }}">{{ $a->user->roll ? bn($a->user->roll) : '—' }}</span>
                         <div class="min-w-0 flex-1">
-                            <p class="font-semibold text-ink leading-snug pl-1.5 -ml-1.5">{{ $a->user->name }}</p>
+                            <p class="font-semibold text-ink leading-snug pl-1.5 -ml-1.5">{{ $a->user->display_name }}</p>
                             @if ($a->user->guardian_name)<p class="text-xs text-muted truncate pl-1.5 -ml-1.5">{{ $a->user->guardian_name }}</p>@endif
                         </div>
                         <div class="text-end shrink-0">
@@ -121,7 +121,7 @@
                                         {{ $a->user->roll ? bn($a->user->roll) : '—' }}
                                     </span>
                                     <div class="min-w-0">
-                                        <div class="font-semibold text-ink pl-1.5 -ml-1.5">{{ $a->user->name }}</div>
+                                        <div class="font-semibold text-ink pl-1.5 -ml-1.5">{{ $a->user->display_name }}</div>
                                         @if ($a->user->guardian_name)
                                             <div class="text-xs text-muted pl-1.5 -ml-1.5">{{ $a->user->guardian_name }}</div>
                                         @endif
