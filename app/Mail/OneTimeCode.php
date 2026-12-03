@@ -19,6 +19,7 @@ class OneTimeCode extends Mailable
         public string $recipientName,
         public string $code,
         public int $minutes,
+        public ?string $link = null,   // reset only: opens the new-password form with the code filled in
     ) {}
 
     public function envelope(): Envelope

@@ -2,7 +2,7 @@
 # {{ $headline }}
 
 @if ($recipientName)
-আসসালামু আলাইকুম {{ $recipientName }},
+<p class="greeting">আসসালামু আলাইকুম {{ $recipientName }},</p>
 @endif
 
 @foreach ($lines as $line)

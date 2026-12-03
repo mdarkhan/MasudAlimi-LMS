@@ -7,25 +7,44 @@
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
 <style>
-@media only screen and (max-width: 600px) {
-.inner-body {
-width: 100% !important;
+/* The site's Bengali face. Clients that allow web fonts (Apple Mail, iOS, Outlook for Mac, Thunderbird,
+   Samsung) use it; Gmail ignores it and uses the reader's Bengali system font. size-adjust mirrors the
+   site (Kalpurush's glyphs sit small in their em-box — see CLAUDE.md). */
+@font-face {
+font-family: 'Kalpurush';
+src: url('{{ rtrim(config('app.url'), '/') }}/fonts/kalpurush.woff2') format('woff2');
+font-weight: normal;
+font-style: normal;
+font-display: swap;
+size-adjust: 112%;
 }
 
-.footer {
+@media only screen and (max-width: 620px) {
+.inner-body, .footer {
 width: 100% !important;
+}
+.content-cell {
+padding: 28px 22px !important;
+}
+.code-digits {
+font-size: 32px !important;
+letter-spacing: 8px !important;
 }
 }
 
 @media only screen and (max-width: 500px) {
 .button {
 width: 100% !important;
+text-align: center !important;
 }
 }
 </style>
 {!! $head ?? '' !!}
 </head>
 <body>
+@isset($preheader)
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">{{ $preheader }}</div>
+@endisset
 
 <table class="wrapper" width="100%" cellpadding="0" cellspacing="0" role="presentation">
 <tr>
@@ -36,7 +55,7 @@ width: 100% !important;
 <!-- Email Body -->
 <tr>
 <td class="body" width="100%" cellpadding="0" cellspacing="0" style="border: hidden !important;">
-<table class="inner-body" align="center" width="570" cellpadding="0" cellspacing="0" role="presentation">
+<table class="inner-body" align="center" width="580" cellpadding="0" cellspacing="0" role="presentation">
 <!-- Body content -->
 <tr>
 <td class="content-cell">

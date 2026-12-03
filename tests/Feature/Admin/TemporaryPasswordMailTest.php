@@ -55,6 +55,6 @@ class TemporaryPasswordMailTest extends TestCase
     {
         $html = (new TemporaryPasswordMail('ছাত্র', '101', 'Abc-123-xyz'))->render();
         $this->assertStringContainsString('Abc-123-xyz', $html);
-        $this->assertStringContainsString('101', $html);
+        $this->assertStringContainsString(bn('101'), $html);
     }
 }

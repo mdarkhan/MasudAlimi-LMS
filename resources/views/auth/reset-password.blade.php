@@ -13,12 +13,16 @@
 
         <form method="POST" action="{{ route('password.update') }}" class="space-y-4">
             @csrf
-            <x-ui.field :label="__('auth.reset_code_label')" name="code" required>
-                <x-ui.input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" autofocus
-                            class="text-center text-2xl tracking-[0.5em] font-bold tabular-nums" placeholder="••••••" />
-            </x-ui.field>
+            @if ($fromLink)
+                <x-ui.alert>{{ __('auth.reset_link_ok') }}</x-ui.alert>
+            @else
+                <x-ui.field :label="__('auth.reset_code_label')" name="code" required>
+                    <x-ui.input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" autofocus
+                                class="text-center text-2xl tracking-[0.5em] font-bold tabular-nums" placeholder="••••••" />
+                </x-ui.field>
+            @endif
             <x-ui.field :label="__('auth.new_password')" name="password" required :hint="__('auth.min_chars_reset')">
-                <x-ui.input name="password" type="password" autocomplete="new-password" />
+                <x-ui.input name="password" type="password" autocomplete="new-password" :autofocus="$fromLink" />
             </x-ui.field>
             <x-ui.field :label="__('auth.confirm_new_password')" name="password_confirmation" required>
                 <x-ui.input name="password_confirmation" type="password" autocomplete="new-password" />

@@ -40,6 +40,8 @@ return [
     'reset_code_expired' => 'The code has expired or was entered wrongly too many times. Please get a new code.',
     'reset_new_code' => 'Get a new code',
     'reset_submit' => 'Change password',
+    'reset_link_ok' => 'Your email is confirmed. Enter your new password below.',
+    'reset_link_dead' => 'That link has expired or was already used. Ask for a new code below.',
 
     // Sign-up links on the login page
     'no_account' => "Don't have an account?",

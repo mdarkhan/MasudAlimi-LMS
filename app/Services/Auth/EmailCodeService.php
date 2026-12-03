@@ -7,6 +7,7 @@ use App\Models\EmailCode;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 
 /**
  * The only writer of email_codes. Issues a fresh 6-digit code (invalidating any earlier one for the
@@ -54,8 +55,14 @@ class EmailCodeService
             ]);
         });
 
+        // A reset mail also carries a one-click link that opens the "new password" form with this code
+        // already filled in (signed, same lifetime as the code; opening it does not use the code up).
+        $link = $purpose === EmailCode::RESET
+            ? URL::temporarySignedRoute('password.reset.link', $row->expires_at, ['emailCode' => $row->getKey(), 'token' => $code])
+            : null;
+
         try {
-            Mail::to($email)->send(new OneTimeCode($purpose, $recipientName, $code, self::TTL_MINUTES));
+            Mail::to($email)->send(new OneTimeCode($purpose, $recipientName, $code, self::TTL_MINUTES, $link));
         } catch (\Throwable $e) {
             // A code nobody received must not start the resend wait.
             $row->delete();
@@ -93,6 +100,20 @@ class EmailCodeService
 
             return 'ok';
         });
+    }
+
+    /**
+     * Is this exact code still usable (right purpose, not used, not expired, not burnt by wrong
+     * guesses)? Read-only — it neither consumes the code nor counts an attempt; verify() does that.
+     */
+    public function peek(EmailCode $row, string $purpose, string $code): bool
+    {
+        return $row->purpose === $purpose
+            && $row->consumed_at === null
+            && $row->expires_at->isFuture()
+            && $row->attempts < self::MAX_ATTEMPTS
+            && preg_match('/^\d{6}$/', $code) === 1
+            && Hash::check($code, $row->code_hash);
     }
 
     /** Delete rows that can never be used again (run from the scheduler). */

@@ -1,8 +1,14 @@
+@php($site = rtrim(config('app.url'), '/'))
+@php($tagline = rescue(fn () => app(\App\Services\Settings\SettingService::class)->get('site_tagline'), null, false))
 <x-mail::layout>
-{{-- Header --}}
+{{-- Header: the site mark (PNG — SVG is blocked by most mail clients) and the name --}}
 <x-slot:header>
-<x-mail::header :url="config('app.url')">
-<span style="font-size:22px;font-weight:700;color:#0F6B4F;">মাসউদ আলিমী</span>
+<x-mail::header :url="$site">
+<img src="{{ $site }}/images/mail/logo.png" width="56" height="56" alt="" style="display:block;margin:0 auto 10px;border-radius:14px;width:56px;height:56px;">
+<span class="brand-name" style="display:block;">মাসউদ আলিমী</span>
+@if (filled($tagline))
+<span class="brand-tag" style="display:block;margin-top:4px;">{{ $tagline }}</span>
+@endif
 </x-mail::header>
 </x-slot:header>
 
@@ -21,7 +27,11 @@
 {{-- Footer --}}
 <x-slot:footer>
 <x-mail::footer>
-© {{ date('Y') }} মাসউদ আলিমী · [{{ preg_replace('#^https?://#', '', rtrim(config('app.url'), '/')) }}]({{ config('app.url') }})
+এই ইমেইলটি স্বয়ংক্রিয়ভাবে পাঠানো হয়েছে, উত্তর দেওয়ার প্রয়োজন নেই।
+
+[{{ preg_replace('#^https?://#', '', $site) }}]({{ $site }}) · [গোপনীয়তা নীতি]({{ route('privacy') }})
+
+© {{ bn(date('Y')) }} মাসউদ আলিমী
 </x-mail::footer>
 </x-slot:footer>
 </x-mail::layout>

@@ -61,13 +61,35 @@ class PasswordResetController extends Controller
         return redirect()->route('password.reset')->with('status', __('auth.reset_code_sent'));
     }
 
+    /**
+     * The one-click link from the reset mail (signed route, so the id/code pair cannot be forged or
+     * outlive the code). A still-valid code arms the session for its account with the code already
+     * known, so the form only asks for the new password. The code is consumed only when the new
+     * password is saved; a dead link sends the visitor to ask for a fresh code.
+     */
+    public function link(Request $request, EmailCode $emailCode): RedirectResponse
+    {
+        $code = (string) $request->query('token');
+        $account = $emailCode->user_id ? User::query()->find($emailCode->user_id) : null;
+
+        if (! $account || ! $account->isActive() || ! filled($account->email)
+            || mb_strtolower($account->email) !== $emailCode->email
+            || ! $this->codes->peek($emailCode, EmailCode::RESET, $code)) {
+            return redirect()->route('password.request')->withErrors(['identifier' => __('auth.reset_link_dead')]);
+        }
+
+        $request->session()->put(self::SESSION, ['user_id' => $account->id, 'code' => $code]);
+
+        return redirect()->route('password.reset');
+    }
+
     public function form(Request $request): View|RedirectResponse
     {
         if (! $request->session()->has(self::SESSION)) {
             return redirect()->route('password.request');
         }
 
-        return view('auth.reset-password');
+        return view('auth.reset-password', ['fromLink' => filled($request->session()->get(self::SESSION.'.code'))]);
     }
 
     public function reset(Request $request, AuditLogger $audit): RedirectResponse
@@ -79,16 +101,25 @@ class PasswordResetController extends Controller
 
         $account = $state['user_id'] ? User::query()->find($state['user_id']) : null;
 
+        // Arrived through the mail link → the code is already known; otherwise it is typed in.
+        $code = (string) ($state['code'] ?? $request->input('code'));
         $request->validate([
-            'code' => ['required', 'string', 'max:20'],
+            'code' => [filled($state['code'] ?? null) ? 'nullable' : 'required', 'string', 'max:20'],
             'password' => ['required', 'confirmed', $account?->passwordRule() ?? Password::min(6)],
         ]);
 
         $result = ($account && $account->isActive() && filled($account->email))
-            ? $this->codes->verify(EmailCode::RESET, $account->email, (string) $request->input('code'))
+            ? $this->codes->verify(EmailCode::RESET, $account->email, $code)
             : 'wrong';
 
         if ($result !== 'ok') {
+            if (filled($state['code'] ?? null)) {
+                // the linked code died meanwhile (used, expired or replaced) — start over
+                $request->session()->forget(self::SESSION);
+
+                return redirect()->route('password.request')->withErrors(['identifier' => __('auth.reset_link_dead')]);
+            }
+
             return back()->withErrors(['code' => __($result === 'expired' ? 'auth.reset_code_expired' : 'auth.reset_code_wrong')]);
         }
 

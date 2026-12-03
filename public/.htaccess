@@ -14,6 +14,15 @@
     </IfModule>
 </If>
 
+# The mail font (Kalpurush, referenced by @font-face in every outgoing email) — readable by any
+# mail client, cached for a month. Files under /fonts/ are not hashed, so not "immutable".
+<If "%{REQUEST_URI} =~ m#^/fonts/#">
+    <IfModule mod_headers.c>
+        Header set Access-Control-Allow-Origin "*"
+        Header set Cache-Control "public, max-age=2592000"
+    </IfModule>
+</If>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes

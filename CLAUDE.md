@@ -278,6 +278,13 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
     Staff get a bell + an email to `admin_notify_emails`; the student a welcome mail with the roll.
   - Admins still create students by roll WITHOUT an email (admin form, import): those, and every account
     that existed before sign-up, have `signup_method = null` and `course_access = open`.
+- **Reset mails carry a one-click link** (`password.reset.link`, signed, expires with the code): it opens the new-password
+  form with the code already known (`EmailCodeService::peek()` checks it without using it up); the code is consumed only
+  when the new password is saved, so mail scanners pre-opening the link do no harm. A dead link → "ask for a new code".
+- **Mail look** lives in the published `resources/views/vendor/mail/html/*` (layout, theme `themes/default.css`, header with
+  `public/images/mail/logo.png` — PNG because mail clients block SVG). Kalpurush comes from `public/fonts/kalpurush.woff2`
+  via an `@font-face` in the layout; Gmail ignores web fonts and falls back to the reader's Bengali system font — that is
+  expected, not a bug. Every mail view uses `<x-mail::message>`; keep new mails on it so they share the design.
 - **One-time codes** (`email_codes`, `EmailCodeService` only writer): 6 digits, only the hash stored, 10-min
   expiry, 5 wrong tries kill it, a new code voids the previous one, one send per address per 60 s (a send that
   fails is removed so it does not start the wait), Bengali digits accepted, pruned daily.

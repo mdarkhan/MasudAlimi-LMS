@@ -183,4 +183,71 @@ class PasswordResetTest extends TestCase
     {
         $this->get(route('password.reset'))->assertRedirect(route('password.request'));
     }
+
+    /** The reset link that went out in the mail. */
+    private function sentLink(): string
+    {
+        $link = null;
+        Mail::assertSent(OneTimeCode::class, function (OneTimeCode $m) use (&$link) {
+            $link = $m->link;
+
+            return true;
+        });
+
+        return $link;
+    }
+
+    public function test_the_mail_link_opens_the_form_with_the_code_filled_in(): void
+    {
+        $s = $this->studentWithEmail();
+        $this->requestCode($s->roll);
+        $link = $this->sentLink();
+        $this->assertNotNull($link);
+        $this->flushSession();   // e.g. opened on the phone, not where the code was asked for
+
+        $this->get($link)->assertRedirect(route('password.reset'));
+        $this->get(route('password.reset'))->assertOk()->assertSee(__('auth.reset_link_ok'))->assertDontSee('name="code"', false);
+
+        $this->post(route('password.update'), ['password' => 'linkpass1', 'password_confirmation' => 'linkpass1'])
+            ->assertRedirect(route('login'));
+        $this->assertTrue(Hash::check('linkpass1', $s->fresh()->password));
+
+        // used once — the same link is now dead
+        $this->get($link)->assertRedirect(route('password.request'))->assertSessionHasErrors('identifier');
+    }
+
+    public function test_a_tampered_or_expired_link_is_refused(): void
+    {
+        $s = $this->studentWithEmail();
+        $code = $this->requestCode($s->roll);
+        $link = $this->sentLink();
+        $this->flushSession();
+
+        $other = $code === '111111' ? '222222' : '111111';
+        $this->get(str_replace('token='.$code, 'token='.$other, $link))->assertForbidden();   // signature breaks
+
+        $this->travel(11)->minutes();
+        $this->get($link)->assertForbidden();
+        $this->assertFalse(Hash::check('linkpass1', $s->fresh()->password));
+    }
+
+    public function test_a_replaced_code_kills_the_old_link(): void
+    {
+        $s = $this->studentWithEmail();
+        $this->requestCode($s->roll);
+        $first = $this->sentLink();
+
+        $this->travel(61)->seconds();
+        $this->post(route('password.email'), ['identifier' => $s->roll]);
+        $this->flushSession();
+
+        $this->get($first)->assertRedirect(route('password.request'))->assertSessionHasErrors('identifier');
+    }
+
+    public function test_the_signup_code_mail_has_no_link(): void
+    {
+        $html = (new OneTimeCode(EmailCode::SIGNUP, 'নাম', '123456', 10))->render();
+        $this->assertStringContainsString('123456', $html);
+        $this->assertStringNotContainsString('password/reset/link', $html);
+    }
 }
