@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StudentStoreRequest;
 use App\Http\Requests\Admin\StudentUpdateRequest;
@@ -264,7 +265,7 @@ class StudentController extends Controller
         $mailed = 'none';
         if (filled($student->email)) {
             try {
-                Mail::to($student->email)->send(new TemporaryPasswordMail($student->name, (string) $student->roll, $temp));
+                Mail::to($student->email)->send(new TemporaryPasswordMail($student->name, (string) $student->roll, $temp, PasswordResetController::tempLinkFor($student)));
                 $mailed = 'sent';
             } catch (\Throwable $e) {
                 Log::warning('Temporary password mail could not be sent', ['user_id' => $student->id, 'error' => $e::class]);

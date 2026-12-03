@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
@@ -83,13 +84,54 @@ class PasswordResetController extends Controller
         return redirect()->route('password.reset');
     }
 
+    /** How long the link in an admin-reset mail stays usable. */
+    public const TEMP_LINK_HOURS = 48;
+
+    /**
+     * The "set a new password" link mailed with an admin-issued temporary password. It is bound to the
+     * CURRENT password hash, so it dies the moment the password changes (used, reset again, or changed
+     * by hand) — single-use without storing anything — and it expires after TEMP_LINK_HOURS.
+     */
+    public static function tempLinkFor(User $user): string
+    {
+        return URL::temporarySignedRoute('password.reset.temp', now()->addHours(self::TEMP_LINK_HOURS), [
+            'user' => $user->getKey(),
+            'v' => self::fingerprint($user),
+        ]);
+    }
+
+    private static function fingerprint(User $user): string
+    {
+        return substr(hash_hmac('sha256', (string) $user->getAuthPassword(), (string) config('app.key')), 0, 32);
+    }
+
+    private static function tempLinkStillValid(?User $user, ?string $v): bool
+    {
+        return $user !== null && $user->isActive() && $user->force_password_change
+            && is_string($v) && hash_equals(self::fingerprint($user), $v);
+    }
+
+    public function tempLink(Request $request, User $user): RedirectResponse
+    {
+        $v = (string) $request->query('v');
+        if (! self::tempLinkStillValid($user, $v)) {
+            return redirect()->route('login')->withErrors(['identifier' => __('auth.temp_link_dead')]);
+        }
+
+        $request->session()->put(self::SESSION, ['user_id' => $user->id, 'temp' => $v]);
+
+        return redirect()->route('password.reset');
+    }
+
     public function form(Request $request): View|RedirectResponse
     {
         if (! $request->session()->has(self::SESSION)) {
             return redirect()->route('password.request');
         }
 
-        return view('auth.reset-password', ['fromLink' => filled($request->session()->get(self::SESSION.'.code'))]);
+        $state = (array) $request->session()->get(self::SESSION);
+
+        return view('auth.reset-password', ['fromLink' => filled($state['code'] ?? null) || filled($state['temp'] ?? null)]);
     }
 
     public function reset(Request $request, AuditLogger $audit): RedirectResponse
@@ -101,19 +143,30 @@ class PasswordResetController extends Controller
 
         $account = $state['user_id'] ? User::query()->find($state['user_id']) : null;
 
-        // Arrived through the mail link → the code is already known; otherwise it is typed in.
+        // Arrived through a mail link → the code (or the admin-reset link) is already known; otherwise typed in.
+        $viaTemp = filled($state['temp'] ?? null);
+        $viaLink = $viaTemp || filled($state['code'] ?? null);
         $code = (string) ($state['code'] ?? $request->input('code'));
         $request->validate([
-            'code' => [filled($state['code'] ?? null) ? 'nullable' : 'required', 'string', 'max:20'],
+            'code' => [$viaLink ? 'nullable' : 'required', 'string', 'max:20'],
             'password' => ['required', 'confirmed', $account?->passwordRule() ?? Password::min(6)],
         ]);
 
-        $result = ($account && $account->isActive() && filled($account->email))
-            ? $this->codes->verify(EmailCode::RESET, $account->email, $code)
-            : 'wrong';
+        if ($viaTemp) {
+            $result = self::tempLinkStillValid($account, $state['temp']) ? 'ok' : 'expired';
+        } else {
+            $result = ($account && $account->isActive() && filled($account->email))
+                ? $this->codes->verify(EmailCode::RESET, $account->email, $code)
+                : 'wrong';
+        }
 
         if ($result !== 'ok') {
-            if (filled($state['code'] ?? null)) {
+            if ($viaTemp) {
+                $request->session()->forget(self::SESSION);
+
+                return redirect()->route('login')->withErrors(['identifier' => __('auth.temp_link_dead')]);
+            }
+            if ($viaLink) {
                 // the linked code died meanwhile (used, expired or replaced) — start over
                 $request->session()->forget(self::SESSION);
 
@@ -123,11 +176,11 @@ class PasswordResetController extends Controller
             return back()->withErrors(['code' => __($result === 'expired' ? 'auth.reset_code_expired' : 'auth.reset_code_wrong')]);
         }
 
-        DB::transaction(function () use ($account, $request, $audit) {
+        DB::transaction(function () use ($account, $request, $audit, $viaTemp) {
             $account->forceFill(['password' => $request->input('password'), 'force_password_change' => false])->save();
             $account->rotateRememberToken();
             DB::table('sessions')->where('user_id', $account->id)->delete();   // signed-in copies of the old password die
-            $audit->log('password.reset_by_email', $account, actor: $account);
+            $audit->log($viaTemp ? 'password.set_from_admin_reset_link' : 'password.reset_by_email', $account, actor: $account);
         });
         event(new PasswordReset($account));
 

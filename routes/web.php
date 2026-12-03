@@ -77,6 +77,7 @@ Route::middleware('guest')->group(function () {
     Route::post('password/forgot', [PasswordResetController::class, 'sendCode'])->middleware('throttle:6,1')->name('password.email');
     Route::get('password/reset', [PasswordResetController::class, 'form'])->name('password.reset');
     Route::get('password/reset/link/{emailCode}', [PasswordResetController::class, 'link'])->middleware(['signed', 'throttle:20,1'])->name('password.reset.link');
+    Route::get('password/reset/new/{user}', [PasswordResetController::class, 'tempLink'])->middleware(['signed', 'throttle:20,1'])->name('password.reset.temp');
     Route::post('password/reset', [PasswordResetController::class, 'reset'])->middleware('throttle:10,1')->name('password.update');
 
     // Student self sign-up: email + 6-digit code, or Google. Nothing is stored until verified.

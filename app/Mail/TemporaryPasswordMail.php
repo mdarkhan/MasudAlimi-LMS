@@ -21,6 +21,7 @@ class TemporaryPasswordMail extends Mailable
         public string $recipientName,
         public string $roll,
         public string $password,
+        public ?string $link = null,   // signed "set a new password" link (PasswordResetController::tempLinkFor)
     ) {}
 
     public function envelope(): Envelope

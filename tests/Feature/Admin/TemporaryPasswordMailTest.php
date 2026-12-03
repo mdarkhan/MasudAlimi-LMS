@@ -57,4 +57,54 @@ class TemporaryPasswordMailTest extends TestCase
         $this->assertStringContainsString('Abc-123-xyz', $html);
         $this->assertStringContainsString(bn('101'), $html);
     }
+
+    /** Reset a student and return [temp password, mailed link]. */
+    private function resetWithLink(\App\Models\User $student): array
+    {
+        Mail::fake();
+        $this->actingAs($this->makeAdmin())->post(route('admin.students.reset-password', $student));
+        $temp = session('temp_password');
+        $link = null;
+        Mail::assertSent(TemporaryPasswordMail::class, function ($m) use (&$link) {
+            $link = $m->link;
+
+            return true;
+        });
+        auth()->logout();
+        $this->flushSession();
+
+        return [$temp, $link];
+    }
+
+    public function test_the_mail_link_opens_the_new_password_form_directly(): void
+    {
+        $student = $this->makeStudent(['email' => 'kid@example.com']);
+        [, $link] = $this->resetWithLink($student);
+        $this->assertNotNull($link);
+
+        $this->get($link)->assertRedirect(route('password.reset'));
+        $this->get(route('password.reset'))->assertOk()->assertSee(__('auth.reset_link_ok'))->assertDontSee('name="code"', false);
+        $this->post(route('password.update'), ['password' => 'mynewpass1', 'password_confirmation' => 'mynewpass1'])
+            ->assertRedirect(route('login'));
+
+        $fresh = $student->fresh();
+        $this->assertTrue(Hash::check('mynewpass1', $fresh->password));
+        $this->assertFalse($fresh->force_password_change);
+
+        // single use: the password changed, so the same link is dead
+        $this->get($link)->assertRedirect(route('login'))->assertSessionHasErrors('identifier');
+    }
+
+    public function test_the_link_dies_when_the_temp_password_is_used_or_reset_again_and_cannot_be_forged(): void
+    {
+        $student = $this->makeStudent(['email' => 'kid@example.com']);
+        [, $first] = $this->resetWithLink($student);
+        [, $second] = $this->resetWithLink($student->fresh());
+
+        $this->get($first)->assertRedirect(route('login'))->assertSessionHasErrors('identifier');   // replaced
+        $this->get(str_replace('v=', 'v=0', $second))->assertForbidden();                               // tampered
+
+        $this->travel(49)->hours();
+        $this->get($second)->assertForbidden();                                                         // expired
+    }
 }

@@ -42,6 +42,7 @@ return [
     'reset_submit' => 'Change password',
     'reset_link_ok' => 'Your email is confirmed. Enter your new password below.',
     'reset_link_dead' => 'That link has expired or was already used. Ask for a new code below.',
+    'temp_link_dead' => 'That link has expired or the password was already changed. Log in with the temporary password from the mail, or use "Forgot password" for a new code.',
 
     // Sign-up links on the login page
     'no_account' => "Don't have an account?",
