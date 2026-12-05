@@ -48,13 +48,16 @@ class PublicFeedbackController extends Controller
             'phone.regex' => __('feedback.public_phone_invalid'),
         ]);
 
+        $identity = $form->identityOptional()
+            ? ['identify' => $request->validate(FeedbackResponseService::identityRules())['identify'] ?? false, ...(array) $request->input('respondent', [])]
+            : [];
         $answers = $request->input('answers', []);
         $other = $request->input('other', []);
         $this->responses->submitPublic($form, [
             'name' => isset($respondent['name']) ? trim($respondent['name']) : null,
             'phone' => isset($respondent['phone']) ? trim($respondent['phone']) : null,
             'email' => isset($respondent['email']) ? trim($respondent['email']) : null,
-        ], is_array($answers) ? $answers : [], is_array($other) ? $other : []);
+        ], is_array($answers) ? $answers : [], is_array($other) ? $other : [], $identity);
 
         // Remembers this browser answered, so a refresh shows "thank you" rather than a blank form.
         session()->put($this->sessionKey($form), true);

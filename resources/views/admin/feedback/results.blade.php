@@ -28,6 +28,9 @@
     $isOpen = $form->isOpenAt();
     $nextReminder = $form->nextReminderAt();
     $anon = $form->is_anonymous;
+    // "Respondent's choice": only what a respondent typed in about themselves is shown — never their account.
+    $optional = $form->identityOptional();
+    $who = fn ($r) => $optional ? $r->volunteeredIdentity() : false;
     $total = $individual->count();
 @endphp
 
@@ -54,7 +57,8 @@
                         <h1 class="text-xl sm:text-2xl font-bold text-ink">{{ $form->title }}</h1>
                         <p class="text-xs text-muted mt-1 flex flex-wrap gap-x-2">
                             @if ($form->course)<span>{{ $form->course->title }}</span><span>·</span>@endif
-                            @if ($anon)<span>{{ __('feedback.anonymous_short') }}</span><span>·</span>@endif
+                            @if ($anon)<span>{{ $optional ? __('feedback.identity_short') : __('feedback.anonymous_short') }}</span><span>·</span>@endif
+                            @if ($optional)<span>{{ __('feedback.identity_given_count', ['count' => bn($individual->filter(fn ($r) => $r->volunteeredIdentity())->count())]) }}</span><span>·</span>@endif
                             @if ($form->published_at)<span>{{ __('feedback.published_on', ['date' => dt_label($form->published_at)]) }}</span>@endif
                         </p>
                     </div>
@@ -268,7 +272,7 @@
                                     @foreach ($row['texts'] as $t)
                                         <li class="rounded-xl bg-surface-raised border border-line px-3.5 py-2.5">
                                             <p class="text-sm text-ink whitespace-pre-line break-words">{{ $t['text'] }}</p>
-                                            @unless ($anon)<p class="text-[11px] text-muted mt-1">— {{ $t['name'] }}@if ($t['roll']) <span class="tabular-nums">({{ bn($t['roll']) }})</span>@endif @if (! empty($t['public'])) · {{ __('feedback.via_link') }}@endif</p>@endunless
+                                            @if (! $anon || filled($t['name']))<p class="text-[11px] text-muted mt-1">— {{ $t['name'] }}@if ($t['roll']) <span class="tabular-nums">({{ bn($t['roll']) }})</span>@endif @if (! empty($t['public'])) · {{ __('feedback.via_link') }}@endif</p>@endif
                                         </li>
                                     @endforeach
                                 </ul>
@@ -284,7 +288,7 @@
                                     @foreach ($row['other_texts'] as $t)
                                         <li class="rounded-xl bg-surface-raised border border-line px-3.5 py-2">
                                             <p class="text-sm text-ink break-words">{{ $t['text'] }}</p>
-                                            @unless ($anon)<p class="text-[11px] text-muted mt-0.5">— {{ $t['name'] }}@if ($t['roll']) <span class="tabular-nums">({{ bn($t['roll']) }})</span>@endif @if (! empty($t['public'])) · {{ __('feedback.via_link') }}@endif</p>@endunless
+                                            @if (! $anon || filled($t['name']))<p class="text-[11px] text-muted mt-0.5">— {{ $t['name'] }}@if ($t['roll']) <span class="tabular-nums">({{ bn($t['roll']) }})</span>@endif @if (! empty($t['public'])) · {{ __('feedback.via_link') }}@endif</p>@endif
                                         </li>
                                     @endforeach
                                 </ul>
@@ -304,7 +308,7 @@
                         </button>
                         <select x-model.number="current" class="flex-1 max-w-sm rounded-xl bg-surface-raised text-ink border border-line px-3 py-2 text-sm outline-none focus:border-brand">
                             @foreach ($individual as $n => $r)
-                                <option value="{{ $n }}">{{ bn($n + 1) }}. {{ $anon ? __('feedback.respondent', ['n' => bn($n + 1)]) : ($r->isPublic() ? $r->respondent_name.' · '.__('feedback.via_link') : $r->student?->display_name.($r->student?->roll ? ' ('.bn($r->student->roll).')' : '')) }}</option>
+                                <option value="{{ $n }}">{{ bn($n + 1) }}. {{ $anon ? ($who($r) ? $r->volunteeredLabel() : __('feedback.respondent', ['n' => bn($n + 1)])) : ($r->isPublic() ? $r->respondent_name.' · '.__('feedback.via_link') : $r->student?->display_name.($r->student?->roll ? ' ('.bn($r->student->roll).')' : '')) }}</option>
                             @endforeach
                         </select>
                         <button type="button" @click="current = Math.min(total - 1, current + 1)" :disabled="current === total - 1"
@@ -319,7 +323,11 @@
                     <div x-show="current === {{ $n }}" @if ($n > 0) x-cloak @endif class="space-y-3">
                         <x-ui.card class="!py-4">
                             <p class="font-bold text-ink">
-                                @if ($anon)
+                                @if ($anon && $who($r))
+                                    {{ $r->respondent_name }}
+                                    @if ($r->respondent_roll)<span class="text-sm text-muted font-normal tabular-nums"> · {{ __('students.roll_col') }} {{ bn($r->respondent_roll) }}</span>@endif
+                                    <x-ui.badge color="success" class="ms-1 align-middle"><x-ui.icon name="profile" class="w-3 h-3" /> {{ __('feedback.identity_given') }}</x-ui.badge>
+                                @elseif ($anon)
                                     {{ __('feedback.respondent', ['n' => bn($n + 1)]) }}
                                 @elseif ($r->isPublic())
                                     {{ $r->respondent_name }}
@@ -329,7 +337,10 @@
                                 @endif
                                 @if ($r->isPublic())<x-ui.badge color="info" class="ms-1 align-middle"><x-ui.icon name="share" class="w-3 h-3" /> {{ __('feedback.via_link') }}</x-ui.badge>@endif
                             </p>
-                            @if (! $anon && $r->isPublic() && ($r->respondent_phone || $r->respondent_email))
+                            @if ($anon && $who($r) && $r->respondent_guardian)
+                                <p class="text-sm text-muted mt-1">{{ __('feedback.identity_guardian') }}: <span class="text-ink">{{ $r->respondent_guardian }}</span></p>
+                            @endif
+                            @if ((! $anon && $r->isPublic() || $anon && $who($r)) && ($r->respondent_phone || $r->respondent_email))
                                 <p class="text-sm text-ink mt-1 flex flex-wrap gap-x-4 gap-y-1">
                                     @if ($r->respondent_phone)<a href="tel:{{ $r->respondent_phone }}" class="hover:text-brand tabular-nums">📞 {{ $r->respondent_phone }}</a>@endif
                                     @if ($r->respondent_email)<a href="mailto:{{ $r->respondent_email }}" class="hover:text-brand">✉️ {{ $r->respondent_email }}</a>@endif

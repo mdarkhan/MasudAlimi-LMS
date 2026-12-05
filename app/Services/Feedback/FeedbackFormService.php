@@ -50,6 +50,9 @@ class FeedbackFormService
                 'description' => $meta['description'] ?? null,
                 'course_id' => $meta['course_id'] ?? null,
                 'is_anonymous' => (bool) ($meta['is_anonymous'] ?? false),
+                'identity_optional' => (bool) ($meta['is_anonymous'] ?? false) && (bool) ($meta['identity_optional'] ?? false),
+                'identity_default_given' => (bool) ($meta['is_anonymous'] ?? false) && (bool) ($meta['identity_optional'] ?? false)
+                    && (bool) ($meta['identity_default_given'] ?? false),
                 'closes_at' => $meta['closes_at'] ?? null,
                 'audience' => $meta['audience'] ?? FeedbackForm::AUDIENCE_ALL,
                 'is_public' => $public,
@@ -81,7 +84,7 @@ class FeedbackFormService
                 throw ValidationException::withMessages(['questions' => __('feedback.locked_error')]);
             }
 
-            $before = $form->only(['title', 'description', 'course_id', 'is_anonymous', 'closes_at', 'audience', 'is_public']);
+            $before = $form->only(['title', 'description', 'course_id', 'is_anonymous', 'identity_optional', 'identity_default_given', 'closes_at', 'audience', 'is_public']);
             $beforeAudience = $form->audienceQuery()->pluck('id');
 
             $form->fill([
@@ -95,6 +98,11 @@ class FeedbackFormService
             if (! $locked) {
                 $form->is_anonymous = (bool) ($meta['is_anonymous'] ?? false);
             }
+            // "Let respondents choose to give their identity" may be switched on or off even after responses:
+            // it never exposes anyone (identity is only what a respondent typed, never their account).
+            $form->identity_optional = $form->is_anonymous && (bool) ($meta['identity_optional'] ?? $form->identity_optional);
+            // which choice the form starts on — only a preselection, the respondent can always switch
+            $form->identity_default_given = $form->identity_optional && (bool) ($meta['identity_default_given'] ?? $form->identity_default_given);
             if ($form->is_anonymous) {
                 $form->is_public = true;   // anonymous ⇒ the one link opens without logging in
             }
@@ -349,6 +357,8 @@ class FeedbackFormService
             'description' => $form->description,
             'course_id' => $form->course_id,
             'is_anonymous' => $form->is_anonymous,
+            'identity_optional' => $form->identity_optional,
+            'identity_default_given' => $form->identity_default_given,
             'closes_at' => null,
             'audience' => $form->audience,
             'recipients' => $form->recipients()->pluck('users.id')->all(),

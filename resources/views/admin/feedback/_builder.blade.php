@@ -163,17 +163,41 @@
     {{-- Settings --}}
     <x-ui.card>
         <h2 class="font-bold text-ink mb-4">{{ __('feedback.settings') }}</h2>
-        <div class="space-y-3" x-data="{ anon: {{ old('is_anonymous', $form->is_anonymous) ? 'true' : 'false' }} }">
-            <label @class(['flex items-start gap-3 rounded-xl border border-line p-3', 'cursor-pointer hover:bg-ink/5' => ! $locked, 'opacity-70' => $locked])>
-                <input type="checkbox" name="is_anonymous" value="1" class="mt-1 w-4 h-4 accent-[var(--color-brand)]"
-                       @change="anon = $event.target.checked"
-                       @checked(old('is_anonymous', $form->is_anonymous)) @disabled($locked)>
-                @if ($locked && $form->is_anonymous)<input type="hidden" name="is_anonymous" value="1">@endif
-                <span>
-                    <span class="block text-sm font-semibold text-ink">{{ __('feedback.anonymous') }}</span>
-                    <span class="block text-xs text-muted mt-0.5">{{ $locked ? __('feedback.anonymous_locked') : __('feedback.anonymous_hint') }}</span>
-                </span>
-            </label>
+        @php
+            $mode = old('identity_mode', $form->identityMode());
+            // After answers: named stays named; an anonymous form may switch between "anonymous" and "respondent's choice".
+            $modeDisabled = fn (string $m) => $locked && (($form->is_anonymous ? 'anon' : 'named') !== ($m === \App\Models\FeedbackForm::IDENTITY_NAMED ? 'named' : 'anon'));
+        @endphp
+        <div class="space-y-3" x-data="{ mode: '{{ $mode }}', get anon() { return this.mode !== 'named' } }">
+            <fieldset>
+                <legend class="text-sm font-semibold text-ink mb-2">{{ __('feedback.identity_mode') }}</legend>
+                <div class="grid sm:grid-cols-3 gap-2">
+                    @foreach (\App\Models\FeedbackForm::IDENTITY_MODES as $m)
+                        <label @class(['flex items-start gap-2.5 rounded-xl border p-3 transition-colors', 'cursor-pointer hover:bg-ink/5' => ! $modeDisabled($m), 'opacity-50' => $modeDisabled($m)])
+                               :class="mode === '{{ $m }}' ? 'border-brand bg-brand-tint/50' : 'border-line'">
+                            <input type="radio" name="identity_mode" value="{{ $m }}" class="mt-1 accent-[var(--color-brand)]"
+                                   @change="mode = '{{ $m }}'" @checked($mode === $m) @disabled($modeDisabled($m))>
+                            <span>
+                                <span class="block text-sm font-semibold text-ink">{{ __('feedback.identity_mode_'.$m) }}</span>
+                                <span class="block text-xs text-muted mt-0.5">{{ __('feedback.identity_mode_'.$m.'_hint') }}</span>
+                            </span>
+                        </label>
+                    @endforeach
+                </div>
+                {{-- Under "respondent's choice": which answer the form starts on. --}}
+                @php $defaultGiven = old('identity_default', $form->identity_default_given ? 'given' : 'hidden') === 'given'; @endphp
+                <div x-show="mode === 'optional'" @if ($mode !== 'optional') x-cloak @endif class="mt-3 rounded-xl border border-line p-3">
+                    <p class="text-sm font-semibold text-ink">{{ __('feedback.identity_default') }}</p>
+                    <p class="text-xs text-muted mt-0.5 mb-2">{{ __('feedback.identity_default_hint') }}</p>
+                    <div class="segmented inline-flex">
+                        <label class="cursor-pointer"><input type="radio" name="identity_default" value="hidden" class="sr-only peer" @checked(! $defaultGiven)>
+                            <span class="block px-3.5 py-1.5 rounded-full text-sm font-semibold text-muted peer-checked:bg-brand peer-checked:text-brand-ink peer-focus-visible:ring-2 peer-focus-visible:ring-brand/40 transition-colors">{{ __('feedback.identity_hide') }}</span></label>
+                        <label class="cursor-pointer"><input type="radio" name="identity_default" value="given" class="sr-only peer" @checked($defaultGiven)>
+                            <span class="block px-3.5 py-1.5 rounded-full text-sm font-semibold text-muted peer-checked:bg-brand peer-checked:text-brand-ink peer-focus-visible:ring-2 peer-focus-visible:ring-brand/40 transition-colors">{{ __('feedback.identity_give') }}</span></label>
+                    </div>
+                </div>
+                @if ($locked)<p class="text-xs text-muted mt-2">{{ __('feedback.identity_mode_locked') }}</p>@endif
+            </fieldset>
             {{-- An anonymous form always opens without login (FeedbackFormService forces it), so the switch is shown on and locked. --}}
             <label class="flex items-start gap-3 rounded-xl border border-line p-3" :class="anon ? 'opacity-80' : 'cursor-pointer hover:bg-ink/5'">
                 <input type="hidden" name="is_public" value="0">

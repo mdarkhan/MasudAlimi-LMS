@@ -123,6 +123,10 @@ class PasswordResetController extends Controller
         return redirect()->route('password.reset');
     }
 
+    /**
+     * Two steps on one page: first only the 6-digit code; once that code has been checked (typed here, or
+     * known from a mail link), only the new password + confirmation.
+     */
     public function form(Request $request): View|RedirectResponse
     {
         if (! $request->session()->has(self::SESSION)) {
@@ -131,7 +135,38 @@ class PasswordResetController extends Controller
 
         $state = (array) $request->session()->get(self::SESSION);
 
-        return view('auth.reset-password', ['fromLink' => filled($state['code'] ?? null) || filled($state['temp'] ?? null)]);
+        return view('auth.reset-password', [
+            'verified' => filled($state['code'] ?? null) || filled($state['temp'] ?? null),
+            'typed' => (bool) ($state['typed'] ?? false),
+        ]);
+    }
+
+    /**
+     * Step 1: check the typed code. A wrong guess counts toward the code's limit, a right one is NOT
+     * used up yet (EmailCodeService::check) — it is remembered in the session and consumed only when
+     * the new password is saved. Unknown / no-email accounts get the same "wrong code" answer.
+     */
+    public function verifyCode(Request $request): RedirectResponse
+    {
+        $state = $request->session()->get(self::SESSION);
+        if (! is_array($state)) {
+            return redirect()->route('password.request');
+        }
+
+        $data = $request->validate(['code' => ['required', 'string', 'max:20']]);
+        $account = $state['user_id'] ? User::query()->find($state['user_id']) : null;
+
+        $result = ($account && $account->isActive() && filled($account->email))
+            ? $this->codes->check(EmailCode::RESET, $account->email, $data['code'])
+            : 'wrong';
+
+        if ($result !== 'ok') {
+            return back()->withErrors(['code' => __($result === 'expired' ? 'auth.reset_code_expired' : 'auth.reset_code_wrong')]);
+        }
+
+        $request->session()->put(self::SESSION, ['user_id' => $account->id, 'code' => $data['code'], 'typed' => true]);
+
+        return redirect()->route('password.reset');
     }
 
     public function reset(Request $request, AuditLogger $audit): RedirectResponse
@@ -143,12 +178,13 @@ class PasswordResetController extends Controller
 
         $account = $state['user_id'] ? User::query()->find($state['user_id']) : null;
 
-        // Arrived through a mail link → the code (or the admin-reset link) is already known; otherwise typed in.
+        // Step 2 needs a code already checked in step 1 (or known from a mail link / the admin-reset link).
         $viaTemp = filled($state['temp'] ?? null);
-        $viaLink = $viaTemp || filled($state['code'] ?? null);
-        $code = (string) ($state['code'] ?? $request->input('code'));
+        $code = (string) ($state['code'] ?? '');
+        if (! $viaTemp && $code === '') {
+            return redirect()->route('password.reset');
+        }
         $request->validate([
-            'code' => [$viaLink ? 'nullable' : 'required', 'string', 'max:20'],
             'password' => ['required', 'confirmed', $account?->passwordRule() ?? Password::min(6)],
         ]);
 
@@ -166,14 +202,16 @@ class PasswordResetController extends Controller
 
                 return redirect()->route('login')->withErrors(['identifier' => __('auth.temp_link_dead')]);
             }
-            if ($viaLink) {
-                // the linked code died meanwhile (used, expired or replaced) — start over
-                $request->session()->forget(self::SESSION);
+            if ($state['typed'] ?? false) {
+                // the checked code died meanwhile (expired or replaced) — back to step 1 for this account
+                $request->session()->put(self::SESSION, ['user_id' => $state['user_id']]);
 
-                return redirect()->route('password.request')->withErrors(['identifier' => __('auth.reset_link_dead')]);
+                return redirect()->route('password.reset')->withErrors(['code' => __('auth.reset_code_expired')]);
             }
+            // the linked code died meanwhile (used, expired or replaced) — start over
+            $request->session()->forget(self::SESSION);
 
-            return back()->withErrors(['code' => __($result === 'expired' ? 'auth.reset_code_expired' : 'auth.reset_code_wrong')]);
+            return redirect()->route('password.request')->withErrors(['identifier' => __('auth.reset_link_dead')]);
         }
 
         DB::transaction(function () use ($account, $request, $audit, $viaTemp) {

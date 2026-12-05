@@ -57,9 +57,12 @@ class FeedbackController extends Controller
     {
         abort_unless($feedbackForm->published_at !== null && $feedbackForm->status !== FeedbackForm::STATUS_DRAFT, 404);
 
+        $identity = $feedbackForm->identityOptional()
+            ? ['identify' => $request->validate(FeedbackResponseService::identityRules())['identify'] ?? false, ...(array) $request->input('respondent', [])]
+            : [];
         $answers = $request->input('answers', []);
         $other = $request->input('other', []);
-        $this->responses->submit($feedbackForm, $request->user(), is_array($answers) ? $answers : [], is_array($other) ? $other : []);
+        $this->responses->submit($feedbackForm, $request->user(), is_array($answers) ? $answers : [], is_array($other) ? $other : [], $identity);
 
         return redirect()->route('student.feedback.show', $feedbackForm)->with('success', __('feedback.thanks'));
     }

@@ -39,7 +39,7 @@
                             @if ($form->course)<span>{{ __('feedback.course') }}: {{ $form->course->title }}</span>@endif
                             @if ($form->closes_at && $open)<span>{{ __('feedback.closes_on', ['date' => dt_label($form->closes_at)]) }}</span>@endif
                             @if ($form->is_anonymous)
-                                <span class="inline-flex items-center gap-1 text-brand font-semibold"><x-ui.icon name="shield" class="w-3.5 h-3.5" /> {{ __('feedback.public_anonymous') }}</span>
+                                <span class="inline-flex items-center gap-1 text-brand font-semibold"><x-ui.icon name="shield" class="w-3.5 h-3.5" /> {{ $form->identityOptional() ? __('feedback.identity_badge') : __('feedback.public_anonymous') }}</span>
                             @endif
                             @if ($canAnswer)<span class="text-rose-500">* {{ __('feedback.required_legend') }}</span>@endif
                         </div>
@@ -103,6 +103,9 @@
                         @endif
 
                         <div x-show="step === 'questions'" @if ($startStep !== 'questions') x-cloak @endif class="space-y-4">
+                            @if ($form->identityOptional())
+                                @include('feedback._identity', ['form' => $form])
+                            @endif
                             @foreach ($form->questions as $q)
                                 @include('feedback._question', ['q' => $q, 'canAnswer' => true, 'saved' => null])
                             @endforeach

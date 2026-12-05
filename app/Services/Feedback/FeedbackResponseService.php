@@ -66,7 +66,7 @@ class FeedbackResponseService
      * @param  array<int|string, mixed>  $answers  question id => string | option id(s) (or "other") | number
      * @param  array<int|string, mixed>  $otherAnswers  question id => the text of an "other" choice
      */
-    public function submit(FeedbackForm $form, User $student, array $answers, array $otherAnswers = []): FeedbackResponse
+    public function submit(FeedbackForm $form, User $student, array $answers, array $otherAnswers = [], array $identity = []): FeedbackResponse
     {
         if (! $form->isOpenAt()) {
             throw ValidationException::withMessages(['form' => __('feedback.closed_error')]);
@@ -82,6 +82,7 @@ class FeedbackResponseService
             $response = $this->store($form, [
                 'user_id' => $student->getKey(),
                 'source' => FeedbackResponse::SOURCE_STUDENT,
+                ...$this->volunteered($form, $identity),
             ], $answers, $otherAnswers);
         } catch (UniqueConstraintViolationException) {
             // A double-click raced the check above; the first submission stands.
@@ -101,18 +102,62 @@ class FeedbackResponseService
      * @param  array<int|string, mixed>  $answers
      * @param  array<int|string, mixed>  $otherAnswers
      */
-    public function submitPublic(FeedbackForm $form, array $respondent, array $answers, array $otherAnswers = []): FeedbackResponse
+    public function submitPublic(FeedbackForm $form, array $respondent, array $answers, array $otherAnswers = [], array $identity = []): FeedbackResponse
     {
         if (! $form->publicLinkOpenAt()) {
             throw ValidationException::withMessages(['form' => __('feedback.closed_error')]);
         }
 
-        return $this->store($form, $form->is_anonymous ? ['source' => FeedbackResponse::SOURCE_PUBLIC] : [
+        return $this->store($form, $form->is_anonymous ? ['source' => FeedbackResponse::SOURCE_PUBLIC, ...$this->volunteered($form, $identity)] : [
             'source' => FeedbackResponse::SOURCE_PUBLIC,
             'respondent_name' => $respondent['name'] ?? null,
             'respondent_phone' => $respondent['phone'] ?? null,
             'respondent_email' => $respondent['email'] ?? null,
         ], $answers, $otherAnswers);
+    }
+
+    /**
+     * Validation rules for the "give your identity" part of an optional-identity form (posted as
+     * `identify` = 1 plus `respondent[...]`). Only the name is required, and only when identifying.
+     *
+     * @return array<string, mixed>
+     */
+    public static function identityRules(): array
+    {
+        return [
+            'identify' => ['nullable', 'boolean'],
+            'respondent' => ['nullable', 'array'],
+            'respondent.name' => ['nullable', 'required_if:identify,1', 'string', 'max:150'],
+            'respondent.roll' => ['nullable', 'string', 'max:30'],
+            'respondent.guardian' => ['nullable', 'string', 'max:150'],
+            'respondent.phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9০-৯+\-\s()]{6,30}$/u'],
+            'respondent.email' => ['nullable', 'email:rfc', 'max:190'],
+        ];
+    }
+
+    /**
+     * What a respondent chose to tell about themselves — stored ONLY on an optional-identity form and only
+     * when they picked "give my identity". Never filled from the account, so anonymity is theirs to give up.
+     *
+     * @param  array<string, mixed>  $identity  identify + name/roll/guardian/phone/email
+     * @return array<string, string|null>
+     */
+    private function volunteered(FeedbackForm $form, array $identity): array
+    {
+        $name = trim((string) ($identity['name'] ?? ''));
+        if (! $form->identityOptional() || ! filter_var($identity['identify'] ?? false, FILTER_VALIDATE_BOOLEAN) || $name === '') {
+            return [];
+        }
+        $clean = fn (string $key) => ($v = trim((string) ($identity[$key] ?? ''))) === '' ? null : $v;
+        $roll = $clean('roll');
+
+        return [
+            'respondent_name' => $name,
+            'respondent_roll' => $roll === null ? null : User::normaliseRoll($roll),
+            'respondent_guardian' => $clean('guardian'),
+            'respondent_phone' => $clean('phone'),
+            'respondent_email' => $clean('email'),
+        ];
     }
 
     /**
@@ -263,7 +308,7 @@ class FeedbackResponseService
 
         $answers = FeedbackAnswer::query()
             ->whereIn('feedback_question_id', $questions->modelKeys())
-            ->with(['options:id', 'response:id,user_id,source,respondent_name,submitted_at', 'response.student:id,name,name_en,roll'])
+            ->with(['options:id', 'response:id,user_id,source,respondent_name,respondent_roll,submitted_at', 'response.student:id,name,name_en,roll'])
             ->get()
             ->groupBy('feedback_question_id');
 
@@ -325,8 +370,8 @@ class FeedbackResponseService
     {
         return $answers->sortByDesc(fn ($a) => [$a->response?->submitted_at, $a->getKey()])->map(fn (FeedbackAnswer $a) => [
             'text' => $a->text_value,
-            'name' => $form->is_anonymous ? null : $a->response?->respondentName(),
-            'roll' => $form->is_anonymous ? null : $a->response?->student?->roll,
+            'name' => $form->is_anonymous ? ($form->identityOptional() ? $a->response?->respondent_name : null) : $a->response?->respondentName(),
+            'roll' => $form->is_anonymous ? ($form->identityOptional() ? $a->response?->respondent_roll : null) : $a->response?->student?->roll,
             'public' => (bool) $a->response?->isPublic(),
         ])->values()->all();
     }

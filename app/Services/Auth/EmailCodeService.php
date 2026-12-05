@@ -77,12 +77,27 @@ class EmailCodeService
      */
     public function verify(string $purpose, string $email, string $typed): string
     {
+        return $this->attempt($purpose, $email, $typed, consume: true);
+    }
+
+    /**
+     * Same check as verify() — a wrong guess still counts toward MAX_ATTEMPTS — but a right code is
+     * NOT used up. For two-step flows (check the code first, then ask for the new password; the final
+     * step calls verify() and consumes it).
+     */
+    public function check(string $purpose, string $email, string $typed): string
+    {
+        return $this->attempt($purpose, $email, $typed, consume: false);
+    }
+
+    private function attempt(string $purpose, string $email, string $typed, bool $consume): string
+    {
         $typed = preg_replace('/\D/', '', strtr(trim($typed), [
             '০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4',
             '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9',
         ]));
 
-        return DB::transaction(function () use ($purpose, $email, $typed) {
+        return DB::transaction(function () use ($purpose, $email, $typed, $consume) {
             $row = EmailCode::query()->where('purpose', $purpose)->where('email', $this->key($email))
                 ->whereNull('consumed_at')->latest('id')->lockForUpdate()->first();
 
@@ -96,7 +111,9 @@ class EmailCodeService
                 return $row->attempts >= self::MAX_ATTEMPTS ? 'expired' : 'wrong';
             }
 
-            $row->forceFill(['consumed_at' => now()])->save();
+            if ($consume) {
+                $row->forceFill(['consumed_at' => now()])->save();
+            }
 
             return 'ok';
         });

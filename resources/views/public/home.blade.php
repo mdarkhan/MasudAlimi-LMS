@@ -54,10 +54,44 @@
                         </div>
                     </form>
 
+                    {{-- One button only: login / dashboard already sits in the header (owner 2026-12-06). --}}
                     <div class="mt-6 flex flex-wrap gap-3">
                         <x-ui.button :href="route('blog.index')" size="lg"><x-ui.icon name="results" class="w-4 h-4" /> {{ __('public.hero_browse') }}</x-ui.button>
-                        <x-ui.button :href="$dashboardUrl ?? route('login')" variant="secondary" size="lg"><x-ui.icon name="profile" class="w-4 h-4" /> {{ $dashboardUrl ? __('nav.dashboard') : __('public.hero_login') }}</x-ui.button>
                     </div>
+
+                    {{-- Open feedback forms, made hard to miss (owner 2026-12-06). Solid brand card, colours from the
+                         brand / brand-ink pair so it stays legible in both themes and every palette. --}}
+                    @foreach ($openFeedback as $form)
+                        <a href="{{ $form->shareUrl() }}" class="feedback-invite group relative mt-7 block max-w-xl overflow-hidden rounded-3xl bg-brand text-brand-ink p-5 sm:p-6 shadow-xl shadow-brand/25 ring-1 ring-brand-strong/40 transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/40">
+                            <span class="absolute -right-12 -top-12 size-44 rounded-full bg-brand-ink/10" aria-hidden="true"></span>
+                            <span class="absolute -right-4 bottom-[-3.5rem] size-32 rounded-full bg-brand-ink/10" aria-hidden="true"></span>
+                            <span class="absolute right-5 top-5 opacity-20 rotate-6" aria-hidden="true"><x-ui.icon name="checklist" class="w-14 h-14" /></span>
+
+                            <div class="relative flex flex-wrap items-center gap-2 text-xs font-bold">
+                                <span class="inline-flex items-center gap-2 rounded-full bg-brand-ink/15 px-3 py-1">
+                                    <span class="relative flex size-2"><span class="absolute inline-flex size-full rounded-full bg-brand-ink opacity-75 animate-ping"></span><span class="relative inline-flex size-2 rounded-full bg-brand-ink"></span></span>
+                                    {{ __('public.feedback_live') }}
+                                </span>
+                                @if ($form->closes_at)
+                                    <span class="rounded-full bg-brand-ink/15 px-3 py-1">{{ __('feedback.closes_on', ['date' => dt_label($form->closes_at)]) }}</span>
+                                @endif
+                            </div>
+
+                            <h2 class="relative mt-3 text-xl sm:text-2xl font-black leading-snug pr-12">{{ $form->title }}</h2>
+                            <p class="relative mt-1.5 text-sm sm:text-base opacity-90 line-clamp-2">{{ filled($form->description) ? $form->description : __('public.feedback_invite') }}</p>
+
+                            <div class="relative mt-4 flex flex-wrap items-center justify-between gap-3">
+                                <p class="text-xs sm:text-sm font-semibold opacity-90 flex flex-wrap gap-x-2">
+                                    <span>{{ __('public.feedback_questions', ['count' => bn($form->questions_count)]) }}</span>
+                                    <span aria-hidden="true">·</span>
+                                    <span>{{ $form->is_anonymous ? __('public.feedback_anonymous') : ($form->is_public || auth()->check() ? __('public.feedback_no_login') : __('public.feedback_login')) }}</span>
+                                </p>
+                                <span class="inline-flex items-center gap-2 rounded-full bg-brand-ink text-brand px-5 py-2.5 text-sm sm:text-base font-bold shadow-sm group-hover:gap-3 transition-all">
+                                    {{ __('public.feedback_cta') }} <x-ui.icon name="chevron" class="w-4 h-4 rtl:rotate-180" />
+                                </span>
+                            </div>
+                        </a>
+                    @endforeach
                 </div>
 
                 <div class="lg:col-span-5 flex flex-col gap-4">

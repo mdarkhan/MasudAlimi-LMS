@@ -155,29 +155,42 @@ class FeedbackController extends Controller
     {
         $questions = $feedbackForm->questions()->get();
         $anonymous = $feedbackForm->is_anonymous;
+        $optional = $feedbackForm->identityOptional();   // only what each respondent chose to type, never the account
 
-        return response()->streamDownload(function () use ($feedbackForm, $questions, $anonymous) {
+        return response()->streamDownload(function () use ($feedbackForm, $questions, $anonymous, $optional) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");   // BOM so Excel reads Bengali correctly
 
-            $head = $anonymous ? ['#', 'Source', 'Submitted'] : ['#', 'Source', 'Name', 'Roll', 'Phone', 'Email', 'Submitted'];
+            $head = match (true) {
+                $optional => ['#', 'Source', 'Identified', 'Name', 'Roll', "Father's name", 'Phone', 'Email', 'Submitted'],
+                $anonymous => ['#', 'Source', 'Submitted'],
+                default => ['#', 'Source', 'Name', 'Roll', 'Phone', 'Email', 'Submitted'],
+            };
             fputcsv($out, array_merge($head, $questions->map(fn ($q) => csv_safe($q->body))->all()));
 
             $n = 0;
             $feedbackForm->responses()->with(['student:id,name,name_en,roll', 'answers.options:id,body'])
                 ->oldest('submitted_at')->oldest('id')
-                ->chunk(200, function ($chunk) use ($out, $questions, $anonymous, &$n) {
+                ->chunk(200, function ($chunk) use ($out, $questions, $anonymous, $optional, &$n) {
                     foreach ($chunk as $response) {
                         /** @var FeedbackResponse $response */
                         $byQuestion = $response->answers->keyBy('feedback_question_id');
                         $source = $response->isPublic() ? 'link' : 'student';
-                        $row = $anonymous
+                        $given = $optional && $response->volunteeredIdentity();
+                        $row = $optional
+                            ? [
+                                ++$n, $source, $given ? 'yes' : 'no',
+                                $given ? csv_safe($response->respondent_name) : '', $given ? csv_safe($response->respondent_roll) : '',
+                                $given ? csv_safe($response->respondent_guardian) : '', $given ? csv_safe($response->respondent_phone) : '',
+                                $given ? csv_safe($response->respondent_email) : '', $response->submitted_at?->format('Y-m-d H:i'),
+                            ]
+                            : ($anonymous
                             ? [++$n, $source, $response->submitted_at?->format('Y-m-d H:i')]
                             : [
                                 ++$n, $source, csv_safe($response->respondentName()), $response->student?->roll,
                                 csv_safe($response->respondent_phone), csv_safe($response->respondent_email),
                                 $response->submitted_at?->format('Y-m-d H:i'),
-                            ];
+                            ]);
 
                         foreach ($questions as $q) {
                             $a = $byQuestion->get($q->getKey());

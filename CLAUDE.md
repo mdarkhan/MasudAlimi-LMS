@@ -670,6 +670,12 @@ Admin builder/results under `perm:feedback.manage` (`Admin\FeedbackController`);
 - **Anonymous forms** still store `user_id` (only to enforce one response each) but the results page, the
   individual view and the CSV never show a name or roll. That is why `is_anonymous` is frozen with the
   structure — flipping it after responses would expose people who answered under the promise of anonymity.
+- **"Respondent's choice" identity (owner 2026-12-06):** the builder's one `identity_mode` choice is named | anonymous |
+  optional. Optional = `is_anonymous` + `identity_optional`: each respondent picks "stay anonymous" (default) or "give my
+  identity" (name required; roll, father's name, phone, email optional) — stored in the response's `respondent_*` columns
+  ONLY when they chose it (`FeedbackResponseService::volunteered()`), never filled from the account, so results/CSV show a
+  name only where the person typed one. `identity_default_given` (builder: "which choice is selected at first") only preselects the choice. Because nothing is derived from accounts, an anonymous form WITH answers may switch
+  to/from optional; anonymous ↔ named stays frozen.
 - **Question types:** single (radio), multiple (checkbox), dropdown, yes_no, rating (1–5 stars), scale (1–10),
   short_text, paragraph. Yes/No always gets the two fixed options `হ্যাঁ`/`না` server-side (posted options ignored).
   Rating and scale share `rating_value`; `FeedbackQuestion::maxValue()` is the bound.
@@ -687,6 +693,10 @@ Admin builder/results under `perm:feedback.manage` (`Admin\FeedbackController`);
   24 h — `closing_reminder_sent_at` is claimed with a conditional update first (no double send) and reset
   when `closes_at` changes. All reminders upsert the same bell row per form.
 - **Admin dashboard widget** lists open forms (closing soonest first) with answered / active students.
+- **Homepage invite (owner 2026-12-06):** while a form is open, the homepage hero shows a solid brand card linking to
+  its `/f/{slug}` (`PublicController::openFeedbackForms`, max 2, closing soonest first): guests/staff see public or
+  all-students forms; a signed-in student sees forms addressed to them or public, minus ones they answered. The hero no
+  longer repeats the login/dashboard button (it is in the header).
 
 ## Daily amol tracker
 
@@ -781,6 +791,10 @@ common header (`x-layout.app`) — never a role-specific copy.
   (`EmailCodeService`) goes only to the address already on the account (typed roll or email), the response is
   identical for unknown / no-email / suspended accounts, IP-throttled; a reset drops sessions + remember tokens
   and applies `User::passwordRule()`. (The old emailed reset LINK is gone.)
+  **Two steps (owner 2026-12-06):** `password.reset` first shows ONLY the code box (`password.reset.verify` →
+  `EmailCodeService::check()`, which counts wrong guesses but does not use the code up); only a checked code (or a
+  mail link) opens the new-password + confirmation step, which consumes the code with `verify()` and sends the
+  student to login. A password posted before the code was checked is never accepted.
 - **Question analysis** (`QuestionAnalysisService`, admin `quizzes.analysis`, perm `results.view`):
   each student's best finished official attempt; uses stored `is_correct`, so it follows regrades.
 - **Per-student order** (`quizzes.shuffle_per_student`, official attempts only): derived from the

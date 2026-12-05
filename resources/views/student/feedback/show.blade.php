@@ -21,7 +21,7 @@
                     @if ($form->course)<span>{{ __('feedback.course') }}: {{ $form->course->title }}</span>@endif
                     @if ($form->closes_at && $open)<span>{{ __('feedback.closes_on', ['date' => dt_label($form->closes_at)]) }}</span>@endif
                     @if ($form->is_anonymous)
-                        <span class="inline-flex items-center gap-1 text-brand font-semibold"><x-ui.icon name="shield" class="w-3.5 h-3.5" /> {{ __('feedback.anonymous_student') }}</span>
+                        <span class="inline-flex items-center gap-1 text-brand font-semibold"><x-ui.icon name="shield" class="w-3.5 h-3.5" /> {{ $form->identityOptional() ? __('feedback.identity_badge') : __('feedback.anonymous_student') }}</span>
                     @endif
                     @if ($canAnswer)<span class="text-rose-500">* {{ __('feedback.required_legend') }}</span>@endif
                 </div>
@@ -45,6 +45,15 @@
             <form method="POST" action="{{ route('student.feedback.store', $form) }}" class="space-y-4"
                   x-data="{ sending: false }" @submit="sending = true">
                 @csrf
+                @if ($canAnswer && $form->identityOptional())
+                    @php $me = auth()->user(); @endphp
+                    @include('feedback._identity', ['form' => $form, 'prefill' => [
+                        'name' => $me->display_name, 'roll' => $me->roll, 'guardian' => $me->guardian_display_name,
+                        'phone' => $me->phone, 'email' => $me->email,
+                    ]])
+                @elseif ($response && $form->identityOptional())
+                    <x-ui.alert class="mb-1">{{ $response->volunteeredIdentity() ? __('feedback.identity_you_gave', ['name' => $response->respondent_name]) : __('feedback.identity_you_hid') }}</x-ui.alert>
+                @endif
                 @foreach ($form->questions as $q)
                     @include('feedback._question', ['q' => $q, 'canAnswer' => $canAnswer, 'saved' => $answers->get($q->id)])
                 @endforeach

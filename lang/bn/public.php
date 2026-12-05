@@ -87,4 +87,11 @@ return [
     'student_cta_sub' => 'পরীক্ষা দিতে, ফলাফল দেখতে ও অনুশীলন করতে লগইন করুন।',
     'student_cta_button' => 'লগইনে যান',
     'courses_coming_soon' => 'ক্লাস শীঘ্রই আসছে',
+    'feedback_live' => 'ফিডব্যাক চলছে',
+    'feedback_cta' => 'এখনই মতামত দিন',
+    'feedback_invite' => 'আপনার মতামত আমাদের কাছে গুরুত্বপূর্ণ — কয়েক মিনিট সময় দিন।',
+    'feedback_questions' => ':count টি প্রশ্ন',
+    'feedback_anonymous' => 'নাম গোপন থাকবে',
+    'feedback_no_login' => 'লগইন লাগবে না',
+    'feedback_login' => 'লগইন করে দিন',
 ];

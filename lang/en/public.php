@@ -87,4 +87,11 @@ return [
     'student_cta_sub' => 'Sign in to take exams, see your results and practice.',
     'student_cta_button' => 'Go to login',
     'courses_coming_soon' => 'Classes coming soon',
+    'feedback_live' => 'Feedback open',
+    'feedback_cta' => 'Give feedback now',
+    'feedback_invite' => 'Your opinion matters to us — it only takes a few minutes.',
+    'feedback_questions' => ':count questions',
+    'feedback_anonymous' => 'Anonymous',
+    'feedback_no_login' => 'No login needed',
+    'feedback_login' => 'Log in to answer',
 ];

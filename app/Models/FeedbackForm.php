@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  * Open = status "open" AND closes_at not yet passed — window-governed by the server
  * clock, no cron (same posture as quizzes and notices).
  */
-#[Fillable(['title', 'slug', 'description', 'course_id', 'audience', 'is_public', 'public_token', 'status', 'is_anonymous', 'closes_at', 'published_at', 'reminded_at', 'closing_reminder_sent_at', 'created_by'])]
+#[Fillable(['title', 'slug', 'description', 'course_id', 'audience', 'is_public', 'public_token', 'status', 'is_anonymous', 'identity_optional', 'identity_default_given', 'closes_at', 'published_at', 'reminded_at', 'closing_reminder_sent_at', 'created_by'])]
 class FeedbackForm extends Model
 {
     public const STATUS_DRAFT = 'draft';
@@ -44,12 +44,38 @@ class FeedbackForm extends Model
     {
         return [
             'is_anonymous' => 'boolean',
+            'identity_optional' => 'boolean',
+            'identity_default_given' => 'boolean',
             'is_public' => 'boolean',
             'closes_at' => 'datetime',
             'published_at' => 'datetime',
             'reminded_at' => 'datetime',
             'closing_reminder_sent_at' => 'datetime',
         ];
+    }
+
+    /** Who answers: every response named, every response anonymous, or anonymous unless the respondent chooses to give their identity. */
+    public const IDENTITY_NAMED = 'named';
+
+    public const IDENTITY_ANONYMOUS = 'anonymous';
+
+    public const IDENTITY_OPTIONAL = 'optional';
+
+    public const IDENTITY_MODES = [self::IDENTITY_NAMED, self::IDENTITY_ANONYMOUS, self::IDENTITY_OPTIONAL];
+
+    /**
+     * An "optional" form is still `is_anonymous` — nothing is ever derived from an account (so no earlier
+     * respondent can be exposed); a respondent's identity is only what they themselves typed in.
+     */
+    public function identityMode(): string
+    {
+        return ! $this->is_anonymous ? self::IDENTITY_NAMED
+            : ($this->identity_optional ? self::IDENTITY_OPTIONAL : self::IDENTITY_ANONYMOUS);
+    }
+
+    public function identityOptional(): bool
+    {
+        return $this->is_anonymous && $this->identity_optional;
     }
 
     /** Minutes between two manual reminders, so students are not spammed by repeated clicks. */

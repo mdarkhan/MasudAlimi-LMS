@@ -28,7 +28,7 @@
                         <p class="text-xs text-muted mt-1.5 flex flex-wrap gap-x-2 gap-y-1">
                             @if ($form->course)<span>{{ $form->course->title }}</span><span>·</span>@endif
                             <span class="tabular-nums">{{ __('feedback.question_count') }}: {{ bn($form->questions_count) }}</span>
-                            @if ($form->is_anonymous)<span>·</span><span>{{ __('feedback.anonymous_short') }}</span>@endif
+                            @if ($form->is_anonymous)<span>·</span><span>{{ $form->identityOptional() ? __('feedback.identity_short') : __('feedback.anonymous_short') }}</span>@endif
                             @if ($form->audience !== 'all')<span>·</span><span>{{ __('feedback.audience_short_'.$form->audience) }}</span>@endif
                             @if ($form->is_public)<span>·</span><span class="inline-flex items-center gap-0.5 text-brand"><x-ui.icon name="share" class="w-3 h-3" /> {{ __('feedback.public_short') }}</span>@endif
                             @if ($form->closes_at)<span>·</span><span>{{ __('feedback.closes_on', ['date' => dt_label($form->closes_at)]) }}</span>@endif

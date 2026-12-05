@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Book;
 use App\Models\Course;
 use App\Models\Faq;
+use App\Models\FeedbackForm;
 use App\Models\Lesson;
 use App\Models\Notice;
 use App\Models\Post;
@@ -65,7 +66,37 @@ class PublicController extends Controller
                 ->limit(3)
                 ->get(),
             'faqs' => Faq::query()->published()->orderBy('sort_order')->get(),
+            'openFeedback' => $this->openFeedbackForms(),
         ]);
+    }
+
+    /**
+     * Feedback forms to invite people to from the homepage hero (owner request 2026-12-06: students were
+     * missing them). Open + published only, never a draft. Guests and staff see forms anyone may answer
+     * (`is_public`) and forms for every student (the /f/ link asks those to log in first); a signed-in
+     * student sees what is addressed to them or public, minus anything they already answered.
+     * Closing soonest first. Only title/description/deadline/size are shown — never answers.
+     *
+     * @return \Illuminate\Support\Collection<int, FeedbackForm>
+     */
+    private function openFeedbackForms(): \Illuminate\Support\Collection
+    {
+        $user = auth()->user();
+        $student = $user !== null && ! $user->isAdmin() ? $user : null;
+
+        return FeedbackForm::query()
+            ->openAt()
+            ->whereNotNull('published_at')
+            ->whereNotNull('slug')
+            ->when($student, fn ($q) => $q
+                ->where(fn ($w) => $w->where('is_public', true)->orWhere(fn ($a) => $a->addressedTo($student)))
+                ->whereDoesntHave('responses', fn ($r) => $r->where('user_id', $student->getKey())))
+            ->when(! $student, fn ($q) => $q
+                ->where(fn ($w) => $w->where('is_public', true)->orWhere('audience', FeedbackForm::AUDIENCE_ALL)))
+            ->withCount('questions')
+            ->orderByRaw('closes_at IS NULL')->orderBy('closes_at')->latest('published_at')
+            ->limit(2)
+            ->get(['id', 'title', 'slug', 'description', 'is_anonymous', 'is_public', 'closes_at', 'published_at']);
     }
 
     /**

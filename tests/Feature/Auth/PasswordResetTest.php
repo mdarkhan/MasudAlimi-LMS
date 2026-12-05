@@ -50,11 +50,66 @@ class PasswordResetTest extends TestCase
         return $code;
     }
 
+    /** Step 1 (check the code) then, only if that passed, step 2 (the new password). */
     private function submit(string $code, string $password = 'নতুনপাস১২৩'): TestResponse
     {
-        return $this->post(route('password.update'), [
-            'code' => $code, 'password' => $password, 'password_confirmation' => $password,
-        ]);
+        $checked = $this->post(route('password.reset.verify'), ['code' => $code]);
+        if (session()->has('errors')) {
+            return $checked;
+        }
+        $checked->assertRedirect(route('password.reset'));
+
+        return $this->post(route('password.update'), ['password' => $password, 'password_confirmation' => $password]);
+    }
+
+    public function test_the_code_is_checked_first_and_only_then_the_new_password_is_asked(): void
+    {
+        $s = $this->studentWithEmail();
+        $code = $this->requestCode($s->roll);
+        $wrong = $code === '111111' ? '222222' : '111111';
+
+        // step 1 shows only the code box
+        $this->get(route('password.reset'))->assertOk()
+            ->assertSee('name="code"', false)->assertDontSee('name="password"', false);
+
+        // a password posted before the code was checked is never accepted
+        $this->post(route('password.update'), ['code' => $code, 'password' => 'skipped12', 'password_confirmation' => 'skipped12'])
+            ->assertRedirect(route('password.reset'));
+        $this->assertFalse(Hash::check('skipped12', $s->fresh()->password));
+
+        // a wrong code stays on step 1
+        $this->post(route('password.reset.verify'), ['code' => $wrong])->assertSessionHasErrors('code');
+        $this->get(route('password.reset'))->assertDontSee('name="password"', false);
+
+        // the right code opens step 2 (password + confirmation only), without using the code up yet
+        $this->post(route('password.reset.verify'), ['code' => $code])->assertRedirect(route('password.reset'));
+        $this->get(route('password.reset'))->assertOk()->assertSee(__('auth.reset_code_ok'))
+            ->assertSee('name="password"', false)->assertSee('name="password_confirmation"', false)
+            ->assertDontSee('name="code"', false);
+        $this->assertNull(EmailCode::query()->latest('id')->first()->consumed_at);
+
+        // mismatched confirmation is refused and step 2 stays open
+        $this->post(route('password.update'), ['password' => 'newpass12', 'password_confirmation' => 'other123'])
+            ->assertSessionHasErrors('password');
+
+        // saved → code used up, back to login to sign in again
+        $this->post(route('password.update'), ['password' => 'newpass12', 'password_confirmation' => 'newpass12'])
+            ->assertRedirect(route('login'))->assertSessionHas('success', __('auth.reset_done'));
+        $this->assertTrue(Hash::check('newpass12', $s->fresh()->password));
+        $this->assertNotNull(EmailCode::query()->latest('id')->first()->consumed_at);
+    }
+
+    public function test_a_checked_code_that_expires_before_saving_goes_back_to_step_one(): void
+    {
+        $s = $this->studentWithEmail();
+        $code = $this->requestCode($s->roll);
+        $this->post(route('password.reset.verify'), ['code' => $code])->assertRedirect(route('password.reset'));
+
+        $this->travel(11)->minutes();
+        $this->post(route('password.update'), ['password' => 'late1234', 'password_confirmation' => 'late1234'])
+            ->assertRedirect(route('password.reset'))->assertSessionHasErrors('code');
+        $this->assertFalse(Hash::check('late1234', $s->fresh()->password));
+        $this->get(route('password.reset'))->assertSee('name="code"', false);
     }
 
     public function test_a_student_gets_a_code_by_roll_and_can_reset(): void

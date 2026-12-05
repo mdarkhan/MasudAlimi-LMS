@@ -53,8 +53,15 @@ class FeedbackFormRequest extends FormRequest
             $this->merge(['questions' => $questions]);
         }
 
+        // The builder posts one "who answers" choice; older clients still post the is_anonymous checkbox.
+        $mode = $this->input('identity_mode');
+        $anonymous = in_array($mode, FeedbackForm::IDENTITY_MODES, true) ? $mode !== FeedbackForm::IDENTITY_NAMED : $this->boolean('is_anonymous');
+        $optional = in_array($mode, FeedbackForm::IDENTITY_MODES, true) ? $mode === FeedbackForm::IDENTITY_OPTIONAL : $this->boolean('identity_optional');
+
         $this->merge([
-            'is_anonymous' => $this->boolean('is_anonymous'),
+            'is_anonymous' => $anonymous,
+            'identity_optional' => $anonymous && $optional,
+            'identity_default_given' => $anonymous && $optional && $this->input('identity_default') === 'given',
             'is_public' => $this->boolean('is_public'),
             'audience' => $this->input('audience', FeedbackForm::AUDIENCE_ALL),
         ]);
@@ -71,6 +78,8 @@ class FeedbackFormRequest extends FormRequest
             'recipients.*' => ['integer'],
             'is_public' => ['boolean'],
             'is_anonymous' => ['boolean'],
+            'identity_optional' => ['boolean'],
+            'identity_default_given' => ['boolean'],
             'closes_at' => ['nullable', 'date'],
         ];
 
@@ -130,7 +139,7 @@ class FeedbackFormRequest extends FormRequest
     /** @return array<string, mixed> */
     public function meta(): array
     {
-        $meta = $this->safe()->only(['title', 'description', 'course_id', 'is_anonymous', 'closes_at', 'audience', 'is_public']);
+        $meta = $this->safe()->only(['title', 'description', 'course_id', 'is_anonymous', 'identity_optional', 'identity_default_given', 'closes_at', 'audience', 'is_public']);
         // The id-aware builder marks its posts and says how many responses it saw when it loaded (see syncQuestions).
         $meta['builder_sync'] = $this->boolean('builder_sync');
         $meta['responses_seen'] = $this->filled('responses_seen') ? (int) $this->input('responses_seen') : null;
