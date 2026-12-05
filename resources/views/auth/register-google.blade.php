@@ -8,7 +8,7 @@
             <p class="text-sm text-muted mt-1 max-w-md mx-auto">{{ __('signup.google_hint', ['email' => $pending['email']]) }}</p>
         </div>
 
-        <form method="POST" action="{{ route('register.google.store') }}" class="space-y-6" novalidate>
+        <form method="POST" action="{{ route('register.google.store') }}" class="space-y-6" novalidate data-loading="{{ __('ui.loading_register') }}" data-loading-enter>
             @csrf
             @include('auth.partials.signup-fields', ['prefill' => ['name_en' => preg_match('/^[A-Za-z .\'\-]+$/', $pending['name'] ?? '') ? $pending['name'] : '']])
 

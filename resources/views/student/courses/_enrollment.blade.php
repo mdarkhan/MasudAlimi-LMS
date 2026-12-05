@@ -17,7 +17,7 @@
                 $rejected = ! $enrolled && $req?->status === \App\Models\CourseEnrollmentRequest::REJECTED;
             @endphp
             <div id="course-{{ $course->id }}" @class([
-                'bg-card border rounded-[--radius-card] shadow-[--shadow-soft] p-5 flex flex-col',
+                'bg-card border rounded-(--radius-card) shadow-(--shadow-soft) p-5 flex flex-col',
                 'border-brand ring-4 ring-brand/15' => $focusCourse === $course->id && ! $enrolled,
                 'border-line' => ! ($focusCourse === $course->id && ! $enrolled),
             ])>

@@ -30,7 +30,7 @@
                 },
             }">
                 {{-- Header --}}
-                <div class="bg-card border border-line rounded-[--radius-card] shadow-[--shadow-soft] overflow-hidden mb-4">
+                <div class="bg-card border border-line rounded-(--radius-card) shadow-(--shadow-soft) overflow-hidden mb-4">
                     <div class="h-2.5 bg-brand"></div>
                     <div class="p-5 sm:p-6">
                         <h1 class="text-2xl font-bold text-ink leading-snug">{{ $form->title }}</h1>
@@ -77,7 +77,7 @@
 
                         @if ($askContact)
                             <div x-show="step === 'contact'" x-ref="contact"
-                                 class="bg-card border border-line rounded-[--radius-card] shadow-[--shadow-soft] p-5 sm:p-6 space-y-4">
+                                 class="bg-card border border-line rounded-(--radius-card) shadow-(--shadow-soft) p-5 sm:p-6 space-y-4">
                                 <div>
                                     <h2 class="font-bold text-ink">{{ __('feedback.public_about_you') }}</h2>
                                     <p class="text-xs text-muted mt-0.5">{{ __('feedback.public_about_you_hint') }}</p>

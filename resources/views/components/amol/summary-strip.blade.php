@@ -13,7 +13,7 @@
 
 {{-- The ustaz's at-a-glance read on a student: two trend figures and the current streaks, on one
      line (wrapping on a phone). The full charts live further down the page. --}}
-<div class="mb-5 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border border-line bg-card px-4 py-3 shadow-[--shadow-soft]">
+<div class="mb-5 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border border-line bg-card px-4 py-3 shadow-(--shadow-soft)">
     @foreach ($items as [$label, $value, $d])
         <div class="flex items-baseline gap-2">
             <span class="text-sm text-muted">{{ $label }}</span>

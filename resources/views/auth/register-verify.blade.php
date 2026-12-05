@@ -13,7 +13,7 @@
             <x-ui.alert class="mb-4">{{ session('status') }}</x-ui.alert>
         @endif
 
-        <form method="POST" action="{{ route('register.verify.check') }}" class="space-y-4">
+        <form method="POST" action="{{ route('register.verify.check') }}" class="space-y-4" data-loading="{{ __('ui.loading_register') }}" data-loading-enter>
             @csrf
             <x-ui.field :label="__('signup.code')" name="code" required>
                 <x-ui.input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" autofocus

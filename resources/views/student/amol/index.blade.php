@@ -107,6 +107,7 @@
                     check.classList.toggle('text-brand-ink', isDone);
                     check.classList.toggle('border-line', !isDone);
                     check.classList.toggle('text-transparent', !isDone);
+                    if (isDone) { check.classList.remove('check-pop'); void check.offsetWidth; check.classList.add('check-pop'); }
                 }
 
                 function refreshProgress() {

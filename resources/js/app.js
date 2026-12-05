@@ -362,3 +362,77 @@ window.addEventListener('DOMContentLoaded', () => {
         if (bad) { bad.focus(); bad.scrollIntoView({ block: 'center' }); }
     }, 60);
 });
+
+// ── Motion polish ─────────────────────────────────────────────────────────────────────────────────
+// Everything here is decoration: content is always server-rendered and correct first, so if any of this
+// fails to run the page is simply still. prefers-reduced-motion is honoured globally by app.css.
+
+// Loading overlay (x-ui.loading-overlay, guest pages): a form marked data-loading="message" shows the turning
+// brand mark while the server works (sign in, sign up). data-loading-enter also leaves a flag so the first
+// panel page after it plays the one-time welcome entrance (base.blade.php).
+(() => {
+    const overlay = document.getElementById('loading-overlay');
+    if (! overlay) return;
+    document.addEventListener('submit', (e) => {
+        const form = e.target;
+        if (! form.hasAttribute?.('data-loading')) return;
+        // let any confirm/validation handler that prevents the submit run first
+        setTimeout(() => {
+            if (e.defaultPrevented) return;
+            const text = form.getAttribute('data-loading');
+            if (text) overlay.querySelector('[data-loading-text]').textContent = text;
+            overlay.hidden = false;
+            requestAnimationFrame(() => overlay.classList.add('is-on'));
+            if (form.hasAttribute('data-loading-enter')) {
+                try { sessionStorage.setItem('mal-enter', '1'); } catch (err) {}
+            }
+        }, 0);
+    });
+    // Back/forward cache restores the page as it was — never leave it covered.
+    window.addEventListener('pageshow', () => { overlay.classList.remove('is-on'); overlay.hidden = true; });
+})();
+
+// First look at a panel page in this browsing session: stat numbers count up and progress bars fill in.
+// Later visits to the same page show the values straight away, so moving around never feels slowed down.
+(() => {
+    const root = document.documentElement;
+    if (root.dataset.area !== 'app') return;
+    let first = true;
+    try {
+        const key = 'mal-seen:' + location.pathname;
+        first = ! sessionStorage.getItem(key);
+        sessionStorage.setItem(key, '1');
+    } catch (e) {}
+    if (! first || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const BN = '০১২৩৪৫৬৭৮৯';
+    const bengali = root.lang.startsWith('bn');
+    const fmt = (n) => (bengali ? String(n).replace(/[0-9]/g, (d) => BN[d]) : String(n));
+    document.querySelectorAll('[data-stat-count]').forEach((el) => {
+        const target = parseInt(el.dataset.statCount, 10);
+        if (! Number.isFinite(target) || target <= 0) return;
+        const t0 = performance.now();
+        const dur = Math.min(1100, 500 + target * 8);
+        const step = (now) => {
+            const p = Math.min((now - t0) / dur, 1);
+            el.textContent = fmt(Math.round(target * (1 - (1 - p) ** 3)));
+            if (p < 1) requestAnimationFrame(step);
+        };
+        el.textContent = fmt(0);
+        requestAnimationFrame(step);
+    });
+
+    // Bars: a filled <div style="width: N%"> inside a rounded, overflow-hidden track.
+    document.querySelectorAll('#main .overflow-hidden > div[style*="width"]').forEach((bar, i) => {
+        bar.classList.add('bar-grow');
+        bar.style.animationDelay = Math.min(i, 12) * 40 + 'ms';
+    });
+})();
+
+// Bell: a short ring when a NEW notification arrives while the page is open (called by notificationBell).
+window.ringBell = (el) => {
+    if (! el) return;
+    el.classList.remove('bell-ring');
+    void el.offsetWidth;   // restart the animation
+    el.classList.add('bell-ring');
+};

@@ -10,7 +10,7 @@
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {{-- Blank --}}
             <a href="{{ route('admin.feedback.create', ['template' => 'blank']) }}"
-               class="group flex flex-col items-center justify-center text-center gap-3 rounded-[--radius-card] border-2 border-dashed border-line hover:border-brand hover:bg-brand-tint/30 p-6 min-h-44 transition">
+               class="group flex flex-col items-center justify-center text-center gap-3 rounded-(--radius-card) border-2 border-dashed border-line hover:border-brand hover:bg-brand-tint/30 p-6 min-h-44 transition">
                 <span class="grid place-items-center w-14 h-14 rounded-2xl bg-brand-tint text-brand group-hover:bg-brand group-hover:text-brand-ink transition-colors">
                     <x-ui.icon name="plus" class="w-7 h-7" />
                 </span>
@@ -21,7 +21,7 @@
             {{-- Built-in --}}
             @foreach ($builtIn as $key => $t)
                 <a href="{{ route('admin.feedback.create', ['template' => $key]) }}"
-                   class="group flex flex-col rounded-[--radius-card] border border-line bg-card shadow-[--shadow-soft] hover:border-brand/60 hover:shadow-md p-5 min-h-44 transition">
+                   class="group flex flex-col rounded-(--radius-card) border border-line bg-card shadow-(--shadow-soft) hover:border-brand/60 hover:shadow-md p-5 min-h-44 transition">
                     <div class="flex items-center gap-3">
                         <span class="shrink-0 grid place-items-center w-11 h-11 rounded-xl bg-brand-tint text-brand group-hover:bg-brand group-hover:text-brand-ink transition-colors">
                             <x-ui.icon :name="$t['icon']" class="w-5 h-5" />
@@ -45,7 +45,7 @@
         @else
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($saved as $t)
-                    <div class="flex flex-col rounded-[--radius-card] border border-line bg-card p-4">
+                    <div class="flex flex-col rounded-(--radius-card) border border-line bg-card p-4">
                         <a href="{{ route('admin.feedback.create', ['template' => 'saved-'.$t->id]) }}" class="font-semibold text-ink hover:text-brand leading-snug">{{ $t->title }}</a>
                         <p class="text-xs text-muted mt-1 tabular-nums">{{ __('feedback.question_count') }}: {{ bn(count($t->questions ?? [])) }} · {{ date_label($t->created_at) }}</p>
                         <div class="mt-3 flex items-center justify-between gap-2">

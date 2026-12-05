@@ -10,7 +10,7 @@
     $hasError = $errors->has($field);
 @endphp
 <div id="q{{ $q->id }}" @class([
-    'bg-card border rounded-[--radius-card] shadow-[--shadow-soft] p-5 sm:p-6 transition-colors',
+    'bg-card border rounded-(--radius-card) shadow-(--shadow-soft) p-5 sm:p-6 transition-colors',
     'border-rose-400 ring-4 ring-rose-500/10' => $hasError,
     'border-line focus-within:border-brand/60' => ! $hasError,
 ])>

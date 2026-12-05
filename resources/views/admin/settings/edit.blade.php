@@ -31,7 +31,7 @@
 
         {{-- Tabs --}}
         <nav class="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto mb-6" aria-label="{{ __('settings.heading') }}">
-            <div class="inline-flex gap-1 rounded-2xl border border-line bg-card p-1 shadow-[--shadow-soft]" role="tablist">
+            <div class="inline-flex gap-1 rounded-2xl border border-line bg-card p-1 shadow-(--shadow-soft)" role="tablist">
                 @foreach ($tabs as $key => $t)
                     <button type="button" role="tab" @click="go('{{ $key }}')" :aria-selected="tab === '{{ $key }}'"
                             :class="tab === '{{ $key }}' ? 'bg-brand text-brand-ink shadow-sm' : 'text-muted hover:text-ink hover:bg-surface-raised'"

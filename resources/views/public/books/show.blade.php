@@ -9,7 +9,7 @@
              margin, which an inline element ignores — that's what left this glued to the
              cover before. --}}
         <a href="{{ route('home') }}#books"
-           class="group flex w-fit items-center gap-2 rounded-full border border-line bg-card py-2 pl-2.5 pr-4 text-sm font-semibold text-brand-strong shadow-[--shadow-soft] transition-colors hover:border-brand/40 hover:bg-brand-tint">
+           class="group flex w-fit items-center gap-2 rounded-full border border-line bg-card py-2 pl-2.5 pr-4 text-sm font-semibold text-brand-strong shadow-(--shadow-soft) transition-colors hover:border-brand/40 hover:bg-brand-tint">
             <x-ui.icon name="chevron" class="w-5 h-5 rotate-180 transition-transform group-hover:-translate-x-0.5" />
             {{ __('public.book_back') }}
         </a>

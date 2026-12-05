@@ -35,7 +35,7 @@
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             @foreach ($lessons as $lesson)
                 <a href="{{ route('student.courses.show', $lesson->slug) }}"
-                   class="group bg-card border border-line rounded-[--radius-card] shadow-[--shadow-soft] p-5 hover:border-brand/40 hover:-translate-y-0.5 transition-all">
+                   class="group bg-card border border-line rounded-(--radius-card) shadow-(--shadow-soft) p-5 hover:border-brand/40 hover:-translate-y-0.5 transition-all">
                     <div class="flex items-center justify-between mb-3">
                         <div class="flex items-center gap-1.5 min-w-0">
                             <x-ui.badge color="neutral">{{ $lesson->course->title }}</x-ui.badge>

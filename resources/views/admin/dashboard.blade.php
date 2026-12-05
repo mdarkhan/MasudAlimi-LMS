@@ -67,7 +67,7 @@
                         $rate = $eligible > 0 ? (int) round($f->answered_count * 100 / $eligible) : 0;
                         $soon = $f->closes_at && $f->closes_at->lte(now()->addDay());
                     @endphp
-                    <a href="{{ route('admin.feedback.results', $f) }}" class="group block rounded-[--radius-card] border border-line bg-card p-4 shadow-[--shadow-soft] hover:border-brand/60 transition">
+                    <a href="{{ route('admin.feedback.results', $f) }}" class="group block rounded-(--radius-card) border border-line bg-card p-4 shadow-(--shadow-soft) hover:border-brand/60 transition">
                         <div class="flex items-start justify-between gap-3">
                             <p class="font-semibold text-ink group-hover:text-brand leading-snug line-clamp-2">{{ $f->title }}</p>
                             <span class="shrink-0 text-xl font-black tabular-nums" style="color: #10B981">{{ bn($rate) }}%</span>

@@ -13,7 +13,7 @@
         <div class="grid gap-4 md:grid-cols-2 mb-8">
             @foreach ($pending as $form)
                 <a href="{{ route('student.feedback.show', $form) }}"
-                   class="group block bg-card border border-line rounded-[--radius-card] shadow-[--shadow-soft] overflow-hidden hover:border-brand/60 hover:shadow-md transition">
+                   class="group block bg-card border border-line rounded-(--radius-card) shadow-(--shadow-soft) overflow-hidden hover:border-brand/60 hover:shadow-md transition">
                     <div class="h-1.5 bg-brand"></div>
                     <div class="p-5">
                         <p class="font-bold text-ink group-hover:text-brand leading-snug">{{ $form->title }}</p>

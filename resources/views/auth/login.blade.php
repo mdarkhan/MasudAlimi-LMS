@@ -18,7 +18,7 @@
             <p class="text-sm text-muted mt-1">{{ __('auth.sign_in_hint') }}</p>
         </div>
 
-        <form method="POST" action="{{ route('login.store') }}" class="space-y-4">
+        <form method="POST" action="{{ route('login.store') }}" class="space-y-4" data-loading="{{ __('ui.loading_signin') }}" data-loading-enter>
             @csrf
 
             <x-ui.field :label="__('auth.identifier')" name="identifier" required>

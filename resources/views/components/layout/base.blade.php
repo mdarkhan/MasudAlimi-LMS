@@ -13,7 +13,7 @@
     $look = app(\App\Services\Settings\Appearance::class);
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth" data-design="{{ $look->design() }}" data-palette="{{ $look->palette($area) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth" data-design="{{ $look->design() }}" data-palette="{{ $look->palette($area) }}" data-area="{{ $area }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -49,6 +49,16 @@
             if (t === 'dark') document.documentElement.classList.add('dark');
             // Collapsed desktop sidebar (icon rail), applied before first paint so pages never jump.
             try { if (localStorage.getItem('sidebar') === 'collapsed') document.documentElement.classList.add('sidebar-collapsed'); } catch (e) {}
+
+            // Welcome entrance: right after signing in (or finishing sign-up) the first panel page lets its
+            // content rise into place ONCE. app.js leaves the flag on submit; any other page just clears it, so
+            // ordinary navigation never replays an entrance (see the note above <main> in layout/app).
+            try {
+                if (sessionStorage.getItem('mal-enter')) {
+                    sessionStorage.removeItem('mal-enter');
+                    if (document.documentElement.dataset.area === 'app') document.documentElement.classList.add('enter-anim');
+                }
+            } catch (e) {}
 
             // Scroll-reveal sections ([data-reveal]) are only hidden while this class is on. If app.js never
             // marks itself ready (failed/blocked/very slow), the class is dropped and everything shows — a

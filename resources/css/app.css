@@ -175,7 +175,7 @@
  * in resources/views/designs/manuscript. Glass re-points geometry and the phone bar here.
  */
 html[data-design='glass'] {
-    --radius-card: 1.375rem;
+    --radius-card: 1.25rem;
     --shadow-soft: 0 1px 2px rgb(16 24 20 / 0.04), 0 10px 30px -14px rgb(16 24 20 / 0.14);
     /* phone tab bar — iOS "liquid glass": a translucent, blurred bar (.glass) */
     --dock: rgb(255 255 255 / 0.72);
@@ -666,3 +666,105 @@ html[data-design='manuscript'] .menu-item > svg { display: none; }
 html[data-design='manuscript'] .menu-item:hover { background-color: color-mix(in srgb, var(--ink) 5%, transparent); }
 html[data-design='manuscript'] .menu-item.is-danger:hover { background-color: rgb(244 63 94 / 0.1); }
 html[data-design='manuscript'] .menu-sep { margin: 0.25rem 0; }
+
+/* ── Motion polish (iOS-like, both designs) ──────────────────────────────────────────────────────
+   Springy, short, transform/opacity only. Each piece plays at a meaningful moment (a submit, the first
+   look at a page, a new notification, a ticked deed) — never on every navigation, which is what made the
+   old page-entrance read as a flicker. prefers-reduced-motion collapses all of it (global rule above). */
+
+/* Loading overlay (x-ui.loading-overlay): the brand mark turns inside a spinning ring while signing in. */
+.loading-overlay {
+    position: fixed; inset: 0; z-index: 120;
+    display: grid; place-content: center; justify-items: center; gap: 1.1rem;
+    background: color-mix(in srgb, var(--color-surface) 72%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.6);
+    backdrop-filter: blur(18px) saturate(1.6);
+    opacity: 0;
+    transition: opacity .25s ease-out;
+}
+.loading-overlay[hidden] { display: none; }
+.loading-overlay.is-on { opacity: 1; }
+.loading-stage {
+    position: relative; width: 7.5rem; height: 7.5rem;
+    display: grid; place-items: center;
+    transform: scale(.86);
+    transition: transform .5s cubic-bezier(.32, 1.4, .5, 1);
+}
+.loading-overlay.is-on .loading-stage { transform: none; }
+.loading-ring {
+    position: absolute; inset: 0; border-radius: 9999px;
+    background: conic-gradient(from 0deg, transparent 0 18%, color-mix(in srgb, var(--color-brand) 30%, transparent) 45%, var(--color-brand) 100%);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+    animation: loader-spin .9s linear infinite;
+}
+.loading-logo {
+    width: 5rem; height: 5rem; border-radius: 1.5rem;
+    display: grid; place-items: center; color: #fff;
+    background: linear-gradient(145deg, var(--color-panel-2), var(--color-panel));
+    box-shadow: 0 14px 34px -12px color-mix(in srgb, var(--color-panel) 70%, transparent), inset 0 1px 0 rgb(255 255 255 / .18);
+    animation: logo-turn 2.2s cubic-bezier(.65, 0, .35, 1) infinite;
+}
+.loading-text { font-weight: 700; color: var(--color-ink); animation: loader-breathe 1.6s ease-in-out infinite; }
+.loading-brand { margin-top: -.6rem; font-size: .75rem; font-weight: 600; color: var(--color-muted); letter-spacing: .02em; }
+@keyframes loader-spin { to { transform: rotate(360deg); } }
+@keyframes logo-turn {
+    0% { transform: rotate(0) scale(1); }
+    55% { transform: rotate(360deg) scale(.94); }
+    75%, 100% { transform: rotate(360deg) scale(1); }
+}
+@keyframes loader-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+
+/* Welcome entrance — once, on the first panel page after signing in (base.blade.php sets html.enter-anim).
+   Sections and the cards inside them rise into place in a quick cascade. */
+@keyframes enter-rise { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+html.enter-anim #main > :not(.fixed),
+html.enter-anim #main > :not(.fixed) > * {
+    animation: enter-rise .6s cubic-bezier(.2, .8, .2, 1) both;
+}
+html.enter-anim #main > :nth-child(2) { animation-delay: 70ms; }
+html.enter-anim #main > :nth-child(3) { animation-delay: 140ms; }
+html.enter-anim #main > :nth-child(n+4) { animation-delay: 200ms; }
+html.enter-anim #main > * > :nth-child(2) { animation-delay: 110ms; }
+html.enter-anim #main > * > :nth-child(3) { animation-delay: 170ms; }
+html.enter-anim #main > * > :nth-child(4) { animation-delay: 230ms; }
+html.enter-anim #main > * > :nth-child(5) { animation-delay: 290ms; }
+html.enter-anim #main > * > :nth-child(n+6) { animation-delay: 340ms; }
+
+/* Progress bars fill in on the first look at a page (app.js adds .bar-grow). */
+@keyframes bar-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.bar-grow { transform-origin: left center; animation: bar-grow .9s cubic-bezier(.2, .8, .2, 1) both; }
+
+/* Clickable cards lift a little under the pointer and dip when pressed, like an iOS list cell. */
+#main a[class*='radius-card'],
+#main a[class*='rounded-2xl'][class*='border'],
+[data-lift] {
+    transition: transform .28s cubic-bezier(.3, .7, .4, 1.35), box-shadow .28s ease, border-color .2s, background-color .2s, color .2s;
+}
+@media (hover: hover) {
+    #main a[class*='radius-card']:hover,
+    #main a[class*='rounded-2xl'][class*='border']:hover,
+    [data-lift]:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 14px 30px -16px rgb(15 23 20 / .28);
+    }
+}
+#main a[class*='radius-card']:active,
+#main a[class*='rounded-2xl'][class*='border']:active,
+[data-lift]:active { transform: scale(.985); transition-duration: .1s; }
+
+/* Bell rings once when a new notification arrives (window.ringBell). */
+@keyframes bell-ring {
+    0%, 100% { transform: rotate(0); }
+    15% { transform: rotate(16deg); } 30% { transform: rotate(-13deg); } 45% { transform: rotate(9deg); }
+    60% { transform: rotate(-6deg); } 75% { transform: rotate(3deg); }
+}
+.bell-ring { animation: bell-ring .9s ease-in-out both; transform-origin: 50% 10%; }
+
+/* Ticking a deed: the box pops (student amol page). */
+@keyframes check-pop { 0% { transform: scale(.6); } 55% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.check-pop { animation: check-pop .38s cubic-bezier(.3, .7, .4, 1.5) both; }
+
+@media (prefers-reduced-motion: reduce) {
+    .loading-ring, .loading-logo, .loading-text { animation: none !important; }
+}

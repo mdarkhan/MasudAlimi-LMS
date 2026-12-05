@@ -5,7 +5,7 @@
 
     {{-- Just signed up: say hello once, with the roll and the one next step (enrol in a course). --}}
     @if (session('signup_welcome'))
-        <div class="mb-6 rounded-[--radius-card] border border-brand/40 bg-brand-tint/50 p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+        <div class="mb-6 rounded-(--radius-card) border border-brand/40 bg-brand-tint/50 p-5 flex flex-col sm:flex-row sm:items-center gap-4">
             <div class="w-12 h-12 rounded-2xl bg-brand text-brand-ink grid place-items-center shrink-0"><x-ui.icon name="check" class="w-6 h-6" /></div>
             <div class="flex-1 min-w-0">
                 <p class="font-bold text-ink">{{ __('signup.welcome_title') }}</p>
@@ -45,7 +45,7 @@
          from here the moment the student submits (the form stays reachable under "ফিডব্যাক"). --}}
     @if ($pendingFeedback->isNotEmpty())
         <section class="mb-6" aria-labelledby="feedback-heading">
-            <div class="rounded-[--radius-card] border-2 border-brand/40 bg-brand-tint/40 p-4 sm:p-5">
+            <div class="rounded-(--radius-card) border-2 border-brand/40 bg-brand-tint/40 p-4 sm:p-5">
                 <div class="flex items-center gap-3 mb-3">
                     <span class="shrink-0 grid place-items-center w-10 h-10 rounded-xl bg-brand text-brand-ink shadow-sm">
                         <x-ui.icon name="checklist" class="w-5 h-5" />
@@ -238,7 +238,7 @@
             :value="$overall ? bn($overall['obtained']) : '—'"
             :sub="$overall ? __('dashboard.total_of', ['total' => bn($overall['possible'])]).' · '.bn(number_format($overall['percentage'], 1)).'%' : null"
             tone="ink" />
-        <div class="bg-card border border-line rounded-[--radius-card] shadow-[--shadow-soft] p-5 text-center">
+        <div class="bg-card border border-line rounded-(--radius-card) shadow-(--shadow-soft) p-5 text-center">
             <p class="text-base font-semibold tracking-wide text-muted">{{ __('dashboard.overall_rank') }}</p>
             <div class="mt-2 flex items-center justify-center gap-2">
                 <p class="text-3xl font-black text-gold-ink tabular-nums">{{ $overall ? bn($overall['rank']) : '—' }}</p>

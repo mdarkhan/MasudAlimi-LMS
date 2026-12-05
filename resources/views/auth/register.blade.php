@@ -17,7 +17,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('register.store') }}" class="space-y-6" novalidate>
+        <form method="POST" action="{{ route('register.store') }}" class="space-y-6" novalidate data-loading="{{ __('ui.loading_wait') }}">
             @csrf
             @include('auth.partials.signup-fields', ['prefill' => $pending])
 

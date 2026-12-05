@@ -13,7 +13,7 @@
              a stacked list instead of a table that needs a sideways scroll. --}}
         <div class="sm:hidden space-y-2">
             @foreach ($transactions as $tx)
-                <div class="bg-card border border-line rounded-[--radius-card] shadow-[--shadow-soft] p-4 flex items-center justify-between gap-3">
+                <div class="bg-card border border-line rounded-(--radius-card) shadow-(--shadow-soft) p-4 flex items-center justify-between gap-3">
                     <div class="min-w-0">
                         <p class="text-sm text-ink">{{ $tx->reason ?? __('points.adjustment') }}</p>
                         <p class="text-xs text-muted tabular-nums mt-0.5">{{ date_label($tx->created_at) }}</p>

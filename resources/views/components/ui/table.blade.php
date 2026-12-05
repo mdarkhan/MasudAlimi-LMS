@@ -1,5 +1,5 @@
 @props(['head' => null, 'sortable' => false])   {{-- sortable: click-to-sort headers (app.js); for short, unpaginated lists --}}
-<div class="bg-card border border-line rounded-[--radius-card] shadow-[--shadow-soft] overflow-hidden">
+<div class="bg-card border border-line rounded-(--radius-card) shadow-(--shadow-soft) overflow-hidden">
     <div class="overflow-x-auto">
         <table class="w-full text-sm text-left" @if ($sortable) data-sortable data-sort-hint="{{ __('ui.sort_hint') }}" @endif>
             @if ($head)

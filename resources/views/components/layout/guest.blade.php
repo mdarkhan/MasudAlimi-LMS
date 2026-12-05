@@ -22,4 +22,5 @@
             <x-layout.dev-credit class="mt-2" />
         </footer>
     </div>
+    <x-ui.loading-overlay />
 </x-layout.base>

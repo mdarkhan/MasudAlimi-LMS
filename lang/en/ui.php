@@ -68,4 +68,7 @@ return [
     'picker_clear_shown' => 'Clear all shown',
     'picker_selected' => 'Selected',
     'picker_none' => 'Nobody found',
+    'loading_signin' => 'Signing you in…',
+    'loading_register' => 'Creating your account…',
+    'loading_wait' => 'Just a moment…',
 ];

@@ -223,7 +223,7 @@
 
         {{-- Editable question cards --}}
         <template x-for="(q, i) in questions" :key="q.uid">
-            <div class="bg-card border border-line rounded-[--radius-card] shadow-[--shadow-soft] overflow-hidden transition-shadow focus-within:shadow-md focus-within:border-brand/50">
+            <div class="bg-card border border-line rounded-(--radius-card) shadow-(--shadow-soft) overflow-hidden transition-shadow focus-within:shadow-md focus-within:border-brand/50">
                 <div class="flex">
                     <div class="w-1.5 shrink-0 bg-transparent transition-colors" :class="active === q.uid ? 'bg-brand' : ''"></div>
                     <div class="flex-1 p-4 sm:p-5 space-y-3" @focusin="active = q.uid">
@@ -376,7 +376,7 @@
         </template>
 
         <button type="button" @click="add()"
-                class="w-full flex items-center justify-center gap-2 rounded-[--radius-card] border-2 border-dashed border-line hover:border-brand hover:bg-brand-tint/40 text-brand font-semibold py-4 transition-colors">
+                class="w-full flex items-center justify-center gap-2 rounded-(--radius-card) border-2 border-dashed border-line hover:border-brand hover:bg-brand-tint/40 text-brand font-semibold py-4 transition-colors">
             <x-ui.icon name="plus" class="w-5 h-5" /> {{ __('feedback.add_question') }}
         </button>
 

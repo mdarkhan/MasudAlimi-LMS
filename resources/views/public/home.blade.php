@@ -31,7 +31,7 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
                 <div class="lg:col-span-7">
                     {{-- Bismillah badge --}}
-                    <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-card border border-line w-fit mb-5 shadow-[--shadow-soft]">
+                    <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-card border border-line w-fit mb-5 shadow-(--shadow-soft)">
                         <span class="w-2 h-2 rounded-full bg-brand animate-pulse" aria-hidden="true"></span>
                         <span class="font-arabic text-brand text-lg sm:text-xl font-bold" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</span>
                     </div>
@@ -46,7 +46,7 @@
                     <form method="GET" action="{{ route('search.index') }}" class="mt-7 max-w-lg">
                         <div class="relative flex items-center">
                             <input type="search" name="q" placeholder="{{ __('public.search_placeholder') }}"
-                                   class="w-full bg-card pl-5 pr-14 py-3.5 rounded-2xl border border-line shadow-[--shadow-soft] text-ink placeholder-muted text-base outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 transition">
+                                   class="w-full bg-card pl-5 pr-14 py-3.5 rounded-2xl border border-line shadow-(--shadow-soft) text-ink placeholder-muted text-base outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 transition">
                             <button type="submit" aria-label="{{ __('public.search_heading') }}"
                                     class="absolute right-2 bg-brand hover:bg-brand-strong text-brand-ink p-2.5 rounded-xl transition-colors">
                                 <x-ui.icon name="search" class="w-5 h-5" />
@@ -96,7 +96,7 @@
 
                 <div class="lg:col-span-5 flex flex-col gap-4">
                     <x-ui.hijri-hero :calendar="$calendar" :prayer="$prayer" />
-                    <x-ui.islamic-events-widget :events="$upcomingEvents" class="shadow-[--shadow-soft]" />
+                    <x-ui.islamic-events-widget :events="$upcomingEvents" class="shadow-(--shadow-soft)" />
                 </div>
             </div>
 
@@ -115,7 +115,7 @@
     {{-- Stats: one floating bar overlapping the hero's bottom edge, ties the two
          sections together instead of sitting as a fifth identical card. --}}
     <div class="max-w-6xl mx-auto px-4 sm:px-6 -mt-8 sm:-mt-10 relative z-10">
-        <div class="rounded-2xl border border-line bg-card shadow-[--shadow-soft] overflow-hidden grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-line">
+        <div class="rounded-2xl border border-line bg-card shadow-(--shadow-soft) overflow-hidden grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-line">
             @foreach ([
                 ['icon' => 'students', 'value' => $stats['students'], 'label' => __('public.stats_students')],
                 ['icon' => 'courses', 'value' => $stats['courses'], 'label' => __('public.stats_courses')],
@@ -198,7 +198,7 @@
             @php $courseIcons = ['seerat' => 'courses', 'tafsir' => 'document', 'jummah' => 'microphone', 'halakah' => 'group']; @endphp
             <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($courses as $course)
-                    <div class="group rounded-2xl border border-line bg-card p-5 sm:p-6 hover:border-brand/40 hover:shadow-[--shadow-soft] transition-all flex flex-col justify-between">
+                    <div class="group rounded-2xl border border-line bg-card p-5 sm:p-6 hover:border-brand/40 hover:shadow-(--shadow-soft) transition-all flex flex-col justify-between">
                         <div>
                             <div class="w-11 h-11 rounded-xl bg-brand-tint text-brand grid place-items-center mb-5 group-hover:bg-brand group-hover:text-brand-ink transition-colors">
                                 <x-ui.icon :name="$courseIcons[$course->slug] ?? 'courses'" class="w-6 h-6" />
@@ -243,7 +243,7 @@
                          <a> inside an <a> is invalid HTML and browsers split it unpredictably. --}}
                     <div class="flex flex-col items-center text-center">
                         <a href="{{ route('books.show', $book) }}" target="_blank" rel="noopener" class="group flex flex-col items-center w-full">
-                            <div class="book-spine-effect w-full aspect-[3/4.2] rounded-2xl border border-brand/25 shadow-[--shadow-soft] overflow-hidden relative bg-brand-tint">
+                            <div class="book-spine-effect w-full aspect-[3/4.2] rounded-2xl border border-brand/25 shadow-(--shadow-soft) overflow-hidden relative bg-brand-tint">
                                 @if ($book->coverUrl())
                                     <img src="{{ $book->coverUrl() }}" alt="{{ $book->title }}" class="absolute inset-0 w-full h-full object-cover" loading="lazy" decoding="async">
                                 @else
@@ -272,7 +272,7 @@
                     <span class="w-1.5 h-8 rounded-full bg-brand shrink-0" aria-hidden="true"></span>
                     <h2 class="text-2xl sm:text-3xl font-black text-ink">{{ __('public.featured_fatwa_heading') }}</h2>
                 </div>
-                <a href="{{ route('blog.show', $featuredPost) }}" class="block rounded-2xl border border-brand/30 bg-brand-tint/30 p-6 sm:p-8 hover:border-brand/50 hover:shadow-[--shadow-soft] transition-all">
+                <a href="{{ route('blog.show', $featuredPost) }}" class="block rounded-2xl border border-brand/30 bg-brand-tint/30 p-6 sm:p-8 hover:border-brand/50 hover:shadow-(--shadow-soft) transition-all">
                     <x-ui.badge color="brand">{{ $featuredPost->category->name }}</x-ui.badge>
                     <h3 class="font-bold text-ink mt-3 text-lg sm:text-xl leading-snug">{{ $featuredPost->question ?: $featuredPost->title }}</h3>
                     <p class="text-sm text-muted mt-2 leading-relaxed line-clamp-2">{{ $featuredPost->excerptText(160) }}</p>
@@ -292,7 +292,7 @@
                 </div>
                 <div class="grid gap-5 sm:grid-cols-3">
                     @foreach ($recentPosts as $post)
-                        <a href="{{ route('blog.show', $post) }}" class="block rounded-2xl border border-line bg-card p-5 sm:p-6 hover:border-brand/40 hover:shadow-[--shadow-soft] transition-all">
+                        <a href="{{ route('blog.show', $post) }}" class="block rounded-2xl border border-line bg-card p-5 sm:p-6 hover:border-brand/40 hover:shadow-(--shadow-soft) transition-all">
                             <x-ui.badge color="brand">{{ $post->category->name }}</x-ui.badge>
                             <h3 class="font-bold text-ink mt-3 leading-snug">{{ $post->title }}</h3>
                             <p class="text-sm text-muted mt-1.5 leading-relaxed line-clamp-2">{{ $post->excerptText(120) }}</p>
@@ -335,11 +335,11 @@
                 <h2 class="text-2xl sm:text-3xl font-black text-ink">{{ __('public.utilities_heading') }}</h2>
             </div>
             <div class="grid gap-4 sm:grid-cols-2">
-                <a href="{{ route('zakat.index') }}" class="group flex items-center gap-5 rounded-2xl border border-line bg-card p-5 sm:p-6 hover:border-brand/40 hover:shadow-[--shadow-soft] transition-all">
+                <a href="{{ route('zakat.index') }}" class="group flex items-center gap-5 rounded-2xl border border-line bg-card p-5 sm:p-6 hover:border-brand/40 hover:shadow-(--shadow-soft) transition-all">
                     <div class="w-14 h-14 rounded-2xl bg-brand-tint text-brand grid place-items-center shrink-0 group-hover:bg-brand group-hover:text-brand-ink transition-colors"><x-ui.icon name="points" class="w-7 h-7" /></div>
                     <div><p class="font-bold text-ink">{{ __('public.zakat_cta') }}</p><p class="text-sm text-muted mt-0.5">{{ __('public.zakat_cta_sub') }}</p></div>
                 </a>
-                <a href="{{ route('ask-ustaz.show') }}" class="group flex items-center gap-5 rounded-2xl border border-line bg-card p-5 sm:p-6 hover:border-brand/40 hover:shadow-[--shadow-soft] transition-all">
+                <a href="{{ route('ask-ustaz.show') }}" class="group flex items-center gap-5 rounded-2xl border border-line bg-card p-5 sm:p-6 hover:border-brand/40 hover:shadow-(--shadow-soft) transition-all">
                     <div class="w-14 h-14 rounded-2xl bg-brand-tint text-brand grid place-items-center shrink-0 group-hover:bg-brand group-hover:text-brand-ink transition-colors"><x-ui.icon name="profile" class="w-7 h-7" /></div>
                     <div><p class="font-bold text-ink">{{ __('public.ask_cta') }}</p><p class="text-sm text-muted mt-0.5">{{ __('public.ask_cta_sub') }}</p></div>
                 </a>

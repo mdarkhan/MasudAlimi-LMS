@@ -18,7 +18,7 @@
         bengali: {{ app()->getLocale() !== 'en' ? 'true' : 'false' }},
      })">
     <button @click="toggle()" :aria-expanded="open.toString()" aria-haspopup="true" class="press relative size-11 grid place-items-center rounded-full text-muted hover:text-ink hover:bg-ink/5 transition-colors" :class="open && 'icon-fill text-ink bg-ink/5'" aria-label="{{ __('notifications.heading') }}">
-        <x-ui.icon name="bell" class="w-5 h-5" />
+        <span x-ref="bellIcon" class="grid place-items-center"><x-ui.icon name="bell" class="w-5 h-5" /></span>
         <span x-show="unread > 0" x-cloak x-text="badgeText()"
               class="absolute top-1 right-1 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold grid place-items-center leading-none ring-2 ring-surface"></span>
     </button>
@@ -104,6 +104,7 @@
                         const data = await res.json();
                         const signature = (list) => list.map((n) => n.id + ':' + (n.read ? 1 : 0)).join(',');
                         const changed = data.count !== this.unread || signature(data.notifications) !== signature(this.notifications);
+                        if (data.count > this.unread) window.ringBell?.(this.$refs.bellIcon);   // something new arrived
                         this.unread = data.count;
                         this.notifications = data.notifications;
                         return changed;
