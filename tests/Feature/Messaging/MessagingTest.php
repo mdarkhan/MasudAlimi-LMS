@@ -110,7 +110,7 @@ class MessagingTest extends TestCase
         // Any student page carries the sidebar, so the badge is visible on all of them.
         $this->actingAs($student)->get(route('student.dashboard'))
             ->assertOk()
-            ->assertSee('rounded-full bg-brand text-brand-ink', false);
+            ->assertSee('rounded-full bg-rose-500 text-white text-[11px]', false);
     }
 
     public function test_polling_returns_only_messages_after_the_given_id(): void

@@ -79,7 +79,7 @@ class AuditFixesTest extends TestCase
         $this->assertStringContainsString(__('dashboard.super_admin_heading'), $super);
         $this->assertStringContainsString(__('nav.context_super_admin'), $super);
         // the dashboard uses the same house icon as the student side — desktop sidebar, phone menu, phone tab bar
-        $this->assertSame(3, substr_count($super, 'M4 10.3 12 4l8 6.3V19'));
+        $this->assertSame(3, substr_count($super, 'M3 10a2 2 0 0 1 .7-1.53l7-6'));
 
         // a plain admin keeps the plain wording
         $admin = $this->actingAs($this->makeAdmin())->get(route('admin.dashboard'))->assertOk()->getContent();

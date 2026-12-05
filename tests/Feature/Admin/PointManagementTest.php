@@ -100,7 +100,7 @@ class PointManagementTest extends TestCase
         // Exactly one search icon on the page — the global admin-search icon in the
         // header (every admin page has one). The compact local student-filter box
         // here deliberately has none of its own.
-        $this->assertSame(1, substr_count($html, 'M21 21l-4.3-4.3'));
+        $this->assertSame(1, substr_count($html, 'm21 21-4.6-4.6'));
     }
 
     public function test_bulk_deduct_is_all_or_nothing_when_one_lacks_balance(): void

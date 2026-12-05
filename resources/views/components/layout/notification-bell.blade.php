@@ -17,38 +17,45 @@
         notifications: @js($bellRecent),
         bengali: {{ app()->getLocale() !== 'en' ? 'true' : 'false' }},
      })">
-    <button @click="toggle()" :aria-expanded="open.toString()" aria-haspopup="true" class="relative size-11 grid place-items-center rounded-lg text-muted hover:text-ink hover:bg-ink/5 transition-colors" aria-label="{{ __('notifications.heading') }}">
+    <button @click="toggle()" :aria-expanded="open.toString()" aria-haspopup="true" class="press relative size-11 grid place-items-center rounded-full text-muted hover:text-ink hover:bg-ink/5 transition-colors" :class="open && 'icon-fill text-ink bg-ink/5'" aria-label="{{ __('notifications.heading') }}">
         <x-ui.icon name="bell" class="w-5 h-5" />
         <span x-show="unread > 0" x-cloak x-text="badgeText()"
-              class="absolute top-0.5 right-0.5 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold grid place-items-center leading-none"></span>
+              class="absolute top-1 right-1 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold grid place-items-center leading-none ring-2 ring-surface"></span>
     </button>
 
-    <div x-show="open" x-cloak @click.outside="open = false" x-transition
-         class="absolute right-0 mt-2 w-80 max-w-[90vw] bg-card border border-line rounded-xl shadow-lg z-30 overflow-hidden">
-        <div class="flex items-center justify-between px-4 py-3 border-b border-line">
-            <p class="font-bold text-ink text-sm">{{ __('notifications.heading') }}</p>
-            <button type="button" x-show="unread > 0" x-cloak @click="markAllRead()" class="text-xs font-semibold text-brand hover:text-brand-strong">
+    {{-- Glass pull-down, anchored under the bell; on phones it spans the screen width under the header. --}}
+    <div x-show="open" x-cloak @click.outside="open = false" @keydown.escape.window="open = false"
+         x-transition:enter="menu-enter" x-transition:enter-start="menu-from" x-transition:enter-end="menu-to"
+         x-transition:leave="menu-leave" x-transition:leave-start="menu-to" x-transition:leave-end="menu-from"
+         class="glass-panel menu-panel !p-0 absolute right-0 mt-2 w-[22rem] z-30 overflow-hidden max-sm:fixed max-sm:inset-x-3 max-sm:top-[4.25rem] max-sm:mt-0 max-sm:w-auto">
+        <div class="flex items-center justify-between px-4 pt-3.5 pb-2.5">
+            <p class="font-bold text-ink text-base">{{ __('notifications.heading') }}</p>
+            <button type="button" x-show="unread > 0" x-cloak @click="markAllRead()" class="press text-xs font-semibold text-brand bg-brand/10 hover:bg-brand/15 rounded-full px-3 py-1">
                 {{ __('notifications.mark_all_read') }}
             </button>
         </div>
 
-        <div class="max-h-96 overflow-y-auto divide-y divide-line">
+        <div class="max-h-96 overflow-y-auto px-1.5 pb-1.5 space-y-0.5">
             <p x-show="notifications.length === 0" class="text-sm text-muted text-center py-8">{{ __('notifications.empty') }}</p>
             <template x-for="n in notifications" :key="n.id">
-                <div class="flex items-start" :class="n.read ? '' : 'bg-brand-tint/30'">
-                    <a :href="n.openUrl" class="flex-1 min-w-0 px-4 py-3" @click="n.read = true">
+                <div class="group/n flex items-start rounded-xl hover:bg-ink/[0.05] transition-colors" :class="n.read ? '' : 'bg-brand/[0.07]'">
+                    <a :href="n.openUrl" class="flex-1 min-w-0 flex gap-3 px-2.5 py-2.5" @click="n.read = true">
+                        <span class="mt-1.5 size-2 shrink-0 rounded-full" :class="n.read ? 'bg-transparent' : 'bg-brand'" aria-hidden="true"></span>
+                        <span class="min-w-0">
                         <p class="text-sm font-semibold text-ink truncate" x-text="n.title"></p>
                         <p class="text-xs text-muted truncate mt-0.5" x-show="n.body" x-text="n.body"></p>
+ 
                         <p class="text-xs text-muted mt-1" x-text="n.at"></p>
+                        </span>
                     </a>
-                    <button type="button" @click="remove(n)" class="p-3 text-muted hover:text-rose-600 shrink-0" aria-label="{{ __('notifications.delete') }}">
+                    <button type="button" @click="remove(n)" class="m-1.5 p-2 rounded-full text-muted hover:text-rose-600 hover:bg-rose-500/10 shrink-0" aria-label="{{ __('notifications.delete') }}">
                         <x-ui.icon name="trash" class="w-3.5 h-3.5" />
                     </button>
                 </div>
             </template>
         </div>
 
-        <a href="{{ route('notifications.index') }}" class="block text-center text-sm font-semibold text-brand hover:text-brand-strong px-4 py-3 border-t border-line">
+        <a href="{{ route('notifications.index') }}" class="block text-center text-sm font-semibold text-brand hover:bg-ink/[0.04] px-4 py-3 border-t border-line/70">
             {{ __('notifications.see_all') }}
         </a>
     </div>

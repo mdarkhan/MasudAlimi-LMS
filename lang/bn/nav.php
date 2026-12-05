@@ -68,4 +68,5 @@ return [
     'group_account' => 'অ্যাকাউন্ট',
     'enrollment_requests' => 'ভর্তির আবেদন',
     'mail_settings' => 'ইমেইল সেটআপ',
+    'appearance' => 'ডিজাইন ও রং',
 ];

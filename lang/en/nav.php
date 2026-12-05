@@ -68,4 +68,5 @@ return [
     'group_account' => 'Account',
     'enrollment_requests' => 'Enrolment requests',
     'mail_settings' => 'Email setup',
+    'appearance' => 'Design & colours',
 ];

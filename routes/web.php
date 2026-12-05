@@ -391,6 +391,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         Route::delete('students/{student}/purge', [Admin\StudentController::class, 'purge'])->name('students.purge');
 
         // Email setup: SMTP server, sender, staff notice recipients (password stored encrypted).
+        // Appearance: the site's design and colour palette (presentation only — features never change).
+        Route::get('appearance', [Admin\AppearanceController::class, 'edit'])->name('appearance.edit');
+        Route::put('appearance', [Admin\AppearanceController::class, 'update'])->name('appearance.update');
+
         Route::get('mail-settings', [Admin\MailSettingController::class, 'edit'])->name('mail-settings.edit');
         Route::put('mail-settings', [Admin\MailSettingController::class, 'update'])->name('mail-settings.update');
         Route::post('mail-settings/test', [Admin\MailSettingController::class, 'test'])->middleware('throttle:10,10')->name('mail-settings.test');

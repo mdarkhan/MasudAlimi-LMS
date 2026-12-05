@@ -4,11 +4,16 @@
     'canonical' => null,     // canonical + OG url
     'ogImage' => null,       // absolute image URL for OG
     'noindex' => false,      // protected areas set this true
+    'area' => 'public',      // colour palette area: 'app' (logged-in panels) or 'public' (see Appearance)
 ])
 
-@php $fullTitle = $title ? $title.' — মাসউদ আলিমী' : 'মাসউদ আলিমী'; @endphp
+@php
+    $fullTitle = $title ? $title.' — মাসউদ আলিমী' : 'মাসউদ আলিমী';
+    // Super admin → Appearance. app.css keys the materials and brand colours off these two attributes.
+    $look = app(\App\Services\Settings\Appearance::class);
+@endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth" data-design="{{ $look->design() }}" data-palette="{{ $look->palette($area) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

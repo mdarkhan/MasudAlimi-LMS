@@ -1,7 +1,7 @@
 {{--
     The sidebar menu, shared by the desktop sidebar and the phone drawer. Items are grouped into
-    sections (nav item 'group'); each section gets a coloured header (icon tile + label + rule) and a
-    matching rail down its left edge, so where one section ends and the next begins is obvious.
+    sections (nav item 'group'); each section gets a small coloured caption, iOS grouped-list style, and
+    every row leads with a coloured icon tile (nav-item), like the iOS Settings app.
     "main" items (the dashboard) sit on top with no header.
 
     In the desktop sidebar's collapsed "rail" mode (html.sidebar-collapsed, see app.css) the labels hide,
@@ -42,7 +42,7 @@
 
 <div {{ $attributes->merge(['class' => 'space-y-1']) }}>
     @if ($context)
-        <p class="nav-label px-3 pt-1 pb-2 text-xs font-semibold uppercase tracking-wider text-muted">{{ $context }}</p>
+        <p class="nav-label px-3 pt-1 pb-2 text-xs font-semibold text-muted">{{ $context }}</p>
     @endif
 
     @foreach ($blocks as $block)
@@ -56,17 +56,12 @@
                 $t = $tones[$meta['tone']];
             @endphp
             <section class="nav-section pt-4" aria-labelledby="nav-sec-{{ $block['group'] }}-{{ $loop->index }}">
-                {{-- Header: icon tile, label, a fading rule. In the rail it becomes a short coloured bar. --}}
-                <div class="nav-section-head flex items-center gap-2 px-2 pb-1.5">
-                    <span class="nav-label grid place-items-center w-6 h-6 rounded-md shrink-0 {{ $t['tile'] }}" aria-hidden="true">
-                        <x-ui.icon :name="$meta['icon']" class="w-3.5 h-3.5" />
-                    </span>
-                    <span id="nav-sec-{{ $block['group'] }}-{{ $loop->index }}" class="nav-label text-[11px] font-bold uppercase tracking-wider whitespace-nowrap {{ $t['label'] }}">{{ __('nav.group_'.$block['group']) }}</span>
-                    <span class="nav-label flex-1 h-px bg-gradient-to-r {{ $t['rule'] }} to-transparent" aria-hidden="true"></span>
+                {{-- iOS grouped-list header: a small caption above the rows. In the rail it becomes a short coloured bar. --}}
+                <div class="nav-section-head flex items-center px-3 pb-1">
+                    <span id="nav-sec-{{ $block['group'] }}-{{ $loop->index }}" class="nav-label text-xs font-semibold whitespace-nowrap {{ $t['label'] }}">{{ __('nav.group_'.$block['group']) }}</span>
                     <span class="nav-rail-only mx-auto h-1 w-7 rounded-full {{ $t['bar'] }}" aria-hidden="true"></span>
                 </div>
-                {{-- Items hang off a coloured rail on the left. --}}
-                <div class="nav-section-items ms-5 ps-1.5 border-s-2 {{ $t['rail'] }} space-y-0.5">
+                <div class="nav-section-items space-y-0.5">
                     @foreach ($block['items'] as $item)<x-layout.nav-item :item="$item" />@endforeach
                 </div>
             </section>

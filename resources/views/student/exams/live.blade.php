@@ -22,7 +22,7 @@
     ];
 @endphp
 
-<x-layout.base :title="$quiz->title">
+<x-layout.base :title="$quiz->title" area="app">
     <div x-data="examRunner()" x-init="setup(@js($boot))" class="min-h-screen flex flex-col bg-surface text-ink">
 
         {{-- Header: title, live timer, answered count --}}

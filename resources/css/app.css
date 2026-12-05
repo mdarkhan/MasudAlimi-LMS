@@ -96,11 +96,13 @@
     --color-dock-muted: var(--dock-muted);
     --color-dock-active: var(--dock-active);
     --color-dock-glow: var(--dock-glow);
-    /* deep malachite panels (home Hijri hero) — the SAME in both themes, so white text always reads */
-    --color-panel: #0b3a2c;
-    --color-panel-2: #0f6b4f;
+    /* deep brand panels (home Hijri hero) — the SAME in both themes, so white text always reads.
+       Re-pointed per colour palette (html[data-palette] below). */
+    --color-panel: var(--panel);
+    --color-panel-2: var(--panel-2);
     --color-dock-ring: var(--dock-ring);
 
+    /* Manuscript geometry; the Glass design re-points both (html[data-design='glass'] below). */
     --radius-card: 1rem;
     --shadow-soft: 0 4px 20px -2px rgb(0 0 0 / 0.06);
 }
@@ -122,11 +124,20 @@
     --gold: #b98b2e;            /* fills/decoration only (2.9:1 — never body text) */
     --gold-ink: #8a6516;        /* gold as text, 4.9:1 */
     --gold-tint: #f6efdf;
-    --dock: #0b3a2c;            /* phone bottom bar — deep malachite */
+    /* palette-owned extras (re-pointed by html[data-palette]): deep panels, the bright accent glow,
+       and the Manuscript phone bar's deep colour + its muted label colour in each theme */
+    --panel: #0b3a2c;
+    --panel-2: #0f6b4f;
+    --glow: #34d399;
+    --panel-dark: #113f32;
+    --dock-muted-light: #9cc3b5;
+    --dock-muted-dark: #9fd4c1;
+    /* phone bottom bar (Manuscript) — deep brand; the Glass design turns it into a translucent bar */
+    --dock: var(--panel);
     --dock-ink: #ffffff;
-    --dock-muted: #9cc3b5;
+    --dock-muted: var(--dock-muted-light);
     --dock-active: rgb(255 255 255 / 0.09);
-    --dock-glow: #34d399;
+    --dock-glow: var(--glow);
     --dock-ring: rgb(255 255 255 / 0.08);
 }
 
@@ -150,12 +161,107 @@
     --gold: #ddb563;
     --gold-ink: #ddb563;        /* 9.6:1 */
     --gold-tint: #2a2312;
-    --dock: #113f32;
+    --dock: var(--panel-dark);
     --dock-ink: #ffffff;
-    --dock-muted: #9fd4c1;
-    --dock-active: rgb(52 211 153 / 0.16);
-    --dock-glow: #34d399;
-    --dock-ring: rgb(52 211 153 / 0.35);
+    --dock-muted: var(--dock-muted-dark);
+    --dock-active: color-mix(in srgb, var(--glow) 16%, transparent);
+    --dock-glow: var(--glow);
+    --dock-ring: color-mix(in srgb, var(--glow) 35%, transparent);
+}
+
+/*
+ * DESIGNS (super admin → Appearance; App\Services\Settings\Appearance). <html data-design> is "glass"
+ * (default) or "manuscript". Manuscript is the original look: the tokens above plus its own chrome views
+ * in resources/views/designs/manuscript. Glass re-points geometry and the phone bar here.
+ */
+html[data-design='glass'] {
+    --radius-card: 1.375rem;
+    --shadow-soft: 0 1px 2px rgb(16 24 20 / 0.04), 0 10px 30px -14px rgb(16 24 20 / 0.14);
+    /* phone tab bar — iOS "liquid glass": a translucent, blurred bar (.glass) */
+    --dock: rgb(255 255 255 / 0.72);
+    --dock-ink: var(--brand-strong);
+    --dock-muted: var(--muted);
+    --dock-active: color-mix(in srgb, var(--brand) 11%, transparent);
+    --dock-glow: var(--brand);
+    --dock-ring: rgb(16 24 20 / 0.07);
+}
+html.dark[data-design='glass'] {
+    --dock: rgb(23 32 51 / 0.72);
+    --dock-active: color-mix(in srgb, var(--brand) 16%, transparent);
+    --dock-ring: rgb(255 255 255 / 0.08);
+}
+
+/*
+ * COLOUR PALETTES (<html data-palette>). Malachite is the default set in :root / .dark above; each other
+ * palette re-points ONLY the brand family, for each theme. Every pairing measured to WCAG AA:
+ *   light — brand on paper ≥ 5.5:1, white on brand ≥ 6:1, brand-strong on brand-tint ≥ 7:1;
+ *   dark  — brand on surface/card ≥ 6.5:1, brand-ink on brand ≥ 6.9:1, brand-strong on brand-tint ≥ 8.9:1;
+ *   panels — white on panel / panel-2 ≥ 6:1. Gold (achievements), lapis (info) and the status colours
+ *   never change with the palette.
+ */
+html[data-palette='turquoise'] {
+    --brand: #0b6e75; --brand-strong: #08565c; --brand-tint: #e0f1f2; --accent: #0b6e75;
+    --panel: #0a3639; --panel-2: #0b6e75; --glow: #3cc4cc; --panel-dark: #0f3d41;
+    --dock-muted-light: #9cc8cb; --dock-muted-dark: #a3d9dc;
+}
+html.dark[data-palette='turquoise'] {
+    --brand: #3cc4cc; --brand-strong: #7fdde2; --brand-ink: #032326; --brand-tint: #0f3034; --accent: #3cc4cc;
+}
+html[data-palette='sapphire'] {
+    --brand: #1f57a6; --brand-strong: #17437f; --brand-tint: #e6eefa; --accent: #1f57a6;
+    --panel: #0f2747; --panel-2: #1f57a6; --glow: #6ea6ef; --panel-dark: #142f55;
+    --dock-muted-light: #a9bfdf; --dock-muted-dark: #b3cbec;
+}
+html.dark[data-palette='sapphire'] {
+    --brand: #6ea6ef; --brand-strong: #a8caf6; --brand-ink: #061a35; --brand-tint: #15263f; --accent: #6ea6ef;
+}
+html[data-palette='amethyst'] {
+    --brand: #6d3fa3; --brand-strong: #56318a; --brand-tint: #efe8f8; --accent: #6d3fa3;
+    --panel: #2b1747; --panel-2: #6d3fa3; --glow: #b596ea; --panel-dark: #33204f;
+    --dock-muted-light: #c2b2da; --dock-muted-dark: #cbbde3;
+}
+html.dark[data-palette='amethyst'] {
+    --brand: #b596ea; --brand-strong: #d4c2f4; --brand-ink: #1d0f35; --brand-tint: #261b3c; --accent: #b596ea;
+}
+html[data-palette='indigo'] {
+    --brand: #4338ca; --brand-strong: #3730a3; --brand-tint: #eceefd; --accent: #4338ca;
+    --panel: #1e1b4b; --panel-2: #4338ca; --glow: #a5b4fc; --panel-dark: #262262;
+    --dock-muted-light: #b7b9e6; --dock-muted-dark: #c0c4f0;
+}
+html.dark[data-palette='indigo'] {
+    --brand: #a5b4fc; --brand-strong: #c7d0fe; --brand-ink: #11113a; --brand-tint: #1d1f45; --accent: #a5b4fc;
+}
+html[data-palette='ocean'] {
+    --brand: #0b6aa2; --brand-strong: #08557f; --brand-tint: #e3f1f9; --accent: #0b6aa2;
+    --panel: #0a3350; --panel-2: #0b6aa2; --glow: #5cb8ea; --panel-dark: #0e3c5d;
+    --dock-muted-light: #a2c6dc; --dock-muted-dark: #acd2e8;
+}
+html.dark[data-palette='ocean'] {
+    --brand: #5cb8ea; --brand-strong: #9ad5f3; --brand-ink: #032236; --brand-tint: #0f2a3d; --accent: #5cb8ea;
+}
+html[data-palette='olive'] {
+    --brand: #4f6b1e; --brand-strong: #3e5617; --brand-tint: #edf2df; --accent: #4f6b1e;
+    --panel: #26330c; --panel-2: #4f6b1e; --glow: #a9cf5e; --panel-dark: #2e3d10;
+    --dock-muted-light: #bdcba0; --dock-muted-dark: #c5d6a5;
+}
+html.dark[data-palette='olive'] {
+    --brand: #a9cf5e; --brand-strong: #c8e294; --brand-ink: #1a2305; --brand-tint: #222c12; --accent: #a9cf5e;
+}
+html[data-palette='ruby'] {
+    --brand: #a61e4d; --brand-strong: #861840; --brand-tint: #fbe8ef; --accent: #a61e4d;
+    --panel: #45081f; --panel-2: #a61e4d; --glow: #f493b6; --panel-dark: #521028;
+    --dock-muted-light: #e0afc0; --dock-muted-dark: #eab9ca;
+}
+html.dark[data-palette='ruby'] {
+    --brand: #f28bb0; --brand-strong: #f8bdd2; --brand-ink: #3a0718; --brand-tint: #34151f; --accent: #f28bb0;
+}
+html[data-palette='slate'] {
+    --brand: #3e5368; --brand-strong: #2f4153; --brand-tint: #e8edf2; --accent: #3e5368;
+    --panel: #1c2733; --panel-2: #3e5368; --glow: #9fb6cc; --panel-dark: #232f3d;
+    --dock-muted-light: #aebccb; --dock-muted-dark: #b8c6d4;
+}
+html.dark[data-palette='slate'] {
+    --brand: #9fb6cc; --brand-strong: #c6d4e2; --brand-ink: #101a25; --brand-tint: #1c2836; --accent: #9fb6cc;
 }
 
 /*
@@ -426,3 +532,137 @@ table.is-sorted [data-reorder] { visibility: hidden; }
     html.sidebar-collapsed .app-sidebar .sidebar-toggle-icon { transform: scaleX(-1); }
     html.sidebar-collapsed .app-sidebar > div:first-child { padding-inline: 0; }
 }
+
+/* ── iOS look: glass materials, menus, selects, segmented controls ───────────────────────────────
+   One place for the "latest iOS" feel so every page shares it: translucent blurred materials (header,
+   tab bar, menus, dialogs), capsule controls, and pull-down menus that all look and move the same. */
+
+/* Translucent material. --glass-tint lets a surface pick its base colour (default: the card colour). */
+.glass {
+    background-color: color-mix(in srgb, var(--glass-tint, var(--card)) 74%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+}
+/* Floating glass panel (menus, dialogs, the phone drawer): a THICK material — nearly opaque, so text behind
+   never competes with the menu. It must not rely on the blur alone: a panel inside the header (the bell
+   menu) cannot blur the page, because the header's own backdrop-filter makes it the backdrop root. */
+.glass-panel {
+    background-color: color-mix(in srgb, var(--card) 97%, transparent);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 2px 6px rgb(0 0 0 / 0.05), 0 22px 50px -14px rgb(0 0 0 / 0.25);
+}
+.dark .glass-panel {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 2px 6px rgb(0 0 0 / 0.3), 0 22px 50px -14px rgb(0 0 0 / 0.6);
+}
+
+/* Pull-down menu (every dropdown/popover): a glass panel with rounded rows, like an iOS context menu.
+   Use .menu-panel on the panel, .menu-item on each row (a, button), .menu-sep between groups. */
+.menu-panel {
+    border-radius: 1.1rem;
+    padding: 0.375rem;
+    min-width: 12rem;
+    transform-origin: var(--menu-origin, top right);
+}
+.menu-item {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    width: 100%;
+    padding: 0.55rem 0.75rem;
+    border-radius: 0.7rem;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    text-align: start;
+    color: var(--ink);
+    transition: background-color 0.12s;
+}
+.menu-item:hover,
+.menu-item:focus-visible {
+    background-color: color-mix(in srgb, var(--ink) 7%, transparent);
+    outline: none;
+}
+.menu-item > svg { width: 1.05rem; height: 1.05rem; flex-shrink: 0; color: var(--muted); }
+.menu-item.is-danger, .menu-item.is-danger > svg { color: #e11d48; }
+.dark .menu-item.is-danger, .dark .menu-item.is-danger > svg { color: #fb7185; }
+.menu-sep { height: 1px; margin: 0.3rem 0.5rem; background-color: var(--line); }
+.menu-label { padding: 0.35rem 0.75rem 0.25rem; font-size: 0.72rem; font-weight: 700; color: var(--muted); }
+
+/* The iOS menu "spring": scales up from its anchor. Used via x-transition classes. */
+.menu-enter { transition: opacity 0.18s ease-out, transform 0.28s cubic-bezier(0.32, 1.25, 0.5, 1); }
+.menu-leave { transition: opacity 0.12s ease-in, transform 0.12s ease-in; }
+.menu-from { opacity: 0; transform: scale(0.92) translateY(-4px); }
+.menu-to { opacity: 1; transform: none; }
+
+/* Selected tab / current row: the icon's main shape gets a soft fill (see components/ui/icon). */
+.icon-fill .ic-body { fill: currentColor; fill-opacity: 0.2; }
+
+/* Segmented control (language switch): a recessed track with a raised white "thumb". */
+.segmented {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: 9999px;
+    background-color: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.segmented-item {
+    min-width: 2.4rem;
+    padding: 0.3rem 0.6rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--muted);
+    transition: background-color 0.2s, color 0.2s, box-shadow 0.2s;
+}
+.segmented-item:hover { color: var(--ink); }
+.segmented-item[aria-current='true'] {
+    background-color: var(--surface-raised);
+    color: var(--ink);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.12), 0 0 0 0.5px rgb(0 0 0 / 0.04);
+}
+.dark .segmented-item[aria-current='true'] { background-color: #334155; }
+
+/* Every single-choice <select> in the app looks like the text fields beside it and shows the same iOS
+   up/down chevron — whether it is the x-ui.select component or a hand-written one. Unlayered on purpose,
+   so it wins over the px-* utilities on hand-written selects (the arrow always has room). */
+select:not([multiple]):not([size]) {
+    -webkit-appearance: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6a64' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5M7 9l5-5 5 5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.8rem center;
+    background-size: 1rem 1rem;
+    padding-right: 2.5rem;
+    text-overflow: ellipsis;
+}
+.dark select:not([multiple]):not([size]) {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5M7 9l5-5 5 5'/%3E%3C/svg%3E");
+}
+/* The opened option list follows the theme (Windows/Chrome draw it with these colours). */
+select option,
+select optgroup {
+    background-color: var(--card);
+    color: var(--ink);
+}
+
+/* Press feedback, like a tap on iOS: controls dip slightly while pressed. */
+.press { transition: transform 0.15s cubic-bezier(0.3, 0.7, 0.4, 1.3); }
+.press:active:not(:disabled) { transform: scale(0.96); }
+
+/* Manuscript design: shared pages (the quiz action menu, the post editor's link box) use the menu classes
+   above; here they take the original flat look — an opaque card, square rows, no icons, no blur. */
+html[data-design='manuscript'] .glass-panel {
+    background-color: var(--card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+}
+html[data-design='manuscript'] .menu-panel { padding: 0.25rem 0; }
+html[data-design='manuscript'] .menu-item { gap: 0; padding: 0.5rem 1rem; border-radius: 0; }
+html[data-design='manuscript'] .menu-item > svg { display: none; }
+html[data-design='manuscript'] .menu-item:hover { background-color: color-mix(in srgb, var(--ink) 5%, transparent); }
+html[data-design='manuscript'] .menu-item.is-danger:hover { background-color: rgb(244 63 94 / 0.1); }
+html[data-design='manuscript'] .menu-sep { margin: 0.25rem 0; }

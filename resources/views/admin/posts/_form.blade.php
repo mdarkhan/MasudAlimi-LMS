@@ -69,7 +69,7 @@
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M10 13a5 5 0 0 0 7.07 0l1.42-1.42a5 5 0 0 0-7.07-7.07L10.29 5.6"/><path d="M14 11a5 5 0 0 0-7.07 0L5.5 12.42a5 5 0 0 0 7.07 7.07l1.13-1.12"/></svg>
                             </button>
                             <div x-show="popover === 'link'" x-cloak @mousedown.stop @click.outside="popover = null"
-                                 class="absolute z-30 mt-1 w-72 rounded-xl border border-line bg-card p-3 shadow-lg space-y-2">
+                                 class="glass-panel absolute z-30 mt-1.5 w-72 rounded-[1.1rem] p-3 space-y-2">
                                 <p class="text-xs font-semibold text-muted">{{ __('posts.fmt_link') }}</p>
                                 {{-- type=text (not url): a hidden type=url with a partial value would
                                      silently block the whole form's submit. Links are validated in JS

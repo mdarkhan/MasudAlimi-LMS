@@ -244,6 +244,37 @@ try {
     document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', () => enhance()) : enhance();
 })();
 
+// Pull-down menu (iOS context-menu style) that is never clipped: the panel is fixed-positioned next to its
+// trigger, opens upward when there is no room below, and closes on scroll/resize/Escape. Markup:
+//   <div x-data="popMenu"> <button x-ref="trigger" @click="toggle()">…</button>
+//     <div x-ref="panel" x-show="open" :style="style" @click.outside="close()" class="glass-panel menu-panel …">…</div></div>
+Alpine.data('popMenu', () => ({
+    open: false,
+    style: '',
+    toggle() { this.open ? this.close() : this.show(); },
+    show() {
+        this.place();
+        this.open = true;
+        this.$nextTick(() => this.place());
+    },
+    close() { this.open = false; },
+    place() {
+        const b = this.$refs.trigger.getBoundingClientRect();
+        const h = this.$refs.panel ? this.$refs.panel.offsetHeight : 0;
+        const up = h > 0 && window.innerHeight - b.bottom < h + 12 && b.top > h + 12;
+        const right = Math.max(8, window.innerWidth - b.right);
+        this.style = 'position:fixed;z-index:60;right:' + right + 'px;'
+            + (up ? 'bottom:' + (window.innerHeight - b.top + 6) + 'px;' : 'top:' + (b.bottom + 6) + 'px;')
+            + '--menu-origin:' + (up ? 'bottom right' : 'top right');
+    },
+    init() {
+        const close = (e) => { if (this.open && ! (e && this.$refs.panel && this.$refs.panel.contains(e.target))) this.close(); };
+        window.addEventListener('scroll', close, { passive: true, capture: true });
+        window.addEventListener('resize', () => this.close());
+        window.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.close(); });
+    },
+}));
+
 window.Alpine = Alpine;
 Alpine.start();
 

@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Services\Settings;
+
+use Illuminate\View\Factory as ViewFactory;
+use Throwable;
+
+/**
+ * The site's look: a DESIGN (markup + materials) and a colour PALETTE, both chosen by the super admin
+ * (Admin\AppearanceController) and stored as the ui_design / ui_palette / ui_palette_public settings.
+ * There are two palettes: one for the logged-in panels (AREA_APP) and one for the public pages (AREA_PUBLIC).
+ *
+ * Designs share every view, route and feature. A design other than the default may override a small
+ * set of PRESENTATION views (layout chrome and ui components) from resources/views/designs/{design}/,
+ * which apply() puts in front of the normal view path for the request. Pages themselves are never
+ * copied, so a feature added to a page reaches every design. Palettes are pure CSS: base.blade.php
+ * puts data-design / data-palette on <html> and app.css re-points the brand tokens.
+ */
+class Appearance
+{
+    /** key => [bn name, en name] — the default design comes first. */
+    public const DESIGNS = [
+        'glass' => ['bn' => 'কাচ', 'en' => 'Glass'],
+        'manuscript' => ['bn' => 'পাণ্ডুলিপি', 'en' => 'Manuscript'],
+    ];
+
+    /**
+     * key => names + the swatch colours shown in the picker (light brand, deep panel). The full token
+     * set per palette lives in resources/css/app.css; every text pairing there is measured ≥ 4.5:1.
+     */
+    public const PALETTES = [
+        'malachite' => ['bn' => 'মালাকাইট সবুজ', 'en' => 'Malachite green', 'swatch' => ['#0f6b4f', '#0b3a2c', '#34c08e']],
+        'turquoise' => ['bn' => 'ফিরোজা', 'en' => 'Turquoise', 'swatch' => ['#0b6e75', '#0a3639', '#3cc4cc']],
+        'sapphire' => ['bn' => 'নীলা', 'en' => 'Sapphire blue', 'swatch' => ['#1f57a6', '#0f2747', '#6ea6ef']],
+        'amethyst' => ['bn' => 'বেগুনি', 'en' => 'Amethyst', 'swatch' => ['#6d3fa3', '#2b1747', '#b596ea']],
+        'indigo' => ['bn' => 'ইন্ডিগো', 'en' => 'Indigo', 'swatch' => ['#4338ca', '#1e1b4b', '#a5b4fc']],
+        'ocean' => ['bn' => 'সমুদ্র নীল', 'en' => 'Ocean blue', 'swatch' => ['#0b6aa2', '#0a3350', '#5cb8ea']],
+        'olive' => ['bn' => 'জলপাই', 'en' => 'Olive', 'swatch' => ['#4f6b1e', '#26330c', '#a9cf5e']],
+        'ruby' => ['bn' => 'রুবি', 'en' => 'Ruby', 'swatch' => ['#a61e4d', '#45081f', '#f28bb0']],
+        'slate' => ['bn' => 'স্লেট', 'en' => 'Slate', 'swatch' => ['#3e5368', '#1c2733', '#9fb6cc']],
+    ];
+
+    public const DEFAULT_DESIGN = 'glass';
+
+    public const DEFAULT_PALETTE = 'malachite';
+
+    /** The logged-in panels (admin + student: layout.app, the live exam screen). */
+    public const AREA_APP = 'app';
+
+    /** Pages anyone can browse without logging in (home, articles, login, public forms, error pages). */
+    public const AREA_PUBLIC = 'public';
+
+    public function __construct(
+        private readonly SettingService $settings,
+        private readonly ViewFactory $views,
+    ) {}
+
+    public function design(): string
+    {
+        return $this->pick('ui_design', self::DESIGNS, self::DEFAULT_DESIGN);
+    }
+
+    public function palette(string $area = self::AREA_APP): string
+    {
+        $key = $area === self::AREA_PUBLIC ? 'ui_palette_public' : 'ui_palette';
+
+        return $this->pick($key, self::PALETTES, self::DEFAULT_PALETTE);
+    }
+
+    /** Point the view finder at the current design's overrides (or none). Safe to call repeatedly. */
+    public function apply(?string $design = null): void
+    {
+        $design ??= $this->design();
+        $root = resource_path('views/designs');
+        $finder = $this->views->getFinder();
+
+        $paths = array_values(array_filter(
+            $finder->getPaths(),
+            fn (string $p) => ! str_starts_with(str_replace('\\', '/', $p), str_replace('\\', '/', $root).'/'),
+        ));
+
+        if ($design !== self::DEFAULT_DESIGN && is_dir("$root/$design")) {
+            array_unshift($paths, "$root/$design");
+        }
+
+        $finder->setPaths($paths);
+        $finder->flush(); // forget names resolved under the previous design
+    }
+
+    /** @param  array<string, mixed>  $allowed */
+    private function pick(string $key, array $allowed, string $default): string
+    {
+        try {
+            $value = (string) $this->settings->get($key);
+        } catch (Throwable) {
+            return $default; // no database (fresh install, maintenance): fall back, never break a page
+        }
+
+        return array_key_exists($value, $allowed) ? $value : $default;
+    }
+}

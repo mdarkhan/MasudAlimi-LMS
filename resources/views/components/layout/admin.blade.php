@@ -72,6 +72,7 @@
     // Staff & role management — super_admin only, deliberately not a perm: gate (see
     // routes/web.php): a regular admin must never see or reach this area.
     if ($user?->hasRole(\App\Models\Role::SUPER_ADMIN)) {
+        $nav[] = ['label' => __('nav.appearance'), 'group' => 'system', 'href' => route('admin.appearance.edit'), 'icon' => 'palette', 'active' => request()->routeIs('admin.appearance.*')];
         $nav[] = ['label' => __('nav.mail_settings'), 'group' => 'system', 'href' => route('admin.mail-settings.edit'), 'icon' => 'mail', 'active' => request()->routeIs('admin.mail-settings.*')];
         $nav[] = ['label' => __('nav.staff'), 'group' => 'system', 'href' => route('admin.staff.index'), 'icon' => 'students', 'active' => request()->routeIs('admin.staff.*')];
         $nav[] = ['label' => __('nav.roles'), 'group' => 'system', 'href' => route('admin.roles.index'), 'icon' => 'key', 'active' => request()->routeIs('admin.roles.*')];

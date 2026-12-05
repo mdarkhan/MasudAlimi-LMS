@@ -339,7 +339,7 @@ class AmolTrackerTest extends TestCase
 
         // The sidebar badge is visible from ANY student page, not just the amol screen.
         $this->actingAs($student)->get(route('student.dashboard'))
-            ->assertOk()->assertSee('rounded-full bg-brand text-brand-ink', false);
+            ->assertOk()->assertSee('rounded-full bg-rose-500 text-white text-[11px]', false);
 
         // Opening that specific date is what clears it.
         $this->actingAs($student)->get(route('student.amol.index', ['date' => $date]));

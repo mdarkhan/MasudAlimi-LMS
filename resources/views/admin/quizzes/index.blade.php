@@ -78,28 +78,31 @@
                         {{ bn($quiz->official_attempts_count) }}
                     </td>
                     <td class="px-4 py-3">
-                        <div class="flex items-center justify-end" x-data="{ open: false }" @click.stop>
-                            <button @click="open = !open" class="p-2 rounded-lg text-muted hover:text-ink hover:bg-ink/5" aria-label="{{ __('quizzes.actions') }}">
-                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+                        <div class="flex items-center justify-end" x-data="popMenu" @click.stop>
+                            <button x-ref="trigger" @click="toggle()" :aria-expanded="open.toString()" aria-haspopup="menu"
+                                    class="press size-9 grid place-items-center rounded-full text-muted hover:text-ink hover:bg-ink/5" :class="open && 'bg-ink/5 text-ink'" aria-label="{{ __('quizzes.actions') }}">
+                                <x-ui.icon name="more" class="w-5 h-5" />
                             </button>
-                            <div x-show="open" x-cloak @click.outside="open = false" x-transition
-                                 class="absolute mt-2 right-6 z-20 w-48 bg-card border border-line rounded-xl shadow-lg py-1 text-sm">
-                                <a href="{{ route('admin.quizzes.edit', $quiz) }}" class="block px-4 py-2 hover:bg-ink/5 text-ink">{{ __('quizzes.edit') }}</a>
-                                <a href="{{ route('admin.quizzes.preview', $quiz) }}" class="block px-4 py-2 hover:bg-ink/5 text-ink">{{ __('quizzes.preview') }}</a>
+                            <div x-ref="panel" x-show="open" x-cloak :style="style" @click.outside="close()" role="menu"
+                                 x-transition:enter="menu-enter" x-transition:enter-start="menu-from" x-transition:enter-end="menu-to"
+                                 x-transition:leave="menu-leave" x-transition:leave-start="menu-to" x-transition:leave-end="menu-from"
+                                 class="glass-panel menu-panel w-56 text-left">
+                                <a href="{{ route('admin.quizzes.edit', $quiz) }}" class="menu-item" role="menuitem"><x-ui.icon name="edit" />{{ __('quizzes.edit') }}</a>
+                                <a href="{{ route('admin.quizzes.preview', $quiz) }}" class="menu-item" role="menuitem"><x-ui.icon name="eye" />{{ __('quizzes.preview') }}</a>
                                 @if ($me->hasPermission('quizzes.create'))
-                                    <form method="POST" action="{{ route('admin.quizzes.duplicate', $quiz) }}">@csrf<button class="block w-full text-left px-4 py-2 hover:bg-ink/5 text-ink">{{ __('quizzes.duplicate') }}</button></form>
+                                    <form method="POST" action="{{ route('admin.quizzes.duplicate', $quiz) }}">@csrf<button class="menu-item" role="menuitem"><x-ui.icon name="copy" />{{ __('quizzes.duplicate') }}</button></form>
                                 @endif
                                 @if ($me->hasPermission('quizzes.publish'))
-                                    <div class="border-t border-line my-1"></div>
-                                    @foreach (['published' => __('quizzes.publish'), 'scheduled' => __('quizzes.schedule'), 'archived' => __('quizzes.archive')] as $st => $lbl)
+                                    <div class="menu-sep"></div>
+                                    @foreach (['published' => [__('quizzes.publish'), 'send'], 'scheduled' => [__('quizzes.schedule'), 'calendar'], 'archived' => [__('quizzes.archive'), 'archive']] as $st => [$lbl, $ic])
                                         @if ($quiz->status !== $st)
-                                            <form method="POST" action="{{ route('admin.quizzes.status', $quiz) }}">@csrf @method('PUT')<input type="hidden" name="status" value="{{ $st }}"><button class="block w-full text-left px-4 py-2 hover:bg-ink/5 text-ink">{{ __('quizzes.do_action', ['label' => $lbl]) }}</button></form>
+                                            <form method="POST" action="{{ route('admin.quizzes.status', $quiz) }}">@csrf @method('PUT')<input type="hidden" name="status" value="{{ $st }}"><button class="menu-item" role="menuitem"><x-ui.icon :name="$ic" />{{ __('quizzes.do_action', ['label' => $lbl]) }}</button></form>
                                         @endif
                                     @endforeach
                                 @endif
                                 @if (! $quiz->official_attempts_count)
-                                    <div class="border-t border-line my-1"></div>
-                                    <form method="POST" action="{{ route('admin.quizzes.destroy', $quiz) }}" data-confirm="{{ __('admin.confirm_delete_quiz') }}">@csrf @method('DELETE')<button class="block w-full text-left px-4 py-2 hover:bg-rose-500/10 text-rose-600">{{ __('quizzes.delete') }}</button></form>
+                                    <div class="menu-sep"></div>
+                                    <form method="POST" action="{{ route('admin.quizzes.destroy', $quiz) }}" data-confirm="{{ __('admin.confirm_delete_quiz') }}">@csrf @method('DELETE')<button class="menu-item is-danger" role="menuitem"><x-ui.icon name="trash" />{{ __('quizzes.delete') }}</button></form>
                                 @endif
                             </div>
                         </div>

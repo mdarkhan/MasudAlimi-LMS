@@ -1,0 +1,167 @@
+@php
+    $section = 'grid gap-4 lg:grid-cols-[15rem_1fr] lg:gap-8 py-6 first:pt-0 last:pb-0';
+    $locale = app()->getLocale() === 'en' ? 'en' : 'bn';
+    $chosenDesign = old('ui_design', $design);
+    $chosenPalette = old('ui_palette', $palette);
+    $chosenPublic = old('ui_palette_public', $publicPalette);
+    $swatches = collect($palettes)->map(fn ($p) => $p['swatch'])->all();
+@endphp
+
+<x-layout.admin :title="__('appearance.heading')" :heading="__('appearance.heading')">
+    {{-- Picking a PANEL palette re-points <html data-palette> at once, so this (panel) page previews it before
+         saving. The PUBLIC palette is previewed in a miniature home page instead. Leaving without saving needs no
+         undo: the stored choice is what every next page uses. --}}
+    <div class="max-w-5xl space-y-6"
+         x-data="{ design: @js($chosenDesign), palette: @js($chosenPalette), publicPalette: @js($chosenPublic), swatches: @js($swatches) }"
+         x-init="$watch('palette', p => document.documentElement.dataset.palette = p)">
+        <p class="text-sm text-muted">{{ __('appearance.intro') }}</p>
+
+        <x-ui.card>
+            <form method="POST" action="{{ route('admin.appearance.update') }}" class="divide-y divide-line">
+                @csrf @method('PUT')
+
+                <div class="{{ $section }}">
+                    <div>
+                        <h2 class="font-bold text-ink">{{ __('appearance.design_heading') }}</h2>
+                        <p class="text-sm text-muted mt-1">{{ __('appearance.design_hint') }}</p>
+                        <p class="text-xs text-muted mt-2">{{ __('appearance.preview_note') }}</p>
+                    </div>
+                    <div class="grid sm:grid-cols-2 gap-4">
+                        @foreach ($designs as $key => $names)
+                            <label class="group block cursor-pointer rounded-2xl border-2 p-3 transition-colors"
+                                   :class="design === @js($key) ? 'border-brand bg-brand-tint/40' : 'border-line hover:border-brand/40'">
+                                <input type="radio" name="ui_design" value="{{ $key }}" x-model="design" class="sr-only">
+
+                                {{-- Miniature of the design, drawn in the brand colours so it follows the palette too. --}}
+                                <div class="relative h-32 overflow-hidden rounded-xl bg-surface border border-line" aria-hidden="true">
+                                    @if ($key === 'glass')
+                                        <div class="absolute inset-y-0 left-0 w-16 bg-surface-raised/80 border-r border-line/70 p-2 space-y-1.5">
+                                            @foreach (['from-orange-400 to-orange-600', 'from-sky-400 to-blue-600', 'from-amber-400 to-amber-600', 'from-teal-400 to-teal-600'] as $i => $tile)
+                                                <div class="flex items-center gap-1 rounded-md {{ $i === 1 ? 'bg-brand-tint' : '' }} p-0.5">
+                                                    <span class="size-3 rounded-[4px] bg-gradient-to-br {{ $tile }}"></span>
+                                                    <span class="h-1 flex-1 rounded-full {{ $i === 1 ? 'bg-brand/60' : 'bg-ink/15' }}"></span>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                        <div class="absolute left-16 right-0 top-0 h-6 bg-card/70 backdrop-blur border-b border-line/60"></div>
+                                        <div class="absolute left-[4.5rem] right-2 top-8 h-12 rounded-[0.9rem] bg-card shadow-[0_6px_18px_-8px_rgb(0_0_0/0.25)] p-2 space-y-1">
+                                            <span class="block h-1.5 w-2/3 rounded-full bg-ink/20"></span>
+                                            <span class="block h-1.5 w-1/3 rounded-full bg-ink/10"></span>
+                                        </div>
+                                        <span class="absolute left-[4.5rem] bottom-3 h-5 w-14 rounded-full bg-brand"></span>
+                                        <span class="absolute right-3 bottom-2.5 h-6 w-20 rounded-full bg-card/80 border border-line/70 shadow-sm"></span>
+                                    @else
+                                        <div class="absolute inset-y-0 left-0 w-16 bg-surface-raised border-r border-line p-2 space-y-1.5">
+                                            @foreach (range(0, 3) as $i)
+                                                <div class="flex items-center gap-1 rounded {{ $i === 1 ? 'bg-brand-tint' : '' }} p-0.5">
+                                                    <span class="size-3 rounded-sm border {{ $i === 1 ? 'border-brand' : 'border-ink/30' }}"></span>
+                                                    <span class="h-1 flex-1 rounded-full {{ $i === 1 ? 'bg-brand/60' : 'bg-ink/15' }}"></span>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                        <div class="absolute left-16 right-0 top-0 h-6 bg-surface-raised border-b border-line"></div>
+                                        <div class="absolute left-[4.5rem] right-2 top-8 h-12 rounded-lg bg-card border border-line p-2 space-y-1">
+                                            <span class="block h-1.5 w-2/3 rounded-full bg-ink/20"></span>
+                                            <span class="block h-1.5 w-1/3 rounded-full bg-ink/10"></span>
+                                        </div>
+                                        <span class="absolute left-[4.5rem] bottom-3 h-5 w-14 rounded-md bg-brand"></span>
+                                        <span class="absolute right-2 bottom-2 h-6 w-24 rounded-lg bg-panel"></span>
+                                    @endif
+                                </div>
+
+                                <div class="mt-3 flex items-center gap-2">
+                                    <span class="grid size-5 place-items-center rounded-full border-2 transition-colors"
+                                          :class="design === @js($key) ? 'border-brand bg-brand' : 'border-line'">
+                                        <span class="size-1.5 rounded-full bg-white" x-show="design === @js($key)"></span>
+                                    </span>
+                                    <span class="font-bold text-ink">{{ $names[$locale] }}</span>
+                                    @if ($key === $design)
+                                        <x-ui.badge color="success">{{ __('appearance.current') }}</x-ui.badge>
+                                    @elseif ($loop->first)
+                                        <span class="text-xs text-muted">{{ __('appearance.default') }}</span>
+                                    @endif
+                                </div>
+                                <p class="mt-1 text-xs text-muted leading-relaxed">{{ __('appearance.designs.'.$key) }}</p>
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="{{ $section }}">
+                    <div>
+                        <h2 class="font-bold text-ink">{{ __('appearance.palette_heading') }}</h2>
+                        <p class="text-sm text-muted mt-1">{{ __('appearance.palette_hint') }}</p>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        @foreach ($palettes as $key => $p)
+                            <label class="cursor-pointer rounded-2xl border-2 p-2.5 text-center transition-colors"
+                                   :class="palette === @js($key) ? 'border-ink/70' : 'border-line hover:border-ink/30'">
+                                <input type="radio" name="ui_palette" value="{{ $key }}" x-model="palette" class="sr-only">
+                                <span class="flex h-12 overflow-hidden rounded-xl" aria-hidden="true">
+                                    <span class="flex-[3]" style="background: {{ $p['swatch'][0] }}"></span>
+                                    <span class="flex-[2]" style="background: {{ $p['swatch'][1] }}"></span>
+                                    <span class="flex-1" style="background: {{ $p['swatch'][2] }}"></span>
+                                </span>
+                                <span class="mt-2 block text-sm font-semibold text-ink">{{ $p[$locale] }}</span>
+                                @if ($key === $palette)
+                                    <span class="mt-0.5 block text-[11px] font-semibold text-brand">{{ __('appearance.current') }}</span>
+                                @elseif ($loop->first)
+                                    <span class="mt-0.5 block text-[11px] text-muted">{{ __('appearance.default') }}</span>
+                                @endif
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="{{ $section }}">
+                    <div>
+                        <h2 class="font-bold text-ink">{{ __('appearance.public_palette_heading') }}</h2>
+                        <p class="text-sm text-muted mt-1">{{ __('appearance.public_palette_hint') }}</p>
+
+                        {{-- Miniature public home page in the chosen public colours (inline: this page wears the panel palette). --}}
+                        <div class="mt-4 overflow-hidden rounded-xl border border-line bg-surface" aria-hidden="true">
+                            <div class="flex items-center gap-1.5 border-b border-line bg-surface-raised px-2 py-1.5">
+                                <span class="size-3.5 rounded" :style="`background: linear-gradient(135deg, ${swatches[publicPalette][0]}, ${swatches[publicPalette][1]})`"></span>
+                                <span class="h-1.5 w-10 rounded-full bg-ink/20"></span>
+                                <span class="ml-auto h-3 w-8 rounded-full" :style="`background: ${swatches[publicPalette][0]}`"></span>
+                            </div>
+                            <div class="p-2 space-y-1.5">
+                                <div class="rounded-lg p-2 space-y-1" :style="`background: linear-gradient(135deg, ${swatches[publicPalette][1]}, ${swatches[publicPalette][0]})`">
+                                    <span class="block h-1.5 w-1/2 rounded-full bg-white/80"></span>
+                                    <span class="block h-1.5 w-1/3 rounded-full bg-white/50"></span>
+                                </div>
+                                <div class="flex gap-1.5">
+                                    <span class="h-3 w-12 rounded-full" :style="`background: ${swatches[publicPalette][0]}`"></span>
+                                    <span class="h-3 w-12 rounded-full border" :style="`border-color: ${swatches[publicPalette][0]}`"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 content-start">
+                        @foreach ($palettes as $key => $p)
+                            <label class="cursor-pointer rounded-2xl border-2 p-2.5 text-center transition-colors"
+                                   :class="publicPalette === @js($key) ? 'border-ink/70' : 'border-line hover:border-ink/30'">
+                                <input type="radio" name="ui_palette_public" value="{{ $key }}" x-model="publicPalette" class="sr-only">
+                                <span class="flex h-12 overflow-hidden rounded-xl" aria-hidden="true">
+                                    <span class="flex-[3]" style="background: {{ $p['swatch'][0] }}"></span>
+                                    <span class="flex-[2]" style="background: {{ $p['swatch'][1] }}"></span>
+                                    <span class="flex-1" style="background: {{ $p['swatch'][2] }}"></span>
+                                </span>
+                                <span class="mt-2 block text-sm font-semibold text-ink">{{ $p[$locale] }}</span>
+                                @if ($key === $publicPalette)
+                                    <span class="mt-0.5 block text-[11px] font-semibold text-brand">{{ __('appearance.current') }}</span>
+                                @elseif ($loop->first)
+                                    <span class="mt-0.5 block text-[11px] text-muted">{{ __('appearance.default') }}</span>
+                                @endif
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="pt-6 flex justify-end">
+                    <x-ui.button type="submit">{{ __('appearance.save') }}</x-ui.button>
+                </div>
+            </form>
+        </x-ui.card>
+    </div>
+</x-layout.admin>

@@ -29,24 +29,24 @@
     }
 @endphp
 
-<x-layout.base :title="$title" :noindex="true">
+<x-layout.base :title="$title" :noindex="true" area="app">
     <div x-data="{ mobileNav: false }" class="min-h-screen lg:flex">
 
         {{-- Sidebar (desktop) --}}
         {{-- sticky + full viewport height: the menu stays put while the page scrolls (its own list scrolls if long).
              It can collapse to an icon-only rail (html.sidebar-collapsed, remembered per browser; set before first
              paint in base.blade.php so there is no jump on page loads). --}}
-        <aside class="app-sidebar hidden lg:flex lg:flex-col w-64 shrink-0 lg:sticky lg:top-0 lg:h-dvh border-r border-line bg-surface-raised print:hidden transition-[width] duration-200">
-            <div class="h-16 flex items-center px-5 border-b border-line">
+        <aside class="app-sidebar hidden lg:flex lg:flex-col w-64 shrink-0 lg:sticky lg:top-0 lg:h-dvh border-r border-line/70 glass [--glass-tint:var(--surface-raised)] print:hidden transition-[width] duration-200">
+            <div class="h-16 flex items-center px-5">
                 <x-ui.brand :sub="false" class="nav-full" />
                 <x-ui.brand :compact="true" class="nav-rail-only mx-auto" />
             </div>
             <nav class="flex-1 p-3 overflow-y-auto overflow-x-hidden hide-scrollbar" aria-label="{{ __('nav.main_menu') }}">
                 <x-layout.sidebar-nav :nav="$nav" :context="$context" />
             </nav>
-            <div class="border-t border-line p-3">
+            <div class="p-3">
                 <button type="button" onclick="window.toggleSidebar()"
-                        class="sidebar-toggle w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-muted hover:text-ink hover:bg-ink/5 transition-colors"
+                        class="sidebar-toggle w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm text-muted hover:text-ink hover:bg-ink/5 transition-colors"
                         aria-controls="main" aria-label="{{ __('nav.collapse_menu') }}" title="{{ __('nav.collapse_menu') }}">
                     <svg class="sidebar-toggle-icon w-5 h-5 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path d="m15.5 10-2 2 2 2"/>
@@ -58,19 +58,21 @@
 
         {{-- Mobile drawer --}}
         <div x-show="mobileNav" x-cloak class="lg:hidden fixed inset-0 z-50" style="display:none">
-            <div x-show="mobileNav" x-transition.opacity class="absolute inset-0 bg-black/50" @click="mobileNav = false"></div>
-            <aside x-show="mobileNav" x-transition:enter="transition ease-out duration-200"
+            <div x-show="mobileNav" x-transition.opacity class="absolute inset-0 bg-black/35 backdrop-blur-[2px]" @click="mobileNav = false"></div>
+            <aside x-show="mobileNav" x-transition:enter="transition ease-[cubic-bezier(.32,.72,0,1)] duration-300"
                    x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0"
-                   class="absolute inset-y-0 left-0 w-72 bg-surface-raised border-r border-line flex flex-col">
-                <div class="h-16 flex items-center justify-between px-5 border-b border-line">
+                   x-transition:leave="transition ease-in duration-200"
+                   x-transition:leave-start="translate-x-0" x-transition:leave-end="-translate-x-full"
+                   class="absolute inset-y-2 left-2 w-72 rounded-[1.75rem] glass-panel [--card:var(--surface-raised)] flex flex-col overflow-hidden">
+                <div class="h-16 flex items-center justify-between px-5">
                     <x-ui.brand :sub="false" />
-                    <button @click="mobileNav = false" class="size-11 -mr-2.5 grid place-items-center rounded-lg text-muted hover:text-ink" aria-label="{{ __('nav.close_menu') }}"><x-ui.icon name="close" /></button>
+                    <button @click="mobileNav = false" class="press size-11 -mr-2.5 grid place-items-center" aria-label="{{ __('nav.close_menu') }}"><span class="grid place-items-center size-8 rounded-full bg-ink/[0.07] text-muted"><x-ui.icon name="close" class="w-4 h-4" stroke-width="2.2" /></span></button>
                 </div>
                 <nav class="flex-1 p-3 overflow-y-auto pb-10 [mask-image:linear-gradient(to_bottom,black_calc(100%-2.5rem),transparent)]" aria-label="{{ __('nav.main_menu') }}">
                     <x-layout.sidebar-nav :nav="$nav" />
                 </nav>
                 {{-- Language + theme live here on phones (the header hides them below sm). --}}
-                <div class="sm:hidden border-t border-line px-4 py-3 flex items-center justify-between gap-3">
+                <div class="sm:hidden border-t border-line/70 px-4 py-3 flex items-center justify-between gap-3">
                     <span class="text-sm font-semibold text-muted">{{ __('ui.display_settings') }}</span>
                     <div class="flex items-center gap-1">
                         <x-ui.locale-toggle />
@@ -82,9 +84,9 @@
 
         {{-- Main column --}}
         <div class="flex-1 min-w-0 flex flex-col">
-            <header class="[view-transition-name:app-header] h-16 shrink-0 sticky top-0 z-30 bg-surface/80 backdrop-blur border-b border-line flex items-center justify-between px-4 sm:px-6 print:hidden">
+            <header class="[view-transition-name:app-header] h-16 shrink-0 sticky top-0 z-30 glass [--glass-tint:var(--surface)] border-b border-line/60 flex items-center justify-between px-4 sm:px-6 print:hidden">
                 <div class="flex items-center gap-2 min-w-0">
-                    <button @click="mobileNav = true" class="lg:hidden size-11 -ml-2.5 grid place-items-center rounded-lg text-muted hover:text-ink" aria-label="{{ __('nav.open_menu') }}"><x-ui.icon name="menu" /></button>
+                    <button @click="mobileNav = true" class="press lg:hidden size-11 -ml-2.5 grid place-items-center rounded-full text-muted hover:text-ink" aria-label="{{ __('nav.open_menu') }}"><x-ui.icon name="menu" /></button>
                     {{-- phones: just the logo mark here; the page title sits in the content below --}}
                     <x-ui.brand :compact="true" class="lg:hidden" />
                     {{-- desktop: the trail to this page --}}
@@ -102,7 +104,7 @@
                 </div>
                 <div class="flex items-center gap-1 sm:gap-2">
                     @if ($searchRoute)
-                        <a href="{{ $searchRoute }}" class="size-11 grid place-items-center rounded-lg text-muted hover:text-ink hover:bg-ink/5" aria-label="{{ __('ui.search') }}">
+                        <a href="{{ $searchRoute }}" class="press size-11 grid place-items-center rounded-full text-muted hover:text-ink hover:bg-ink/5" aria-label="{{ __('ui.search') }}">
                             <x-ui.icon name="search" class="w-5 h-5" />
                         </a>
                     @endif
@@ -115,11 +117,15 @@
                     @auth
                         <x-layout.notification-bell />
                     @endauth
-                    <div class="hidden sm:flex items-center gap-2 pl-2 ml-1 border-l border-line">
+                    <div class="hidden sm:flex items-center gap-2.5 pl-3 ml-1 border-l border-line/70">
                         <div class="text-right leading-tight">
                             <p class="text-sm font-semibold text-ink truncate max-w-[10rem]">{{ $user?->display_name }}</p>
-                            <p class="text-xs text-muted">{{ $context }}</p>
+                            @if (trim((string) $context) !== trim((string) $user?->display_name))
+                                <p class="text-xs text-muted">{{ $context }}</p>
+                            @endif
                         </div>
+                        {{-- iOS contact-style avatar: the first letter on a soft gradient disc. --}}
+                        <span class="grid place-items-center size-9 shrink-0 rounded-full bg-linear-to-b from-brand/70 to-brand text-brand-ink text-sm font-bold shadow-[inset_0_1px_0_rgb(255_255_255/0.3)]" aria-hidden="true">{{ mb_substr((string) $user?->display_name, 0, 1) }}</span>
                     </div>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
@@ -184,26 +190,25 @@
                      }">
                     {{-- The current tab is rendered on the server (data-on, the highlight's offset) so the first paint is
                          already final — Alpine only takes over on a tap. Nothing moves when a page arrives. --}}
-                    <div class="pointer-events-auto relative mx-auto max-w-md rounded-[1.4rem] bg-dock text-dock-muted shadow-[0_12px_32px_-8px_rgb(0_0_0/0.45)] ring-1 ring-dock-ring p-1.5 [view-transition-name:dock]">
+                    <div class="pointer-events-auto relative mx-auto max-w-md rounded-[1.9rem] glass [--glass-tint:var(--card)] text-dock-muted shadow-[inset_0_1px_0_rgb(255_255_255/0.5),0_14px_36px_-10px_rgb(0_0_0/0.3)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06),0_14px_36px_-10px_rgb(0_0_0/0.7)] ring-1 ring-dock-ring p-1.5 [view-transition-name:dock]">
                         {{-- the sliding highlight --}}
-                        <span class="absolute top-1.5 bottom-1.5 left-1.5 rounded-2xl bg-dock-active transition-transform duration-300 ease-out [view-transition-name:dock-pill]"
+                        <span class="absolute top-1.5 bottom-1.5 left-1.5 rounded-[1.5rem] bg-dock-active transition-transform duration-300 ease-out [view-transition-name:dock-pill]"
                               style="width: calc((100% - 0.75rem) / {{ $tabCount }}); transform: translateX({{ max((int) $activeTab, 0) * 100 }}%)"
                               :style="{ transform: `translateX(${Math.max(at, 0) * 100}%)` }"
                               @if ($activeTab === false) hidden @endif x-bind:hidden="at < 0" aria-hidden="true">
-                            <span class="absolute bottom-[5px] left-1/2 -translate-x-1/2 h-[3px] w-6 rounded-full bg-dock-glow shadow-[0_0_10px_var(--color-dock-glow)]"></span>
                         </span>
                         <ul class="relative grid" style="grid-template-columns: repeat({{ $tabCount }}, minmax(0, 1fr))">
                             @foreach ($bottomNav as $i => $tab)
                                 <li>
                                     <a href="{{ $tab['href'] }}" @if ($tab['active'] ?? false) aria-current="page" data-on @endif
                                        @click="tap({{ $i }})" :data-on="at === {{ $i }} ? '' : null"
-                                       class="group flex flex-col items-center justify-center gap-1 min-h-16 px-1 pb-2 rounded-2xl text-xs font-semibold transition-colors duration-200 hover:text-dock-ink data-on:text-dock-ink [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-dock-glow">
-                                        <span class="relative transition-transform duration-300 ease-out group-data-on:-translate-y-0.5 group-data-on:scale-110">
+                                       class="group flex flex-col items-center justify-center gap-1 min-h-15 px-1 rounded-[1.5rem] text-[11px] font-semibold transition-colors duration-200 hover:text-dock-ink data-on:text-dock-ink [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-dock-glow">
+                                        <span class="relative transition-transform duration-300 ease-out group-data-on:scale-105 group-data-on:[&_.ic-body]:fill-current group-data-on:[&_.ic-body]:[fill-opacity:0.2]">
                                             <span class="block" :class="anim === {{ $i }} ? 'dock-anim-{{ $tab['anim'] ?? 'pop' }}' : ''" @animationend="anim = -1">
-                                                <x-ui.icon :name="$tab['icon']" :class="'w-[1.4rem] h-[1.4rem]'.(($tab['fill_active'] ?? false) ? ' group-data-on:fill-current' : '')" />
+                                                <x-ui.icon :name="$tab['icon']" class="w-[1.45rem] h-[1.45rem]" />
                                             </span>
                                             @if (! empty($tab['badge']))
-                                                <span class="absolute -top-1.5 -right-2.5 min-w-[1.15rem] h-[1.15rem] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold grid place-items-center leading-none tabular-nums ring-2 ring-dock">{{ $tab['badge'] > 9 ? bn(9).'+' : bn($tab['badge']) }}</span>
+                                                <span class="absolute -top-1.5 -right-2.5 min-w-[1.15rem] h-[1.15rem] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold grid place-items-center leading-none tabular-nums ring-2 ring-card">{{ $tab['badge'] > 9 ? bn(9).'+' : bn($tab['badge']) }}</span>
                                             @endif
                                         </span>
                                         <span class="truncate max-w-full">{{ $tab['label'] }}</span>
@@ -223,13 +228,16 @@
     <div x-data="{ open: false, message: '', form: null, action: null }"
          @app-confirm.window="message = $event.detail.message; form = $event.detail.form ?? null; action = $event.detail.action ?? null; open = true"
          x-show="open" x-cloak
-         class="fixed inset-0 z-[70] grid place-items-center bg-black/50 p-4"
+         x-transition.opacity
+         class="fixed inset-0 z-[70] grid place-items-center bg-black/35 backdrop-blur-[2px] p-4"
          @keydown.escape.window="open = false">
-        <div class="w-full max-w-sm rounded-2xl border border-line bg-card p-6 shadow-2xl" @click.outside="open = false">
-            <p class="text-ink leading-relaxed" x-text="message"></p>
-            <div class="mt-5 flex justify-end gap-3">
-                <x-ui.button type="button" variant="ghost" @click="open = false">{{ __('ui.cancel') }}</x-ui.button>
-                <x-ui.button type="button" @click="open = false; action ? action() : (form && form.submit())">{{ __('ui.confirm') }}</x-ui.button>
+        {{-- iOS alert: a centred glass card, the message, then two equal buttons separated by hairlines. --}}
+        <div class="glass-panel w-full max-w-[19rem] rounded-[1.75rem] overflow-hidden text-center" @click.outside="open = false"
+             x-show="open" x-transition:enter="menu-enter" x-transition:enter-start="menu-from" x-transition:enter-end="menu-to" style="--menu-origin:center">
+            <p class="px-5 pt-5 pb-4 text-ink leading-relaxed" x-text="message"></p>
+            <div class="grid grid-cols-2 border-t border-line/80">
+                <button type="button" class="press py-3 text-sm font-semibold text-muted hover:bg-ink/5" @click="open = false">{{ __('ui.cancel') }}</button>
+                <button type="button" class="press py-3 text-sm font-bold text-brand border-s border-line/80 hover:bg-brand/10" @click="open = false; action ? action() : (form && form.submit())">{{ __('ui.confirm') }}</button>
             </div>
         </div>
     </div>

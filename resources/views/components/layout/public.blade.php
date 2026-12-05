@@ -29,7 +29,7 @@
 
 <x-layout.base :title="$title" :description="$description" :canonical="$canonical" :og-image="$ogImage">
     <div x-data="{ open: false }" @keydown.escape.window="open = false" class="min-h-screen flex flex-col">
-        <header class="sticky top-0 z-30 bg-surface/85 backdrop-blur border-b border-line">
+        <header class="sticky top-0 z-30 glass [--glass-tint:var(--surface)] border-b border-line/60">
             <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
                 <x-ui.brand class="min-w-0" />
 
@@ -41,7 +41,7 @@
                     @foreach ($nav as $item)
                         <a href="{{ $item['href'] }}"
                            @class([
-                               'px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors',
+                               'px-3.5 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors',
                                'text-brand-strong bg-brand-tint' => $item['active'] ?? false,
                                'text-muted hover:text-ink hover:bg-ink/5' => ! ($item['active'] ?? false),
                            ])>{{ $item['label'] }}</a>
@@ -49,7 +49,7 @@
                 </nav>
 
                 <div class="flex items-center shrink-0 gap-0.5 sm:gap-2">
-                    <a href="{{ route('search.index') }}" class="p-1.5 sm:p-2 rounded-lg text-muted hover:text-ink hover:bg-ink/5" aria-label="{{ __('public.search_heading') }}">
+                    <a href="{{ route('search.index') }}" class="press p-1.5 sm:p-2 rounded-full text-muted hover:text-ink hover:bg-ink/5" aria-label="{{ __('public.search_heading') }}">
                         <x-ui.icon name="search" class="w-5 h-5" />
                     </a>
                     <x-ui.locale-toggle />
@@ -60,7 +60,7 @@
                         {{-- Wrapper does the hiding: x-ui.button forces inline-flex, so `hidden` on the button itself never wins. --}}
                         <span class="hidden sm:inline-flex"><x-ui.button :href="route('login')" size="sm">{{ __('nav.login') }}</x-ui.button></span>
                     @endauth
-                    <button x-ref="menuButton" @click="open = !open" :aria-expanded="open.toString()" aria-haspopup="true" class="xl:hidden p-1.5 sm:p-2 text-muted hover:text-ink" aria-label="{{ __('nav.open_menu') }}">
+                    <button x-ref="menuButton" @click="open = !open" :aria-expanded="open.toString()" aria-haspopup="true" class="press xl:hidden p-1.5 sm:p-2 rounded-full text-muted hover:text-ink hover:bg-ink/5" aria-label="{{ __('nav.open_menu') }}">
                         <x-ui.icon name="menu" x-show="! open" />
                         <x-ui.icon name="close" x-show="open" x-cloak />
                     </button>
@@ -73,21 +73,21 @@
             <div x-show="open" x-cloak @click="open = false"
                  x-transition:enter="transition-opacity duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
                  x-transition:leave="transition-opacity duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
-                 class="xl:hidden absolute inset-x-0 top-full h-dvh bg-black/40" style="display:none" aria-hidden="true"></div>
+                 class="xl:hidden absolute inset-x-0 top-full h-dvh bg-black/30 backdrop-blur-[2px]" style="display:none" aria-hidden="true"></div>
             <div x-show="open" x-cloak @click.outside="if (! $refs.menuButton.contains($event.target)) open = false"
-                 x-transition:enter="transition duration-200 ease-out" x-transition:enter-start="opacity-0 -translate-y-2" x-transition:enter-end="opacity-100 translate-y-0"
-                 x-transition:leave="transition duration-150 ease-in" x-transition:leave-start="opacity-100 translate-y-0" x-transition:leave-end="opacity-0 -translate-y-2"
-                 class="xl:hidden absolute inset-x-0 top-full border-y border-line bg-surface shadow-xl max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain" style="display:none">
-                <nav class="max-w-6xl mx-auto px-4 py-2 space-y-1">
+                 x-transition:enter="menu-enter" x-transition:enter-start="menu-from" x-transition:enter-end="menu-to"
+                 x-transition:leave="menu-leave" x-transition:leave-start="menu-to" x-transition:leave-end="menu-from"
+                 class="glass-panel menu-panel xl:hidden absolute end-3 top-[calc(100%+0.4rem)] w-[min(20rem,calc(100vw-1.5rem))] max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain" style="display:none">
+                <nav class="space-y-0.5">
                     @foreach ($nav as $item)
-                        <a href="{{ $item['href'] }}" @click="open = false" class="block px-3 py-2.5 rounded-lg text-sm font-medium text-ink hover:bg-ink/5">{{ $item['label'] }}</a>
+                        <a href="{{ $item['href'] }}" @click="open = false" class="menu-item !py-2.5 font-medium">{{ $item['label'] }}</a>
                     @endforeach
                     @guest
-                        <a href="{{ route('login') }}" @click="open = false" class="block px-3 py-2.5 rounded-lg text-sm font-semibold text-brand-strong bg-brand-tint">{{ __('nav.login') }}</a>
+                        <a href="{{ route('login') }}" @click="open = false" class="menu-item !py-2.5 mt-1 justify-center font-semibold !text-brand-ink !bg-brand">{{ __('nav.login') }}</a>
                     @endguest
                     @auth
                         {{-- The header's dashboard button is hidden on very narrow phones, so it lives here too. --}}
-                        <a href="{{ auth()->user()->isAdmin() ? route('admin.dashboard') : route('student.dashboard') }}" class="block px-3 py-2.5 rounded-lg text-sm font-semibold text-brand-strong bg-brand-tint">{{ __('nav.dashboard') }}</a>
+                        <a href="{{ auth()->user()->isAdmin() ? route('admin.dashboard') : route('student.dashboard') }}" class="menu-item !py-2.5 mt-1 justify-center font-semibold !text-brand-ink !bg-brand">{{ __('nav.dashboard') }}</a>
                     @endauth
                 </nav>
             </div>

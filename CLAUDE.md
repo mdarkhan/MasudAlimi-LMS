@@ -206,14 +206,37 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
   with — its Geist Sans is declared but never applied) and keeps `'kalpurush'` AFTER it, so Bengali content (always Bengali,
   even in the English UI) still falls through to Kalpurush. Bengali UI is unchanged (Kalpurush first). No extra font download.
 - **Sidebar = `x-layout.sidebar-nav`** (desktop sidebar and phone drawer both use it). Nav items carry a `group`;
-  consecutive items of one group render as a section with a coloured header (icon tile + label + rule) and a matching
-  left rail — section look is the `$sections`/`$tones` map there. Admin groups: academic, content, system; student
+  consecutive items of one group render as a section under a small coloured caption (iOS grouped-list style), and every
+  row leads with a coloured icon tile like the iOS Settings app — tile colour per icon is the `$tiles` map in
+  `nav-item.blade.php`, caption colour the `$sections`/`$tones` map in `sidebar-nav`.
+- **iOS look (2026-12-05)** lives in app.css: `.glass` (translucent blurred header / tab bar / sidebar), `.glass-panel`
+  (near-opaque floating material for menus, dialogs, the drawer — a panel inside the header cannot blur, the header is its
+  backdrop root), `.menu-panel` / `.menu-item` / `.menu-sep` + `menu-enter/leave/from/to` for EVERY pull-down menu, the
+  `.segmented` control, `.press` tap feedback, and one global `select` rule (chevron + padding) so every `<select>` matches.
+  A menu inside an `overflow-hidden` box (tables) uses Alpine `popMenu` (app.js: fixed-positioned, flips up). Icons:
+  `x-ui.icon` (SF-Symbols-like; an icon's main shape has class `ic-body`, filled softly under `.icon-fill`). Admin groups: academic, content, system; student
   groups: learning, progress, connect, account (each layout sorts its `$nav` by a `$groupOrder`; a new item needs a
   group or it lands in the top "main" block). The desktop sidebar collapses to an icon rail (`html.sidebar-collapsed`,
   toggled by the button at its foot or the `[` key, stored in localStorage `sidebar` and applied pre-paint in
   base.blade.php); rail CSS lives in app.css (`.nav-label`/`.nav-badge` hide, `.nav-rail-only`/`.nav-dot` show).
   Also: never put `@js(...)` inside an `<x-...>` tag's attributes — it silently breaks the Alpine expression
   (put `x-data` on a plain wrapping element instead).
+- **Designs & colour palettes (owner decision 2026-12-05)** — super admin → "ডিজাইন ও রং" (`Admin\AppearanceController`,
+  `role:super_admin`, audited `settings.appearance_updated`). `App\Services\Settings\Appearance` reads `ui_design`
+  (`glass` default = the iOS look · `manuscript` = the original pre-iOS look) and TWO palettes chosen separately:
+  `ui_palette` for the logged-in panels (`area="app"` on `x-layout.base`: the app shell and the live exam screen) and
+  `ui_palette_public` for everything else (public pages, login/guest, public forms, error pages). Palettes: `malachite`
+  default, `turquoise`, `sapphire`, `amethyst`, `indigo`, `ocean`, `olive`, `ruby`, `slate` (mahogany was removed by the owner — don't re-add it). **Presentation only — never branch a feature on them.**
+  - A non-default design overrides ONLY chrome views from `resources/views/designs/{design}/…` (layout shell, sidebar,
+    nav-item, bell, public header, button, icon, modal, toggles); the global `ApplyAppearance` middleware puts that folder
+    in front of the view path. Pages are never copied. **A feature change in an overridden file must be made in BOTH
+    copies** (`components/…` and `designs/manuscript/components/…`); `AppearanceTest` renders key pages in every design.
+  - A new icon name must be added to both icon sets (Manuscript's is single-path `d` strings).
+  - CSS keys off `<html data-design data-palette>` (set in base.blade.php): Glass geometry/phone bar under
+    `html[data-design='glass']`, Manuscript's flat look for shared menu classes under `html[data-design='manuscript']`,
+    palettes re-point only the brand family + `--panel`/`--glow` per theme (light and `html.dark[...]` blocks).
+    A new palette needs both blocks, the `PALETTES` entry, and its pairings measured ≥ 4.5:1 like the others.
+  - When the owner asks to change "the Glass design" or "the Manuscript design", change only that design's files/CSS.
 - **Never put `@disabled` / `@checked` / `@selected` directives inside an `<x-...>`
   component tag** — it generates a dangling `endif`. Use a bound attribute
   (`:disabled="$expr"`) instead. Plain HTML elements are fine.

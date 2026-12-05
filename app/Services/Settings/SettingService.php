@@ -78,6 +78,14 @@ class SettingService
         'prayer_isha_angle' => ['default' => '18', 'type' => 'decimal', 'group' => 'calendar'],
         'prayer_asr_factor' => ['default' => 2, 'type' => 'integer', 'group' => 'calendar'],
 
+        // Site look (super admin → Appearance, App\Services\Settings\Appearance). ui_design picks the
+        // markup/material set (glass | manuscript); ui_palette the brand colours INSIDE the logged-in
+        // panels (admin + student), ui_palette_public those of the pages anyone can browse without logging
+        // in (home, articles, login …). Presentation only — every feature works identically under every combination.
+        'ui_design' => ['default' => 'glass', 'type' => 'string', 'group' => 'appearance'],
+        'ui_palette' => ['default' => 'malachite', 'type' => 'string', 'group' => 'appearance'],
+        'ui_palette_public' => ['default' => 'malachite', 'type' => 'string', 'group' => 'appearance'],
+
         // Outgoing mail (super admin → "Email setup"). Defaults = the cPanel mailbox hello@masudalimi.com on its
         // server (use the server's own name: its TLS certificate does not cover mail.masudalimi.com), so the
         // owner only has to type the mailbox password. When mail_host is filled these override the
