@@ -42,6 +42,8 @@ class FeedbackFormService
     public function create(array $meta, array $questions, User $actor): FeedbackForm
     {
         return DB::transaction(function () use ($meta, $questions, $actor) {
+            // An anonymous form asks for no identity, so its one link always opens without logging in.
+            $public = (bool) ($meta['is_public'] ?? false) || (bool) ($meta['is_anonymous'] ?? false);
             $form = FeedbackForm::query()->create([
                 'title' => $meta['title'],
                 'slug' => $this->uniqueSlug((string) $meta['title']),
@@ -50,8 +52,8 @@ class FeedbackFormService
                 'is_anonymous' => (bool) ($meta['is_anonymous'] ?? false),
                 'closes_at' => $meta['closes_at'] ?? null,
                 'audience' => $meta['audience'] ?? FeedbackForm::AUDIENCE_ALL,
-                'is_public' => (bool) ($meta['is_public'] ?? false),
-                'public_token' => ($meta['is_public'] ?? false) ? $this->newToken() : null,
+                'is_public' => $public,
+                'public_token' => $public ? $this->newToken() : null,
                 'status' => FeedbackForm::STATUS_DRAFT,
                 'created_by' => $actor->getKey(),
             ]);
@@ -90,11 +92,14 @@ class FeedbackFormService
                 'audience' => $meta['audience'] ?? $form->audience,
                 'is_public' => (bool) ($meta['is_public'] ?? $form->is_public),
             ]);
-            if ($form->is_public && $form->public_token === null) {
-                $form->public_token = $this->newToken();
-            }
             if (! $locked) {
                 $form->is_anonymous = (bool) ($meta['is_anonymous'] ?? false);
+            }
+            if ($form->is_anonymous) {
+                $form->is_public = true;   // anonymous ⇒ the one link opens without logging in
+            }
+            if ($form->is_public && $form->public_token === null) {
+                $form->public_token = $this->newToken();
             }
             if ($form->isDirty('closes_at')) {
                 $form->closing_reminder_sent_at = null;   // a new deadline earns a new 24-hour reminder

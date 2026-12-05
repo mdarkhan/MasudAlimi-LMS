@@ -9,7 +9,7 @@ use App\Support\Slug;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** The readable /form/{slug} link staff share with students. */
+/** The readable /f/{slug} link staff share with students. */
 class FeedbackShareLinkTest extends TestCase
 {
     use RefreshDatabase;
@@ -38,7 +38,7 @@ class FeedbackShareLinkTest extends TestCase
         // Bengali titles become English-only links.
         $this->assertSame('ramayan-mahaphil-niye-matamat', $a->slug);
         $this->assertSame('ramayan-mahaphil-niye-matamat-2', $b->slug);
-        $this->assertStringEndsWith('/form/ramayan-mahaphil-niye-matamat', $a->shareUrl());
+        $this->assertStringEndsWith('/f/ramayan-mahaphil-niye-matamat', $a->shareUrl());
         $this->assertTrue(Slug::isLatin($a->slug));
     }
 
@@ -81,7 +81,7 @@ class FeedbackShareLinkTest extends TestCase
 
         $open = $this->form($admin);
         $this->actingAs($admin)->get($open->shareUrl())->assertRedirect(route('admin.feedback.results', $open));
-        $this->get('/form/no-such-form')->assertNotFound();
+        $this->get('/f/no-such-form')->assertNotFound();
     }
 
     public function test_student_outside_the_audience_gets_a_message(): void
@@ -117,7 +117,7 @@ class FeedbackShareLinkTest extends TestCase
 
         $this->actingAs($admin)->put(route('admin.feedback.slug', $a), ['slug' => 'Ramadan Feedback!'])->assertSessionHasNoErrors();
         $this->assertSame('ramadan-feedback', $a->fresh()->slug);
-        $this->get('/form/ramadan-feedback')->assertRedirect(route('admin.feedback.results', $a));
+        $this->get('/f/ramadan-feedback')->assertRedirect(route('admin.feedback.results', $a));
 
         $this->actingAs($admin)->put(route('admin.feedback.slug', $b), ['slug' => 'ramadan-feedback'])->assertSessionHasErrors('slug');
         $this->actingAs($admin)->put(route('admin.feedback.slug', $b), ['slug' => '!!!'])->assertSessionHasErrors('slug');
@@ -129,7 +129,7 @@ class FeedbackShareLinkTest extends TestCase
         // An empty name goes back to the automatic one.
         $this->actingAs($admin)->put(route('admin.feedback.slug', $a), ['slug' => ''])->assertSessionHasNoErrors();
         $this->assertSame('ramayan-mahaphil-niye-matamat', $a->fresh()->slug);
-        $this->actingAs($admin)->get(route('admin.feedback.edit', $a))->assertOk()->assertSee('/form/ramayan-mahaphil-niye-matamat');
+        $this->actingAs($admin)->get(route('admin.feedback.edit', $a))->assertOk()->assertSee('/f/ramayan-mahaphil-niye-matamat');
     }
 
     public function test_open_link_token_is_short_and_old_long_tokens_still_work(): void
@@ -142,8 +142,67 @@ class FeedbackShareLinkTest extends TestCase
 
         $long = str_repeat('A', 32);
         $form->forceFill(['public_token' => $long])->save();
-        $this->get(route('feedback.public.show', $long))->assertOk();
-        $this->actingAs($admin)->get(route('admin.feedback.edit', $form))->assertSee(__('feedback.public_link_long'));
+        $this->get(route('feedback.share', $long))->assertOk();
+    }
+
+    public function test_one_link_opens_a_public_form_for_guests_without_login(): void
+    {
+        $admin = $this->makeAdmin();
+        $form = $this->form($admin, ['is_public' => '1']);
+
+        // Same /f/{slug} link: the form itself, right here — no login redirect.
+        $this->get($form->shareUrl())->assertOk()->assertSee('ভালো লেগেছে?')->assertSee(__('feedback.public_name'));
+
+        $q = $form->questions()->with('options')->firstOrFail();
+        $this->post(route('feedback.public.store', $form->public_token), [
+            'name' => 'অতিথি', 'phone' => '01711000000', 'answers' => [$q->id => [$q->options->first()->id]],
+        ])->assertRedirect(route('feedback.public.thanks', $form->public_token));
+        $this->assertSame(1, $form->responses()->where('source', 'public')->count());
+
+        // The admin page shows ONE link — /f/{slug} — and not the random-token one.
+        $this->actingAs($admin)->get(route('admin.feedback.edit', $form))->assertOk()
+            ->assertSee('/f/'.$form->slug)->assertDontSee('/f/'.$form->public_token)
+            ->assertSee(__('feedback.share_mode_public'));
+    }
+
+    public function test_an_anonymous_form_never_needs_a_login(): void
+    {
+        $admin = $this->makeAdmin();
+        $form = $this->form($admin, ['is_anonymous' => '1']);   // "no login" not ticked — anonymous implies it
+
+        $this->assertTrue($form->is_public);
+        $this->assertNotNull($form->public_token);
+        $this->get($form->shareUrl())->assertOk()->assertSee('ভালো লেগেছে?')->assertDontSee(__('feedback.public_name'));
+    }
+
+    public function test_a_student_outside_the_audience_answers_a_public_form_through_the_same_link(): void
+    {
+        $admin = $this->makeAdmin();
+        $course = \App\Models\Course::factory()->create();
+        $form = $this->form($admin, ['is_public' => '1', 'audience' => 'course', 'course_id' => $course->id]);
+        $outsider = $this->makeStudent();
+
+        $this->actingAs($outsider)->get($form->shareUrl())->assertOk()->assertSee('ভালো লেগেছে?');
+    }
+
+    public function test_links_sent_earlier_keep_working(): void
+    {
+        $form = $this->form($this->makeAdmin(), ['is_public' => '1']);
+
+        $this->assertStringEndsWith('/f/'.$form->slug, $form->shareUrl());
+        // the old /form/{slug} address moves permanently to /f/{slug}
+        $this->get('/form/'.$form->slug)->assertStatus(301)->assertRedirect('/f/'.$form->slug);
+        // the old random-token link opens the same no-login form
+        $this->get('/f/'.$form->public_token)->assertOk()->assertSee('ভালো লেগেছে?');
+        $this->get('/f/nothing-here')->assertNotFound();
+    }
+
+    public function test_a_students_only_form_still_asks_guests_to_log_in(): void
+    {
+        $form = $this->form($this->makeAdmin());
+
+        $this->assertFalse($form->is_public);
+        $this->get($form->shareUrl())->assertRedirect(route('login'));
     }
 
     public function test_latin_slug_generator(): void

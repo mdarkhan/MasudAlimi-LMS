@@ -151,7 +151,7 @@ class FeedbackForm extends Model
         return $this->is_public && $this->public_token !== null && $this->isOpenAt($now);
     }
 
-    /** The readable link students share: /form/{slug}. Logs in first if needed, then opens the form. */
+    /** THE one share link: /f/{slug} (FeedbackShareController decides who needs to log in). */
     public function shareUrl(): ?string
     {
         return $this->slug ? route('feedback.share', $this->slug) : null;
@@ -159,7 +159,7 @@ class FeedbackForm extends Model
 
     public function publicUrl(): ?string
     {
-        return $this->public_token ? route('feedback.public.show', $this->public_token) : null;
+        return $this->public_token ? route('feedback.share', $this->public_token) : null;
     }
 
     /** @return BelongsToMany<User, $this> */

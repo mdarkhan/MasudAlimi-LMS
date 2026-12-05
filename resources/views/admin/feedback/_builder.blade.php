@@ -163,9 +163,10 @@
     {{-- Settings --}}
     <x-ui.card>
         <h2 class="font-bold text-ink mb-4">{{ __('feedback.settings') }}</h2>
-        <div class="space-y-3">
+        <div class="space-y-3" x-data="{ anon: {{ old('is_anonymous', $form->is_anonymous) ? 'true' : 'false' }} }">
             <label @class(['flex items-start gap-3 rounded-xl border border-line p-3', 'cursor-pointer hover:bg-ink/5' => ! $locked, 'opacity-70' => $locked])>
                 <input type="checkbox" name="is_anonymous" value="1" class="mt-1 w-4 h-4 accent-[var(--color-brand)]"
+                       @change="anon = $event.target.checked"
                        @checked(old('is_anonymous', $form->is_anonymous)) @disabled($locked)>
                 @if ($locked && $form->is_anonymous)<input type="hidden" name="is_anonymous" value="1">@endif
                 <span>
@@ -173,12 +174,14 @@
                     <span class="block text-xs text-muted mt-0.5">{{ $locked ? __('feedback.anonymous_locked') : __('feedback.anonymous_hint') }}</span>
                 </span>
             </label>
-            <label class="flex items-start gap-3 rounded-xl border border-line p-3 cursor-pointer hover:bg-ink/5">
+            {{-- An anonymous form always opens without login (FeedbackFormService forces it), so the switch is shown on and locked. --}}
+            <label class="flex items-start gap-3 rounded-xl border border-line p-3" :class="anon ? 'opacity-80' : 'cursor-pointer hover:bg-ink/5'">
                 <input type="hidden" name="is_public" value="0">
-                <input type="checkbox" name="is_public" value="1" class="mt-1 w-4 h-4 accent-[var(--color-brand)]" @checked(old('is_public', $form->is_public))>
+                <input type="checkbox" name="is_public" value="1" class="mt-1 w-4 h-4 accent-[var(--color-brand)]" @checked(old('is_public', $form->is_public))
+                       x-effect="if (anon) $el.checked = true" :disabled="anon">
                 <span>
                     <span class="block text-sm font-semibold text-ink flex items-center gap-1.5"><x-ui.icon name="share" class="w-4 h-4 text-brand" /> {{ __('feedback.public_toggle') }}</span>
-                    <span class="block text-xs text-muted mt-0.5">{{ __('feedback.public_toggle_hint') }}</span>
+                    <span class="block text-xs text-muted mt-0.5" x-text="anon ? @js(__('feedback.public_toggle_anonymous')) : @js(__('feedback.public_toggle_hint'))">{{ __('feedback.public_toggle_hint') }}</span>
                 </span>
             </label>
         </div>

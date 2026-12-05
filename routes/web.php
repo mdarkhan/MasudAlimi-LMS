@@ -52,14 +52,15 @@ Route::get('contact', [ContactController::class, 'show'])->name('contact.show');
 // Email-only; rate-limited per IP. The message is never persisted.
 Route::post('contact', [ContactController::class, 'store'])->name('contact.store')->middleware('throttle:5,10');
 
-// Feedback form shared by link — anyone may answer while it is open (name/phone/email first,
-// except on an anonymous form). Unguessable token; rate-limited per IP.
-Route::get('f/{token}', [PublicFeedbackController::class, 'show'])->name('feedback.public.show')->where('token', '[A-Za-z0-9]{10,32}');
+// THE feedback share link: GET /f/{slug} (FeedbackShareController decides login vs no-login form).
+// The same path also still opens links sent earlier with the old random token (/f/{token}).
+// Answers post to the token URL (anyone may answer while open; name/phone/email first unless anonymous; rate-limited per IP).
+Route::get('f/{key}', FeedbackShareController::class)->name('feedback.share')->where('key', '[^/]+');
 Route::post('f/{token}', [PublicFeedbackController::class, 'store'])->name('feedback.public.store')->where('token', '[A-Za-z0-9]{10,32}')->middleware('throttle:10,10');
 Route::get('f/{token}/thanks', [PublicFeedbackController::class, 'thanks'])->name('feedback.public.thanks')->where('token', '[A-Za-z0-9]{10,32}');
 
-// Readable share link for students (/form/{slug}): logs in first if needed, then opens the form.
-Route::get('form/{slug}', FeedbackShareController::class)->name('feedback.share')->where('slug', '[^/]+');
+// The share link used to be /form/{slug}; links already sent keep working.
+Route::get('form/{slug}', fn (string $slug) => redirect()->route('feedback.share', $slug, 301))->where('slug', '[^/]+');
 
 Route::get('sitemap.xml', [SitemapController::class, 'sitemap'])->name('sitemap');
 Route::get('robots.txt', [SitemapController::class, 'robots'])->name('robots');
@@ -389,6 +390,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         Route::delete('quizzes/{quiz}/purge', [Admin\QuizController::class, 'purge'])->name('quizzes.purge');
         // deleting a student account for good (test/demo/mistaken accounts) — roll typed back
         Route::delete('students/{student}/purge', [Admin\StudentController::class, 'purge'])->name('students.purge');
+
+        // Appearance: the site's design and colour palette (presentation only — features never change).
+        Route::get('appearance', [Admin\AppearanceController::class, 'edit'])->name('appearance.edit');
+        Route::put('appearance', [Admin\AppearanceController::class, 'update'])->name('appearance.update');
 
         // Email setup: SMTP server, sender, staff notice recipients (password stored encrypted).
         // Appearance: the site's design and colour palette (presentation only — features never change).

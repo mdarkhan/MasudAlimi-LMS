@@ -442,7 +442,7 @@ by staff — `Quiz::recalculateTotalMarks()` and the integrity checks leave it a
 its parts in `quiz_attempts.score_breakdown` (এটিচিউড /20 + বই /80, shown on the result pages, never used for ranking) and its position on
 the sheet (`sheet_position`, 1–29). It counts toward the course and overall totals like any quiz (`counts_toward_overall`), so the student
 leaderboards add its 100 marks. The sheet carries no date: results are stamped 17-01-26 (like the other sheets). Sheet names are first
-names only — matched to accounts by the owner's data (khadijar ammu → 43, "জিয়া" → 23 not the duplicate 44, "আসিফ" → 32,
+names only — matched to accounts by the owner's data (khadijar ammu → 43, "জিয়া" → 23 not the duplicate 44 — on 2026-12-05 the owner merged roll 23 INTO roll 44 (same person; 44 kept, 23 removed, `merge-roll-23-into-44-production.sql`), "আসিফ" → 32,
 "সোহান" → 54). Production: `seerat-moukhik-production.sql`, run AFTER deploying the migration. `tafseer-1`, `halakah-1`, `jummah-1` are
 not imported; the 225 blank-roll submissions are NOT attributed to anyone (the original `.sql` is the archive);
 students keep their sheet password as the **initial** password via the opt-in
@@ -464,7 +464,7 @@ Rules that still bind:
 - **A score of zero is a real result** — import and show it (only negatives are rejected).
 - Sheet exams (০১–০৩, মৌখিক) follow their signed sheets unless the owner says otherwise. In ০১–০৩ the sheet order equals the old
   submission order (`sheet_position` = old row id − 40 / − 94 / − 162), except where the owner replaced one ০৩ result, which moved
-  rolls 22 and 19 down one position on purpose.
+  rolls 22 and 19 down one position on purpose. On 2026-12-05 the owner added two hand-given ০৩ results (rolls 43 and 20) at positions 7 and 9, shifting the rest down (`seerat-03-add-43-20-production.sql`).
 - A legacy fingerprint (`legacy_source_key`) has no name and uses the UTC form of the old timestamp (old Dhaka time − 6 h);
   colliding rows use `sha256(key|old#id)`.
 - Live data changes are guarded, all-or-nothing SQL files (gitignored) imported with "Replace everything" UNCHECKED, after a backup.
@@ -628,13 +628,19 @@ Admin builder/results under `perm:feedback.manage` (`Admin\FeedbackController`);
 - **Templates:** "new form" opens a gallery — blank, the built-ins in `FeedbackTemplates::builtIn()` (Bengali content
   in code), and admin-saved `feedback_templates` rows ("save as template" on a form). A template only pre-fills the
   builder (`?template=key` / `saved-{id}`); nothing is stored until the admin saves.
+- **ONE share link (owner decision 2026-12-05): `/f/{slug}`** (shortened from `/form/`, which now 301-redirects) is the only link the admin page shows. `is_public` now means
+  "anyone may answer without logging in"; an **anonymous form is always `is_public`** (`FeedbackFormService` forces it on
+  create/update/duplicate; the builder shows the switch on and locked). Guests on such a form get the no-login form rendered
+  right at `/f/{slug}`; on a students-only form they are sent to login. A logged-in student addressed by the form (or who
+  already answered) gets the student page; one outside the audience gets the no-login form if there is one. An old `/f/{token}`
+  link (same path; matched only when no slug matches) still works for links already sent, but is no longer shown.
 - **Public link** (`is_public` + 10-char `public_token` — older 32-char tokens still route, `/f/{token}`, `PublicFeedbackController`): anyone may answer
   while the form is open — name plus phone or email first, except on an anonymous form where nothing identifying is
   asked or stored. Responses have `user_id = NULL`, `source = public` and the respondent's details. Honeypot field
   `website` + `throttle:10,10` per IP; a session flag shows "already answered" on refresh (not a hard limit — there is
   no identity to enforce one). Drafts and switched-off links 404. "Make a new link" rotates the token. Public answers
   appear in results/CSV (marked "লিংক থেকে") but are excluded from the students' response rate.
-- **Student share link** (`feedback_forms.slug`, `/form/{slug}`, `FeedbackShareController`): **English-only** by owner
+- **Share link slug** (`feedback_forms.slug`, `/f/{slug}`, `FeedbackShareController`): **English-only** by owner
   decision (a Bengali URL becomes %E0%A6… when copied). Built on create by `Slug::latin()` (Bengali transliterated,
   word-final inherent "a" dropped, ≤60 chars, `-2` on collision); staff may rename it (a–z, 0–9, "-"; Bengali refused,
   a taken name refused not suffixed; empty = back to the automatic name). It holds no form itself — it routes: guest → login (session `login_feedback` names the form

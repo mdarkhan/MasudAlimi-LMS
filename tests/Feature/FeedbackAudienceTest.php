@@ -171,13 +171,13 @@ class FeedbackAudienceTest extends TestCase
         $this->assertNotNull($draft->public_token);
 
         // Not reachable while a draft.
-        $this->get(route('feedback.public.show', $draft->public_token))->assertNotFound();
+        $this->get(route('feedback.share', $draft->public_token))->assertNotFound();
 
         $this->actingAs($admin)->put(route('admin.feedback.status', $draft), ['action' => 'open']);
         $form = $draft->fresh();
         auth()->logout();
 
-        $this->get(route('feedback.public.show', $form->public_token))->assertOk()->assertSee('লিংক ফর্ম')->assertSee(__('feedback.public_name'));
+        $this->get(route('feedback.share', $form->public_token))->assertOk()->assertSee('লিংক ফর্ম')->assertSee(__('feedback.public_name'));
 
         // Name plus phone or email is required.
         $this->post(route('feedback.public.store', $form->public_token), ['name' => 'অতিথি', 'answers' => $this->yes($form)])
@@ -210,7 +210,7 @@ class FeedbackAudienceTest extends TestCase
         auth()->logout();
 
         // Anonymous: nothing identifying is asked or stored.
-        $this->get(route('feedback.public.show', $token))->assertOk()->assertDontSee(__('feedback.public_name'));
+        $this->get(route('feedback.share', $token))->assertOk()->assertDontSee(__('feedback.public_name'));
         $this->post(route('feedback.public.store', $token), ['name' => 'কেউ', 'phone' => '0171', 'answers' => $this->yes($form)])
             ->assertSessionHasNoErrors();
         $this->assertNull(FeedbackResponse::query()->sole()->respondent_name);
@@ -223,19 +223,20 @@ class FeedbackAudienceTest extends TestCase
         $this->actingAs($admin)->post(route('admin.feedback.regenerate-link', $form))->assertSessionHas('success');
         $this->assertNotSame($token, $form->fresh()->public_token);
         auth()->logout();
-        $this->get(route('feedback.public.show', $token))->assertNotFound();
+        $this->get(route('feedback.share', $token))->assertNotFound();
 
         // Closed form: the page explains, submitting is refused.
         $newToken = $form->fresh()->public_token;
         $this->actingAs($admin)->put(route('admin.feedback.status', $form), ['action' => 'close']);
         auth()->logout();
         $this->flushSession();   // a different visitor (no "already answered" flag)
-        $this->get(route('feedback.public.show', $newToken))->assertOk()->assertSee(__('feedback.closed_error'));
+        $this->get(route('feedback.share', $newToken))->assertOk()->assertSee(__('feedback.closed_error'));
         $this->post(route('feedback.public.store', $newToken), ['answers' => $this->yes($form)])->assertSessionHasErrors('form');
 
-        // Switching the link off makes it a 404 again.
+        // An anonymous form cannot switch its no-login link off (owner decision 2026-12-05).
         $this->actingAs($admin)->put(route('admin.feedback.update', $form), ['title' => $form->title, 'is_public' => '0', 'is_anonymous' => '1']);
+        $this->assertTrue($form->fresh()->is_public);
         auth()->logout();
-        $this->get(route('feedback.public.show', $newToken))->assertNotFound();
+        $this->get(route('feedback.share', $newToken))->assertOk();
     }
 }
