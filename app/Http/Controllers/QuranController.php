@@ -17,7 +17,7 @@ class QuranController extends Controller
 
     public function index(): View
     {
-        return view('quran.index', ['names' => QuranMeta::BN_NAMES, 'accent' => $this->appearance->quranAccent()]);
+        return view('quran.index', ['names' => QuranMeta::BN_NAMES, 'meanings' => QuranMeta::BN_MEANINGS, 'accent' => $this->appearance->quranAccent()]);
     }
 
     public function show(int $surah): View
@@ -27,6 +27,7 @@ class QuranController extends Controller
         return view('quran.show', [
             'surah' => $surah,
             'names' => QuranMeta::BN_NAMES,
+            'meanings' => QuranMeta::BN_MEANINGS,
             'accent' => $this->appearance->quranAccent(),
             'mark' => $this->appearance->ayahMark(),
         ]);

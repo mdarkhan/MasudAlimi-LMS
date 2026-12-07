@@ -1,4 +1,4 @@
-@php $cfg = ['names' => $names, 'url' => route('quran.show', '__N__')]; @endphp
+@php $cfg = ['names' => $names, 'meanings' => $meanings, 'url' => route('quran.show', '__N__')]; @endphp
 @include('quran._font')
 
 <x-layout.public :title="__('quran.title')" :description="__('quran.intro')" :canonical="route('quran.index')">
@@ -26,10 +26,10 @@
                 <div class="mb-6">
                     <h2 class="text-xs font-extrabold tracking-wider uppercase text-muted mb-2">{{ __('quran.continue_reading') }}</h2>
                     <a :href="url(last.s, last.a)" class="quran-card quran-continue group">
-                        <span class="quran-ar quran-gold text-3xl text-brand leading-none shrink-0 w-24 text-center" lang="ar" dir="rtl" x-text="surahs[last.s - 1].ar.replace('سُورَةُ ', '')"></span>
+                        <span class="quran-continue-ar quran-ar quran-gold text-brand" lang="ar" dir="rtl" x-text="surahs[last.s - 1].ar.replace('سُورَةُ ', '')"></span>
                         <span class="min-w-0 flex-1">
                             <span class="block font-bold text-ink truncate" x-text="@js(__('quran.surah_n')).replace(':n', name(surahs[last.s - 1]))"></span>
-                            <span class="block text-xs text-muted truncate" x-text="surahs[last.s - 1].meaning"></span>
+                            <span class="block text-xs text-muted truncate" x-text="meaning(surahs[last.s - 1])"></span>
                         </span>
                         <span class="shrink-0 inline-flex items-center gap-1 text-sm font-bold text-brand quran-gold-text">
                             <span x-text="@js(__('quran.verse_n')).replace(':n', bnNum(last.a))"></span>
@@ -69,10 +69,11 @@
                                 <svg class="size-[1.15rem] shrink-0" aria-hidden="true"><use :href="s.type === 'Meccan' ? '#ic-kaaba' : '#ic-madina'"/></svg>
                                 <span class="truncate" x-text="(s.type === 'Meccan' ? @js(__('quran.meccan')) : @js(__('quran.medinan'))) + ' · ' + @js(__('quran.ayahs')).replace(':n', bnNum(s.ayahs))"></span>
                             </span>
+                            <span class="block text-[11px] text-muted/80 truncate" x-text="meaning(s)"></span>
                         </span>
-                        <span class="text-end shrink-0">
-                            <span class="block quran-ar text-xl text-ink leading-none" lang="ar" dir="rtl" x-text="s.ar.replace('سُورَةُ ', '')"></span>
-                            <span class="block text-[11px] text-muted mt-1" x-text="s.meaning"></span>
+                        {{-- the Arabic name alone, centred, with room above and below for its marks --}}
+                        <span class="quran-card-ar">
+                            <span class="quran-ar" lang="ar" dir="rtl" x-text="s.ar.replace('سُورَةُ ', '')"></span>
                         </span>
                     </a>
                 </template>

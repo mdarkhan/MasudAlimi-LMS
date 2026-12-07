@@ -3,6 +3,7 @@
     $cfg = [
         'surah' => $surah,
         'names' => $names,
+        'meanings' => $meanings,
         'url' => route('quran.show', '__N__'),
         't' => trans('quran'),
         'mark' => $mark,
@@ -159,7 +160,7 @@
                         {{ __('quran.surah_n', ['n' => app()->getLocale() === 'en' ? '' : $bnName]) }}<span x-show="@js(app()->getLocale() === 'en')" x-text="surah?.en"></span>
                     </h1>
                     <p class="mt-1 text-sm text-muted flex flex-wrap items-center justify-center gap-x-1.5" x-show="surah" x-cloak>
-                        <span x-text="surah?.meaning"></span>·
+                        <span x-text="surahMeaning(surah)"></span>·
                         <svg class="size-4" aria-hidden="true"><use :href="surah?.type === 'Meccan' ? '#ic-kaaba' : '#ic-madina'"/></svg>
                         <span x-text="surah?.type === 'Meccan' ? @js(__('quran.meccan')) : @js(__('quran.medinan'))"></span> ·
                         <span x-text="@js(__('quran.ayahs')).replace(':n', bnNum(surah?.ayahs ?? 0))"></span>
@@ -228,7 +229,7 @@
                                     <x-ui.icon name="check" class="w-4 h-4 text-brand" x-show="copiedKey === `c${a.n}`" x-cloak />
                                 </button>
                                 <button type="button" @click="share(a)" class="quran-tool" :aria-label="@js(__('quran.share'))" :title="copiedKey === `s${a.n}` ? @js(__('quran.copied')) : @js(__('quran.share'))">
-                                    <x-ui.icon name="share" class="w-4 h-4" x-show="copiedKey !== `s${a.n}`" />
+                                    <svg x-show="copiedKey !== `s${a.n}`" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5 7 7-7 7"/><path d="M21 12H11a7 7 0 0 0-7 7v1"/></svg>
                                     <x-ui.icon name="check" class="w-4 h-4 text-brand" x-show="copiedKey === `s${a.n}`" x-cloak />
                                 </button>
                             </div>
@@ -412,10 +413,11 @@
                     <button type="button" @click="prev()" class="quran-pbtn" aria-label="{{ __('quran.prev_ayah') }}" :disabled="!current">
                         <svg viewBox="0 0 24 24" fill="currentColor" class="size-5 rtl:rotate-180" aria-hidden="true"><path d="M6 5h2v14H6zM20 6.2v11.6a.8.8 0 0 1-1.2.7L9.5 12.7a.8.8 0 0 1 0-1.4l9.3-5.8a.8.8 0 0 1 1.2.7Z"/></svg>
                     </button>
-                    <button type="button" @click="toggle()" class="press grid place-items-center size-12 rounded-full bg-brand text-brand-ink shadow-md" :aria-label="playing ? @js(__('quran.pause')) : @js(__('quran.play'))">
-                        <span class="size-5" x-show="loadingAudio"><svg viewBox="0 0 24 24" class="size-5 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9" stroke-linecap="round"/></svg></span>
-                        <span class="size-5" x-show="!loadingAudio && !playing">{!! $playSvg !!}</span>
-                        <span class="size-5" x-show="!loadingAudio && playing" x-cloak>{!! $pauseSvg !!}</span>
+                    <button type="button" @click="toggle()" class="press relative grid place-items-center size-12 rounded-full bg-brand text-brand-ink shadow-md" :aria-label="playing ? @js(__('quran.pause')) : @js(__('quran.play'))">
+                        {{-- one icon only; while the next file is still coming a thin ring turns around the button's edge --}}
+                        <span class="quran-play-ring" x-show="loadingAudio" x-cloak aria-hidden="true"></span>
+                        <span class="size-5" x-show="!playing && !loadingAudio">{!! $playSvg !!}</span>
+                        <span class="size-5" x-show="playing || loadingAudio" x-cloak>{!! $pauseSvg !!}</span>
                     </button>
                     <button type="button" @click="next()" class="quran-pbtn" aria-label="{{ __('quran.next_ayah') }}" :disabled="current === null || current >= ayahs.length - 1">
                         <svg viewBox="0 0 24 24" fill="currentColor" class="size-5 rtl:rotate-180" aria-hidden="true"><path d="M16 5h2v14h-2zM4 6.2v11.6a.8.8 0 0 0 1.2.7l9.3-5.8a.8.8 0 0 0 0-1.4L5.2 5.5A.8.8 0 0 0 4 6.2Z"/></svg>

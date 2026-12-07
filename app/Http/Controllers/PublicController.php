@@ -25,6 +25,15 @@ class PublicController extends Controller
         private readonly PrayerTimeService $prayers,
     ) {}
 
+    /** The homepage heading + subheading: the super admin's text for this language, else the built-in one. */
+    private function heroText(): array
+    {
+        $lang = app()->getLocale() === 'en' ? 'en' : 'bn';
+        $pick = fn (string $key) => filled($v = trim((string) $this->settings->get($key.'_'.$lang))) ? $v : __('public.'.$key);
+
+        return ['pre' => $pick('hero_title_pre'), 'emphasis' => $pick('hero_title_emphasis'), 'subtitle' => $pick('hero_subtitle')];
+    }
+
     public function home(): View
     {
         $courses = Course::query()
@@ -49,6 +58,7 @@ class PublicController extends Controller
                 'books' => Book::query()->published()->count(),
             ],
             'about' => $this->settings->group('about'),
+            'hero' => $this->heroText(),
             'telegramUrl' => $this->settings->get('telegram_url'),
             'upcomingQuiz' => $this->nextOfficialQuiz(),
             'notices' => Notice::query()

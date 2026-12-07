@@ -37,6 +37,14 @@ class SettingService
     private const REGISTRY = [
         'site_title' => ['default' => 'মাসউদ আলিমী', 'type' => 'string', 'group' => 'general'],
         'site_tagline' => ['default' => 'কুরআন, তাফসির ও সীরাত শিক্ষার একটি নির্ভরযোগ্য মাধ্যম', 'type' => 'string', 'group' => 'general'],
+        // Homepage hero (owner 2026-12-07): heading = pre + emphasis (the green, underlined end), and the line under it.
+        // Empty = the built-in text in lang/*/public.php.
+        'hero_title_pre_bn' => ['default' => '', 'type' => 'string', 'group' => 'general'],
+        'hero_title_emphasis_bn' => ['default' => '', 'type' => 'string', 'group' => 'general'],
+        'hero_subtitle_bn' => ['default' => '', 'type' => 'string', 'group' => 'general'],
+        'hero_title_pre_en' => ['default' => '', 'type' => 'string', 'group' => 'general'],
+        'hero_title_emphasis_en' => ['default' => '', 'type' => 'string', 'group' => 'general'],
+        'hero_subtitle_en' => ['default' => '', 'type' => 'string', 'group' => 'general'],
         'telegram_url' => ['default' => '', 'type' => 'string', 'group' => 'general'],
         // Other social channels shown in the public footer — same shape as telegram_url.
         // Blank by default; a channel with no URL configured simply isn't shown.

@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'hero_title_pre' => 'কুরআন, তাফসির ও ',
-    'hero_title_emphasis' => 'সীরাত শিখুন',
+    'hero_title_pre' => 'কুরআন-সুন্নাহর আলোয় ',
+    'hero_title_emphasis' => 'দ্বীনি ইলম শিখুন',
     'hero_subtitle' => 'ইসলামি শিক্ষার একটি নির্ভরযোগ্য মাধ্যম — পাঠ, পরীক্ষা, ইলমি লেখা এবং প্রতিদিনের ইসলামি টুল।',
     'hero_browse' => 'লেখা পড়ুন',
     'hero_login' => 'শিক্ষার্থী লগইন',
@@ -12,6 +12,8 @@ return [
     'stats_lessons' => 'ক্লাস',
     'stats_books' => 'বই',
 
+    'read_more' => 'আরও পড়ুন',
+    'read_less' => 'কম দেখান',
     'about_heading' => 'উস্তায পরিচিতি',
 
     'exam_banner_live' => 'পরীক্ষা চলছে',

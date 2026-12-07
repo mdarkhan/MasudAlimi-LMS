@@ -4,7 +4,7 @@
 
     // One tab per topic. Each card inside posts only its own fields, so saving one never touches another.
     $tabs = [
-        'general' => ['icon' => 'settings', 'label' => __('settings.tab_general'), 'fields' => ['site_title', 'site_tagline']],
+        'general' => ['icon' => 'settings', 'label' => __('settings.tab_general'), 'fields' => ['site_title', 'site_tagline', 'hero_title_pre_bn', 'hero_title_emphasis_bn', 'hero_subtitle_bn', 'hero_title_pre_en', 'hero_title_emphasis_en', 'hero_subtitle_en']],
         'email' => ['icon' => 'message', 'label' => __('settings.tab_email'), 'fields' => ['ustaz_email', 'contact_email']],
         'about' => ['icon' => 'profile', 'label' => __('settings.about_heading'), 'fields' => ['about_bio', 'about_photo']],
         'social' => ['icon' => 'share', 'label' => __('settings.tab_social'), 'fields' => ['telegram_url', 'whatsapp_url', 'facebook_page_url', 'facebook_group_url', 'dev_name_bn', 'dev_name_en', 'dev_whatsapp_url', 'dev_linkedin_url']],
@@ -61,6 +61,38 @@
                             <x-ui.field :label="__('settings.site_tagline')" name="site_tagline">
                                 <x-ui.input name="site_tagline" value="{{ old('site_tagline', $general['site_tagline']) }}" />
                             </x-ui.field>
+                        </div>
+                        <div class="{{ $footer }}"><x-ui.button type="submit">{{ __('settings.save') }}</x-ui.button></div>
+                    </form>
+                </section>
+            </div>
+
+            {{-- ── General: homepage heading (shown in the same tab) ────────────── --}}
+            <div x-show="tab === 'general'" x-cloak class="divide-y divide-line border-t border-line">
+                <section class="{{ $section }}">
+                    <div>
+                        <h2 class="font-bold text-ink">{{ __('settings.hero_heading') }}</h2>
+                        <p class="text-xs text-muted mt-1 leading-relaxed">{{ __('settings.hero_hint') }}</p>
+                    </div>
+                    <form method="POST" action="{{ route('admin.settings.general') }}">
+                        @csrf @method('PUT')
+                        <div class="space-y-5">
+                            @foreach (['bn' => 'বাংলা', 'en' => 'English'] as $lc => $lcName)
+                                <div class="rounded-2xl border border-line p-4 space-y-3">
+                                    <p class="text-sm font-bold text-ink">{{ $lcName }}</p>
+                                    <div class="grid gap-3 sm:grid-cols-2">
+                                        <x-ui.field :label="__('settings.hero_title_pre')" name="hero_title_pre_{{ $lc }}">
+                                            <x-ui.input name="hero_title_pre_{{ $lc }}" value="{{ old('hero_title_pre_'.$lc, $general['hero_title_pre_'.$lc] ?? '') }}" placeholder="{{ trans('public.hero_title_pre', [], $lc) }}" />
+                                        </x-ui.field>
+                                        <x-ui.field :label="__('settings.hero_title_emphasis')" name="hero_title_emphasis_{{ $lc }}">
+                                            <x-ui.input name="hero_title_emphasis_{{ $lc }}" value="{{ old('hero_title_emphasis_'.$lc, $general['hero_title_emphasis_'.$lc] ?? '') }}" placeholder="{{ trans('public.hero_title_emphasis', [], $lc) }}" />
+                                        </x-ui.field>
+                                    </div>
+                                    <x-ui.field :label="__('settings.hero_subtitle')" name="hero_subtitle_{{ $lc }}">
+                                        <x-ui.input name="hero_subtitle_{{ $lc }}" value="{{ old('hero_subtitle_'.$lc, $general['hero_subtitle_'.$lc] ?? '') }}" placeholder="{{ trans('public.hero_subtitle', [], $lc) }}" />
+                                    </x-ui.field>
+                                </div>
+                            @endforeach
                         </div>
                         <div class="{{ $footer }}"><x-ui.button type="submit">{{ __('settings.save') }}</x-ui.button></div>
                     </form>

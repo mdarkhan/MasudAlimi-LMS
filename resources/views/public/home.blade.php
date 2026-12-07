@@ -1,4 +1,4 @@
-<x-layout.public :description="__('public.hero_subtitle')" :canonical="route('home')">
+<x-layout.public :description="$hero['subtitle']" :canonical="route('home')">
     @php
         // Signed in → the homepage's login buttons become "Dashboard", same target as the header's button.
         $dashboardUrl = auth()->check()
@@ -36,12 +36,12 @@
                         <span class="font-arabic text-brand text-lg sm:text-xl font-bold" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</span>
                     </div>
 
-                    <h1 class="text-4xl sm:text-5xl font-black text-ink leading-[1.15] tracking-tight">
-                        {{ __('public.hero_title_pre') }}<span class="text-brand relative inline-block">{{ __('public.hero_title_emphasis') }}
+                    <h1 class="text-4xl sm:text-5xl font-black text-ink leading-[1.5] tracking-tight">
+                        {{ $hero['pre'] }}<span class="text-brand relative inline-block">{{ $hero['emphasis'] }}
                             <svg class="absolute -bottom-1.5 left-0 w-full text-brand/40" viewBox="0 0 200 8" fill="none" aria-hidden="true"><path d="M1 5.5C40 2 160 2 199 5.5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
                         </span>
                     </h1>
-                    <p class="mt-5 text-base sm:text-lg text-muted max-w-xl leading-relaxed">{{ __('public.hero_subtitle') }}</p>
+                    <p class="mt-5 text-base sm:text-lg text-muted max-w-xl leading-relaxed">{{ $hero['subtitle'] }}</p>
 
                     <form method="GET" action="{{ route('search.index') }}" class="mt-7 max-w-lg">
                         <div class="relative flex items-center">
@@ -54,9 +54,26 @@
                         </div>
                     </form>
 
-                    {{-- One button only: login / dashboard already sits in the header (owner 2026-12-06). --}}
-                    <div class="mt-6 flex flex-wrap gap-3">
-                        <x-ui.button :href="route('blog.index')" size="lg"><x-ui.icon name="results" class="w-4 h-4" /> {{ __('public.hero_browse') }}</x-ui.button>
+                    {{-- Two calls to action (owner 2026-12-07): login (dashboard when signed in) and Al-Quran. --}}
+                    <div class="mt-7 flex flex-wrap items-center gap-3">
+                        <a href="{{ $dashboardUrl ?? route('login') }}" class="hero-cta hero-cta-primary press">
+                            <span class="hero-cta-icon"><x-ui.icon :name="$dashboardUrl ? 'dashboard' : 'login'" class="w-[18px] h-[18px]" /></span>
+                            <span>{{ $dashboardUrl ? __('nav.dashboard') : __('nav.login') }}</span>
+                            <x-ui.icon name="chevron" class="hero-cta-arrow w-4 h-4" />
+                        </a>
+                        <a href="{{ route('quran.index') }}" class="hero-cta hero-cta-quran press">
+                            <span class="hero-cta-icon">
+                                {{-- a book that keeps opening and closing on its rehal, light rising from the open pages --}}
+                                <svg class="hero-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <g class="hero-book-rays"><path d="M12 1.6v1.8M7.6 3.2l.9 1.4M16.4 3.2l-.9 1.4"/></g>
+                                    <g class="hero-book-left"><path d="M12 7.4C10 6 7.3 5.5 4.2 6v10.4c3.1-.5 5.8 0 7.8 1.4"/><path d="M6.6 9c1.4 0 2.5.3 3.4.8M6.6 11.8c1.4 0 2.5.3 3.4.8"/></g>
+                                    <g class="hero-book-right"><path d="M12 7.4c2-1.4 4.7-1.9 7.8-1.4v10.4c-3.1-.5-5.8 0-7.8 1.4"/><path d="M17.4 9c-1.4 0-2.5.3-3.4.8M17.4 11.8c-1.4 0-2.5.3-3.4.8"/></g>
+                                    <path d="M12 7.4v10.4"/>
+                                    <path d="M6.8 21.6 17.2 18.6M17.2 21.6 6.8 18.6"/>
+                                </svg>
+                            </span>
+                            <span>{{ __('nav.quran') }}</span>
+                        </a>
                     </div>
 
                     {{-- Open feedback forms, made hard to miss (owner 2026-12-06). Solid brand card, colours from the
@@ -152,7 +169,15 @@
                     <div>
                         <h2 class="text-xl font-black text-ink mb-2">{{ __('public.about_heading') }}</h2>
                         {{-- Sanitised HTML from the admin's rich editor (old plain-text bios become paragraphs). --}}
-                        <div class="rich-text text-muted">{!! $aboutBio !!}</div>
+                        {{-- Folded to a few lines so the page stays short; "read more" opens the rest (owner 2026-12-07). --}}
+                        <div x-data="{ open: false, long: false }" x-init="$nextTick(() => long = $refs.bio.scrollHeight > $refs.bio.clientHeight + 4)">
+                            <div x-ref="bio" class="rich-text text-muted about-bio" :class="open && 'is-open'">{!! $aboutBio !!}</div>
+                            <button type="button" x-show="long" x-cloak @click="open = !open" :aria-expanded="open"
+                                    class="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline">
+                                <span x-text="open ? @js(__('public.read_less')) : @js(__('public.read_more'))"></span>
+                                <x-ui.icon name="chevron-down" class="w-4 h-4 transition" ::class="open && 'rotate-180'" />
+                            </button>
+                        </div>
                     </div>
                 </div>
             </section>

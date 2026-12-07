@@ -784,6 +784,9 @@ Admin builder/results under `perm:feedback.manage` (`Admin\FeedbackController`);
   24 h — `closing_reminder_sent_at` is claimed with a conditional update first (no double send) and reset
   when `closes_at` changes. All reminders upsert the same bell row per form.
 - **Admin dashboard widget** lists open forms (closing soonest first) with answered / active students.
+- **Homepage hero (owner 2026-12-07):** heading = `hero_title_pre` + green underlined `hero_title_emphasis`, then
+  `hero_subtitle` — each editable per language in Settings → General (`hero_*_bn` / `hero_*_en`; empty = the lang default,
+  `PublicController::heroText()`). The two buttons are Login (Dashboard when signed in) and Al-Quran (`.hero-cta-*`).
 - **Homepage invite (owner 2026-12-06):** while a form is open, the homepage hero shows a solid brand card linking to
   its `/f/{slug}` (`PublicController::openFeedbackForms`, max 2, closing soonest first): guests/staff see public or
   all-students forms; a signed-in student sees forms addressed to them or public, minus ones they answered. The hero no

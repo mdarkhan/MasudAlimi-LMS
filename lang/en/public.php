@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'hero_title_pre' => 'Learn the Qur’an, Tafsir and ',
-    'hero_title_emphasis' => 'Seerah',
+    'hero_title_pre' => 'Learn the Deen in the light of the ',
+    'hero_title_emphasis' => 'Qur’an and Sunnah',
     'hero_subtitle' => 'A trusted place for Islamic learning — lessons, examinations, scholarly writings and everyday Islamic tools.',
     'hero_browse' => 'Browse articles',
     'hero_login' => 'Student login',
@@ -12,6 +12,8 @@ return [
     'stats_lessons' => 'Lessons',
     'stats_books' => 'Books',
 
+    'read_more' => 'Read more',
+    'read_less' => 'Show less',
     'about_heading' => 'About the Ustaz',
 
     'exam_banner_live' => 'Exam is live',

@@ -1040,9 +1040,9 @@ html.dp-open { overflow: hidden; }
     background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow-soft);
     transition: border-color .15s, transform .15s, box-shadow .15s;
 }
-.quran-card:hover { border-color: color-mix(in srgb, var(--brand) 45%, var(--line)); transform: translateY(-1px); }
-.quran-num { position: relative; flex: none; display: grid; place-items: center; width: 3.6rem; height: 3.6rem; transition: transform .35s cubic-bezier(.2, .8, .2, 1.2); }
-.quran-card:hover .quran-num { transform: scale(1.06) rotate(-4deg); }
+.quran-card:hover { border-color: color-mix(in srgb, var(--brand) 45%, var(--line)); }
+.quran-num { position: relative; flex: none; display: grid; place-items: center; width: 3.6rem; height: 3.6rem; transition: transform .25s ease-out; will-change: transform; backface-visibility: hidden; }
+.quran-card:hover .quran-num { transform: scale(1.1); }   /* a gentle grow, no tilt (owner) */
 .quran-num > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .quran-num > span.is-3 { font-size: .76rem; }   /* 100–114 fit the cream circle in Latin digits too */
 .quran-num > span { position: relative; font-size: .92rem; font-weight: 800; color: #0d4a36; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
@@ -1215,3 +1215,73 @@ html:has(.quran-reader.has-player) body { padding-bottom: calc(6rem + env(safe-a
 .quran-page .quran-reading { min-height: 6rem; }
 .quran-page-no { display: flex; align-items: center; gap: .75rem; margin-top: .6rem; font-size: .75rem; font-weight: 700; color: var(--muted); }
 .quran-page-no::before, .quran-page-no::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
+/* Surah cards (owner 2026-12-07): the English meaning sits in the left column as a third line, so the Arabic name stands
+   alone on the right — centred, with line height for its harakat and a gap from the text — and nothing can touch it. */
+.quran-card-ar { flex: none; display: flex; align-items: center; padding-inline-start: .9rem; }
+.quran-card-ar > .quran-ar { font-size: 1.4rem; line-height: 2; color: var(--ink); white-space: nowrap; transform: translateY(-.26em); }   /* measured: the ink of all 114 names sits .26em below the line-box centre */
+/* Continue reading: the Arabic name centred in its column, top to bottom */
+.quran-continue-ar { flex: none; width: 6rem; align-self: stretch; display: grid; place-items: center; font-size: 1.85rem; line-height: 1.6; text-align: center; transform: translateY(-.28em); }   /* measured, as above */
+/* Player: a thin ring turning inside the play button while the next verse's file is still coming */
+.quran-play-ring { position: absolute; inset: 3px; border-radius: 999px; border: 2px solid color-mix(in srgb, var(--brand-ink) 28%, transparent); border-top-color: var(--brand-ink); animation: quran-spin .9s linear infinite; pointer-events: none; }
+@keyframes quran-spin { to { transform: rotate(360deg); } }
+
+/* Home: the ustaz introduction shows about nine lines, then fades; "read more" opens the rest. */
+.about-bio { max-height: 15rem; overflow: hidden; position: relative; transition: max-height .35s ease; }
+.about-bio::after { content: ''; position: absolute; inset: auto 0 0; height: 3rem; background: linear-gradient(to bottom, transparent, var(--card)); pointer-events: none; }
+.about-bio.is-open { max-height: 200rem; }
+.about-bio.is-open::after { display: none; }
+
+/* Homepage hero buttons (owner 2026-12-07): login/dashboard and Al-Quran. */
+.hero-cta { position: relative; display: inline-flex; align-items: center; gap: .6rem; height: 3.25rem; padding: 0 1.35rem 0 .45rem;
+    border-radius: 999px; font-weight: 800; font-size: 1rem; overflow: hidden; isolation: isolate;
+    transition: transform .25s ease, box-shadow .25s ease, background-color .25s ease, color .25s ease; }
+.hero-cta-icon { display: grid; place-items: center; width: 2.35rem; height: 2.35rem; border-radius: 999px; flex: none; transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
+/* primary: brand gradient, a light sweep and a sliding arrow on hover */
+.hero-cta-primary { color: var(--brand-ink); background: linear-gradient(135deg, var(--brand), var(--brand-strong));
+    box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--brand) 80%, transparent); padding-inline-end: 1.1rem; }
+.hero-cta-primary .hero-cta-icon { background: color-mix(in srgb, var(--brand-ink) 16%, transparent); }
+.hero-cta-primary::after { content: ''; position: absolute; inset: 0; z-index: -1; transform: translateX(-120%) skewX(-20deg);
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / .28), transparent); transition: transform .7s ease; }
+.hero-cta-primary:hover { transform: translateY(-2px); box-shadow: 0 16px 30px -12px color-mix(in srgb, var(--brand) 90%, transparent); }
+.hero-cta-primary:hover::after { transform: translateX(120%) skewX(-20deg); }
+.hero-cta-arrow { transition: transform .25s ease; opacity: .85; }
+.hero-cta-primary:hover .hero-cta-arrow { transform: translateX(4px); }
+/* Al-Quran (owner 2026-12-07: must draw the eye, also on phones where nothing hovers): a gold button with a light that
+   keeps running round its border, a soft glow pulsing outwards, and a book that keeps opening and closing. */
+.hero-cta-quran { color: #2b1c03; padding: 0 1.35rem 0 .45rem; background: transparent;
+    animation: hero-glow 2.4s ease-out infinite; }
+.hero-cta-quran::before { /* the running light: a bright arc spinning behind, seen only through the 2px edge */
+    content: ''; position: absolute; z-index: -2; width: 300%; aspect-ratio: 1; left: 50%; top: 50%; translate: -50% -50%;
+    background: conic-gradient(from 0deg, transparent 0 48%, #ffffff 58%, #ffffff 64%, var(--brand) 74%, var(--brand-strong) 80%, transparent 90%);
+    animation: hero-spin 3.2s linear infinite; }
+.hero-cta-quran::after { /* the button face, inset 2px so the running light shows as a moving border */
+    content: ''; position: absolute; z-index: -1; inset: 3px; border-radius: inherit;
+    background: linear-gradient(135deg, #f6d27a, #e3a93c 55%, #c9871f); }
+.hero-cta-quran .hero-cta-icon { color: var(--brand-strong); background: rgb(255 255 255 / .72); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .6); }
+.hero-cta-quran:hover { transform: translateY(-2px); }
+.hero-book { width: 21px; height: 21px; overflow: visible; }
+.hero-book-left, .hero-book-right { transform-box: view-box; transform-origin: 12px 12px; animation: hero-book 3.6s ease-in-out infinite; }
+.hero-book-rays { opacity: 0; animation: hero-rays 3.6s ease-in-out infinite; }
+@keyframes hero-spin { to { rotate: 360deg; } }
+@keyframes hero-glow {
+    0% { box-shadow: 0 0 0 0 rgb(233 178 64 / .7), 0 10px 24px -14px rgb(201 135 31 / .7); }
+    70% { box-shadow: 0 0 0 14px rgb(233 178 64 / 0), 0 10px 24px -14px rgb(201 135 31 / .7); }
+    100% { box-shadow: 0 0 0 0 rgb(233 178 64 / 0), 0 10px 24px -14px rgb(201 135 31 / .7); }
+}
+@keyframes hero-book { /* closed (pages folded to the spine) → open → hold → closed */
+    0%, 12% { transform: scaleX(.12); }
+    32%, 74% { transform: scaleX(1); }
+    92%, 100% { transform: scaleX(.12); }
+}
+@keyframes hero-rays { 0%, 30% { opacity: 0; translate: 0 2px; } 42%, 70% { opacity: 1; translate: 0 0; } 84%, 100% { opacity: 0; translate: 0 -1px; } }
+
+/* Login: plays its sweep and arrow nudge once as the page loads (phones have no hover), and again on hover. */
+.hero-cta-primary::after { animation: hero-sweep 1.1s ease .7s 1 both; }
+.hero-cta-primary .hero-cta-arrow { animation: hero-nudge .9s ease 1.1s 2 both; }
+.hero-cta-primary:hover::after { animation: hero-sweep .8s ease 1 both; }
+.hero-cta-primary:hover .hero-cta-arrow { animation: none; transform: translateX(4px); }
+@keyframes hero-sweep { from { transform: translateX(-120%) skewX(-20deg); } to { transform: translateX(120%) skewX(-20deg); } }
+@keyframes hero-nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
+@media (prefers-reduced-motion: reduce) { .hero-cta, .hero-cta-icon, .hero-cta-arrow, .hero-cta-primary::after { transition: none; animation: none; }
+    .hero-cta-quran, .hero-cta-quran::before, .hero-book-left, .hero-book-right, .hero-book-rays { animation: none; } .hero-book-rays { opacity: 1; } }

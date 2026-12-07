@@ -161,6 +161,8 @@ export function quranIndex(cfg) {
             }
         },
         name(s) { return isBn() ? this.names[s.n] : s.en; },
+        /** The surah name's meaning in the interface language (Bengali list from the server, English from the API). */
+        meaning(s) { return s ? (isBn() ? (cfg.meanings?.[s.n] ?? s.meaning) : s.meaning) : ''; },
         filtered() {
             const q = this.q.trim().toLowerCase();
             if (!q) return this.surahs;
@@ -224,10 +226,11 @@ export function quranReader(cfg) {
             this.audio.addEventListener('timeupdate', () => {
                 this.progress = this.audio.duration ? (this.audio.currentTime / this.audio.duration) * 100 : 0;
             });
-            this.audio.addEventListener('play', () => { this.playing = true; this.loadingAudio = false; });
-            this.audio.addEventListener('pause', () => { this.playing = false; this.loadingAudio = false; });
-            this.audio.addEventListener('waiting', () => { this.loadingAudio = true; });
-            this.audio.addEventListener('playing', () => { this.loadingAudio = false; });
+            this.audio.addEventListener('play', () => { this.playing = true; });
+            this.audio.addEventListener('pause', () => { this.playing = false; this.setLoading(false); });
+            this.audio.addEventListener('waiting', () => this.setLoading(true));   // buffering: the file is still coming
+            this.audio.addEventListener('playing', () => this.setLoading(false));
+            this.audio.addEventListener('canplay', () => this.setLoading(false));
             this.audio.addEventListener('ended', () => this.onEnded());
             this.audio.addEventListener('error', () => this.onAudioError());
 
@@ -326,6 +329,7 @@ export function quranReader(cfg) {
         set tajweedOn(v) { this.setScript(v ? 'tajweed' : 'uthmani'); },
         sizeStep(key, d, max) { this.prefs[key] = Math.min(max, Math.max(1, this.prefs[key] + d)); },
         surahName(s) { return s ? (isBn() ? this.names[s.n] : s.en) : ''; },
+        surahMeaning(s) { return s ? (isBn() ? (cfg.meanings?.[s.n] ?? s.meaning) : s.meaning) : ''; },
         trLabel(id) { return label(TRANSLATIONS.find((x) => x.id === id)); },
         reciterLabel() { return label(RECITERS.find((x) => x.id === this.prefs.reciter)); },
         get arabicPx() {
@@ -423,14 +427,21 @@ export function quranReader(cfg) {
             this.current = i;
             this.playerShown = true;
             this.audioError = '';
-            this.loadingAudio = true;
+            this.setLoading(true);
             this.audio.src = a.audio;
             this.audio.playbackRate = this.prefs.speed;
-            this.audio.play().catch(() => { this.loadingAudio = false; });
+            this.audio.play().catch(() => this.setLoading(false));
             if (this.prefs.autoscroll) this.scrollToAyah(a.n);
             this.remember(a.n);
             const next = this.ayahs[i + 1];
             if (next?.audio) { const pre = new Audio(); pre.preload = 'auto'; pre.src = next.audio; }
+        },
+        /** Show the loading ring only when a wait lasts — each verse is its own file, and fetching the next one
+         *  usually takes a fraction of a second, which should not flash anything. */
+        setLoading(on) {
+            clearTimeout(this._loadT);
+            if (on) this._loadT = setTimeout(() => { this.loadingAudio = true; }, 350);
+            else this.loadingAudio = false;
         },
         toggleAyah(i) {
             if (this.current === i && this.playing) this.audio.pause();
@@ -451,7 +462,7 @@ export function quranReader(cfg) {
         onAudioError() {
             const a = this.ayahs[this.current];
             if (a?.audio2 && this.audio.src !== a.audio2) { this.audio.src = a.audio2; this.audio.play().catch(() => {}); return; }
-            this.loadingAudio = false;
+            this.setLoading(false);
             this.audioError = this.t.audio_failed;
         },
         cycleSpeed() {
