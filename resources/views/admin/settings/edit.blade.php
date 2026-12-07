@@ -139,6 +139,13 @@
                             </div>
                         @endforeach
                     </dl>
+                    @if (auth()->user()?->hasRole(\App\Models\Role::SUPER_ADMIN))
+                        <div class="lg:col-start-2 -mt-2">
+                            <x-ui.button :href="route('admin.mail-settings.edit')" variant="secondary" size="sm">
+                                <x-ui.icon name="mail" class="w-4 h-4" /> {{ __('settings.mail_open_setup') }}
+                            </x-ui.button>
+                        </div>
+                    @endif
                 </section>
             </div>
 

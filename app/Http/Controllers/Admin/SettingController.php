@@ -34,8 +34,11 @@ class SettingController extends Controller
             'silverUpdatedAt' => $this->settings->updatedAt('silver_price_per_gram'),
             // Diagnostic only — never the credential values themselves.
             'mail' => [
-                'configured' => filled(config('mail.mailer')) && filled(config('mail.mailers.smtp.host')),
-                'from' => filled(config('mail.from.address')),
+                // SMTP set on super admin → Email setup (MailSettings), or by the server environment. The old check read
+                // config('mail.mailer'), a key Laravel does not have (it is mail.default), so it always said "incomplete".
+                'configured' => app(\App\Services\Settings\MailSettings::class)->configured()
+                    || (config('mail.default') === 'smtp' && filled(config('mail.mailers.smtp.host'))),
+                'from' => filled($this->settings->get('mail_from_address')) || filled(config('mail.from.address')),
                 'ustaz' => filled($this->settings->get('ustaz_email')) || filled(config('mail.ustaz_email')),
                 'contact' => filled($this->settings->get('contact_email')) || filled($this->settings->get('ustaz_email')) || filled(config('mail.ustaz_email')),
             ],

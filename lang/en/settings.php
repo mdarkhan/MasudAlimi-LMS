@@ -53,7 +53,8 @@ return [
     'contact_recipient' => 'Contact recipient',
     'set' => 'Set',
     'missing' => 'Missing',
-    'mail_note' => 'SMTP credentials are set in the server environment, never here.',
+    'mail_note' => 'The mail server (SMTP) details are entered by a super admin on the "Email setup" page, where the password is stored encrypted. This card only shows the status.',
+    'mail_open_setup' => 'Open email setup',
 
     'save' => 'Save',
     'fajr_angle' => 'Fajr angle (°)',
