@@ -69,6 +69,16 @@ class SettingService
         'silver_price_per_gram' => ['default' => null, 'type' => 'decimal', 'group' => 'zakat'],
         'nisab_basis' => ['default' => 'silver', 'type' => 'string', 'group' => 'zakat'],
         'currency_label' => ['default' => '৳', 'type' => 'string', 'group' => 'zakat'],
+        // Daily gold/silver prices from BAJUS (owner 2026-12-08, MetalPriceService). When `metal_prices_auto` is on, the
+        // per-gram prices above are written by the sync from the karat chosen below; the full per-karat table is kept
+        // as JSON for the calculator's weight helper. `metal_prices_alerted` = a "sync is failing" bell was already sent.
+        'metal_prices_auto' => ['default' => true, 'type' => 'boolean', 'group' => 'zakat'],
+        'metal_prices_json' => ['default' => '', 'type' => 'string', 'group' => 'zakat'],
+        'metal_prices_synced_at' => ['default' => '', 'type' => 'string', 'group' => 'zakat'],
+        'metal_prices_changed_at' => ['default' => '', 'type' => 'string', 'group' => 'zakat'],
+        'metal_prices_alerted' => ['default' => false, 'type' => 'boolean', 'group' => 'zakat'],
+        'nisab_gold_karat' => ['default' => '22k', 'type' => 'string', 'group' => 'zakat'],
+        'nisab_silver_karat' => ['default' => '22k', 'type' => 'string', 'group' => 'zakat'],
 
         // Homepage "About the Ustaz" section. about_photo is a path on the public disk
         // (same pattern as Book covers), not a secret.

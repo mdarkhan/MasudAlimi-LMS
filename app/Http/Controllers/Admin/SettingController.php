@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Services\Audit\AuditLogger;
 use App\Services\Settings\SettingService;
+use App\Services\Zakat\MetalPriceService;
 use App\Support\RichText;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,6 +22,7 @@ class SettingController extends Controller
     public function __construct(
         private readonly SettingService $settings,
         private readonly AuditLogger $audit,
+        private readonly MetalPriceService $metalPrices,
     ) {}
 
     public function edit(): View
@@ -32,6 +34,9 @@ class SettingController extends Controller
             'calendar' => $this->settings->group('calendar'),
             'goldUpdatedAt' => $this->settings->updatedAt('gold_price_per_gram'),
             'silverUpdatedAt' => $this->settings->updatedAt('silver_price_per_gram'),
+            'metalTable' => $this->metalPrices->table(),
+            'metalSyncedAt' => $this->metalPrices->syncedAt(),
+            'metalChangedAt' => $this->metalPrices->changedAt(),
             // Diagnostic only — never the credential values themselves.
             'mail' => [
                 // SMTP set on super admin → Email setup (MailSettings), or by the server environment. The old check read
@@ -105,21 +110,45 @@ class SettingController extends Controller
     public function updateZakat(Request $request): RedirectResponse
     {
         $data = $request->validate([
+            'metal_prices_auto' => ['sometimes', 'boolean'],
+            'nisab_gold_karat' => ['sometimes', 'in:'.implode(',', MetalPriceService::KARATS)],
+            'nisab_silver_karat' => ['sometimes', 'in:'.implode(',', MetalPriceService::KARATS)],
             'gold_price_per_gram' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'silver_price_per_gram' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'nisab_basis' => ['required', 'in:gold,silver'],
             'currency_label' => ['required', 'string', 'max:10'],
         ]);
+        $data['metal_prices_auto'] = $request->boolean('metal_prices_auto');
+        if ($data['metal_prices_auto']) {
+            // Automatic prices: the per-gram figures come from the BAJUS table, never from the (read-only) form fields.
+            unset($data['gold_price_per_gram'], $data['silver_price_per_gram']);
+        }
 
         $this->settings->set($data, $request->user());
+        $this->metalPrices->applyNisabKarats();
         // Audited, but rate values are not secrets — record which keys changed.
         $this->audit->log('settings.zakat_updated', null, after: [
             'nisab_basis' => $data['nisab_basis'],
             'currency_label' => $data['currency_label'],
-            'rates_set' => filled($data['gold_price_per_gram']) || filled($data['silver_price_per_gram']),
+            'metal_prices_auto' => $data['metal_prices_auto'],
+            'nisab_gold_karat' => $data['nisab_gold_karat'] ?? null,
+            'nisab_silver_karat' => $data['nisab_silver_karat'] ?? null,
+            'rates_set' => filled($data['gold_price_per_gram'] ?? null) || filled($data['silver_price_per_gram'] ?? null),
         ]);
 
         return back()->with('success', __('settings.saved'));
+    }
+
+    /** "Update now": read today's BAJUS prices immediately instead of waiting for the twice-daily run. */
+    public function syncMetalPrices(Request $request): RedirectResponse
+    {
+        $table = $this->metalPrices->sync($reason);
+        $this->audit->log('settings.metal_prices_synced', null, after: ['ok' => $table !== null, 'reason' => $reason]);
+
+        return redirect()->to(route('admin.settings.edit').'#zakat')->with(
+            $table ? 'success' : 'error',
+            $table ? __('zakat.sync_done') : __('zakat.sync_failed_'.$reason),
+        );
     }
 
     public function updateCalendar(Request $request): RedirectResponse

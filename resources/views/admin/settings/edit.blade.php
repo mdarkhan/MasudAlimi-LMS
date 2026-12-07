@@ -254,7 +254,12 @@
                             'gold' => (string) old('gold_price_per_gram', $zakat['gold_price_per_gram']),
                             'silver' => (string) old('silver_price_per_gram', $zakat['silver_price_per_gram']),
                             'cur' => (string) old('currency_label', $zakat['currency_label']),
+                            'auto' => (bool) old('metal_prices_auto', $zakat['metal_prices_auto']),
+                            'table' => $metalTable,
+                            'goldKarat' => (string) old('nisab_gold_karat', $zakat['nisab_gold_karat']),
+                            'silverKarat' => (string) old('nisab_silver_karat', $zakat['nisab_silver_karat']),
                         ];
+                        $karats = \App\Services\Zakat\MetalPriceService::KARATS;
                     @endphp
                     <form method="POST" action="{{ route('admin.settings.zakat') }}"
                           x-data="{ z: @js($zk),
@@ -267,12 +272,58 @@
                               } }">
                         @csrf @method('PUT')
                         <div class="space-y-4">
+                            {{-- Daily prices from BAJUS (MetalPriceService). On: the per-gram prices below follow the chosen karat
+                                 and are read-only. Off: staff type the prices by hand. --}}
+                            <div class="rounded-xl border border-line p-4 space-y-3">
+                                <label class="flex items-start gap-3 cursor-pointer">
+                                    <input type="hidden" name="metal_prices_auto" value="0">
+                                    <input type="checkbox" name="metal_prices_auto" value="1" x-model="z.auto" class="mt-1 w-4 h-4 accent-[var(--color-brand)]" @checked($zk['auto'])>
+                                    <span>
+                                        <span class="block font-semibold text-ink">{{ __('zakat.auto_label') }}</span>
+                                        <span class="block text-xs text-muted mt-0.5">{{ __('zakat.auto_hint') }}</span>
+                                    </span>
+                                </label>
+                                <p class="text-xs text-muted">
+                                    @if ($metalSyncedAt)
+                                        {{ __('zakat.synced_at', ['when' => $when($metalSyncedAt)]) }}@if ($metalChangedAt) · {{ __('zakat.changed_at', ['when' => $when($metalChangedAt)]) }}@endif
+                                    @else
+                                        {{ __('zakat.never_synced') }}
+                                    @endif
+                                </p>
+                                @if ($metalTable)
+                                    <div class="overflow-x-auto">
+                                        <table class="w-full text-sm tabular-nums">
+                                            <thead><tr class="text-xs text-muted"><th class="text-start font-semibold py-1">{{ __('zakat.karat') }}</th><th class="text-end font-semibold">{{ __('zakat.gold_per_gram') }}</th><th class="text-end font-semibold">{{ __('zakat.silver_per_gram') }}</th></tr></thead>
+                                            <tbody class="divide-y divide-line">
+                                                @foreach ($karats as $k)
+                                                    <tr><td class="py-1.5 text-ink">{{ __('zakat.karat_'.$k) }}</td><td class="text-end">{{ $zakat['currency_label'] }} {{ bn(number_format((float) $metalTable['gold'][$k])) }}</td><td class="text-end">{{ $zakat['currency_label'] }} {{ bn(number_format((float) $metalTable['silver'][$k])) }}</td></tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                @endif
+                                <div class="grid sm:grid-cols-2 gap-3">
+                                    <x-ui.field :label="__('zakat.nisab_gold_karat')" name="nisab_gold_karat">
+                                        <x-ui.select name="nisab_gold_karat" x-model="z.goldKarat" @change="if (z.auto && z.table) z.gold = z.table.gold[z.goldKarat]">
+                                            @foreach ($karats as $k)<option value="{{ $k }}" @selected($zk['goldKarat'] === $k)>{{ __('zakat.karat_'.$k) }}</option>@endforeach
+                                        </x-ui.select>
+                                    </x-ui.field>
+                                    <x-ui.field :label="__('zakat.nisab_silver_karat')" name="nisab_silver_karat">
+                                        <x-ui.select name="nisab_silver_karat" x-model="z.silverKarat" @change="if (z.auto && z.table) z.silver = z.table.silver[z.silverKarat]">
+                                            @foreach ($karats as $k)<option value="{{ $k }}" @selected($zk['silverKarat'] === $k)>{{ __('zakat.karat_'.$k) }}</option>@endforeach
+                                        </x-ui.select>
+                                    </x-ui.field>
+                                </div>
+                                <button type="submit" form="metal-sync-form" class="text-sm font-semibold text-brand inline-flex items-center gap-1.5">
+                                    <x-ui.icon name="download" class="w-4 h-4" /> {{ __('zakat.sync_now') }}
+                                </button>
+                            </div>
                             <div class="grid sm:grid-cols-2 gap-4">
                                 <x-ui.field :label="__('settings.gold_price')" name="gold_price_per_gram">
-                                    <x-ui.input type="number" step="0.01" min="0" name="gold_price_per_gram" x-model="z.gold" value="{{ old('gold_price_per_gram', $zakat['gold_price_per_gram']) }}" />
+                                    <x-ui.input type="number" step="0.01" min="0" name="gold_price_per_gram" x-model="z.gold" ::readonly="z.auto" ::class="z.auto && 'opacity-70'" value="{{ old('gold_price_per_gram', $zakat['gold_price_per_gram']) }}" />
                                 </x-ui.field>
                                 <x-ui.field :label="__('settings.silver_price')" name="silver_price_per_gram">
-                                    <x-ui.input type="number" step="0.01" min="0" name="silver_price_per_gram" x-model="z.silver" value="{{ old('silver_price_per_gram', $zakat['silver_price_per_gram']) }}" />
+                                    <x-ui.input type="number" step="0.01" min="0" name="silver_price_per_gram" x-model="z.silver" ::readonly="z.auto" ::class="z.auto && 'opacity-70'" value="{{ old('silver_price_per_gram', $zakat['silver_price_per_gram']) }}" />
                                 </x-ui.field>
                                 <x-ui.field :label="__('settings.nisab_basis')" name="nisab_basis">
                                     <x-ui.select name="nisab_basis">
@@ -293,6 +344,8 @@
                         </div>
                         <div class="{{ $footer }}"><x-ui.button type="submit">{{ __('settings.save') }}</x-ui.button></div>
                     </form>
+                    {{-- Separate form (a form cannot nest); the button above submits it via form="…". --}}
+                    <form id="metal-sync-form" method="POST" action="{{ route('admin.settings.zakat.sync') }}" class="hidden">@csrf</form>
                 </section>
             </div>
 

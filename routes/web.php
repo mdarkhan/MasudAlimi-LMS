@@ -391,6 +391,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         Route::get('settings', [Admin\SettingController::class, 'edit'])->name('settings.edit');
         Route::put('settings/general', [Admin\SettingController::class, 'updateGeneral'])->name('settings.general');
         Route::put('settings/zakat', [Admin\SettingController::class, 'updateZakat'])->name('settings.zakat');
+        Route::post('settings/zakat/sync', [Admin\SettingController::class, 'syncMetalPrices'])->middleware('throttle:6,1')->name('settings.zakat.sync');
         Route::put('settings/calendar', [Admin\SettingController::class, 'updateCalendar'])->name('settings.calendar');
         Route::put('settings/about', [Admin\SettingController::class, 'updateAbout'])->name('settings.about');
     });

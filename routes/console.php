@@ -45,3 +45,7 @@ Schedule::call(fn () => app(AudioStorageService::class)->sweepAbandoned())->name
 // One small request; a NEW advisory rings the super admins' bell and emails the staff notice list once.
 // Reports only — never updates or deploys anything.
 Schedule::command('security:check-advisories')->dailyAt('09:00')->withoutOverlapping();
+
+// Zakat calculator prices (owner 2026-12-08): gold and silver per gram from the official BAJUS rate page, twice a
+// day. Sanity-checked; a failed read keeps the previous prices. Off when staff switch to hand-typed prices.
+Schedule::command('zakat:sync-metal-prices')->twiceDaily(10, 18)->withoutOverlapping();

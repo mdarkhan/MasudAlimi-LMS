@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ZakatRequest;
 use App\Services\Settings\SettingService;
+use App\Services\Zakat\MetalPriceService;
 use App\Services\Zakat\ZakatCalculatorService;
 use Illuminate\View\View;
 
@@ -18,6 +19,7 @@ class ZakatController extends Controller
     public function __construct(
         private readonly ZakatCalculatorService $zakat,
         private readonly SettingService $settings,
+        private readonly MetalPriceService $prices,
     ) {}
 
     public function index(): View
@@ -31,7 +33,8 @@ class ZakatController extends Controller
             $request->assets(),
             $request->input('liabilities'),
             $request->input('basis'),
-            $request->input('custom_rate'),
+            // The visitor's own price for the chosen metal only (a gold price must never become the silver Nisab).
+            $request->input($request->input('basis') === ZakatCalculatorService::BASIS_GOLD ? 'custom_gold_rate' : 'custom_silver_rate'),
         );
 
         return view('public.zakat', array_merge($this->pageData(), [
@@ -52,6 +55,11 @@ class ZakatController extends Controller
             'silverUpdatedAt' => $this->settings->updatedAt('silver_price_per_gram'),
             'goldNisab' => $this->zakat->nisabValue(ZakatCalculatorService::BASIS_GOLD),
             'silverNisab' => $this->zakat->nisabValue(ZakatCalculatorService::BASIS_SILVER),
+            // Daily BAJUS table (per gram, per karat) for the price card and the weight helper; null until the first read.
+            'metalTable' => $this->settings->get('metal_prices_auto') ? $this->prices->table() : null,
+            'metalCheckedAt' => $this->prices->syncedAt(),
+            'nisabKarat' => ['gold' => $this->prices->karat('gold'), 'silver' => $this->prices->karat('silver')],
+            'karats' => MetalPriceService::KARATS,
             'constants' => [
                 'gold_nisab_grams' => ZakatCalculatorService::NISAB_GOLD_GRAMS,
                 'silver_nisab_grams' => ZakatCalculatorService::NISAB_SILVER_GRAMS,

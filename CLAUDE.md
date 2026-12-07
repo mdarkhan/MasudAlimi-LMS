@@ -578,6 +578,14 @@ Ustaz, Zakat calculator and the calendar. Conventions, all centralised:
 - **Zakat: `ZakatCalculatorService` is the authority** (BCMath decimal strings, never float money).
   Constants live there (Nisab 87.48 g gold / 612.36 g silver, 1 ভরি = 11.664 g, rate 0.025). The
   browser preview must mirror the same formula/constants. Financial inputs are NEVER persisted.
+- **Zakat prices come from BAJUS daily (owner 2026-12-08), `MetalPriceService` = only writer of `metal_prices_*`.**
+  `zakat:sync-metal-prices` (twice daily 10:00/18:00) reads bajus.org/gold-price (the official source jewellers quote), parses
+  the per-gram 22K/21K/18K/traditional gold + silver table, sanity-checks it (bounds, karat order, no ±40% jump) and writes
+  `gold/silver_price_per_gram` from the karat chosen for the Nisab (`nisab_*_karat`, default 22K — the owner computes with
+  22K hallmarked). A failed read keeps yesterday's prices; 2 days without a good read → ONE super-admin bell. Settings →
+  Zakat: on/off switch (off = staff type prices), karat choice, "update now". The calculator shows today's prices, a karat
+  choice in the weight helper, and the visitor's own price per METAL (`custom_gold_rate` / `custom_silver_rate` — a gold
+  price must never become the silver Nisab). Money is shown with Bangladeshi grouping (১২,৩৪,৫৬৭.০০).
 - **Calendar: `CalendarService` owns all date logic.** Gregorian (Dhaka), the *revised Bangladesh*
   Bangla calendar (Pohela Boishakh = 14 April; Choitro is 31 days when Feb of the epoch-year+1 is
   leap — NOT the West Bengal system), and the *tabular Islamic (civil)* Hijri calendar. The Hijri

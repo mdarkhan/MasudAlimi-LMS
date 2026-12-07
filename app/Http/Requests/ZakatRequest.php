@@ -32,7 +32,9 @@ class ZakatRequest extends FormRequest
             'receivable' => $money,
             'other' => $money,
             'liabilities' => $money,
-            'custom_rate' => ['nullable', 'numeric', 'min:0', 'max:99999999'],   // visitor's own per-gram price (only used when the admin set none)
+            // The visitor's own per-gram price per metal — used only when no price is available for that metal; never stored.
+            'custom_gold_rate' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
+            'custom_silver_rate' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'basis' => ['required', Rule::in([ZakatCalculatorService::BASIS_GOLD, ZakatCalculatorService::BASIS_SILVER])],
         ];
     }
