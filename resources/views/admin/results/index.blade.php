@@ -23,13 +23,14 @@
 
     {{-- Headline figures for the current selection --}}
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+        <x-ui.stat :label="__('results_admin.stat_exams')" :value="bn($stats['exams'])" tone="brand"
+                   :sub="__('results_admin.stat_open_now', ['count' => bn($stats['open_now'])])" />
         <x-ui.stat :label="__('results_admin.stat_attempts')" :value="bn($stats['attempts'])" tone="ink"
                    :sub="__('results_admin.stat_students', ['count' => bn($stats['students'])])" />
         <x-ui.stat :label="__('results_admin.stat_in_progress')" :value="bn($stats['in_progress'])" tone="amber"
                    :sub="__('results_admin.stat_finished', ['count' => bn($stats['finished'])])" />
-        <x-ui.stat :label="__('results_admin.stat_average')" :value="$stats['average_percent'] !== null ? bn($stats['average_percent']).'%' : '—'" tone="brand"
-                   :sub="$stats['highest'] !== null ? __('results_admin.stat_highest', ['score' => bn($stats['highest'])]) : null" />
-        <x-ui.stat :label="__('results_admin.stat_avg_time')" :value="$fmt($stats['average_seconds'])" tone="ink" />
+        <x-ui.stat :label="__('results_admin.stat_pending')" :value="bn($pendingRelease->count())" :tone="$pendingRelease->isNotEmpty() ? 'rose' : 'ink'"
+                   :sub="$pendingRelease->isNotEmpty() ? __('results_admin.stat_pending_sub') : __('results_admin.stat_all_released')" />
     </div>
 
     {{-- Filters (official attempts only — practice is not retained) --}}
@@ -161,6 +162,6 @@
                 </tbody>
             </table>
         </div>
-        <div class="mt-4">{{ $attempts->links('components.pagination') }}</div>
+        <div class="mt-4">{{ $attempts->links('components.pagination-admin') }}</div>
     @endif
 </x-layout.admin>

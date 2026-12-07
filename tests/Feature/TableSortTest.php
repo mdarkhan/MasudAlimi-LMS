@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Course;
 use App\Models\PointTransaction;
 use App\Models\Quiz;
+use App\Models\QuizAttempt;
+use App\Services\Import\BengaliText;
 use App\Services\Points\PointService;
 use App\Support\TableSort;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -49,17 +51,17 @@ class TableSortTest extends TestCase
     public function test_the_admin_quiz_list_sorts_titles_naturally_across_pages(): void
     {
         $course = Course::factory()->create();
-        foreach (range(1, 25) as $n) {   // 25 quizzes → two pages of 20
-            Quiz::factory()->create(['title' => 'সীরাত-'.\App\Services\Import\BengaliText::toBengaliDigits($n), 'course_id' => $course->id]);
+        foreach (range(1, 30) as $n) {   // 30 quizzes → two pages of 25
+            Quiz::factory()->create(['title' => 'সীরাত-'.BengaliText::toBengaliDigits($n), 'course_id' => $course->id]);
         }
         $admin = $this->makeSuperAdmin();
 
-        $page1 = $this->actingAs($admin)->get(route('admin.quizzes.index', ['sort' => 'title', 'dir' => 'asc']))->assertOk();
+        $page1 = $this->actingAs($admin)->get(route('admin.quizzes.index', ['sort' => 'title', 'dir' => 'asc', 'per_page' => 25]))->assertOk();
         $page1->assertSeeInOrder(['সীরাত-১', 'সীরাত-২', 'সীরাত-৯', 'সীরাত-১০']);
 
         // descending: the highest number comes first, on page one
         $this->actingAs($admin)->get(route('admin.quizzes.index', ['sort' => 'title', 'dir' => 'desc']))->assertOk()
-            ->assertSeeInOrder(['সীরাত-২৫', 'সীরাত-২৪']);
+            ->assertSeeInOrder(['সীরাত-৩০', 'সীরাত-২৯']);
         // and the lowest lands on the last page
         $this->actingAs($admin)->get(route('admin.quizzes.index', ['sort' => 'title', 'dir' => 'desc', 'page' => 2]))->assertOk()
             ->assertSee('সীরাত-১<', false);
@@ -84,7 +86,7 @@ class TableSortTest extends TestCase
         $q4 = Quiz::factory()->create(['title' => 'সীরাত-০৪', 'starts_at' => null, 'ends_at' => null]);
         $q10 = Quiz::factory()->create(['title' => 'সীরাত-১০', 'starts_at' => now()->subDays(2), 'ends_at' => now()->subDay()]);
         foreach ([$q10, $q7, $q4] as $quiz) {
-            \App\Models\QuizAttempt::factory()->create(['quiz_id' => $quiz->id, 'user_id' => $this->makeStudent()->id]);
+            QuizAttempt::factory()->create(['quiz_id' => $quiz->id, 'user_id' => $this->makeStudent()->id]);
         }
 
         $this->actingAs($this->makeSuperAdmin())->get(route('admin.results.index', ['sort' => 'quiz', 'dir' => 'asc']))->assertOk()

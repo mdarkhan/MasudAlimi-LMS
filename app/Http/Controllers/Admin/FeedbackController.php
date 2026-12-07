@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Feedback\FeedbackFormService;
 use App\Services\Feedback\FeedbackResponseService;
 use App\Services\Feedback\FeedbackTemplates;
+use App\Support\PerPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -29,7 +30,7 @@ class FeedbackController extends Controller
     public function index(): View
     {
         return view('admin.feedback.index', [
-            'forms' => FeedbackForm::query()->with('course:id,title')->withCount(['responses', 'questions'])->latest()->paginate(20),
+            'forms' => FeedbackForm::query()->with('course:id,title')->withCount(['responses', 'questions'])->latest()->paginate(PerPage::resolve(request()))->withQueryString(),
         ]);
     }
 

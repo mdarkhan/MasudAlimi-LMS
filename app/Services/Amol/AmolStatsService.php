@@ -121,6 +121,60 @@ class AmolStatsService
         ];
     }
 
+    /**
+     * The ustaz's at-a-glance board: for each student, how much of the checklist they filled on $date, their
+     * last 7 days (ending $date) and whether the ustaz already commented on that day. Three grouped queries
+     * for the whole list — never one per student.
+     *
+     * @param  list<int>  $userIds
+     * @return array{total: int, rows: array<int, array{done: int, percent: int, week: list<int>, week_average: int, has_note: bool}>}
+     */
+    public function overview(array $userIds, CarbonImmutable $date): array
+    {
+        $date = $date->startOfDay();
+        $from = $date->subDays(6);
+        $total = Amol::query()->active()->count();
+
+        $counts = [];
+        if ($userIds !== []) {
+            DB::table('amol_entries')
+                ->join('amols', 'amols.id', '=', 'amol_entries.amol_id')
+                ->whereIn('amol_entries.user_id', $userIds)
+                ->where('amol_entries.is_done', true)
+                ->where('amols.is_active', true)
+                ->whereBetween('amol_entries.date', [$from->toDateString(), $date->toDateString()])
+                ->groupBy('amol_entries.user_id', 'amol_entries.date')
+                ->selectRaw('amol_entries.user_id as u, amol_entries.date as d, count(*) as c')
+                ->get()
+                ->each(function ($r) use (&$counts) {
+                    $counts[(int) $r->u][substr((string) $r->d, 0, 10)] = (int) $r->c;
+                });
+        }
+
+        $noted = $userIds === [] ? [] : array_flip(DB::table('amol_day_notes')
+            ->whereIn('user_id', $userIds)->whereDate('date', $date)->pluck('user_id')->map(fn ($id) => (int) $id)->all());
+
+        $pct = fn (int $c) => $total > 0 ? (int) round(min($c, $total) * 100 / $total) : 0;
+
+        $rows = [];
+        foreach ($userIds as $id) {
+            $week = [];
+            for ($d = $from; $d->lessThanOrEqualTo($date); $d = $d->addDay()) {
+                $week[] = $pct($counts[$id][$d->toDateString()] ?? 0);
+            }
+            $done = $counts[$id][$date->toDateString()] ?? 0;
+            $rows[$id] = [
+                'done' => min($done, $total),
+                'percent' => $pct($done),
+                'week' => $week,
+                'week_average' => (int) round(array_sum($week) / 7),
+                'has_note' => isset($noted[$id]),
+            ];
+        }
+
+        return ['total' => $total, 'rows' => $rows];
+    }
+
     /** Run of qualifying days ending today (or yesterday, if today is not yet qualifying). */
     private function current(array $perDay, callable $qualifies, CarbonImmutable $today): int
     {

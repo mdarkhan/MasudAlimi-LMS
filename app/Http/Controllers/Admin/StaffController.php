@@ -8,6 +8,8 @@ use App\Http\Requests\Admin\StaffUpdateRequest;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Support\PerPage;
+use App\Support\TableSort;
 use App\Support\TemporaryPassword;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,15 +29,15 @@ class StaffController extends Controller
 {
     public function __construct(private readonly AuditLogger $audit) {}
 
-    public function index(\Illuminate\Http\Request $request): View
+    public function index(Request $request): View
     {
-        $sort = \App\Support\TableSort::from($request, ['name', 'email', 'role', 'status'], 'name');
+        $sort = TableSort::from($request, ['name', 'email', 'role', 'status'], 'name');
         $staff = $sort->paginate(User::query()->staff()->with('roles')->orderBy('name')->get(), [
             'name' => fn ($u) => $u->name,
             'email' => fn ($u) => $u->email,
             'role' => fn ($u) => $u->roles->pluck('label')->implode(', '),
             'status' => fn ($u) => $u->status,
-        ], $request, 20);
+        ], $request, PerPage::resolve($request));
 
         return view('admin.staff.index', compact('staff', 'sort'));
     }

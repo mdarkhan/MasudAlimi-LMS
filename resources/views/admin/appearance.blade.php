@@ -7,6 +7,8 @@
     $swatches = collect($palettes)->map(fn ($p) => $p['swatch'])->all();
 @endphp
 
+@include('quran._font')
+
 <x-layout.admin :title="__('appearance.heading')" :heading="__('appearance.heading')">
     {{-- Picking a PANEL palette re-points <html data-palette> at once, so this (panel) page previews it before
          saving. The PUBLIC palette is previewed in a miniature home page instead. Leaving without saving needs no
@@ -149,6 +151,61 @@
                                 </span>
                                 <span class="mt-2 block text-sm font-semibold text-ink">{{ $p[$locale] }}</span>
                                 @if ($key === $publicPalette)
+                                    <span class="mt-0.5 block text-[11px] font-semibold text-brand">{{ __('appearance.current') }}</span>
+                                @elseif ($loop->first)
+                                    <span class="mt-0.5 block text-[11px] text-muted">{{ __('appearance.default') }}</span>
+                                @endif
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="{{ $section }}">
+                    <div>
+                        <h2 class="font-bold text-ink">{{ __('appearance.quran_heading') }}</h2>
+                        <p class="text-sm text-muted mt-1">{{ __('appearance.quran_hint') }}</p>
+                    </div>
+                    @php $chosenQuran = old('quran_accent', $quranAccent); @endphp
+                    <div class="grid gap-3 sm:grid-cols-3">
+                        @foreach ($quranAccents as $key => $a)
+                            {{-- preview: the heading in light (left) and dark (right) as it would look --}}
+                            @php $light = $key === 'gold' ? '#9a6b1c' : '#0f6b4f'; $dark = $key === 'green' ? '#34c08e' : '#e4ac5b'; @endphp
+                            <label class="cursor-pointer rounded-2xl border-2 p-2.5 text-center transition-colors has-[:checked]:border-ink/70 border-line hover:border-ink/30">
+                                <input type="radio" name="quran_accent" value="{{ $key }}" @checked($chosenQuran === $key) class="sr-only">
+                                <span class="grid grid-cols-2 overflow-hidden rounded-xl border border-line" aria-hidden="true">
+                                    <span class="py-2 bg-white text-2xl" style="font-family: 'Amiri Quran', 'Amiri', serif; color: {{ $light }}">ٱلْقُرْءَان</span>
+                                    <span class="py-2 bg-[#14181f] text-2xl" style="font-family: 'Amiri Quran', 'Amiri', serif; color: {{ $dark }}">ٱلْقُرْءَان</span>
+                                </span>
+                                <span class="mt-2 block text-sm font-semibold text-ink">{{ $a[$locale] }}</span>
+                                @if ($key === $quranAccent)
+                                    <span class="mt-0.5 block text-[11px] font-semibold text-brand">{{ __('appearance.current') }}</span>
+                                @elseif ($loop->first)
+                                    <span class="mt-0.5 block text-[11px] text-muted">{{ __('appearance.default') }}</span>
+                                @endif
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="{{ $section }}">
+                    <div>
+                        <h2 class="font-bold text-ink">{{ __('appearance.ayah_mark_heading') }}</h2>
+                        <p class="text-sm text-muted mt-1">{{ __('appearance.ayah_mark_hint') }}</p>
+                    </div>
+                    @php $chosenMark = old('quran_ayah_mark', $ayahMark); @endphp
+                    @include('quran._symbols')
+                    @include('quran._marks')
+                    <div class="grid gap-3 grid-cols-2 sm:grid-cols-3">
+                        @foreach ($ayahMarks as $key => $m)
+                            <label class="cursor-pointer rounded-2xl border-2 p-2.5 text-center transition-colors has-[:checked]:border-ink/70 border-line hover:border-ink/30">
+                                <input type="radio" name="quran_ayah_mark" value="{{ $key }}" @checked($chosenMark === $key) class="sr-only">
+                                {{-- a short verse as it would look, light and dark --}}
+                                <span class="grid grid-cols-2 overflow-hidden rounded-xl border border-line" aria-hidden="true">
+                                    <span class="grid place-items-center py-3 bg-white text-[#1f2a26] text-[26px]" style="font-family: 'Amiri Quran', 'Amiri', serif; line-height: 2" dir="rtl">@include('quran._mark', ['style' => $key, 'n' => 7])</span>
+                                    <span class="dark grid place-items-center py-3 bg-[#14181f] text-[#e8ece9] text-[26px]" style="font-family: 'Amiri Quran', 'Amiri', serif; line-height: 2" dir="rtl">@include('quran._mark', ['style' => $key, 'n' => 286])</span>
+                                </span>
+                                <span class="mt-2 block text-sm font-semibold text-ink">{{ $m[$locale] }}</span>
+                                @if ($key === $ayahMark)
                                     <span class="mt-0.5 block text-[11px] font-semibold text-brand">{{ __('appearance.current') }}</span>
                                 @elseif ($loop->first)
                                     <span class="mt-0.5 block text-[11px] text-muted">{{ __('appearance.default') }}</span>

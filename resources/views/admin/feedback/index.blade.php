@@ -47,6 +47,6 @@
             @endforeach
         </div>
 
-        <div class="mt-6">{{ $forms->links() }}</div>
+        <div class="mt-6">{{ $forms->links('components.pagination-admin') }}</div>
     @endif
 </x-layout.admin>

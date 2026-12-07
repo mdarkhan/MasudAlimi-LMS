@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\Lesson;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -31,6 +32,16 @@ class LessonRequest extends FormRequest
         if ($resources !== []) {
             $this->merge(['resources' => $resources]);
         }
+
+        // Staff often paste YouTube's whole "Embed" code (<iframe src="…">) — keep just its link.
+        $video = trim((string) $this->input('video_url', ''));
+        if (preg_match('/<iframe[^>]+src=["\']([^"\']+)["\']/i', $video, $m)) {
+            $video = html_entity_decode($m[1]);
+        }
+        if ($video !== '' && ! preg_match('#^https?://#i', $video)) {
+            $video = 'https://'.$video;
+        }
+        $this->merge(['video_url' => $video === '' ? null : $video]);
     }
 
     public function rules(): array
@@ -46,9 +57,22 @@ class LessonRequest extends FormRequest
             'held_on' => ['nullable', 'date'],
             'duration_minutes' => ['nullable', 'integer', 'min:0', 'max:6000'],
             'duration_label' => ['nullable', 'string', 'max:100'],
-            'media_provider' => ['required', Rule::in(['google_drive', 'external', 'none'])],
-            'media_url' => ['nullable', 'url', 'max:500'],
-            'video_url' => ['nullable', 'url', 'max:500'],
+            'media_provider' => ['required', Rule::in(['google_drive', 'external', 'r2', 'none'])],
+            // An uploaded file is only accepted once it has really arrived in the bucket.
+            'audio_file_id' => ['nullable', 'required_if:media_provider,r2', 'integer',
+                Rule::exists('media_files', 'id')->where('status', 'ready')],
+            // A Drive source must be a FILE link (a folder link cannot be played).
+            'media_url' => ['nullable', 'url', 'max:500', function ($attribute, $value, $fail) {
+                if ($this->input('media_provider') === 'google_drive' && Lesson::parseDriveFileId($value) === null) {
+                    $fail(__('lessons.drive_not_file'));
+                }
+            }],
+            // Only YouTube is embedded; any other link would silently show nothing, so it is refused.
+            'video_url' => ['nullable', 'url', 'max:500', function ($attribute, $value, $fail) {
+                if (Lesson::parseYoutubeId($value) === null) {
+                    $fail(__('lessons.video_not_youtube'));
+                }
+            }],
             'is_published' => ['sometimes', 'boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:100000'],
 
@@ -65,6 +89,8 @@ class LessonRequest extends FormRequest
     {
         return [
             'resources.*.url.url' => 'রিসোর্স লিংকটি সঠিক নয়।',
+            'audio_file_id.required_if' => __('media.need_file'),
+            'audio_file_id.exists' => __('media.need_file'),
         ];
     }
 }

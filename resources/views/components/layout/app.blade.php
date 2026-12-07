@@ -138,7 +138,7 @@
                  shell re-renders fresh on EVERY sidebar click (no client-side routing), so a
                  0.4s opacity/translate entrance would replay on every navigation — reads as a
                  momentary "wrong, then corrected" flash rather than a nice touch. --}}
-            <main id="main" tabindex="-1" @class(['flex-1 p-4 sm:p-6 max-w-6xl w-full mx-auto', 'pb-28 lg:pb-6' => ! empty($bottomNav)])>
+            <main id="main" tabindex="-1" @class(['flex-1 p-4 sm:p-6 max-w-6xl w-full mx-auto', 'pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-6' => ! empty($bottomNav)])>
                 <x-flash />
                 @if ($pageHeading)
                     <div class="mb-5">
@@ -169,7 +169,7 @@
                     $tabCount = count($bottomNav);
                     $activeTab = collect($bottomNav)->search(fn ($t) => $t['active'] ?? false);
                 @endphp
-                <nav class="lg:hidden fixed inset-x-0 bottom-0 z-40 px-3 pt-10 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-linear-to-t from-surface from-45% to-transparent pointer-events-none print:hidden"
+                <nav class="lg:hidden fixed inset-x-0 bottom-0 z-40 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-surface print:hidden"
                      aria-label="{{ __('nav.bottom_nav') }}"
                      x-data="{
                          at: {{ $activeTab === false ? -1 : $activeTab }},
@@ -190,7 +190,7 @@
                      }">
                     {{-- The current tab is rendered on the server (data-on, the highlight's offset) so the first paint is
                          already final — Alpine only takes over on a tap. Nothing moves when a page arrives. --}}
-                    <div class="pointer-events-auto relative mx-auto max-w-md rounded-[1.9rem] glass [--glass-tint:var(--card)] text-dock-muted shadow-[inset_0_1px_0_rgb(255_255_255/0.5),0_14px_36px_-10px_rgb(0_0_0/0.3)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06),0_14px_36px_-10px_rgb(0_0_0/0.7)] ring-1 ring-dock-ring p-1.5 [view-transition-name:dock]">
+                    <div class="pointer-events-auto relative mx-auto max-w-md rounded-[1.9rem] glass dock-glass text-dock-muted shadow-[inset_0_1px_0_rgb(255_255_255/0.5),0_14px_36px_-10px_rgb(0_0_0/0.3)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06),0_14px_36px_-10px_rgb(0_0_0/0.7)] ring-1 ring-dock-ring p-1.5 [view-transition-name:dock]">
                         {{-- the sliding highlight --}}
                         <span class="absolute top-1.5 bottom-1.5 left-1.5 rounded-[1.5rem] bg-dock-active transition-transform duration-300 ease-out [view-transition-name:dock-pill]"
                               style="width: calc((100% - 0.75rem) / {{ $tabCount }}); transform: translateX({{ max((int) $activeTab, 0) * 100 }}%)"
@@ -208,7 +208,7 @@
                                                 <x-ui.icon :name="$tab['icon']" class="w-[1.45rem] h-[1.45rem]" />
                                             </span>
                                             @if (! empty($tab['badge']))
-                                                <span class="absolute -top-1.5 -right-2.5 min-w-[1.15rem] h-[1.15rem] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold grid place-items-center leading-none tabular-nums ring-2 ring-card">{{ $tab['badge'] > 9 ? bn(9).'+' : bn($tab['badge']) }}</span>
+                                                <span class="absolute -top-1.5 -right-2.5 min-w-[1.15rem] h-[1.15rem] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold grid place-items-center leading-none tabular-nums ring-2 ring-dock">{{ $tab['badge'] > 9 ? bn(9).'+' : bn($tab['badge']) }}</span>
                                             @endif
                                         </span>
                                         <span class="truncate max-w-full">{{ $tab['label'] }}</span>

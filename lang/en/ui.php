@@ -24,6 +24,7 @@ return [
 
     // Pagination
     'previous' => 'Previous',
+    'per_page' => 'Per page',
     'next' => 'Next',
 
     // Empty / states

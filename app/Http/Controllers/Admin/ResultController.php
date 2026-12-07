@@ -10,7 +10,10 @@ use App\Models\User;
 use App\Services\Quiz\AdjustmentOutOfBoundsException;
 use App\Services\Quiz\ScoreAdjustmentService;
 use App\Support\AttemptReviewPresenter;
+use App\Support\PerPage;
+use App\Support\TableSort;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -32,7 +35,7 @@ class ResultController extends Controller
     private function orderByQuizName($query, string $dir)
     {
         $ids = Quiz::query()->get(['id', 'title'])
-            ->sort(fn (Quiz $a, Quiz $b) => \App\Support\TableSort::compare($a->title, $b->title) ?: $a->id <=> $b->id)
+            ->sort(fn (Quiz $a, Quiz $b) => TableSort::compare($a->title, $b->title) ?: $a->id <=> $b->id)
             ->pluck('id');
         if ($dir === 'desc') {
             $ids = $ids->reverse();
@@ -53,7 +56,7 @@ class ResultController extends Controller
         ];
 
         // One sort for both the dropdown and the clickable column headers (which can also flip direction).
-        $sort = \App\Support\TableSort::from($request, ['latest', 'roll', 'quiz', 'order', 'fastest', 'score'], 'latest', 'desc', ['score' => 'desc']);
+        $sort = TableSort::from($request, ['latest', 'roll', 'quiz', 'order', 'fastest', 'score'], 'latest', 'desc', ['score' => 'desc']);
         $filters['sort'] = $sort->key;
 
         $query = $this->filteredQuery($filters)
@@ -81,7 +84,7 @@ class ResultController extends Controller
             default => $query->orderByRaw('COALESCE(submitted_at, started_at) '.$d),
         };
 
-        $attempts = $query->orderByDesc('id')->paginate(30)->withQueryString();
+        $attempts = $query->orderByDesc('id')->paginate(PerPage::resolve($request))->withQueryString();
         $stats = $this->summary($filters);
 
         $now = CarbonImmutable::now();
@@ -94,7 +97,7 @@ class ResultController extends Controller
             'sort' => $sort,
             'stats' => $stats,
             'filters' => $filters,
-            'quizzes' => \App\Support\TableSort::natural(Quiz::query()->get(['id', 'title']), fn (Quiz $q) => $q->title),
+            'quizzes' => TableSort::natural(Quiz::query()->get(['id', 'title']), fn (Quiz $q) => $q->title),
             'pendingRelease' => $pendingRelease,
         ]);
     }
@@ -165,35 +168,36 @@ class ResultController extends Controller
     }
 
     /**
-     * Headline figures for whatever the filters currently select. Scores and times only
-     * consider finished attempts (submitted / expired) — a live attempt has neither yet.
+     * Headline figures for whatever the filters currently select: exams held (and open right now),
+     * attempts and students, who is sitting an exam now. Average score/time were dropped (owner 2026-12-07).
      *
      * @param  array<string, mixed>  $filters
-     * @return array{attempts:int, students:int, in_progress:int, finished:int, average_percent:?int, highest:?int, average_seconds:?int}
+     * @return array{exams:int, open_now:int, attempts:int, students:int, in_progress:int, finished:int}
      */
     private function summary(array $filters): array
     {
         $base = $this->filteredQuery($filters);
-        $finished = (clone $base)->whereIn('status', QuizAttempt::RANKABLE_STATUSES);
+        $now = CarbonImmutable::now();
 
-        $avgPercent = (clone $finished)->where('total_marks_snapshot', '>', 0)
-            ->selectRaw('AVG(final_score * 100 / total_marks_snapshot) AS p')->value('p');
-        $avgSeconds = (clone $finished)->whereNotNull('time_taken_seconds')->avg('time_taken_seconds');
+        // Exams held = exams that have at least one official attempt in the current selection.
+        $quizIds = (clone $base)->distinct()->pluck('quiz_id');
+        $open = Quiz::query()->where('status', '!=', Quiz::STATUS_DRAFT)
+            ->when($filters['quiz_id'], fn ($q, $id) => $q->whereKey($id))
+            ->get()->filter(fn (Quiz $quiz) => $quiz->isOpenAt($now))->count();
 
         return [
+            'exams' => $quizIds->count(),
+            'open_now' => $open,
             'attempts' => (clone $base)->count(),
             'students' => (clone $base)->distinct()->count('user_id'),
             'in_progress' => (clone $base)->where('status', QuizAttempt::STATUS_IN_PROGRESS)->count(),
-            'finished' => (clone $finished)->count(),
-            'average_percent' => $avgPercent !== null ? (int) round((float) $avgPercent) : null,
-            'highest' => (clone $finished)->max('final_score'),
-            'average_seconds' => $avgSeconds !== null ? (int) round((float) $avgSeconds) : null,
+            'finished' => (clone $base)->whereIn('status', QuizAttempt::RANKABLE_STATUSES)->count(),
         ];
     }
 
     /**
      * @param  array<string, mixed>  $filters
-     * @return \Illuminate\Database\Eloquent\Builder<QuizAttempt>
+     * @return Builder<QuizAttempt>
      */
     private function filteredQuery(array $filters)
     {

@@ -61,7 +61,7 @@ class AdminResultsTest extends TestCase
         $this->assertSame(1, $stats['attempts']);
         $this->assertSame(1, $stats['students']);
         $this->assertSame(1, $stats['finished']);
-        $this->assertSame(754, $stats['average_seconds']);
+        $this->assertSame(1, $stats['exams']);
     }
 
     public function test_submitted_order_numbers_who_handed_the_exam_in_first_per_quiz(): void

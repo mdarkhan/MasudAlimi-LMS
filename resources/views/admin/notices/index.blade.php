@@ -81,6 +81,6 @@
                 </x-ui.card>
             @endforeach
         </div>
-        <div class="mt-4">{{ $notices->links('components.pagination') }}</div>
+        <div class="mt-4">{{ $notices->links('components.pagination-admin') }}</div>
     @endif
 </x-layout.admin>

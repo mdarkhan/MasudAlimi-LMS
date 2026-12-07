@@ -10,6 +10,7 @@
         ['label' => __('nav.home'), 'href' => route('home')],
         ['label' => __('nav.courses'), 'href' => route('home').'#courses'],
         ['label' => __('nav.books'), 'href' => route('home').'#books'],
+        ['label' => __('nav.quran'), 'href' => route('quran.index'), 'active' => request()->routeIs('quran.*')],
         ['label' => __('nav.fatwa'), 'href' => route('blog.index'), 'active' => request()->routeIs('blog.*')],
         ['label' => __('nav.zakat'), 'href' => route('zakat.index'), 'active' => request()->routeIs('zakat.*')],
         ['label' => __('nav.ask_ustaz'), 'href' => route('ask-ustaz.show'), 'active' => request()->routeIs('ask-ustaz.*')],
@@ -30,14 +31,14 @@
 <x-layout.base :title="$title" :description="$description" :canonical="$canonical" :og-image="$ogImage">
     <div x-data="{ open: false }" @keydown.escape.window="open = false" class="min-h-screen flex flex-col">
         <header class="sticky top-0 z-30 bg-surface/85 backdrop-blur border-b border-line">
-            <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
+            <div class="max-w-6xl 2xl:max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
                 <x-ui.brand class="min-w-0" />
 
                 {{-- Seven items don't fit beside the brand + action icons until quite
                      wide (measured overflow up to ~1100px), so the full horizontal nav
-                     only appears at xl; the hamburger menu covers everything below
+                     only appears at 2xl (eight items since the Quran link, 2026-12-07); the hamburger menu covers everything below
                      that instead of letting it wrap or overflow. --}}
-                <nav class="hidden xl:flex items-center gap-1" aria-label="{{ __('nav.home') }}">
+                <nav class="hidden 2xl:flex items-center gap-1" aria-label="{{ __('nav.home') }}">
                     @foreach ($nav as $item)
                         <a href="{{ $item['href'] }}"
                            @class([
@@ -60,7 +61,7 @@
                         {{-- Wrapper does the hiding: x-ui.button forces inline-flex, so `hidden` on the button itself never wins. --}}
                         <span class="hidden sm:inline-flex"><x-ui.button :href="route('login')" size="sm">{{ __('nav.login') }}</x-ui.button></span>
                     @endauth
-                    <button x-ref="menuButton" @click="open = !open" :aria-expanded="open.toString()" aria-haspopup="true" class="xl:hidden p-1.5 sm:p-2 text-muted hover:text-ink" aria-label="{{ __('nav.open_menu') }}">
+                    <button x-ref="menuButton" @click="open = !open" :aria-expanded="open.toString()" aria-haspopup="true" class="2xl:hidden p-1.5 sm:p-2 text-muted hover:text-ink" aria-label="{{ __('nav.open_menu') }}">
                         <x-ui.icon name="menu" x-show="! open" />
                         <x-ui.icon name="close" x-show="open" x-cloak />
                     </button>
@@ -73,11 +74,11 @@
             <div x-show="open" x-cloak @click="open = false"
                  x-transition:enter="transition-opacity duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
                  x-transition:leave="transition-opacity duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
-                 class="xl:hidden absolute inset-x-0 top-full h-dvh bg-black/40" style="display:none" aria-hidden="true"></div>
+                 class="2xl:hidden absolute inset-x-0 top-full h-dvh bg-black/40" style="display:none" aria-hidden="true"></div>
             <div x-show="open" x-cloak @click.outside="if (! $refs.menuButton.contains($event.target)) open = false"
                  x-transition:enter="transition duration-200 ease-out" x-transition:enter-start="opacity-0 -translate-y-2" x-transition:enter-end="opacity-100 translate-y-0"
                  x-transition:leave="transition duration-150 ease-in" x-transition:leave-start="opacity-100 translate-y-0" x-transition:leave-end="opacity-0 -translate-y-2"
-                 class="xl:hidden absolute inset-x-0 top-full border-y border-line bg-surface shadow-xl max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain" style="display:none">
+                 class="2xl:hidden absolute inset-x-0 top-full border-y border-line bg-surface shadow-xl max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain" style="display:none">
                 <nav class="max-w-6xl mx-auto px-4 py-2 space-y-1">
                     @foreach ($nav as $item)
                         <a href="{{ $item['href'] }}" @click="open = false" class="block px-3 py-2.5 rounded-lg text-sm font-medium text-ink hover:bg-ink/5">{{ $item['label'] }}</a>

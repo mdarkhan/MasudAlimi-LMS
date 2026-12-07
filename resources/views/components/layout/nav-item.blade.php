@@ -24,6 +24,7 @@
         'megaphone' => 'from-red-400 to-red-600', 'calendar' => 'from-red-400 to-rose-600',
         'document' => 'from-sky-400 to-sky-600', 'pen' => 'from-orange-400 to-red-500', 'edit' => 'from-orange-400 to-red-500',
         'import' => 'from-teal-400 to-cyan-600', 'share' => 'from-blue-400 to-blue-600', 'shield' => 'from-emerald-500 to-teal-700',
+        'volume' => 'from-orange-400 to-amber-600',
     ];
     $tile = $tiles[$icon] ?? 'from-slate-400 to-slate-600';
 

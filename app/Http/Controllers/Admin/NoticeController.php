@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\NoticeRequest;
 use App\Models\Notice;
 use App\Services\Audit\AuditLogger;
+use App\Support\PerPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -16,7 +17,7 @@ class NoticeController extends Controller
     public function index(): View
     {
         return view('admin.notices.index', [
-            'notices' => Notice::query()->orderByDesc('priority')->orderByDesc('id')->paginate(20),
+            'notices' => Notice::query()->orderByDesc('priority')->orderByDesc('id')->paginate(PerPage::resolve(request()))->withQueryString(),
         ]);
     }
 

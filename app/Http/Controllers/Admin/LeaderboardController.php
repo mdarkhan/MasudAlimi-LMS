@@ -7,6 +7,8 @@ use App\Models\Course;
 use App\Models\Quiz;
 use App\Models\User;
 use App\Services\Quiz\LeaderboardService;
+use App\Support\PerPage;
+use App\Support\TableSort;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -22,8 +24,6 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class LeaderboardController extends Controller
 {
-    private const PER_PAGE = 50;
-
     private const TABS = ['overall', 'quiz', 'course'];
 
     public function __construct(private readonly LeaderboardService $leaderboards) {}
@@ -33,7 +33,7 @@ class LeaderboardController extends Controller
         $now = CarbonImmutable::now();
         [$tab, $quiz, $course, $rows] = $this->resolve($request, $now);
 
-        $quizzes = \App\Support\TableSort::natural(Quiz::query()->where('status', '!=', Quiz::STATUS_DRAFT)->get(), fn (Quiz $q) => $q->title);
+        $quizzes = TableSort::natural(Quiz::query()->where('status', '!=', Quiz::STATUS_DRAFT)->get(), fn (Quiz $q) => $q->title);
 
         // "By exam" is a two-step pick: the course first, then only that course's exams. A deep link that
         // names just a quiz still works — its course is used.
@@ -118,9 +118,9 @@ class LeaderboardController extends Controller
         $page = LengthAwarePaginator::resolveCurrentPage();
 
         return new LengthAwarePaginator(
-            $rows->forPage($page, self::PER_PAGE)->values(),
+            $rows->forPage($page, $perPage = PerPage::resolve($request))->values(),
             $rows->count(),
-            self::PER_PAGE,
+            $perPage,
             $page,
             ['path' => $request->url(), 'query' => $request->query()],
         );

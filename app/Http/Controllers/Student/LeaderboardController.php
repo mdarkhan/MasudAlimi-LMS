@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use App\Models\Quiz;
 use App\Services\Quiz\LeaderboardService;
+use App\Support\PerPage;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -20,8 +21,6 @@ use Illuminate\View\View;
  */
 class LeaderboardController extends Controller
 {
-    private const PER_PAGE = 25;
-
     public function __construct(private readonly LeaderboardService $leaderboards) {}
 
     public function overall(Request $request): View
@@ -61,7 +60,7 @@ class LeaderboardController extends Controller
     {
         $index = $rows->search(fn (array $row) => $row['user_id'] === $request->user()->getKey());
 
-        return $index === false ? 1 : intdiv($index, self::PER_PAGE) + 1;
+        return $index === false ? 1 : intdiv($index, PerPage::resolve($request)) + 1;
     }
 
     /** Quizzes whose leaderboard a student may currently open — for the picker. */
@@ -92,11 +91,12 @@ class LeaderboardController extends Controller
     private function paginate(Collection $rows, Request $request): LengthAwarePaginator
     {
         $page = LengthAwarePaginator::resolveCurrentPage();
+        $perPage = PerPage::resolve($request);
 
         return new LengthAwarePaginator(
-            $rows->forPage($page, self::PER_PAGE)->values(),
+            $rows->forPage($page, $perPage)->values(),
             $rows->count(),
-            self::PER_PAGE,
+            $perPage,
             $page,
             ['path' => $request->url(), 'query' => $request->query()],
         );

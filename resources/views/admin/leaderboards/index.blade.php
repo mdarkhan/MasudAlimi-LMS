@@ -160,6 +160,6 @@
                 </tbody>
             </table>
         </div>
-        <div class="mt-4">{{ $rows->links('components.pagination') }}</div>
+        <div class="mt-4">{{ $rows->links('components.pagination-admin') }}</div>
     @endif
 </x-layout.admin>

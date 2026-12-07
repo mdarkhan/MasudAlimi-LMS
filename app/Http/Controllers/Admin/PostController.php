@@ -9,6 +9,7 @@ use App\Models\PostCategory;
 use App\Models\Tag;
 use App\Services\Audit\AuditLogger;
 use App\Support\HtmlSanitizer;
+use App\Support\PerPage;
 use App\Support\Slug;
 use App\Support\TableSort;
 use Illuminate\Http\RedirectResponse;
@@ -45,7 +46,7 @@ class PostController extends Controller
             'title' => fn ($p) => $p->title,
             'category' => fn ($p) => $p->category?->name,
             'status' => fn ($p) => $p->status,
-        ], $request, 20);
+        ], $request, PerPage::resolve($request));
 
         return view('admin.posts.index', [
             'posts' => $posts,

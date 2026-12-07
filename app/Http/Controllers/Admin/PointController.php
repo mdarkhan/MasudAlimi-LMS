@@ -8,9 +8,12 @@ use App\Http\Requests\Admin\PointRequest;
 use App\Models\PointTransaction;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Services\Import\BengaliText;
 use App\Services\Points\InsufficientPointsException;
 use App\Services\Points\PointService;
+use App\Support\PerPage;
 use App\Support\StudentSort;
+use App\Support\TableSort;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -32,11 +35,11 @@ class PointController extends Controller
         $query = User::query()->students()
             ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
                 ->where('name', 'like', "%{$search}%")
-                ->orWhere('roll', 'like', '%'.\App\Services\Import\BengaliText::toLatinDigits($search).'%')));
+                ->orWhere('roll', 'like', '%'.BengaliText::toLatinDigits($search).'%')));
 
         StudentSort::apply($query, $sort, $dir);
 
-        $students = $query->paginate(20)->withQueryString();
+        $students = $query->paginate(PerPage::resolve($request))->withQueryString();
 
         return view('admin.points.index', compact('students', 'search', 'sort', 'dir'));
     }
@@ -49,7 +52,7 @@ class PointController extends Controller
         $query = User::query()->students()
             ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
                 ->where('name', 'like', "%{$search}%")
-                ->orWhere('roll', 'like', '%'.\App\Services\Import\BengaliText::toLatinDigits($search).'%')))
+                ->orWhere('roll', 'like', '%'.BengaliText::toLatinDigits($search).'%')))
             ->orderBy('name');
 
         return response()->streamDownload(function () use ($query) {
@@ -70,22 +73,22 @@ class PointController extends Controller
     public function show(Request $request, User $student): View
     {
         abort_unless($student->isStudent(), 404);
-        $sort = \App\Support\TableSort::from($request, ['date', 'type', 'reason', 'who', 'amount', 'balance'], 'date', 'desc');
+        $sort = TableSort::from($request, ['date', 'type', 'reason', 'who', 'amount', 'balance'], 'date', 'desc');
 
         return view('admin.points.show', [
             'student' => $student,
             'sort' => $sort,
             'transactions' => $sort->query($student->pointTransactions()->with('performedBy')->getQuery(), [
-            // same timestamp → the later row (higher id) counts as later
-            'date' => fn ($q, $d) => $q->orderBy('created_at', $d)->orderBy('id', $d),
-            'type' => 'type',
-            'reason' => 'reason',
-            'who' => fn ($q, $d) => $q->orderByRaw('(SELECT name FROM users WHERE users.id = point_transactions.performed_by) IS NULL')
-                ->orderByRaw('(SELECT name FROM users WHERE users.id = point_transactions.performed_by) '.$d),
-            'amount' => fn ($q, $d) => $q->orderBy('amount', $d)->orderBy('id', 'desc'),
-            'balance' => fn ($q, $d) => $q->orderBy('balance_after', $d)->orderBy('id', 'desc'),
-        ])
-                ->paginate(20)->withQueryString(),
+                // same timestamp → the later row (higher id) counts as later
+                'date' => fn ($q, $d) => $q->orderBy('created_at', $d)->orderBy('id', $d),
+                'type' => 'type',
+                'reason' => 'reason',
+                'who' => fn ($q, $d) => $q->orderByRaw('(SELECT name FROM users WHERE users.id = point_transactions.performed_by) IS NULL')
+                    ->orderByRaw('(SELECT name FROM users WHERE users.id = point_transactions.performed_by) '.$d),
+                'amount' => fn ($q, $d) => $q->orderBy('amount', $d)->orderBy('id', 'desc'),
+                'balance' => fn ($q, $d) => $q->orderBy('balance_after', $d)->orderBy('id', 'desc'),
+            ])
+                ->paginate(PerPage::resolve($request))->withQueryString(),
         ]);
     }
 
@@ -117,7 +120,7 @@ class PointController extends Controller
         $students = User::query()->students()->where('status', User::STATUS_ACTIVE)
             ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
                 ->where('name', 'like', "%{$search}%")
-                ->orWhere('roll', 'like', '%'.\App\Services\Import\BengaliText::toLatinDigits($search).'%')))
+                ->orWhere('roll', 'like', '%'.BengaliText::toLatinDigits($search).'%')))
             ->orderBy('name')
             ->get();
 

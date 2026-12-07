@@ -29,7 +29,7 @@
                         <p class="font-semibold text-ink">{{ $lesson->title }}</p>
                         <div class="flex items-center gap-2 mt-0.5">
                             @if ($lesson->video_url)<span class="text-xs text-muted flex items-center gap-0.5"><x-ui.icon name="video" class="w-3 h-3" /> {{ __('lessons.video_url') }}</span>@endif
-                            @if ($lesson->embedUrl())<span class="text-xs text-muted flex items-center gap-0.5"><x-ui.icon name="volume" class="w-3 h-3" /> {{ __('lessons.audio') }}</span>@endif
+                            @if ($lesson->embedUrl() || $lesson->media_provider === 'r2')<span class="text-xs text-muted flex items-center gap-0.5"><x-ui.icon name="volume" class="w-3 h-3" /> {{ __('lessons.audio') }}</span>@endif
                         </div>
                     </td>
                     <td class="px-4 py-3 text-center align-middle text-muted hidden md:table-cell">{{ $lesson->course->title }}</td>
@@ -48,6 +48,6 @@
                 </tr>
             @endforeach
         </x-ui.table>
-        <div class="mt-6">{{ $lessons->links('components.pagination') }}</div>
+        <div class="mt-6">{{ $lessons->links('components.pagination-admin') }}</div>
     @endif
 </x-layout.admin>

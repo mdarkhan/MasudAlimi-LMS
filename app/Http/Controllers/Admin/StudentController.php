@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Import\BengaliText;
 use App\Services\Students\StudentPurgeService;
+use App\Support\PerPage;
 use App\Support\StudentSort;
 use App\Support\TemporaryPassword;
 use Illuminate\Database\Eloquent\Builder;
@@ -40,7 +41,7 @@ class StudentController extends Controller
         $query = $this->filteredQuery($search, $status);
         StudentSort::apply($query, $sort, $dir);
 
-        $students = $query->paginate(20)->withQueryString();
+        $students = $query->paginate(PerPage::resolve($request))->withQueryString();
 
         return view('admin.students.index', compact('students', 'search', 'status', 'sort', 'dir'));
     }

@@ -19,6 +19,7 @@ use App\Http\Controllers\PublicFeedbackController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\Student;
+use App\Http\Controllers\QuranController;
 use App\Http\Controllers\ZakatController;
 use Illuminate\Support\Facades\Route;
 
@@ -41,6 +42,10 @@ Route::get('books/{book:slug}', [BookController::class, 'show'])->name('books.sh
 Route::get('search', [SearchController::class, 'index'])->name('search.index');
 
 Route::get('zakat-calculator', [ZakatController::class, 'index'])->name('zakat.index');
+// Al-Quran: read and listen. Text, translation and audio stream straight from Al Quran Cloud to the browser —
+// nothing is stored or proxied here (owner 2026-12-07).
+Route::get('quran', [QuranController::class, 'index'])->name('quran.index');
+Route::get('quran/{surah}', [QuranController::class, 'show'])->whereNumber('surah')->name('quran.show');
 Route::post('zakat-calculator', [ZakatController::class, 'calculate'])->name('zakat.calculate');
 
 Route::get('ask-ustaz', [AskUstazController::class, 'show'])->name('ask-ustaz.show');
@@ -241,6 +246,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
     Route::middleware('perm:lessons.manage')->group(function () {
         Route::put('lessons/{lesson}/publish', [Admin\LessonController::class, 'togglePublish'])->name('lessons.publish');
         Route::resource('lessons', Admin\LessonController::class)->except(['show']);
+        // Lesson audio → Cloudflare R2 (the browser uploads straight to the bucket; these reserve/confirm/cancel).
+        Route::post('audio-uploads', [Admin\AudioUploadController::class, 'store'])->middleware('throttle:30,1')->name('audio-uploads.store');
+        Route::post('audio-uploads/{media}/complete', [Admin\AudioUploadController::class, 'complete'])->name('audio-uploads.complete');
+        Route::delete('audio-uploads/{media}', [Admin\AudioUploadController::class, 'destroy'])->name('audio-uploads.destroy');
     });
 
     // Books
@@ -400,6 +409,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         // Appearance: the site's design and colour palette (presentation only — features never change).
         Route::get('appearance', [Admin\AppearanceController::class, 'edit'])->name('appearance.edit');
         Route::put('appearance', [Admin\AppearanceController::class, 'update'])->name('appearance.update');
+
+        // Audio storage: the Cloudflare R2 bucket for lesson audio (secret stored encrypted) + usage dashboard.
+        Route::get('audio-storage', [Admin\AudioStorageController::class, 'index'])->name('audio-storage.index');
+        Route::put('audio-storage', [Admin\AudioStorageController::class, 'update'])->name('audio-storage.update');
+        Route::post('audio-storage/test', [Admin\AudioStorageController::class, 'test'])->middleware('throttle:10,1')->name('audio-storage.test');
+        Route::post('audio-storage/recount', [Admin\AudioStorageController::class, 'recount'])->middleware('throttle:10,1')->name('audio-storage.recount');
+        Route::delete('audio-storage/files/{media}', [Admin\AudioStorageController::class, 'destroyFile'])->name('audio-storage.files.destroy');
 
         Route::get('mail-settings', [Admin\MailSettingController::class, 'edit'])->name('mail-settings.edit');
         Route::put('mail-settings', [Admin\MailSettingController::class, 'update'])->name('mail-settings.update');

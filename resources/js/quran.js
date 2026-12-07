@@ -1,0 +1,483 @@
+// Al-Quran reader and surah list (resources/views/quran/*). Everything streams from Al Quran Cloud
+// (api.alquran.cloud, free, no key, CORS open) straight into the browser — the site stores and proxies
+// nothing. Preferences are kept in the reader's own browser (localStorage), like the lesson audio player.
+
+const API = 'https://api.alquran.cloud/v1';
+// IndoPak script: Al Quran Cloud has none, so it comes from the public-domain fawazahmed0/quran-api on jsDelivr
+// (a copy of the King Fahd Complex Nastaleeq text). Also streamed to the browser only.
+const INDOPAK = (n) => `https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/ara-quranindopak/${n}.json`;
+export const SCRIPTS = ['uthmani', 'indopak', 'tajweed'];
+const PREFS_KEY = 'quran:prefs';
+const META_KEY = 'quran:meta:v1';
+const LAST_KEY = 'quran:last';   // where this browser stopped reading — {s, a, at}; this browser only
+
+export const TRANSLATIONS = [
+    { id: 'bn.bengali', bn: 'মুহিউদ্দীন খান', en: 'Muhiuddin Khan (Bengali)' },
+    { id: 'bn.hoque', bn: 'জহুরুল হক', en: 'Zohurul Hoque (Bengali)' },
+    { id: 'en.sahih', bn: 'সহীহ ইন্টারন্যাশনাল (ইংরেজি)', en: 'Saheeh International (English)' },
+];
+
+// Verse-by-verse recitations (each ayah its own file, so a verse can be played, repeated and highlighted).
+export const RECITERS = [
+    { id: 'ar.alafasy', bn: 'মিশারী রাশিদ আল-আফাসী', en: 'Mishary Rashid Alafasy' },
+    { id: 'ar.abdurrahmaansudais', bn: 'আব্দুর রহমান আস-সুদাইস', en: 'Abdurrahmaan As-Sudais' },
+    { id: 'ar.saoodshuraym', bn: 'সাউদ আশ-শুরাইম', en: 'Saood ash-Shuraym' },
+    { id: 'ar.mahermuaiqly', bn: 'মাহের আল-মুয়াইকিলি', en: 'Maher Al Muaiqly' },
+    { id: 'ar.abdulbasitmurattal', bn: 'আব্দুল বাসিত (মুরাত্তাল)', en: 'Abdul Basit (Murattal)' },
+    { id: 'ar.husary', bn: 'মাহমুদ খলীল আল-হুসারী', en: 'Mahmoud Khalil Al-Husary' },
+    { id: 'ar.husarymujawwad', bn: 'আল-হুসারী (মুজাওয়াদ)', en: 'Al-Husary (Mujawwad)' },
+    { id: 'ar.minshawi', bn: 'মুহাম্মাদ সিদ্দীক আল-মিনশাবী', en: 'Muhammad Siddiq Al-Minshawi' },
+    { id: 'ar.minshawimujawwad', bn: 'আল-মিনশাবী (মুজাওয়াদ)', en: 'Al-Minshawi (Mujawwad)' },
+    { id: 'ar.hudhaify', bn: 'আলী আল-হুযাইফী', en: 'Ali Al-Hudhaify' },
+    { id: 'ar.ahmedajamy', bn: 'আহমাদ আল-আজমী', en: 'Ahmed al-Ajamy' },
+    { id: 'ar.shaatree', bn: 'আবু বকর আশ-শাতরী', en: 'Abu Bakr Ash-Shaatree' },
+    { id: 'ar.muhammadayyoub', bn: 'মুহাম্মাদ আইয়ুব', en: 'Muhammad Ayyoub' },
+    { id: 'ar.muhammadjibreel', bn: 'মুহাম্মাদ জিবরীল', en: 'Muhammad Jibreel' },
+    { id: 'ar.abdullahbasfar', bn: 'আব্দুল্লাহ বাসফার', en: 'Abdullah Basfar' },
+    { id: 'ar.hanirifai', bn: 'হানী আর-রিফাঈ', en: 'Hani Ar-Rifai' },
+    { id: 'ar.ibrahimakhbar', bn: 'ইবরাহীম আল-আখদার', en: 'Ibrahim Al-Akhdar' },
+];
+
+export const TAJWEED = ['n', 'p', 'o', 'm', 'q', 'g', 'f', 'c', 'i', 'a', 'u', 'w', 'd', 'h'];
+
+const DEFAULTS = {
+    mode: 'translation',          // 'translation' (verse by verse) | 'reading' (continuous, like a printed page)
+    verseShow: 'both',            // verse by verse: 'both' | 'arabic' | 'translation'
+    readShow: 'arabic',           // reading: 'arabic' | 'translation'
+    script: 'tajweed',            // 'uthmani' | 'indopak' | 'tajweed' (colour-coded)
+    arabicSize: 4,                // 1..8
+    translationSize: 3,           // 1..6
+    translations: ['bn.bengali'],
+    reciter: 'ar.alafasy',
+    speed: 1,
+    repeat: false,
+    autoscroll: true,
+};
+
+const isBn = () => (document.documentElement.lang || 'bn').startsWith('bn');
+export const bnNum = (n) => (isBn() ? String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]) : String(n));
+const arNum = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
+const label = (item) => (item ? (isBn() ? item.bn : item.en) : '');
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** Al Quran Cloud's tajweed markup — "[h:12[ٱ]" / "[n[ـٰ]" — into coloured spans (or plain text). */
+function tajweedHtml(text, colour) {
+    const safe = esc(text.replace(/^﻿/, ''));
+    return safe.replace(/\[([a-z])(?::\d+)?\[([^\]]*)\]/g, (_, code, inner) => (colour ? `<span class="tj tj-${code}">${inner}</span>` : inner));
+}
+/** The verse-end medallion (owner's design): gold frame, deep green inside, the number in Arabic digits. */
+// The verse-marker design the super admin chose (ডিজাইন ও রং → আয়াত চিহ্ন); the reader sets it from its config.
+let MARK = 'classic';
+export function medal(n) {
+    const digits = arNum(n);
+    const three = digits.length > 2 ? ' is-3' : '';
+    if (MARK !== 'classic') {
+        // A drawn design from quran/_marks — same markup as quran/_mark.blade.php.
+        return `<span class="ayah-mark am-svg am-${MARK}${three}" aria-label="${n}"><svg aria-hidden="true"><use href="#am-${MARK}" width="100%" height="100%"/></svg><b><s>${digits}</s></b></span>`;
+    }
+    // The Amiri Quran end-of-ayah ornament (U+06DD) drawn in gold over a green oval, the number on top in cream.
+    return `<span class="ayah-mark${three}" aria-label="${n}"><i></i><span class="am-o" aria-hidden="true">۝</span><b><s>${digits}</s></b></span>`;
+}
+const plainText = (text) => text.replace(/^﻿/, '').replace(/\[([a-z])(?::\d+)?\[([^\]]*)\]/g, '$2');
+
+async function getJson(url, raw = false) {
+    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    if (raw) return json;
+    if (json.code !== 200) throw new Error(json.status || 'API error');
+    return json.data;
+}
+
+/** The 114 surahs' metadata, cached in this browser for a week (the site itself stores nothing). */
+export async function surahMeta() {
+    try {
+        const cached = JSON.parse(localStorage.getItem(META_KEY) || 'null');
+        if (cached && Date.now() - cached.at < 7 * 864e5 && cached.surahs?.length === 114) return cached;
+    } catch { /* ignore */ }
+    const [surahs, meta] = await Promise.all([getJson(`${API}/surah`), getJson(`${API}/meta`)]);
+    const data = {
+        at: Date.now(),
+        surahs: surahs.map((s) => ({ n: s.number, ar: s.name, en: s.englishName, meaning: s.englishNameTranslation, ayahs: s.numberOfAyahs, type: s.revelationType })),
+        juzs: meta.juzs.references.map((r) => ({ surah: r.surah, ayah: r.ayah })),
+    };
+    try { localStorage.setItem(META_KEY, JSON.stringify(data)); } catch { /* full or private mode */ }
+    return data;
+}
+
+function loadPrefs() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+        const p = { ...DEFAULTS, ...saved };
+        if (!saved.script && saved.tajweed === false) p.script = 'uthmani';   // earlier on/off switch
+        delete p.tajweed;
+        if (!SCRIPTS.includes(p.script)) p.script = DEFAULTS.script;
+        if (!['both', 'arabic', 'translation'].includes(p.verseShow)) p.verseShow = 'both';
+        if (!['arabic', 'translation'].includes(p.readShow)) p.readShow = 'arabic';
+        p.translations = (p.translations || []).filter((t) => TRANSLATIONS.some((x) => x.id === t));
+        if (!RECITERS.some((r) => r.id === p.reciter)) p.reciter = DEFAULTS.reciter;
+        return p;
+    } catch {
+        return { ...DEFAULTS };
+    }
+}
+
+export function lastRead() {
+    try {
+        const v = JSON.parse(localStorage.getItem(LAST_KEY) || 'null');
+        return v && v.s >= 1 && v.s <= 114 && v.a >= 1 ? v : null;
+    } catch {
+        return null;
+    }
+}
+
+/* ------------------------------------------------------------------ surah list (index) */
+
+export function quranIndex(cfg) {
+    return {
+        names: cfg.names,
+        tab: 'surah',
+        q: '',
+        surahs: [],
+        juzs: [],
+        loading: true,
+        failed: false,
+        last: lastRead(),
+        bnNum,
+        async init() {
+            await this.load();
+        },
+        async load() {
+            this.loading = true;
+            this.failed = false;
+            try {
+                const meta = await surahMeta();
+                this.surahs = meta.surahs;
+                this.juzs = meta.juzs;
+            } catch {
+                this.failed = true;
+            } finally {
+                this.loading = false;
+            }
+        },
+        name(s) { return isBn() ? this.names[s.n] : s.en; },
+        filtered() {
+            const q = this.q.trim().toLowerCase();
+            if (!q) return this.surahs;
+            const digits = q.replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+            return this.surahs.filter((s) => String(s.n) === digits || this.names[s.n].includes(this.q.trim())
+                || s.en.toLowerCase().replace(/[^a-z]/g, '').includes(q.replace(/[^a-z]/g, '') || '\u0000') || s.ar.includes(this.q.trim()));
+        },
+        url(n, ayah = null) { return cfg.url.replace('__N__', n) + (ayah && ayah > 1 ? `?startingVerse=${ayah}` : ''); },
+        juzStart(j) {
+            const s = this.surahs[j.surah - 1];
+            return s ? { name: this.name(s), ayah: j.ayah } : null;
+        },
+    };
+}
+
+/* ------------------------------------------------------------------ reader */
+
+export function quranReader(cfg) {
+    return {
+        n: cfg.surah,
+        names: cfg.names,
+        t: cfg.t,
+        prefs: loadPrefs(),
+        TRANSLATIONS,
+        RECITERS,
+        TAJWEED,
+        SCRIPTS,
+        bnNum,
+        arNum,
+        surahs: [],
+        surah: null,
+        ayahs: [],
+        loading: true,
+        failed: false,
+        listOpen: false,
+        listTab: 'surah',      // sidebar: 'surah' | 'verse' | 'juz'
+        pickSurah: cfg.surah,  // verse tab: whose verses are listed
+        verseQ: '',
+        juzs: [],
+        settingsOpen: false,
+        legendOpen: false,
+        q: '',
+        visible: { juz: null, page: null },
+        // player
+        audio: null,
+        playing: false,
+        current: null,       // index into ayahs
+        playerShown: false,
+        progress: 0,
+        audioError: '',
+        loadingAudio: false,
+        copiedKey: null,
+
+        async init() {
+            MARK = cfg.mark || 'classic';
+            this.$watch('prefs', () => {
+                try { localStorage.setItem(PREFS_KEY, JSON.stringify(this.prefs)); } catch { /* ignore */ }
+            }, { deep: true });
+            this.audio = new Audio();
+            this.audio.preload = 'auto';
+            this.audio.addEventListener('timeupdate', () => {
+                this.progress = this.audio.duration ? (this.audio.currentTime / this.audio.duration) * 100 : 0;
+            });
+            this.audio.addEventListener('play', () => { this.playing = true; this.loadingAudio = false; });
+            this.audio.addEventListener('pause', () => { this.playing = false; this.loadingAudio = false; });
+            this.audio.addEventListener('waiting', () => { this.loadingAudio = true; });
+            this.audio.addEventListener('playing', () => { this.loadingAudio = false; });
+            this.audio.addEventListener('ended', () => this.onEnded());
+            this.audio.addEventListener('error', () => this.onAudioError());
+
+            surahMeta().then((m) => { this.surahs = m.surahs; this.juzs = m.juzs; this.$nextTick(() => this.scrollListToCurrent()); }).catch(() => {});
+            await this.load();
+        },
+
+        async load() {
+            this.loading = true;
+            this.failed = false;
+            try {
+                const editions = ['quran-tajweed', ...this.prefs.translations, this.prefs.reciter];
+                const data = await getJson(`${API}/surah/${this.n}/editions/${editions.join(',')}`);
+                const [text, ...rest] = data;
+                const audio = rest.pop();
+                this.surah = { n: text.number, ar: text.name, en: text.englishName, meaning: text.englishNameTranslation, ayahs: text.numberOfAyahs, type: text.revelationType };
+                this.ayahs = text.ayahs.map((a, i) => ({
+                    n: a.numberInSurah,
+                    global: a.number,
+                    juz: a.juz,
+                    page: a.page,
+                    sajda: !!a.sajda,
+                    raw: a.text,
+                    plain: plainText(a.text),
+                    tr: Object.fromEntries(rest.map((ed) => [ed.edition.identifier, ed.ayahs[i]?.text ?? ''])),
+                    audio: audio.ayahs[i]?.audio,
+                    audio2: audio.ayahs[i]?.audioSecondary?.[0],
+                }));
+                this.visible = { juz: this.ayahs[0]?.juz, page: this.ayahs[0]?.page };
+                if (this.prefs.script === 'indopak') await this.loadIndopak();
+                this.loading = false;
+                this.$nextTick(() => { this.observe(); this.jumpToStart(); });
+            } catch {
+                this.failed = true;
+                this.loading = false;
+            }
+        },
+
+        async loadIndopak() {
+            if (!this.ayahs.length || this.ayahs[0].indopak !== undefined) return;
+            try {
+                const rows = (await getJson(INDOPAK(this.n), true)).chapter || [];
+                const dirMarks = new RegExp(`[${String.fromCharCode(8206, 8207)}]`, 'g');   // LRM / RLM
+                this.ayahs.forEach((a, i) => { a.indopak = String(rows[i]?.text || '').replace(dirMarks, '').trim(); });
+            } catch {
+                this.prefs.script = 'uthmani';
+            }
+        },
+        async setScript(sc) {
+            if (sc === 'indopak') await this.loadIndopak();
+            this.prefs.script = sc;
+        },
+
+        async reloadTranslations() {
+            if (!this.prefs.translations.length) return;
+            try {
+                const data = await getJson(`${API}/surah/${this.n}/editions/${this.prefs.translations.join(',')}`);
+                const eds = Array.isArray(data) ? data : [data];
+                this.ayahs.forEach((a, i) => { a.tr = Object.fromEntries(eds.map((ed) => [ed.edition.identifier, ed.ayahs[i]?.text ?? ''])); });
+            } catch { /* keep what is shown */ }
+        },
+
+        async changeReciter() {
+            const wasPlaying = this.playing;
+            this.audio.pause();
+            try {
+                const ed = await getJson(`${API}/surah/${this.n}/${this.prefs.reciter}`);
+                this.ayahs.forEach((a, i) => { a.audio = ed.ayahs[i]?.audio; a.audio2 = ed.ayahs[i]?.audioSecondary?.[0]; });
+                if (this.current !== null && wasPlaying) this.playAt(this.current);
+            } catch {
+                this.audioError = this.t.audio_failed;
+            }
+        },
+
+        toggleTranslation(id) {
+            const list = this.prefs.translations;
+            this.prefs.translations = list.includes(id) ? list.filter((x) => x !== id) : TRANSLATIONS.map((x) => x.id).filter((x) => x === id || list.includes(x));
+            this.reloadTranslations();
+        },
+
+        resetPrefs() {
+            const reciterChanged = this.prefs.reciter !== DEFAULTS.reciter;
+            this.prefs = { ...DEFAULTS, translations: [...DEFAULTS.translations] };
+            this.reloadTranslations();
+            if (reciterChanged) this.changeReciter();
+        },
+
+        /* --- rendering helpers --- */
+        arabic(a) {
+            if (this.prefs.script === 'indopak' && a.indopak) return esc(a.indopak);
+            return tajweedHtml(a.raw, this.prefs.script === 'tajweed');
+        },
+        get scriptClass() { return this.prefs.script === 'indopak' ? 'quran-indopak' : ''; },
+        marker(a) { return medal(a.n); },
+        get tajweedOn() { return this.prefs.script === 'tajweed'; },
+        set tajweedOn(v) { this.setScript(v ? 'tajweed' : 'uthmani'); },
+        sizeStep(key, d, max) { this.prefs[key] = Math.min(max, Math.max(1, this.prefs[key] + d)); },
+        surahName(s) { return s ? (isBn() ? this.names[s.n] : s.en) : ''; },
+        trLabel(id) { return label(TRANSLATIONS.find((x) => x.id === id)); },
+        reciterLabel() { return label(RECITERS.find((x) => x.id === this.prefs.reciter)); },
+        get arabicPx() {
+            const px = [22, 26, 30, 34, 38, 44, 50, 58][this.prefs.arabicSize - 1] || 34;
+            return window.innerWidth < 640 ? Math.round(px * 0.82) : px;   // phones: same steps, a little smaller
+        },
+        get trPx() { return [14, 15, 16, 18, 20, 22][this.prefs.translationSize - 1] || 16; },
+        get showBismillah() { return this.n !== 1 && this.n !== 9; },
+        filteredSurahs() {
+            const q = this.q.trim().toLowerCase();
+            if (!q) return this.surahs;
+            const digits = q.replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+            return this.surahs.filter((s) => String(s.n) === digits || this.names[s.n].includes(this.q.trim()) || s.en.toLowerCase().includes(q));
+        },
+        url(n, ayah = null) { return cfg.url.replace('__N__', n) + (ayah && ayah > 1 ? `?startingVerse=${ayah}` : ''); },
+        /** Settings preview: the bismillah in the chosen script, with the verse-end medallion. */
+        get previewHtml() {
+            const text = {
+                indopak: 'بِسۡمِ اللّٰهِ الرَّحۡمٰنِ الرَّحِيۡمِ',
+                uthmani: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ',
+                tajweed: 'بِسْمِ <span class="tj tj-h">ٱ</span>للَّهِ <span class="tj tj-h">ٱ</span><span class="tj tj-h">ل</span>رَّحْمَ<span class="tj tj-n">ـٰ</span>نِ <span class="tj tj-h">ٱ</span><span class="tj tj-h">ل</span>رَّح<span class="tj tj-p">ِي</span>مِ',
+            }[this.prefs.script];
+            return `${text} ${medal(1)}`;
+        },
+        get sourceLine() {
+            return this.t.source.replace(':translators', this.prefs.translations.map((id) => this.trLabel(id)).join(', ') || '—').replace(':reciter', this.reciterLabel());
+        },
+
+        /* --- scrolling & position --- */
+        jumpToStart() {
+            const p = new URLSearchParams(location.search);
+            const v = parseInt(p.get('startingVerse') || location.hash.replace('#', '') || '0', 10);
+            if (v > 1) this.scrollToAyah(v, 'auto');
+        },
+        scrollToAyah(n, behavior = 'smooth') {
+            const el = document.getElementById(`ayah-${n}`);
+            if (!el) return;
+            const top = el.getBoundingClientRect().top + window.scrollY - 140;
+            window.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : behavior });
+        },
+        scrollListToCurrent() {
+            this.$root.querySelectorAll('[data-current-surah]').forEach((el) => el.scrollIntoView({ block: 'center' }));
+        },
+        observe() {
+            this._io?.disconnect();
+            this._io = new IntersectionObserver((entries) => {
+                const top = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+                if (!top) return;
+                const a = this.ayahs[+top.target.dataset.i];
+                if (a) { this.visible = { juz: a.juz, page: a.page }; this.remember(a.n); }
+            }, { rootMargin: '-140px 0px -55% 0px' });
+            this.$root.querySelectorAll('[data-ayah]').forEach((el) => this._io.observe(el));
+        },
+
+        /** The surah's verses grouped by mushaf page (reading mode), in order. */
+        get pages() {
+            const out = [];
+            this.ayahs.forEach((a, i) => {
+                if (!out.length || out[out.length - 1].page !== a.page) out.push({ page: a.page, items: [] });
+                out[out.length - 1].items.push({ a, i });
+            });
+            return out;
+        },
+        setMode(m) { this.prefs.mode = m; this.$nextTick(() => this.observe()); },
+        setReadShow(v) { this.prefs.mode = 'reading'; this.prefs.readShow = v; this.$nextTick(() => this.observe()); },
+
+        remember(ayah) {
+            clearTimeout(this._rt);
+            this._rt = setTimeout(() => {
+                try { localStorage.setItem(LAST_KEY, JSON.stringify({ s: this.n, a: ayah, at: Date.now() })); } catch { /* ignore */ }
+            }, 800);
+        },
+
+        /* --- sidebar: verse and juz jumps --- */
+        pickedSurah() { return this.surahs[this.pickSurah - 1]; },
+        verseList() {
+            const total = this.pickedSurah()?.ayahs ?? 0;
+            const q = this.verseQ.trim().replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+            const all = Array.from({ length: total }, (_, i) => i + 1);
+            return q ? all.filter((v) => String(v).startsWith(q)) : all;
+        },
+        goTo(surah, ayah) {
+            if (surah === this.n) {
+                this.listOpen = false;
+                this.scrollToAyah(ayah);
+            } else {
+                location.href = this.url(surah, ayah);
+            }
+        },
+
+        /* --- player --- */
+        playAt(i) {
+            const a = this.ayahs[i];
+            if (!a?.audio) return;
+            this.current = i;
+            this.playerShown = true;
+            this.audioError = '';
+            this.loadingAudio = true;
+            this.audio.src = a.audio;
+            this.audio.playbackRate = this.prefs.speed;
+            this.audio.play().catch(() => { this.loadingAudio = false; });
+            if (this.prefs.autoscroll) this.scrollToAyah(a.n);
+            this.remember(a.n);
+            const next = this.ayahs[i + 1];
+            if (next?.audio) { const pre = new Audio(); pre.preload = 'auto'; pre.src = next.audio; }
+        },
+        toggleAyah(i) {
+            if (this.current === i && this.playing) this.audio.pause();
+            else if (this.current === i && this.audio.src) this.audio.play();
+            else this.playAt(i);
+        },
+        toggle() {
+            if (this.current === null) return this.playAt(0);
+            this.playing ? this.audio.pause() : this.audio.play().catch(() => {});
+        },
+        prev() { if (this.current > 0) this.playAt(this.current - 1); },
+        next() { if (this.current !== null && this.current < this.ayahs.length - 1) this.playAt(this.current + 1); },
+        onEnded() {
+            if (this.prefs.repeat) { this.audio.currentTime = 0; this.audio.play(); return; }
+            if (this.current < this.ayahs.length - 1) this.playAt(this.current + 1);
+            else this.playing = false;
+        },
+        onAudioError() {
+            const a = this.ayahs[this.current];
+            if (a?.audio2 && this.audio.src !== a.audio2) { this.audio.src = a.audio2; this.audio.play().catch(() => {}); return; }
+            this.loadingAudio = false;
+            this.audioError = this.t.audio_failed;
+        },
+        cycleSpeed() {
+            const speeds = [0.75, 1, 1.25, 1.5, 2];
+            this.prefs.speed = speeds[(speeds.indexOf(this.prefs.speed) + 1) % speeds.length];
+            this.audio.playbackRate = this.prefs.speed;
+        },
+        seek(e) {
+            const r = e.currentTarget.getBoundingClientRect();
+            const x = (document.dir === 'rtl' ? r.right - e.clientX : e.clientX - r.left) / r.width;
+            if (this.audio.duration) this.audio.currentTime = Math.max(0, Math.min(1, x)) * this.audio.duration;
+        },
+        closePlayer() { this.audio.pause(); this.playerShown = false; this.current = null; },
+
+        /* --- copy / share --- */
+        async copy(a) {
+            const tr = this.prefs.translations.map((id) => a.tr[id]).filter(Boolean).join('\n');
+            const ref = `— ${this.surahName(this.surah)} ${bnNum(this.n)}:${bnNum(a.n)}`;
+            await navigator.clipboard?.writeText(`${a.plain}\n\n${tr}\n${ref}`.trim());
+            this.flashCopied(`c${a.n}`);
+        },
+        async share(a) {
+            // cfg.url is already absolute (route()), so the link is used as is — never prefix the origin again.
+            await navigator.clipboard?.writeText(new URL(this.url(this.n, a.n), location.href).href);
+            this.flashCopied(`s${a.n}`);
+        },
+        flashCopied(key) { this.copiedKey = key; setTimeout(() => { if (this.copiedKey === key) this.copiedKey = null; }, 1600); },
+    };
+}

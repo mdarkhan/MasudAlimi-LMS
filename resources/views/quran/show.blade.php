@@ -1,0 +1,432 @@
+@php
+    $bnName = $names[$surah];
+    $cfg = [
+        'surah' => $surah,
+        'names' => $names,
+        'url' => route('quran.show', '__N__'),
+        't' => trans('quran'),
+        'mark' => $mark,
+    ];
+    $playSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z"/></svg>';
+    $pauseSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4.2" height="15" rx="1.3"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.3"/></svg>';
+@endphp
+@include('quran._font')
+
+<x-layout.public :title="__('quran.surah_n', ['n' => $bnName])" :description="__('quran.intro')" :canonical="route('quran.show', $surah)">
+<div x-data="quranReader(@js($cfg))" class="quran-reader quran-accent-{{ $accent }}" :class="playerShown && 'has-player'"
+     @keydown.escape.window="listOpen = false; settingsOpen = false; legendOpen = false">
+    @include('quran._symbols')
+    @include('quran._marks')
+
+    {{-- ── Toolbar: surah, juz/page, view, tajweed legend, settings ─────────────────────────────── --}}
+    <div class="sticky top-16 z-20 glass [--glass-tint:var(--surface)] border-b border-line/60">
+        <div class="max-w-7xl mx-auto h-14 px-3 sm:px-6 flex items-center gap-2">
+            <button type="button" @click="listOpen = true" class="press lg:hidden grid place-items-center size-9 rounded-full hover:bg-ink/5 text-ink" aria-label="{{ __('quran.surah_list') }}">
+                <x-ui.icon name="menu" class="w-5 h-5" />
+            </button>
+            <div class="min-w-0">
+                <p class="font-bold text-ink leading-tight truncate"><span x-text="bnNum(n)">{{ bn($surah) }}</span>. {{ app()->getLocale() === 'en' ? '' : $bnName }}<span x-show="@js(app()->getLocale() === 'en')" x-text="surah?.en"></span></p>
+                <p class="text-[11px] text-muted tabular-nums" x-show="visible.juz" x-cloak
+                   x-text="@js(__('quran.juz')).replace(':n', bnNum(visible.juz)) + ' · ' + @js(__('quran.page')).replace(':n', bnNum(visible.page))"></p>
+            </div>
+            <span class="flex-1"></span>
+
+            <div class="hidden sm:block">@include('quran._mode_toggle')</div>
+
+            {{-- Tajweed colour legend --}}
+            <div class="relative" @click.outside="legendOpen = false">
+                <button type="button" @click="legendOpen = !legendOpen" :aria-expanded="legendOpen"
+                        class="press inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-3 h-9 text-sm font-semibold text-ink hover:border-brand/40">
+                    <span class="flex -space-x-1" aria-hidden="true"><span class="size-2.5 rounded-full tj-dot-g"></span><span class="size-2.5 rounded-full tj-dot-q"></span><span class="size-2.5 rounded-full tj-dot-n"></span></span>
+                    <span class="hidden md:inline">{{ __('quran.tajweed_rules') }}</span>
+                    <x-ui.icon name="chevron-down" class="w-3.5 h-3.5 text-muted transition" ::class="legendOpen && 'rotate-180'" />
+                </button>
+                <div x-show="legendOpen" x-cloak x-transition:enter="menu-enter" x-transition:enter-start="menu-from" x-transition:enter-end="menu-to"
+                     x-transition:leave="menu-leave" x-transition:leave-start="menu-to" x-transition:leave-end="menu-from"
+                     class="menu-panel glass-panel absolute end-0 mt-2 w-[19rem] max-w-[calc(100vw-1.5rem)] p-3! z-30">
+                    <p class="text-sm font-bold text-ink px-1">{{ __('quran.tajweed_rules') }}</p>
+                    <p class="text-[11px] text-muted px-1 mb-2">{{ __('quran.tajweed_hint') }}</p>
+                    <ul class="grid gap-0.5">
+                        @foreach (['n', 'p', 'o', 'm', 'q', 'g', 'f', 'c', 'i', 'a', 'u', 'w', 'd', 'h'] as $code)
+                            <li class="flex items-center gap-2.5 rounded-lg px-1.5 py-1 text-[13px] text-ink"><span class="size-3 rounded-full shrink-0 tj-dot-{{ $code }}"></span>{{ __('quran.tj_'.$code) }}</li>
+                        @endforeach
+                    </ul>
+                    <label class="mt-2 flex items-center justify-between gap-2 rounded-lg bg-surface-raised px-2.5 py-2 text-[13px] font-semibold text-ink cursor-pointer">
+                        {{ __('quran.show_tajweed') }}
+                        <input type="checkbox" x-model="tajweedOn" class="size-4 accent-[var(--brand)]">
+                    </label>
+                </div>
+            </div>
+
+            <button type="button" @click="settingsOpen = true" class="press grid place-items-center size-9 rounded-full hover:bg-ink/5 text-ink" aria-label="{{ __('quran.settings') }}">
+                <x-ui.icon name="settings" class="w-5 h-5" />
+            </button>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:grid lg:grid-cols-[17rem_1fr] lg:gap-8">
+
+        {{-- ── Surah list (desktop sidebar; a drawer on phones) ────────────────────────────────────── --}}
+        <div x-show="listOpen" x-cloak x-transition.opacity class="fixed inset-0 z-40 bg-black/40 lg:hidden" @click="listOpen = false"></div>
+        <aside class="quran-list" :class="listOpen && 'is-open'" aria-label="{{ __('quran.surah_list') }}">
+            <div class="flex items-center gap-2 p-3 pb-2">
+                <div class="segmented flex-1" role="tablist" aria-label="{{ __('quran.surah_list') }}">
+                    <button type="button" role="tab" class="segmented-item flex-1" :aria-current="listTab === 'surah'" @click="listTab = 'surah'">{{ __('quran.tab_surah') }}</button>
+                    <button type="button" role="tab" class="segmented-item flex-1" :aria-current="listTab === 'verse'" @click="listTab = 'verse'; pickSurah = n; $nextTick(() => scrollListToCurrent())">{{ __('quran.tab_verse') }}</button>
+                    <button type="button" role="tab" class="segmented-item flex-1" :aria-current="listTab === 'juz'" @click="listTab = 'juz'; $nextTick(() => scrollListToCurrent())">{{ __('quran.tab_juz') }}</button>
+                </div>
+                <button type="button" @click="listOpen = false" class="lg:hidden press grid place-items-center size-9 rounded-full hover:bg-ink/5" aria-label="{{ __('quran.close') }}"><x-ui.icon name="close" class="w-5 h-5" /></button>
+            </div>
+            <div class="flex gap-2 px-3 pb-2" x-show="listTab !== 'juz'">
+                <div class="relative flex-1 min-w-0">
+                    <x-ui.icon name="search" class="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-muted" />
+                    <input x-model="q" type="search" placeholder="{{ __('quran.search') }}" aria-label="{{ __('quran.search') }}"
+                           class="w-full rounded-xl bg-surface-raised border border-line ps-9 pe-3 py-2 text-base sm:text-sm outline-none focus:border-brand">
+                </div>
+                <input x-show="listTab === 'verse'" x-model="verseQ" type="search" inputmode="numeric" placeholder="{{ __('quran.verse_search') }}" aria-label="{{ __('quran.verse_search') }}"
+                       class="w-24 shrink-0 rounded-xl bg-surface-raised border border-line px-3 py-2 text-base sm:text-sm outline-none focus:border-brand">
+            </div>
+
+            {{-- Surahs --}}
+            <nav x-show="listTab === 'surah'" class="flex-1 overflow-y-auto px-2 pb-3 overscroll-contain">
+                <template x-for="s in filteredSurahs()" :key="s.n">
+                    <a :href="url(s.n)" :data-current-surah="s.n === n ? '' : null"
+                       class="flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm transition"
+                       :class="s.n === n ? 'bg-brand-tint text-brand font-bold' : 'text-ink hover:bg-ink/5'">
+                        <span class="w-7 text-center text-xs tabular-nums" :class="s.n === n ? '' : 'text-muted'" x-text="bnNum(s.n)"></span>
+                        <span class="flex-1 min-w-0 truncate" x-text="surahName(s)"></span>
+                        <span class="quran-ar text-base leading-none opacity-80" lang="ar" dir="rtl" x-text="s.ar.replace('سُورَةُ ', '')"></span>
+                    </a>
+                </template>
+                <template x-if="surahs.length === 0">
+                    <div class="space-y-2 p-1">@for ($i = 0; $i < 12; $i++)<div class="h-8 rounded-lg bg-line/40 animate-pulse"></div>@endfor</div>
+                </template>
+            </nav>
+
+            {{-- Verse: pick a surah on the left, a verse on the right --}}
+            <div x-show="listTab === 'verse'" x-cloak class="flex-1 min-h-0 grid grid-cols-[1fr_4.5rem] gap-1 px-2 pb-3">
+                <nav class="overflow-y-auto overscroll-contain pe-1">
+                    <template x-for="s in filteredSurahs()" :key="s.n">
+                        <button type="button" @click="pickSurah = s.n; verseQ = ''" :data-current-surah="listTab === 'verse' && s.n === pickSurah ? '' : null"
+                                class="w-full flex items-center gap-2 rounded-xl px-2 py-2 text-sm text-start transition"
+                                :class="s.n === pickSurah ? 'bg-brand-tint text-brand font-bold' : 'text-ink hover:bg-ink/5'">
+                            <span class="w-6 text-center text-xs tabular-nums" :class="s.n === pickSurah ? '' : 'text-muted'" x-text="bnNum(s.n)"></span>
+                            <span class="flex-1 min-w-0 truncate" x-text="surahName(s)"></span>
+                        </button>
+                    </template>
+                </nav>
+                <nav class="overflow-y-auto overscroll-contain border-s border-line ps-1" aria-label="{{ __('quran.tab_verse') }}">
+                    <template x-for="v in verseList()" :key="pickSurah + ':' + v">
+                        <button type="button" @click="goTo(pickSurah, v)"
+                                class="w-full rounded-xl py-2 text-sm text-center tabular-nums text-ink hover:bg-ink/5 transition" x-text="bnNum(v)"></button>
+                    </template>
+                </nav>
+            </div>
+
+            {{-- Juz --}}
+            <nav x-show="listTab === 'juz'" x-cloak class="flex-1 overflow-y-auto px-2 pb-3 overscroll-contain">
+                <template x-for="(j, i) in juzs" :key="i">
+                    <button type="button" @click="goTo(j.surah, j.ayah)" :data-current-surah="listTab === 'juz' && visible.juz === i + 1 ? '' : null"
+                            class="w-full flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm text-start transition"
+                            :class="visible.juz === i + 1 ? 'bg-brand-tint text-brand font-bold' : 'text-ink hover:bg-ink/5'">
+                        <span class="w-7 text-center text-xs tabular-nums" :class="visible.juz === i + 1 ? '' : 'text-muted'" x-text="bnNum(i + 1)"></span>
+                        <span class="flex-1 min-w-0 truncate" x-text="@js(__('quran.juz')).replace(':n', bnNum(i + 1))"></span>
+                        <span class="text-[11px] text-muted truncate max-w-[8rem]" x-text="surahs[j.surah - 1] ? surahName(surahs[j.surah - 1]) + ' ' + bnNum(j.ayah) : ''"></span>
+                    </button>
+                </template>
+            </nav>
+        </aside>
+
+        {{-- ── The surah ────────────────────────────────────────────────────────────────────────────── --}}
+        <div class="min-w-0 py-6">
+            {{-- phone: view switch --}}
+            <div class="sm:hidden mb-3">@include('quran._mode_toggle', ['wide' => true])</div>
+            {{-- what to show: verse by verse = Arabic + meaning / Arabic / meaning; reading = Arabic / meaning --}}
+            <div class="mb-4 flex justify-center">
+                <div class="segmented" role="group" aria-label="{{ __('quran.show_what') }}" x-show="prefs.mode === 'translation'">
+                    <button type="button" class="segmented-item px-3!" :aria-current="prefs.verseShow === 'both'" @click="prefs.verseShow = 'both'">{{ __('quran.show_both') }}</button>
+                    <button type="button" class="segmented-item px-3!" :aria-current="prefs.verseShow === 'arabic'" @click="prefs.verseShow = 'arabic'">{{ __('quran.show_arabic') }}</button>
+                    <button type="button" class="segmented-item px-3!" :aria-current="prefs.verseShow === 'translation'" @click="prefs.verseShow = 'translation'">{{ __('quran.show_meaning') }}</button>
+                </div>
+            </div>
+
+            {{-- Header --}}
+            <header class="quran-head">
+                <div class="quran-hero-pattern absolute inset-0 opacity-50" aria-hidden="true"></div>
+                <div class="relative">
+                    <p class="quran-ar quran-gold text-4xl sm:text-5xl text-brand leading-[1.9] pb-3" lang="ar" dir="rtl" x-text="surah ? surah.ar : ''">&nbsp;</p>
+                    <h1 class="text-xl sm:text-2xl font-black text-ink">
+                        {{ __('quran.surah_n', ['n' => app()->getLocale() === 'en' ? '' : $bnName]) }}<span x-show="@js(app()->getLocale() === 'en')" x-text="surah?.en"></span>
+                    </h1>
+                    <p class="mt-1 text-sm text-muted flex flex-wrap items-center justify-center gap-x-1.5" x-show="surah" x-cloak>
+                        <span x-text="surah?.meaning"></span>·
+                        <svg class="size-4" aria-hidden="true"><use :href="surah?.type === 'Meccan' ? '#ic-kaaba' : '#ic-madina'"/></svg>
+                        <span x-text="surah?.type === 'Meccan' ? @js(__('quran.meccan')) : @js(__('quran.medinan'))"></span> ·
+                        <span x-text="@js(__('quran.ayahs')).replace(':n', bnNum(surah?.ayahs ?? 0))"></span>
+                    </p>
+                    <button type="button" @click="current === null ? playAt(0) : toggle()" :disabled="loading || failed"
+                            class="press mt-4 inline-flex items-center gap-2 rounded-full bg-brand text-brand-ink px-5 py-2.5 text-sm font-bold shadow-sm disabled:opacity-50">
+                        <span class="size-4" x-show="!playing">{!! $playSvg !!}</span>
+                        <span class="size-4" x-show="playing" x-cloak>{!! $pauseSvg !!}</span>
+                        <span x-text="playing ? @js(__('quran.pause')) : @js(__('quran.play_surah'))"></span>
+                    </button>
+                </div>
+            </header>
+
+            {{-- Bismillah (not before 1 and 9): the calligraphic ﷽ sign between gold ornaments, its meaning underneath --}}
+            <div x-show="showBismillah && !loading && !failed" x-cloak class="quran-bismillah">
+                <div class="qb-row">
+                    <svg class="qb-orn" viewBox="0 0 140 24" aria-hidden="true">
+                        <path class="ams" stroke-width="1.4" stroke-linecap="round" d="M2 12H104"/>
+                        <path class="ams" stroke-width="1" stroke-linecap="round" d="M30 16.5H100M58 7.5H100"/>
+                        <path class="amg" d="M106 12 115 5 124 12 115 19Z"/>
+                        <path class="amf" d="M110.5 12 115 8.6 119.5 12 115 15.4Z"/>
+                        <circle class="amg" cx="131" cy="12" r="2.6"/>
+                        <circle class="amg" cx="137.4" cy="12" r="1.5"/>
+                    </svg>
+                    <p class="qb-text quran-gold-soft" lang="ar" dir="rtl" :style="`font-size:${Math.round(arabicPx * 1.9)}px`" aria-label="بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ">&#xFDFD;</p>
+                    <svg class="qb-orn qb-flip" viewBox="0 0 140 24" aria-hidden="true">
+                        <path class="ams" stroke-width="1.4" stroke-linecap="round" d="M2 12H104"/>
+                        <path class="ams" stroke-width="1" stroke-linecap="round" d="M30 16.5H100M58 7.5H100"/>
+                        <path class="amg" d="M106 12 115 5 124 12 115 19Z"/>
+                        <path class="amf" d="M110.5 12 115 8.6 119.5 12 115 15.4Z"/>
+                        <circle class="amg" cx="131" cy="12" r="2.6"/>
+                        <circle class="amg" cx="137.4" cy="12" r="1.5"/>
+                    </svg>
+                </div>
+                <p class="qb-tr">{{ __('quran.bismillah_meaning') }}</p>
+            </div>
+
+            {{-- Loading / failure --}}
+            <div x-show="loading" class="space-y-4 mt-6" aria-live="polite">
+                <p class="sr-only">{{ __('quran.loading') }}</p>
+                @for ($i = 0; $i < 4; $i++)
+                    <div class="border-b border-line/70 pb-6 space-y-3">
+                        <div class="h-10 rounded-lg bg-line/40 animate-pulse ms-auto w-4/5"></div>
+                        <div class="h-4 rounded bg-line/40 animate-pulse w-3/5"></div>
+                    </div>
+                @endfor
+            </div>
+            <div x-show="failed" x-cloak class="text-center py-14">
+                <p class="text-muted">{{ __('quran.failed') }}</p>
+                <button type="button" @click="load()" class="mt-3 press rounded-full bg-brand text-brand-ink px-5 py-2 text-sm font-bold">{{ __('quran.retry') }}</button>
+            </div>
+
+            {{-- Verse by verse --}}
+            <template x-if="!loading && !failed && prefs.mode === 'translation'">
+                <div>
+                    <template x-for="(a, i) in ayahs" :key="a.n">
+                        <article :id="`ayah-${a.n}`" data-ayah :data-i="i" class="quran-ayah" :class="current === i && 'is-playing'">
+                            <div class="quran-ayah-tools">
+                                <span class="quran-key tabular-nums" x-text="bnNum(n) + ':' + bnNum(a.n)"></span>
+                                <button type="button" @click="toggleAyah(i)" class="quran-tool" :aria-label="current === i && playing ? @js(__('quran.pause')) : @js(__('quran.play'))" :title="current === i && playing ? @js(__('quran.pause')) : @js(__('quran.play'))">
+                                    <span class="size-4" x-show="!(current === i && playing)">{!! $playSvg !!}</span>
+                                    <span class="size-4" x-show="current === i && playing" x-cloak>{!! $pauseSvg !!}</span>
+                                </button>
+                                <button type="button" @click="copy(a)" class="quran-tool" :aria-label="@js(__('quran.copy'))" :title="copiedKey === `c${a.n}` ? @js(__('quran.copied')) : @js(__('quran.copy'))">
+                                    <x-ui.icon name="copy" class="w-4 h-4" x-show="copiedKey !== `c${a.n}`" />
+                                    <x-ui.icon name="check" class="w-4 h-4 text-brand" x-show="copiedKey === `c${a.n}`" x-cloak />
+                                </button>
+                                <button type="button" @click="share(a)" class="quran-tool" :aria-label="@js(__('quran.share'))" :title="copiedKey === `s${a.n}` ? @js(__('quran.copied')) : @js(__('quran.share'))">
+                                    <x-ui.icon name="share" class="w-4 h-4" x-show="copiedKey !== `s${a.n}`" />
+                                    <x-ui.icon name="check" class="w-4 h-4 text-brand" x-show="copiedKey === `s${a.n}`" x-cloak />
+                                </button>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <p x-show="prefs.verseShow !== 'translation' || !prefs.translations.length" class="quran-ar quran-text" :class="scriptClass" lang="ar" dir="rtl" :style="`font-size:${arabicPx}px`"
+                                   x-html="arabic(a) + ' ' + marker(a)"></p>
+                                <template x-for="id in (prefs.verseShow === 'arabic' ? [] : prefs.translations)" :key="id">
+                                    <div class="mt-3 first:mt-0">
+                                        <p class="text-ink leading-relaxed" :lang="id.startsWith('en') ? 'en' : 'bn'" :style="`font-size:${trPx}px`" x-text="a.tr[id]"></p>
+                                        <p class="mt-1 text-[11px] text-muted" x-show="prefs.translations.length > 1" x-text="'— ' + trLabel(id)"></p>
+                                    </div>
+                                </template>
+                            </div>
+                        </article>
+                    </template>
+                </div>
+            </template>
+
+            {{-- Reading: Arabic, page by page of the 604-page Madinah mushaf (Al Quran Cloud gives each verse's page), the
+                 page number under each page like quran.com. The line breaks inside a page are the browser's — matching the
+                 printed lines exactly would need the King Fahd Complex per-page fonts. --}}
+            <template x-if="!loading && !failed && prefs.mode === 'reading' && (prefs.readShow === 'arabic' || !prefs.translations.length)">
+                <div class="space-y-4">
+                    <template x-for="pg in pages" :key="pg.page">
+                        <section class="quran-page">
+                            <div class="quran-reading quran-ar" :class="scriptClass" lang="ar" dir="rtl" :style="`font-size:${arabicPx}px`">
+                                <template x-for="it in pg.items" :key="it.a.n">
+                                    <span :id="`ayah-${it.a.n}`" data-ayah :data-i="it.i" @click="toggleAyah(it.i)" class="quran-reading-ayah" :class="current === it.i && 'is-playing'"
+                                          x-html="arabic(it.a) + ' ' + marker(it.a) + ' '"></span>
+                                </template>
+                            </div>
+                            <p class="quran-page-no"><span x-text="@js(__('quran.page')).replace(':n', bnNum(pg.page))"></span></p>
+                        </section>
+                    </template>
+                </div>
+            </template>
+            {{-- Reading: the meaning as continuous text, a small verse number before each verse --}}
+            <template x-if="!loading && !failed && prefs.mode === 'reading' && prefs.readShow === 'translation' && prefs.translations.length">
+                <div class="space-y-5">
+                    <template x-for="(id, ti) in prefs.translations" :key="id">
+                        <div class="quran-reading quran-reading-tr" :lang="id.startsWith('en') ? 'en' : 'bn'" :style="`font-size:${trPx + 1}px`">
+                            <p class="text-[11px] font-bold text-muted mb-2" x-show="prefs.translations.length > 1" x-text="trLabel(id)"></p>
+                            <template x-for="(a, i) in ayahs" :key="id + a.n">
+                                <span :id="ti === 0 ? `ayah-${a.n}` : null" :data-ayah="ti === 0 ? '' : null" :data-i="i" @click="toggleAyah(i)" class="quran-reading-ayah" :class="current === i && 'is-playing'"><sup class="quran-tr-num" x-text="bnNum(a.n)"></sup><span x-text="a.tr[id]"></span> </span>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+            </template>
+
+            {{-- Previous / next surah --}}
+            <nav x-show="!loading" class="mt-10 flex items-center justify-between gap-3" aria-label="{{ __('quran.surahs') }}">
+                @if ($surah > 1)
+                    <a href="{{ route('quran.show', $surah - 1) }}" class="press inline-flex items-center gap-2 rounded-full border border-line bg-card px-4 py-2.5 text-sm font-semibold text-ink hover:border-brand/40">
+                        <x-ui.icon name="chevron" class="w-4 h-4 rotate-180" /> {{ __('quran.prev_surah') }}
+                    </a>
+                @else <span></span> @endif
+                <a href="{{ route('quran.index') }}" class="text-sm font-semibold text-muted hover:text-brand">{{ __('quran.surahs') }}</a>
+                @if ($surah < 114)
+                    <a href="{{ route('quran.show', $surah + 1) }}" class="press inline-flex items-center gap-2 rounded-full bg-brand text-brand-ink px-4 py-2.5 text-sm font-bold">
+                        {{ __('quran.next_surah') }} <x-ui.icon name="chevron" class="w-4 h-4" />
+                    </a>
+                @else <span></span> @endif
+            </nav>
+            <p class="mt-8 text-center text-[11px] text-muted leading-relaxed" x-text="sourceLine"></p>
+        </div>
+    </div>
+
+    {{-- ── Settings drawer ───────────────────────────────────────────────────────────────────────── --}}
+    <div x-show="settingsOpen" x-cloak x-transition.opacity class="fixed inset-0 z-40 bg-black/40" @click="settingsOpen = false"></div>
+    <aside x-show="settingsOpen" x-cloak x-transition:enter="transition duration-300 ease-out" x-transition:enter-start="translate-x-full rtl:-translate-x-full" x-transition:enter-end="translate-x-0"
+           x-transition:leave="transition duration-200 ease-in" x-transition:leave-start="translate-x-0" x-transition:leave-end="translate-x-full rtl:-translate-x-full"
+           class="fixed inset-y-0 end-0 z-50 w-[22rem] max-w-[92vw] bg-card border-s border-line shadow-2xl flex flex-col" role="dialog" aria-modal="true" aria-label="{{ __('quran.settings') }}">
+        <div class="flex items-center justify-between px-5 h-16 border-b border-line">
+            <h2 class="font-bold text-ink">{{ __('quran.settings') }}</h2>
+            <button type="button" @click="settingsOpen = false" class="press grid place-items-center size-9 rounded-full hover:bg-ink/5" aria-label="{{ __('quran.close') }}"><x-ui.icon name="close" class="w-5 h-5" /></button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-5 space-y-6">
+            <section>
+                <h3 class="quran-set-h">{{ __('quran.reading_view') }}</h3>
+                @include('quran._mode_toggle', ['wide' => true])
+                <div class="segmented w-full mt-2" x-show="prefs.mode === 'translation'">
+                    <button type="button" class="segmented-item flex-1" :aria-current="prefs.verseShow === 'both'" @click="prefs.verseShow = 'both'">{{ __('quran.show_both') }}</button>
+                    <button type="button" class="segmented-item flex-1" :aria-current="prefs.verseShow === 'arabic'" @click="prefs.verseShow = 'arabic'">{{ __('quran.show_arabic') }}</button>
+                    <button type="button" class="segmented-item flex-1" :aria-current="prefs.verseShow === 'translation'" @click="prefs.verseShow = 'translation'">{{ __('quran.show_meaning') }}</button>
+                </div>
+            </section>
+
+            <section>
+                <h3 class="quran-set-h">{{ __('quran.script') }}</h3>
+                <p class="quran-ar mb-3 rounded-xl bg-surface-raised px-3 py-4 text-center text-ink leading-[2]" :class="scriptClass" dir="rtl" lang="ar" :style="`font-size:${arabicPx}px`" x-html="previewHtml"></p>
+                <div class="segmented w-full" role="group" aria-label="{{ __('quran.script') }}">
+                    <button type="button" class="segmented-item flex-1" :aria-current="prefs.script === 'uthmani'" @click="setScript('uthmani')">{{ __('quran.script_uthmani') }}</button>
+                    <button type="button" class="segmented-item flex-1" :aria-current="prefs.script === 'indopak'" @click="setScript('indopak')">{{ __('quran.script_indopak') }}</button>
+                    <button type="button" class="segmented-item flex-1" :aria-current="prefs.script === 'tajweed'" @click="setScript('tajweed')">{{ __('quran.script_tajweed') }}</button>
+                </div>
+                <div class="mt-4 flex items-center justify-between gap-3">
+                    <span class="text-sm font-semibold text-ink">{{ __('quran.arabic_size') }}</span>
+                    <div class="quran-stepper">
+                        <button type="button" @click="sizeStep('arabicSize', -1, 8)" :disabled="prefs.arabicSize <= 1" aria-label="−">−</button>
+                        <span class="tabular-nums" x-text="bnNum(prefs.arabicSize)"></span>
+                        <button type="button" @click="sizeStep('arabicSize', 1, 8)" :disabled="prefs.arabicSize >= 8" aria-label="+">+</button>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <h3 class="quran-set-h">{{ __('quran.translations') }}</h3>
+                <div class="space-y-1.5">
+                    <template x-for="tr in TRANSLATIONS" :key="tr.id">
+                        <label class="flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm cursor-pointer transition"
+                               :class="prefs.translations.includes(tr.id) ? 'border-brand bg-brand-tint text-brand font-semibold' : 'border-line text-ink hover:bg-ink/5'">
+                            <input type="checkbox" :checked="prefs.translations.includes(tr.id)" @change="toggleTranslation(tr.id)" class="size-4 accent-[var(--brand)]">
+                            <span x-text="trLabel(tr.id)"></span>
+                        </label>
+                    </template>
+                </div>
+                <div class="mt-4 flex items-center justify-between gap-3">
+                    <span class="text-sm font-semibold text-ink">{{ __('quran.translation_size') }}</span>
+                    <div class="quran-stepper">
+                        <button type="button" @click="sizeStep('translationSize', -1, 6)" :disabled="prefs.translationSize <= 1" aria-label="−">−</button>
+                        <span class="tabular-nums" x-text="bnNum(prefs.translationSize)"></span>
+                        <button type="button" @click="sizeStep('translationSize', 1, 6)" :disabled="prefs.translationSize >= 6" aria-label="+">+</button>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <h3 class="quran-set-h">{{ __('quran.reciter') }}</h3>
+                <select x-model="prefs.reciter" @change="changeReciter()" aria-label="{{ __('quran.reciter') }}"
+                        class="w-full rounded-xl bg-surface-raised text-ink border border-line px-4 py-2.5 text-base sm:text-sm outline-none focus:border-brand">
+                    <template x-for="r in RECITERS" :key="r.id">
+                        <option :value="r.id" x-text="@js(app()->getLocale() === 'en') ? r.en : r.bn" :selected="r.id === prefs.reciter"></option>
+                    </template>
+                </select>
+                <label class="mt-3 flex items-center justify-between gap-2 text-sm text-ink cursor-pointer">
+                    {{ __('quran.autoscroll') }} <input type="checkbox" x-model="prefs.autoscroll" class="size-4 accent-[var(--brand)]">
+                </label>
+                <label class="mt-2 flex items-center justify-between gap-2 text-sm text-ink cursor-pointer">
+                    {{ __('quran.repeat') }} <input type="checkbox" x-model="prefs.repeat" class="size-4 accent-[var(--brand)]">
+                </label>
+            </section>
+
+            <section>
+                <h3 class="quran-set-h">{{ __('quran.tajweed_rules') }}</h3>
+                <ul class="grid gap-1">
+                    @foreach (['n', 'p', 'o', 'm', 'q', 'g', 'f', 'c', 'i', 'a', 'u', 'w', 'd', 'h'] as $code)
+                        <li class="flex items-center gap-2.5 text-[13px] text-ink"><span class="size-3 rounded-full shrink-0 tj-dot-{{ $code }}"></span>{{ __('quran.tj_'.$code) }}</li>
+                    @endforeach
+                </ul>
+            </section>
+
+            <button type="button" @click="resetPrefs()" class="w-full rounded-xl border border-line px-4 py-2.5 text-sm font-semibold text-muted hover:text-ink hover:border-brand/40">{{ __('quran.reset') }}</button>
+        </div>
+    </aside>
+
+    {{-- ── Player ────────────────────────────────────────────────────────────────────────────────── --}}
+    <div x-show="playerShown" x-cloak x-transition:enter="transition duration-300 ease-out" x-transition:enter-start="translate-y-full opacity-0" x-transition:enter-end="translate-y-0 opacity-100"
+         class="quran-player" role="region" aria-label="{{ __('quran.reciter') }}">
+        <div class="h-1 bg-line/60 cursor-pointer" @click="seek($event)">
+            <div class="h-full bg-brand transition-[width] duration-200" :style="`width:${progress}%`"></div>
+        </div>
+        <div class="max-w-3xl mx-auto px-3 sm:px-6 pt-1.5 pb-2">
+            {{-- what is playing: one small centred line, out of the controls' way --}}
+            <p class="text-center text-[11px] leading-4 text-muted truncate" :class="audioError && 'text-rose-600! dark:text-rose-400!'">
+                <span x-show="!audioError">
+                    <span class="font-semibold text-ink" x-text="surahName(surah)"></span>
+                    <span class="tabular-nums" x-show="current !== null" x-text="' ' + bnNum(n) + ':' + bnNum(ayahs[current]?.n ?? '')"></span>
+                    <span x-text="' · ' + reciterLabel()"></span>
+                </span>
+                <span x-show="audioError" x-text="audioError"></span>
+            </p>
+            <div class="mt-1 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                <div class="flex items-center gap-1 justify-start">
+                    <button type="button" @click="cycleSpeed()" class="quran-pbtn w-auto! px-2.5 text-xs font-bold tabular-nums" aria-label="{{ __('quran.speed') }}" x-text="bnNum(prefs.speed) + '×'"></button>
+                    <button type="button" @click="prefs.repeat = !prefs.repeat" class="quran-pbtn" :class="prefs.repeat && 'bg-brand-tint! text-brand!'" aria-label="{{ __('quran.repeat') }}" :aria-pressed="prefs.repeat" title="{{ __('quran.repeat') }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-5" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+                    </button>
+                </div>
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button type="button" @click="prev()" class="quran-pbtn" aria-label="{{ __('quran.prev_ayah') }}" :disabled="!current">
+                        <svg viewBox="0 0 24 24" fill="currentColor" class="size-5 rtl:rotate-180" aria-hidden="true"><path d="M6 5h2v14H6zM20 6.2v11.6a.8.8 0 0 1-1.2.7L9.5 12.7a.8.8 0 0 1 0-1.4l9.3-5.8a.8.8 0 0 1 1.2.7Z"/></svg>
+                    </button>
+                    <button type="button" @click="toggle()" class="press grid place-items-center size-12 rounded-full bg-brand text-brand-ink shadow-md" :aria-label="playing ? @js(__('quran.pause')) : @js(__('quran.play'))">
+                        <span class="size-5" x-show="loadingAudio"><svg viewBox="0 0 24 24" class="size-5 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9" stroke-linecap="round"/></svg></span>
+                        <span class="size-5" x-show="!loadingAudio && !playing">{!! $playSvg !!}</span>
+                        <span class="size-5" x-show="!loadingAudio && playing" x-cloak>{!! $pauseSvg !!}</span>
+                    </button>
+                    <button type="button" @click="next()" class="quran-pbtn" aria-label="{{ __('quran.next_ayah') }}" :disabled="current === null || current >= ayahs.length - 1">
+                        <svg viewBox="0 0 24 24" fill="currentColor" class="size-5 rtl:rotate-180" aria-hidden="true"><path d="M16 5h2v14h-2zM4 6.2v11.6a.8.8 0 0 0 1.2.7l9.3-5.8a.8.8 0 0 0 0-1.4L5.2 5.5A.8.8 0 0 0 4 6.2Z"/></svg>
+                    </button>
+                </div>
+                <div class="flex items-center gap-1 justify-end">
+                    <button type="button" @click="settingsOpen = true" class="quran-pbtn" aria-label="{{ __('quran.reciter') }}"><x-ui.icon name="settings" class="w-5 h-5" /></button>
+                    <button type="button" @click="closePlayer()" class="quran-pbtn" aria-label="{{ __('quran.close_player') }}"><x-ui.icon name="close" class="w-5 h-5" /></button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</x-layout.public>

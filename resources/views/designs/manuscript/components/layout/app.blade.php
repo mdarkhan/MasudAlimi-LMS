@@ -134,7 +134,7 @@
                  shell re-renders fresh on EVERY sidebar click (no client-side routing), so a
                  0.4s opacity/translate entrance would replay on every navigation — reads as a
                  momentary "wrong, then corrected" flash rather than a nice touch. --}}
-            <main id="main" tabindex="-1" @class(['flex-1 p-4 sm:p-6 max-w-6xl w-full mx-auto', 'pb-28 lg:pb-6' => ! empty($bottomNav)])>
+            <main id="main" tabindex="-1" @class(['flex-1 p-4 sm:p-6 max-w-6xl w-full mx-auto', 'pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-6' => ! empty($bottomNav)])>
                 <x-flash />
                 @if ($pageHeading)
                     <div class="mb-5">
@@ -165,7 +165,7 @@
                     $tabCount = count($bottomNav);
                     $activeTab = collect($bottomNav)->search(fn ($t) => $t['active'] ?? false);
                 @endphp
-                <nav class="lg:hidden fixed inset-x-0 bottom-0 z-40 px-3 pt-10 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-linear-to-t from-surface from-45% to-transparent pointer-events-none print:hidden"
+                <nav class="lg:hidden fixed inset-x-0 bottom-0 z-40 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-surface print:hidden"
                      aria-label="{{ __('nav.bottom_nav') }}"
                      x-data="{
                          at: {{ $activeTab === false ? -1 : $activeTab }},

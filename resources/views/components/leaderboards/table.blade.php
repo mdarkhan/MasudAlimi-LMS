@@ -98,7 +98,7 @@
             </tbody>
         </table>
     </div>
-    <div class="mt-4 print:hidden">{{ $rows->links('components.pagination') }}</div>
+    <div class="mt-4 print:hidden">{{ $rows->links('components.pagination-admin') }}</div>
     {{-- "Your rank" jumps here: scroll to whichever of the two layouts (table / cards) is actually visible. --}}
     <script>
         (function () {

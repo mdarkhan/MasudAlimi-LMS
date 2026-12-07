@@ -1,4 +1,7 @@
 import Alpine from 'alpinejs';
+import './audio';
+import './datepicker';
+import { quranIndex, quranReader } from './quran';
 
 // Theme: honour a stored choice, else the OS preference. Applied in the <head>
 // inline script too, to avoid a flash before this module loads.
@@ -275,6 +278,56 @@ Alpine.data('popMenu', () => ({
     },
 }));
 
+// Amol board (admin): write a day's comment straight on a student's card, without leaving the board.
+Alpine.data('amolBoardNote', (cfg) => ({
+    open: false,
+    busy: false,
+    error: '',
+    flash: '',
+    saved: cfg.note,
+    draft: cfg.note,
+    toggle() {
+        this.open = !this.open;
+        this.error = '';
+        if (this.open) {
+            this.draft = this.saved;
+            this.$nextTick(() => this.$refs.box?.focus());
+        }
+    },
+    async save() {
+        if (this.busy || !this.draft.trim()) return;
+        this.busy = true;
+        this.error = '';
+        try {
+            const res = await fetch(cfg.url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '',
+                },
+                body: JSON.stringify({ date: cfg.date, note: this.draft }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                this.error = data.errors ? Object.values(data.errors).flat()[0] : cfg.failed;
+                return;
+            }
+            this.saved = data.note;
+            this.open = false;
+            this.flash = data.message;
+            setTimeout(() => { this.flash = ''; }, 2500);
+        } catch {
+            this.error = cfg.failed;
+        } finally {
+            this.busy = false;
+        }
+    },
+}));
+
+Alpine.data('quranIndex', quranIndex);
+Alpine.data('quranReader', quranReader);
+
 window.Alpine = Alpine;
 Alpine.start();
 
@@ -436,3 +489,4 @@ window.ringBell = (el) => {
     void el.offsetWidth;   // restart the animation
     el.classList.add('bell-ring');
 };
+

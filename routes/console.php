@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Auth\EmailCodeService;
+use App\Services\Media\AudioStorageService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -35,3 +36,7 @@ Schedule::command('feedback:send-reminders')->everyTenMinutes()->withoutOverlapp
 
 // Used / expired sign-up and password-reset codes (only hashes are stored) — nothing to keep.
 Schedule::call(fn () => app(EmailCodeService::class)->prune())->name('email-codes:prune')->daily();
+
+// Lesson audio uploads that were started but never finished (tab closed mid-upload): drop the row and
+// any partial object after a day so they stop counting against the R2 storage allowance.
+Schedule::call(fn () => app(AudioStorageService::class)->sweepAbandoned())->name('audio:sweep-abandoned')->daily();

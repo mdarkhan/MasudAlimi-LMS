@@ -24,6 +24,7 @@ return [
 
     // Pagination
     'previous' => 'পূর্ববর্তী',
+    'per_page' => 'প্রতি পেজে',
     'next' => 'পরবর্তী',
 
     // Empty / states

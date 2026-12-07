@@ -40,6 +40,24 @@ class Appearance
         'slate' => ['bn' => 'স্লেট', 'en' => 'Slate', 'swatch' => ['#3e5368', '#1c2733', '#9fb6cc']],
     ];
 
+    /** Al-Quran pages' Arabic heading colour (owner 2026-12-07). Presentation only. */
+    public const QURAN_ACCENTS = [
+        'gold_dark' => ['bn' => 'ডার্ক মোডে সোনালী, লাইটে সবুজ', 'en' => 'Gold in dark mode, green in light'],
+        'gold' => ['bn' => 'সব সময় সোনালী', 'en' => 'Always gold'],
+        'green' => ['bn' => 'সব সময় সবুজ (প্যালেটের রং)', 'en' => 'Always green (the palette colour)'],
+    ];
+
+    /** Al-Quran verse-end marker designs (owner's models, 2026-12-07) — drawn in resources/views/quran/_marks. */
+    public const AYAH_MARKS = [
+        'classic' => ['bn' => 'ক্লাসিক অলংকার', 'en' => 'Classic ornament'],
+        'medallion' => ['bn' => 'পদক', 'en' => 'Medallion'],
+        'rosette' => ['bn' => 'গোলাপ-নকশা', 'en' => 'Rosette'],
+        'ring' => ['bn' => 'আংটি', 'en' => 'Ring'],
+        'square' => ['bn' => 'চৌকো ফ্রেম', 'en' => 'Square frame'],
+        'cartouche' => ['bn' => 'লম্বা ফ্রেম', 'en' => 'Cartouche'],
+        'cloud' => ['bn' => 'মেঘ-নকশা', 'en' => 'Cloud frame'],
+    ];
+
     public const DEFAULT_DESIGN = 'glass';
 
     public const DEFAULT_PALETTE = 'malachite';
@@ -65,6 +83,16 @@ class Appearance
         $key = $area === self::AREA_PUBLIC ? 'ui_palette_public' : 'ui_palette';
 
         return $this->pick($key, self::PALETTES, self::DEFAULT_PALETTE);
+    }
+
+    public function quranAccent(): string
+    {
+        return $this->pick('quran_accent', self::QURAN_ACCENTS, 'gold_dark');
+    }
+
+    public function ayahMark(): string
+    {
+        return $this->pick('quran_ayah_mark', self::AYAH_MARKS, 'classic');
     }
 
     /** Point the view finder at the current design's overrides (or none). Safe to call repeatedly. */

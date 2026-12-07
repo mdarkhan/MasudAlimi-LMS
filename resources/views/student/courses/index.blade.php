@@ -51,7 +51,7 @@
                 </a>
             @endforeach
         </div>
-        <div class="mt-6">{{ $lessons->links('components.pagination') }}</div>
+        <div class="mt-6">{{ $lessons->links('components.pagination-admin') }}</div>
     @endif
     @endif
 </x-layout.student>

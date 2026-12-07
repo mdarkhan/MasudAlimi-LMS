@@ -48,6 +48,6 @@
                 @endforeach
             </x-ui.table>
         </div>
-        <div class="mt-6">{{ $transactions->links('components.pagination') }}</div>
+        <div class="mt-6">{{ $transactions->links('components.pagination-admin') }}</div>
     @endif
 </x-layout.student>

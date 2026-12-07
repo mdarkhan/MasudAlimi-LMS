@@ -85,6 +85,10 @@ class SettingService
         'ui_design' => ['default' => 'glass', 'type' => 'string', 'group' => 'appearance'],
         'ui_palette' => ['default' => 'malachite', 'type' => 'string', 'group' => 'appearance'],
         'ui_palette_public' => ['default' => 'malachite', 'type' => 'string', 'group' => 'appearance'],
+        // Al-Quran pages: colour of the big Arabic headings (gold_dark = gold in dark mode, palette green in light).
+        'quran_accent' => ['default' => 'gold_dark', 'type' => 'string', 'group' => 'appearance'],
+        // Al-Quran pages: the verse-end marker design (Appearance::AYAH_MARKS).
+        'quran_ayah_mark' => ['default' => 'classic', 'type' => 'string', 'group' => 'appearance'],
 
         // Outgoing mail (super admin → "Email setup"). Defaults = the cPanel mailbox hello@masudalimi.com on its
         // server (use the server's own name: its TLS certificate does not cover mail.masudalimi.com), so the
@@ -102,6 +106,26 @@ class SettingService
         'mail_from_name' => ['default' => 'মাসউদ আলিমী', 'type' => 'string', 'group' => 'mail'],
         // Where staff notices go (new sign-up, course enrolment request). Comma separated.
         'admin_notify_emails' => ['default' => 'hello@masudalimi.com', 'type' => 'string', 'group' => 'mail'],
+
+        // Lesson audio storage (super admin → "অডিও স্টোরেজ", owner decision 2026-12-07): the Cloudflare R2
+        // bucket lesson audio is uploaded to. Like mail_password, the secret key is entered in the admin panel
+        // by owner request — encrypted with APP_KEY ('secret'), write-only in the UI, never logged or shown.
+        'r2_account_id' => ['default' => '', 'type' => 'string', 'group' => 'r2'],
+        'r2_access_key_id' => ['default' => '', 'type' => 'string', 'group' => 'r2'],
+        'r2_secret_access_key' => ['default' => '', 'type' => 'secret', 'group' => 'r2'],
+        'r2_bucket' => ['default' => '', 'type' => 'string', 'group' => 'r2'],
+        // Optional public address (custom domain such as https://audio.masudalimi.com). Empty = the bucket stays
+        // private and every play gets a short-lived signed link instead.
+        'r2_public_url' => ['default' => '', 'type' => 'string', 'group' => 'r2'],
+        // The free allowance the meter measures against, and the largest single upload.
+        'r2_quota_gb' => ['default' => 10, 'type' => 'integer', 'group' => 'r2'],
+        'r2_max_file_mb' => ['default' => 500, 'type' => 'integer', 'group' => 'r2'],
+        // Highest usage alert already sent (0, 80, 95, 100) — so each level pings staff once.
+        'r2_alert_level' => ['default' => 0, 'type' => 'integer', 'group' => 'r2'],
+        // Last full count of the bucket ("check the bucket" button): bytes, objects, when.
+        'r2_bucket_bytes' => ['default' => null, 'type' => 'integer', 'group' => 'r2'],
+        'r2_bucket_objects' => ['default' => null, 'type' => 'integer', 'group' => 'r2'],
+        'r2_cors_ok' => ['default' => false, 'type' => 'boolean', 'group' => 'r2'],
     ];
 
     /** Typed value for a key, falling back to the registered default. */

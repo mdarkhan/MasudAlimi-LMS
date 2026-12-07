@@ -31,6 +31,7 @@ return [
     'books' => 'বইসমূহ',
     'articles' => 'লেখাসমূহ',
     'fatwa' => 'ফতোয়া ও প্রশ্নোত্তর',
+    'quran' => 'আল-কুরআন',
     'zakat' => 'যাকাত ক্যালকুলেটর',
     'ask_ustaz' => 'উস্তাযকে জিজ্ঞাসা করুন',
     'contact' => 'যোগাযোগ',
@@ -68,5 +69,6 @@ return [
     'group_account' => 'অ্যাকাউন্ট',
     'enrollment_requests' => 'ভর্তির আবেদন',
     'mail_settings' => 'ইমেইল সেটআপ',
+    'audio_storage' => 'অডিও স্টোরেজ',
     'appearance' => 'ডিজাইন ও রং',
 ];

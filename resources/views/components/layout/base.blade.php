@@ -75,6 +75,7 @@
          self-hosted font emitted via laravel-vite-plugin's fonts feature, so there is
          no separate Vite::fonts() call needed here — plain @vite() is enough. --}}
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @stack('head')
 
     {{-- The [data-reveal] scroll-reveal (app.css/app.js) starts sections hidden and
          waits for JS to reveal them — with JS entirely off, nothing would ever run the

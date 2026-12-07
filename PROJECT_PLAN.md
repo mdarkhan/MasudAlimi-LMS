@@ -352,6 +352,20 @@ Critical paths that must be green before any module is called complete:
   Bengali dates and durations, reports content gaps instead of inventing content.
 - Seeders: roles/permissions, settings, and the 42 migrated lessons.
 
+**Al-Quran reader (2026-12-07)**
+- Built: public `/quran` (114 surahs + 30 juz) and the surah reader — tajweed colours + legend, verse-by-verse or
+  Arabic-only reading, Bengali (Muhiuddin Khan, Zohurul Hoque) and English translations, 17 reciters, bottom player
+  (verse play/next/repeat/speed, highlight + autoscroll), settings drawer, copy/share. Text and audio stream from Al Quran
+  Cloud in the browser; nothing stored. Checked locally in Chromium (desktop + phone width, light + dark); playback
+  verified. Not yet checked on a real iPhone/Safari.
+
+**Lesson audio on Cloudflare R2 (2026-12-07)**
+- Built and tested against an in-memory fake bucket (`AudioStorageTest`): super-admin "অডিও স্টোরেজ" page
+  (credentials, encrypted secret, connection test + automatic CORS, usage gauge / per-course / monthly charts,
+  unused-file cleanup, 80/95/100% alerts), direct browser→R2 upload on the lesson form, the student player.
+- **Not yet verified against a real R2 bucket** — waits for the owner's Cloudflare account details. Drive links
+  keep working for existing lessons.
+
 ### Application layer (phase 2)
 
 - **Domain hardening**: attempt terminal states are one-way and a late submit is recorded as

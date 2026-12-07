@@ -204,15 +204,20 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
 - **English UI uses the platform's system font stack, not Kalpurush.** `html[lang='en']` re-points `--font-sans` to
   `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial` (the stack flynode.io renders
   with — its Geist Sans is declared but never applied) and keeps `'kalpurush'` AFTER it, so Bengali content (always Bengali,
-  even in the English UI) still falls through to Kalpurush. Bengali UI is unchanged (Kalpurush first). No extra font download.
+  even in the English UI) still falls through to Kalpurush. **Bengali UI (owner 2026-12-07): Kalpurush's `@font-face` has a `unicode-range` (Bengali + danda/ZWJ/dotted circle + Arabic), so Latin
+  letters, digits and punctuation never come from Kalpurush — they fall through to the same system stack, so English reads the same in
+  both interfaces.** Kalpurush stays first in the Bengali stack for Bengali glyphs and line metrics. No extra font download.
 - **Sidebar = `x-layout.sidebar-nav`** (desktop sidebar and phone drawer both use it). Nav items carry a `group`;
   consecutive items of one group render as a section under a small coloured caption (iOS grouped-list style), and every
   row leads with a coloured icon tile like the iOS Settings app — tile colour per icon is the `$tiles` map in
   `nav-item.blade.php`, caption colour the `$sections`/`$tones` map in `sidebar-nav`.
+- **Phone dock (Glass, owner 2026-12-07)**: tinted in the palette's deep `--panel` (`--panel-dark` in dark mode) with white labels via
+  `.glass.dock-glass`, not plain white/near-black. Pages with a dock pad their bottom by `9rem + safe-area` (both designs' app.blade) so
+  the last element (e.g. the next-class button) is never hidden under it.
 - **iOS look (2026-12-05)** lives in app.css: `.glass` (translucent blurred header / tab bar / sidebar), `.glass-panel`
   (near-opaque floating material for menus, dialogs, the drawer — a panel inside the header cannot blur, the header is its
   backdrop root), `.menu-panel` / `.menu-item` / `.menu-sep` + `menu-enter/leave/from/to` for EVERY pull-down menu, the
-  `.segmented` control, `.press` tap feedback, and one global `select` rule (chevron + padding) so every `<select>` matches.
+  `.segmented` control, `.press` tap feedback, and one global `select` rule (chevron + padding) so every `<select>` matches. **The opened list** (owner 2026-12-07 sample) is styled with the browser's `appearance: base-select` inside `@supports` (floating card 8px under the field, 40px rows, brand-tinted chosen row with a check) — Chrome/Edge/Android and Safari 27+; others keep their native list. Never replace selects with a JS dropdown for this.
   A menu inside an `overflow-hidden` box (tables) uses Alpine `popMenu` (app.js: fixed-positioned, flips up). Icons:
   `x-ui.icon` (SF-Symbols-like; an icon's main shape has class `ic-body`, filled softly under `.icon-fill`). Admin groups: academic, content, system; student
   groups: learning, progress, connect, account (each layout sorts its `$nav` by a `$groupOrder`; a new item needs a
@@ -237,6 +242,8 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
     palettes re-point only the brand family + `--panel`/`--glow` per theme (light and `html.dark[...]` blocks).
     A new palette needs both blocks, the `PALETTES` entry, and its pairings measured ≥ 4.5:1 like the others.
   - When the owner asks to change "the Glass design" or "the Manuscript design", change only that design's files/CSS.
+- **Bengali glyphs overhang their box** (Kalpurush + size-adjust), so `.truncate` is overridden in app.css to
+  `overflow: clip; overflow-clip-margin: .25em` — same ellipsis, no sliced first letter. Don't put it back to hidden.
 - **Never put `@disabled` / `@checked` / `@selected` directives inside an `<x-...>`
   component tag** — it generates a dangling `endif`. Use a bound attribute
   (`:disabled="$expr"`) instead. Plain HTML elements are fine.
@@ -245,6 +252,15 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
   resource labels may contain legacy `<br />` — render with `resource_label_html()`,
   which escapes everything and keeps only the break.
 - Money/points/scores render right-aligned with `tabular-nums`.
+- **Date / time picker (owner 2026-12-07)**: `resources/js/datepicker.js` enhances EVERY `<input type="date">` and
+  `<input type="datetime-local">` site-wide into a Material-style dialog (brand header, round days, year list, clock dial
+  for the time; `.dp-*` CSS in app.css, theme tokens only). The input becomes hidden and keeps its name + ISO value
+  (`Y-m-d` / `Y-m-d\TH:i`); choosing fires a real `change`, so `onchange="this.form.submit()"` still works. Just write a
+  normal date input — never add a second picker library. `required` hides the "clear" button; `min`/`max` are honoured.
+- **Admin list page size (owner 2026-12-07)**: every paginated admin list uses `App\Support\PerPage::resolve($request)`
+  (25/50/100/200, default 50) and renders `links('components.pagination-admin')` (page links + "per page" select). A
+  `?per_page=` choice is saved on the staff member (`users.per_page`) and applies to all admin lists afterwards. The student panel's lists (lessons, points, leaderboards) use the same pair (owner 2026-12-07). A new
+  list must use both.
 
 ## Interface language (i18n)
 
@@ -573,6 +589,81 @@ Ustaz, Zakat calculator and the calendar. Conventions, all centralised:
   authenticated `x-layout.app` sets `:noindex`. `robots.txt` + `sitemap.xml` are dynamic
   (`SitemapController`) and the sitemap lists only `Post::scopePublic()` rows.
 
+## Al-Quran reader (owner decision 2026-12-07)
+
+Public `/quran` (surah + juz list) and `/quran/{1..114}` (`QuranController`, views `quran/*`, logic `resources/js/quran.js`).
+Layout modelled on quran.com (surah sidebar/drawer, sticky toolbar with juz/page, verse-by-verse vs Arabic-only reading,
+tajweed colour legend dropdown, settings drawer, bottom player) in the site's own design.
+
+- **Nothing is stored or proxied.** The BROWSER fetches text (`quran-tajweed` edition), translations (`bn.bengali`,
+  `bn.hoque`, `en.sahih`) and verse-by-verse audio (`ar.*`, files on cdn.islamic.network) straight from Al Quran Cloud
+  (`api.alquran.cloud/v1`, free, no key, CORS open). The server only knows the Bengali surah names (`QuranMeta`). Do not add a
+  server-side fetch, cache table or copied audio — the owner asked for no storage. Readers' preferences + a 7-day copy of the
+  surah list live in their own localStorage only.
+- Al Quran Cloud terms: free; streaming/embedding allowed for personal and educational use; credit the source, translators by
+  name and reciters — the reader's footer line does this (`quran.source`). Quran.com's own API was rejected (keys, 7-day
+  Content-Sync rule for websites).
+- Tajweed markup `[code[text]` / `[code:id[text]` is turned into `.tj-{code}` spans after HTML-escaping; colours are CSS vars
+  (`--tj-*`, lighter set under `.dark`). The tajweed edition omits the bismillah from each first ayah; the page shows it
+  separately (not for 1 and 9).
+- The surah/juz number badge on `/quran` is the rosette without its inner flourishes (`#am-rosette-plain` in
+  `quran/_marks`): gold and green lobes, cream centre, the number alone in dark green (100–114 one step smaller so Latin
+  digits fit too). Gold here and in the verse markers is by the owner's explicit request (2026-12-07) — the decorative
+  exception to "gold = achievements only".
+- Also gold in DARK mode only: the big Arabic headings (`.quran-gold`, quran.com-style, owner 2026-12-07).
+- Makki/Madani carry a Kaaba / Masjid an-Nabawi icon (`#ic-kaaba`, `#ic-madina` in `quran/_symbols`, shared by both pages).
+- Sidebar tabs: সূরা · আয়াত (surah list + verse numbers, jumps in place or to `?startingVerse=`) · পারা. There is no
+  "page" tab (Al Quran Cloud has page numbers but jumping needs an extra lookup — not asked for).
+- "Continue reading" = `quran:last` in the reader's localStorage (`{s, a, at}`, saved from the visible/playing verse),
+  shown as a card on `/quran`. No account or server state; a reading goal was deliberately left out (owner).
+- **Views (owner 2026-12-07):** verse by verse shows Arabic + meaning / Arabic only / meaning only (`prefs.verseShow`);
+  reading mode shows Arabic or the continuous meaning (`prefs.readShow`). The switch is `quran/_mode_toggle`:
+  [আয়াত ধরে | পড়ার মোড], and choosing পড়ার মোড turns that button into [আরবি | অর্থ] in place (no separate row).
+  Reading Arabic is split into the 604-page Madinah mushaf pages (each verse's `page` from the API) with the page number
+  under each — line breaks are the browser's; exact printed lines would need KFGQPC per-page fonts.
+- Bismillah (not 1 / 9) = the U+FDFD sign in Scheherazade New between gold ornaments, meaning below (`quran.bismillah_meaning`).
+- Verse numbers are centred on their measured ink (`--digit-shift`, from Scheherazade New 700 pixels) — re-measure if the
+  digit font changes. Share links use the absolute `route()` URL as is (never prefix `location.origin`).
+- **Scripts:** Uthmani and Tajweed come from Al Quran Cloud's `quran-tajweed` (colours on/off); **IndoPak** from the
+  public-domain fawazahmed0/quran-api on jsDelivr (`ara-quranindopak`, a copy of the King Fahd Complex Nastaleeq text),
+  fetched in the browser like everything else and drawn in Scheherazade New (`.quran-indopak`). If that source fails the
+  reader falls back to Uthmani.
+- **Verse-end marker** = the Amiri Quran ayah ornament (U+06DD) in gold over a green oval, number in cream (`medal()` in quran.js, `.ayah-mark` CSS; owner chose this over a drawn medallion).
+- **Marker design** is a super-admin choice too: ডিজাইন ও রং → আয়াতের শেষ চিহ্ন (`quran_ayah_mark`: classic default |
+  medallion | rosette | ring | square | cartouche | cloud, the owner's models). Drawn designs are SVG symbols in `quran/_marks`;
+  **every design must fit the widest 3-digit verse number (٢٠٣ — Amiri digits are .585em each) at a large size**: each
+  `.am-*` sets its box (--mw/--mh) and digit sizes (--mf, --mf3) for that; check a new design with ٢٠٣ before adding it.
+  Verse numbers are **bold** — Scheherazade New 700 (loaded with the Quran fonts; Amiri Quran has no bold). The rosette's
+  cream centre holds only the number (owner: no flourishes inside).
+  `medal()` in quran.js and `quran/_mark.blade.php` build the same markup — change both together.
+- **Heading colour** is a super-admin choice: ডিজাইন ও রং → কুরআন পাতার রং (`quran_accent`: gold_dark default | gold | green),
+  applied as `.quran-accent-*` on the page root. Presentation only.
+- Arabic font: Amiri Quran from Google Fonts, linked only on these pages (`quran/_font`, `@stack('head')` in base layout).
+- The public header shows its full menu from `2xl` (eight items no longer fit at `xl`); below that the hamburger menu.
+
+## Lesson audio on Cloudflare R2 (owner decision 2026-12-07)
+
+Replaces Google Drive for NEW lesson audio (Drive was slow: its whole preview page loaded in an iframe). Drive/other
+links still work; a lesson's source is `media_provider` = `r2` | `google_drive` | `external` | `none`.
+
+- **`AudioStorageService` is the only writer of `media_files`.** Upload = `begin()` (type by extension, size, quota →
+  `pending` row + signed PUT URL, 30 min) → the BROWSER PUTs straight to R2 (`resources/js/audio.js` `audioUploader`,
+  progress/speed/ETA/cancel; the file never passes through FlyNode) → `complete()` HEADs the object and records the
+  REAL size (never the browser's claim) → `ready`. A lesson may only point (`lessons.audio_file_id`) at a `ready` file.
+- **Credentials are entered by the super admin** on "অডিও স্টোরেজ" (`Admin\AudioStorageController`, `role:super_admin`),
+  by owner request — like `mail_password`, `r2_secret_access_key` is a `secret` setting (encrypted, write-only, never
+  audited). Saving = connection test: probe, then set the bucket CORS for the site's origins (needs an "Admin Read &
+  Write" token; otherwise the page shows the JSON rule to paste in Cloudflare and `r2_cors_ok` stays false).
+- `AudioBucket` (interface) / `R2Bucket` (S3 API, endpoint `{account}.r2.cloudflarestorage.com`) is bound in
+  `AppServiceProvider` and rebuilt from settings on every resolve; tests bind `Tests\Support\FakeAudioBucket`.
+- Playback: `r2_public_url` (custom domain) when set, else a 6-hour signed GET link. Students get `audioPlayer`
+  (±15 s, speed, resume position per lesson in localStorage) — no iframe.
+- Space: replacing/removing a lesson's audio, or deleting the lesson, deletes the old object (kept if another lesson
+  uses it). Pending uploads older than a day are swept daily (`audio:sweep-abandoned`). Quota (`r2_quota_gb`, default
+  10 = R2's free tier) counts ready + in-flight files; super admins get ONE bell alert per level (80/95/100%,
+  `r2_alert_level`). Do NOT add multi-account "overflow" across several Cloudflare accounts (the owner asked, was advised against it —
+  likely against Cloudflare's terms and would risk the account that also runs the domain).
+
 ## Student ↔ ustaz messaging
 
 A chat-style thread between a logged-in student and the ustaz side. **Distinct from the public
@@ -717,6 +808,12 @@ Admin builder/results under `perm:feedback.manage` (`Admin\FeedbackController`);
 - **Student routes carry no entry id** — a toggle is always the authenticated student's own row
   for today, so there is nothing to tamper with. `PUT /amol/{amol}/toggle` only ever needs the
   deed id.
+- **Ustaz board (`admin.amol.index`, owner 2026-12-07)**: every ACTIVE student with the chosen day's filled % (today by
+  default, `?date=` clamped like the student side), a 7-day trend and whether that day already has a comment —
+  `AmolStatsService::overview()` (three grouped queries for the whole list, never one per student). Summary tiles double
+  as filters (full / partial / not started / commented); sort by roll, most, least or 7-day average.
+- **Comment from the board (owner 2026-12-07)**: each board card's "মন্তব্য দিন" unfolds a box that saves through the same
+  `admin.amol.note` route as JSON (`amolBoardNote` in app.js) — same `AmolService::saveNote()`, same notification.
 - **The ustaz side never writes a checkmark**, only a per-day NOTE (`AmolDayNote`, one per
   student+date, `unique(user_id, date)`). Unlike entries, a note may be saved for ANY date — the
   ustaz reviews after the fact — validated `before_or_equal:today` server-side regardless.

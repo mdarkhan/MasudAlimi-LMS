@@ -32,6 +32,10 @@ class AppearanceController extends Controller
             'publicPalette' => $this->appearance->palette(Appearance::AREA_PUBLIC),
             'designs' => Appearance::DESIGNS,
             'palettes' => Appearance::PALETTES,
+            'quranAccent' => $this->appearance->quranAccent(),
+            'quranAccents' => Appearance::QURAN_ACCENTS,
+            'ayahMark' => $this->appearance->ayahMark(),
+            'ayahMarks' => Appearance::AYAH_MARKS,
         ]);
     }
 
@@ -41,12 +45,16 @@ class AppearanceController extends Controller
             'ui_design' => ['required', 'string', Rule::in(array_keys(Appearance::DESIGNS))],
             'ui_palette' => ['required', 'string', Rule::in(array_keys(Appearance::PALETTES))],
             'ui_palette_public' => ['required', 'string', Rule::in(array_keys(Appearance::PALETTES))],
+            'quran_accent' => ['sometimes', 'string', Rule::in(array_keys(Appearance::QURAN_ACCENTS))],
+            'quran_ayah_mark' => ['sometimes', 'string', Rule::in(array_keys(Appearance::AYAH_MARKS))],
         ]);
 
         $before = [
             'ui_design' => $this->appearance->design(),
             'ui_palette' => $this->appearance->palette(Appearance::AREA_APP),
             'ui_palette_public' => $this->appearance->palette(Appearance::AREA_PUBLIC),
+            'quran_accent' => $this->appearance->quranAccent(),
+            'quran_ayah_mark' => $this->appearance->ayahMark(),
         ];
         $this->settings->set($data, $request->user());
         $this->audit->log('settings.appearance_updated', null, $before, $data, $request->user());

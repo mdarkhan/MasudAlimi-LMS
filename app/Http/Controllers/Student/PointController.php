@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
+use App\Support\PerPage;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class PointController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $user = auth()->user();
         $sort = \App\Support\TableSort::from(request(), ['date', 'reason', 'amount', 'balance'], 'date', 'desc');
@@ -25,7 +27,7 @@ class PointController extends Controller
             'amount' => fn ($q, $d) => $q->orderBy('amount', $d)->orderBy('id', 'desc'),
             'balance' => fn ($q, $d) => $q->orderBy('balance_after', $d)->orderBy('id', 'desc'),
         ])
-                ->paginate(20)->withQueryString(),
+                ->paginate(PerPage::resolve($request))->withQueryString(),
         ]);
     }
 }

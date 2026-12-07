@@ -31,6 +31,8 @@
             </div>
         </x-ui.card>
 
+        @include('admin.lessons._audio')
+
         {{-- Resources --}}
         <x-ui.card x-data="{ rows: {{ Illuminate\Support\Js::from($resourceRows) }} }">
             <div class="flex items-center justify-between mb-4">
@@ -76,16 +78,6 @@
                         <x-ui.input name="duration_label" :value="old('duration_label', $lesson->duration_label ?? '')" />
                     </x-ui.field>
                 </div>
-                <x-ui.field :label="__('lessons.media_source')" name="media_provider">
-                    <x-ui.select name="media_provider">
-                        @foreach (['google_drive' => 'Google Drive', 'external' => __('lessons.media_other'), 'none' => __('lessons.media_none')] as $val => $label)
-                            <option value="{{ $val }}" @selected(old('media_provider', $lesson->media_provider ?? 'google_drive') === $val)>{{ $label }}</option>
-                        @endforeach
-                    </x-ui.select>
-                </x-ui.field>
-                <x-ui.field :label="__('lessons.media_link')" name="media_url">
-                    <x-ui.input name="media_url" :value="old('media_url', $lesson->media_url ?? '')" placeholder="https://drive.google.com/..." />
-                </x-ui.field>
                 <x-ui.field :label="__('lessons.video_url')" name="video_url" :hint="__('lessons.video_url_hint')">
                     <x-ui.input name="video_url" :value="old('video_url', $lesson->video_url ?? '')" placeholder="https://www.youtube.com/watch?v=..." />
                 </x-ui.field>

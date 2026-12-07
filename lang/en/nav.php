@@ -33,6 +33,7 @@ return [
     'books' => 'Books',
     'articles' => 'Articles',
     'fatwa' => 'Fatwa & Q&A',
+    'quran' => 'Al-Quran',
     'zakat' => 'Zakat Calculator',
     'ask_ustaz' => 'Ask Ustaz',
     'contact' => 'Contact',
@@ -68,5 +69,6 @@ return [
     'group_account' => 'Account',
     'enrollment_requests' => 'Enrolment requests',
     'mail_settings' => 'Email setup',
+    'audio_storage' => 'Audio storage',
     'appearance' => 'Design & colours',
 ];

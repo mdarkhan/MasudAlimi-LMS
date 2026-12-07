@@ -10,7 +10,9 @@ use App\Models\QuizAttempt;
 use App\Services\Audit\AuditLogger;
 use App\Services\Quiz\QuizDuplicator;
 use App\Services\Quiz\QuizPurgeService;
+use App\Support\PerPage;
 use App\Support\Slug;
+use App\Support\TableSort;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -26,7 +28,7 @@ class QuizController extends Controller
         $status = $request->query('status');
         $courseFilter = $request->query('course');
 
-        $sort = \App\Support\TableSort::from($request, ['default', 'title', 'course', 'status', 'questions', 'marks', 'attempts'], 'default');
+        $sort = TableSort::from($request, ['default', 'title', 'course', 'status', 'questions', 'marks', 'attempts'], 'default');
         $quizzes = Quiz::query()
             ->with('course', 'lesson')
             ->withCount([
@@ -41,7 +43,7 @@ class QuizController extends Controller
         // Default order is the exam's number, in natural order (সীরাত-০১, ০২ … ১০, ১১), not creation order —
         // exams imported later (০১/০২/০৩) would otherwise sit on top in reverse. A clicked column sorts on top
         // of this stably, so equal values keep exam order too.
-        $quizzes = \App\Support\TableSort::natural($quizzes, fn (Quiz $q) => $q->title);
+        $quizzes = TableSort::natural($quizzes, fn (Quiz $q) => $q->title);
         $quizzes = $sort->paginate($quizzes, [
             'title' => fn ($q) => $q->title,
             'course' => fn ($q) => $q->course?->title,
@@ -49,7 +51,7 @@ class QuizController extends Controller
             'questions' => fn ($q) => $q->questions_count,
             'marks' => fn ($q) => $q->total_marks,
             'attempts' => fn ($q) => $q->official_attempts_count,
-        ], $request, 20);
+        ], $request, PerPage::resolve($request));
 
         return view('admin.quizzes.index', [
             'quizzes' => $quizzes,

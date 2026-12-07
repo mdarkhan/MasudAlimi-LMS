@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
+use App\Support\PerPage;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Services\Courses\CourseEnrollmentService;
+use App\Services\Media\AudioStorageService;
 use App\Services\Progress\LessonProgressService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -42,7 +44,7 @@ class CourseController extends Controller
             ->with('course')
             ->orderBy('course_id')
             ->orderBy('sort_order')
-            ->paginate(18)
+            ->paginate(PerPage::resolve($request))
             ->withQueryString();
 
         return view('student.courses.index', [
@@ -76,12 +78,25 @@ class CourseController extends Controller
                 ->with('error', __('enrollment.lesson_locked'));
         }
 
-        $lesson->load('resources', 'course');
+        $lesson->load('resources', 'course', 'audioFile');
 
         $this->progress->recordView($request->user(), $lesson);
 
+        // Uploaded (R2) audio plays in the site's own player from a public or short-lived signed address.
+        $audioUrl = null;
+        if ($lesson->hasUploadedAudio()) {
+            try {
+                $audioUrl = app(AudioStorageService::class)->playUrl($lesson->audioFile);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+        // A plain .mp3/.m4a link given as an "other" source plays in the same player (no iframe).
+        $audioUrl ??= $lesson->directAudioUrl();
+
         return view('student.courses.show', [
             'lesson' => $lesson,
+            'audioUrl' => $audioUrl,
             'previousLesson' => $this->adjacentLesson($lesson, 'previous'),
             'nextLesson' => $this->adjacentLesson($lesson, 'next'),
         ]);
