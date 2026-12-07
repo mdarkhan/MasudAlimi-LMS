@@ -1,0 +1,27 @@
+# Dependabot — security fixes only (owner decision 2026-12-08).
+# GitHub opens a pull request on its own when a package we use gets a security advisory
+# ("Dependabot security updates", switched on in the repository settings). Routine version
+# bumps are turned off (open-pull-requests-limit: 0) so only real security fixes arrive.
+# A pull request is never merged or deployed automatically: CI runs the tests on it, the owner
+# approves, then it is merged and deployed by hand like any other change.
+version: 2
+updates:
+  - package-ecosystem: composer
+    directory: /
+    schedule:
+      interval: daily
+    open-pull-requests-limit: 0
+    labels: [security]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: daily
+    open-pull-requests-limit: 0
+    labels: [security]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0

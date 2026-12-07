@@ -1,0 +1,39 @@
+# Daily check of every package we use against the public security advisory databases.
+# A failed run means a newly published advisory affects us: GitHub emails the repository owner,
+# and the site's own `security:check-advisories` (daily) rings the super admins' bell as well.
+name: Security audit
+
+on:
+  schedule:
+    - cron: '30 2 * * *'   # 08:30 Dhaka
+  push:
+    branches: [main]
+    paths: [composer.lock, package-lock.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: PHP packages (composer audit)
+        run: composer audit --locked --no-interaction
+
+      - name: JavaScript packages (npm audit)
+        if: always()
+        run: npm audit --package-lock-only --audit-level=high

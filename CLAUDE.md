@@ -675,6 +675,21 @@ links still work; a lesson's source is `media_provider` = `r2` | `google_drive` 
   `r2_alert_level`). Do NOT add multi-account "overflow" across several Cloudflare accounts (the owner asked, was advised against it —
   likely against Cloudflare's terms and would risk the account that also runs the domain).
 
+## Security updates (owner decision 2026-12-08)
+
+Three layers that REPORT security problems; none of them updates or deploys on its own (an update that breaks
+something must never reach live by itself — the owner approves, then it is deployed by hand).
+
+- **GitHub Dependabot**: alerts + "security updates" switched on in the repository settings. `.github/dependabot.yml`
+  sets `open-pull-requests-limit: 0`, so only SECURITY pull requests arrive, never routine version bumps.
+- **GitHub Actions**: `.github/workflows/tests.yml` runs the full suite (MariaDB service, PHP 8.3) on every pull request
+  and push to main; `security-audit.yml` runs `composer audit --locked` + `npm audit --audit-level=high` daily (a
+  failure emails the repo owner).
+- **In the site**: `security:check-advisories` (daily 09:00, `AdvisoryCheckService`) posts the production packages from
+  `composer.lock` to Packagist's public advisory API, matches each `affectedVersions` with `composer/semver`, and
+  announces only NEW advisories (`security_advisory_alerts`, one row per advisory id) — bell to active super admins +
+  one email to `admin_notify_emails`. A Packagist outage is logged and retried the next day; nothing else changes.
+
 ## Student ↔ ustaz messaging
 
 A chat-style thread between a logged-in student and the ustaz side. **Distinct from the public
