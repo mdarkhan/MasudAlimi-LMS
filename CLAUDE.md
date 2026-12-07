@@ -244,6 +244,8 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
   - When the owner asks to change "the Glass design" or "the Manuscript design", change only that design's files/CSS.
 - **Bengali glyphs overhang their box** (Kalpurush + size-adjust), so `.truncate` is overridden in app.css to
   `overflow: clip; overflow-clip-margin: .25em` — same ellipsis, no sliced first letter. Don't put it back to hidden.
+- **The desktop sidebar keeps its scroll position** across page loads (`data-sidebar-scroll`, sessionStorage `sidebar-scroll`,
+  restored by an inline script right after the nav so it never jumps; both designs' app layouts).
 - **Never put `@disabled` / `@checked` / `@selected` directives inside an `<x-...>`
   component tag** — it generates a dangling `endif`. Use a bound attribute
   (`:disabled="$expr"`) instead. Plain HTML elements are fine.
@@ -612,13 +614,22 @@ tajweed colour legend dropdown, settings drawer, bottom player) in the site's ow
   exception to "gold = achievements only".
 - Also gold in DARK mode only: the big Arabic headings (`.quran-gold`, quran.com-style, owner 2026-12-07).
 - Makki/Madani carry a Kaaba / Masjid an-Nabawi icon (`#ic-kaaba`, `#ic-madina` in `quran/_symbols`, shared by both pages).
-- Sidebar tabs: সূরা · আয়াত (surah list + verse numbers, jumps in place or to `?startingVerse=`) · পারা. There is no
-  "page" tab (Al Quran Cloud has page numbers but jumping needs an extra lookup — not asked for).
+- Sidebar tabs: সূরা · আয়াত (surah list + verse numbers, jumps in place or to `?startingVerse=`) · পারা · পৃষ্ঠা (the 604
+  mushaf pages; where each starts comes from Al Quran Cloud `/meta`, cached with the surah list as `quran:meta:v2`).
+- **Usage statistics (owner 2026-12-07)** — the ONE thing the Quran pages store, and only counters: `trackUsage()` in
+  quran.js counts seconds the page is visible (read) and the recitation plays (listen) and POSTs the deltas to
+  `quran.usage` every 30 s and on leaving (sendBeacon, throttle 12/min, ≤90 s per beat). `QuranUsageService` (only writer)
+  upserts `quran_visitor_days` (date + a random browser id `quran:vid` + user_id when signed in; no IP) and
+  `quran_surah_days`. Admin → কুরআন পরিসংখ্যান (`admin.quran-stats.index`, any admin) shows totals, daily charts, top
+  surahs and the signed-in people who spent most time (guests never named), for presets or any from–to; the admin
+  dashboard has a 7-day card. Never store Quran text/audio here.
 - "Continue reading" = `quran:last` in the reader's localStorage (`{s, a, at}`, saved from the visible/playing verse),
   shown as a card on `/quran`. No account or server state; a reading goal was deliberately left out (owner).
 - **Views (owner 2026-12-07):** verse by verse shows Arabic + meaning / Arabic only / meaning only (`prefs.verseShow`);
-  reading mode shows Arabic or the continuous meaning (`prefs.readShow`). The switch is `quran/_mode_toggle`:
-  [আয়াত ধরে | পড়ার মোড], and choosing পড়ার মোড turns that button into [আরবি | অর্থ] in place (no separate row).
+  reading mode shows Arabic or the continuous meaning (`prefs.readShow`). The switch is `quran/_mode_toggle`: the mode in
+  use opens in place into its choices — [আরবি ও অর্থ | শুধু আরবি | শুধু অর্থ | পড়ার মোড] or [আয়াত ধরে | আরবি | অর্থ] — no separate
+  row anywhere. Every surah OPENS verse by verse (`loadPrefs` forces `mode`). The sidebar opens on সূরা; only a jump made from
+  the sidebar itself (`goTo`) hands its tab to the next page, once (sessionStorage `quran:listTab`, removed on read).
   Reading Arabic is split into the 604-page Madinah mushaf pages (each verse's `page` from the API) with the page number
   under each — line breaks are the browser's; exact printed lines would need KFGQPC per-page fonts.
 - Bismillah (not 1 / 9) = the U+FDFD sign in Scheherazade New between gold ornaments, meaning below (`quran.bismillah_meaning`).

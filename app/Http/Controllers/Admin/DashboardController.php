@@ -31,7 +31,10 @@ class DashboardController extends Controller
 
         $activeStudents = User::query()->students()->where('status', User::STATUS_ACTIVE)->count();
 
+        $quranWeek = app(\App\Services\Quran\QuranUsageService::class)->report($now->startOfDay()->subDays(6), $now->startOfDay());
+
         return view('admin.dashboard', [
+            'quranWeek' => $quranWeek,
             'activeStudents' => $activeStudents,
             // Feedback forms taking answers right now, closing soonest first, with their response counts.
             'openFeedback' => $user->hasPermission('feedback.manage')

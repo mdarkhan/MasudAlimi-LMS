@@ -15,6 +15,8 @@ return [
     'starts_at' => 'from :surah, verse :ayah',
     'continue_reading' => 'Continue reading',
     'verse_n' => 'Verse :n',
+    'tab_page' => 'Page',
+    'page_search' => 'Page number (1–604)',
     'tab_verse' => 'Verse',
     'verse_search' => 'Verse no.',
     'surahs' => 'Surahs',

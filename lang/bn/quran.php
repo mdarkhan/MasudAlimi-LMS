@@ -15,6 +15,8 @@ return [
     'starts_at' => ':surah, আয়াত :ayah থেকে',
     'continue_reading' => 'পড়া চালিয়ে যান',
     'verse_n' => 'আয়াত :n',
+    'tab_page' => 'পৃষ্ঠা',
+    'page_search' => 'পৃষ্ঠা নম্বর লিখুন (১–৬০৪)',
     'tab_verse' => 'আয়াত',
     'verse_search' => 'আয়াত নম্বর',
     'surahs' => 'সূরাসমূহ',

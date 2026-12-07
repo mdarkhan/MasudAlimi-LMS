@@ -96,6 +96,25 @@ window.richKeys = function (e, onEnter) {
 // (the amol date / month navigation). There is no client-side routing, so a plain link would
 // land at the top; instead the scroll offset is stashed just before leaving and restored on
 // arrival. Links opt in with data-keep-scroll; other code can call window.keepScroll().
+// The desktop sidebar remembers how far it was scrolled (restored pre-paint in the app layouts).
+document.addEventListener('DOMContentLoaded', () => {
+    const nav = document.querySelector('[data-sidebar-scroll]');
+    if (!nav) return;
+    // The pre-paint restore ran before the footer under the list existed, when the list was still taller and could
+    // not scroll as far — so a menu scrolled to the very bottom came back one row short. Now the layout is final, set
+    // it again (and once more after fonts/images settle) before anything is saved.
+    let saved = 0;
+    try { saved = +sessionStorage.getItem('sidebar-scroll') || 0; } catch (e) {}
+    const restore = () => { if (Math.abs(nav.scrollTop - saved) > 1) nav.scrollTop = saved; };
+    restore();
+    requestAnimationFrame(restore);
+    window.addEventListener('load', restore, { once: true });
+    const save = () => { saved = nav.scrollTop; try { sessionStorage.setItem('sidebar-scroll', String(nav.scrollTop)); } catch (e) {} };
+    nav.addEventListener('scroll', save, { passive: true });
+    nav.addEventListener('click', save);
+    window.addEventListener('pagehide', save);
+});
+
 window.keepScroll = () => {
     try { sessionStorage.setItem('keepScroll', JSON.stringify({ path: location.pathname, y: window.scrollY })); } catch (e) {}
 };

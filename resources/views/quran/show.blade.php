@@ -7,6 +7,7 @@
         'url' => route('quran.show', '__N__'),
         't' => trans('quran'),
         'mark' => $mark,
+        'usageUrl' => route('quran.usage'),
     ];
     $playSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z"/></svg>';
     $pauseSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4.2" height="15" rx="1.3"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.3"/></svg>';
@@ -75,10 +76,15 @@
                     <button type="button" role="tab" class="segmented-item flex-1" :aria-current="listTab === 'surah'" @click="listTab = 'surah'">{{ __('quran.tab_surah') }}</button>
                     <button type="button" role="tab" class="segmented-item flex-1" :aria-current="listTab === 'verse'" @click="listTab = 'verse'; pickSurah = n; $nextTick(() => scrollListToCurrent())">{{ __('quran.tab_verse') }}</button>
                     <button type="button" role="tab" class="segmented-item flex-1" :aria-current="listTab === 'juz'" @click="listTab = 'juz'; $nextTick(() => scrollListToCurrent())">{{ __('quran.tab_juz') }}</button>
+                    <button type="button" role="tab" class="segmented-item flex-1" :aria-current="listTab === 'page'" @click="listTab = 'page'; $nextTick(() => scrollListToCurrent())">{{ __('quran.tab_page') }}</button>
                 </div>
                 <button type="button" @click="listOpen = false" class="lg:hidden press grid place-items-center size-9 rounded-full hover:bg-ink/5" aria-label="{{ __('quran.close') }}"><x-ui.icon name="close" class="w-5 h-5" /></button>
             </div>
-            <div class="flex gap-2 px-3 pb-2" x-show="listTab !== 'juz'">
+            <div class="px-3 pb-2" x-show="listTab === 'page'" x-cloak>
+                <input x-model="pageQ" type="search" inputmode="numeric" placeholder="{{ __('quran.page_search') }}" aria-label="{{ __('quran.page_search') }}"
+                       class="w-full rounded-xl bg-surface-raised border border-line px-3 py-2 text-base sm:text-sm outline-none focus:border-brand">
+            </div>
+            <div class="flex gap-2 px-3 pb-2" x-show="listTab === 'surah' || listTab === 'verse'">
                 <div class="relative flex-1 min-w-0">
                     <x-ui.icon name="search" class="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-muted" />
                     <input x-model="q" type="search" placeholder="{{ __('quran.search') }}" aria-label="{{ __('quran.search') }}"
@@ -124,6 +130,19 @@
                 </nav>
             </div>
 
+            {{-- Mushaf pages (604): where each one starts; the page being read is highlighted --}}
+            <nav x-show="listTab === 'page'" x-cloak class="flex-1 overflow-y-auto px-2 pb-3 overscroll-contain" aria-label="{{ __('quran.tab_page') }}">
+                <template x-for="p in pageList()" :key="p.n">
+                    <button type="button" @click="goTo(p.surah, p.ayah)" :data-current-surah="listTab === 'page' && visible.page === p.n ? '' : null"
+                            class="w-full flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm text-start transition"
+                            :class="visible.page === p.n ? 'bg-brand-tint text-brand font-bold' : 'text-ink hover:bg-ink/5'">
+                        <span class="w-9 text-center text-xs tabular-nums" :class="visible.page === p.n ? '' : 'text-muted'" x-text="bnNum(p.n)"></span>
+                        <span class="flex-1 min-w-0 truncate" x-text="@js(__('quran.page')).replace(':n', bnNum(p.n))"></span>
+                        <span class="text-[11px] text-muted truncate max-w-[8.5rem]" x-text="surahs[p.surah - 1] ? surahName(surahs[p.surah - 1]) + ' ' + bnNum(p.surah) + ':' + bnNum(p.ayah) : ''"></span>
+                    </button>
+                </template>
+            </nav>
+
             {{-- Juz --}}
             <nav x-show="listTab === 'juz'" x-cloak class="flex-1 overflow-y-auto px-2 pb-3 overscroll-contain">
                 <template x-for="(j, i) in juzs" :key="i">
@@ -141,15 +160,7 @@
         {{-- ── The surah ────────────────────────────────────────────────────────────────────────────── --}}
         <div class="min-w-0 py-6">
             {{-- phone: view switch --}}
-            <div class="sm:hidden mb-3">@include('quran._mode_toggle', ['wide' => true])</div>
-            {{-- what to show: verse by verse = Arabic + meaning / Arabic / meaning; reading = Arabic / meaning --}}
-            <div class="mb-4 flex justify-center">
-                <div class="segmented" role="group" aria-label="{{ __('quran.show_what') }}" x-show="prefs.mode === 'translation'">
-                    <button type="button" class="segmented-item px-3!" :aria-current="prefs.verseShow === 'both'" @click="prefs.verseShow = 'both'">{{ __('quran.show_both') }}</button>
-                    <button type="button" class="segmented-item px-3!" :aria-current="prefs.verseShow === 'arabic'" @click="prefs.verseShow = 'arabic'">{{ __('quran.show_arabic') }}</button>
-                    <button type="button" class="segmented-item px-3!" :aria-current="prefs.verseShow === 'translation'" @click="prefs.verseShow = 'translation'">{{ __('quran.show_meaning') }}</button>
-                </div>
-            </div>
+            <div class="sm:hidden mb-4">@include('quran._mode_toggle', ['wide' => true])</div>
 
             {{-- Header --}}
             <header class="quran-head">
@@ -311,11 +322,6 @@
             <section>
                 <h3 class="quran-set-h">{{ __('quran.reading_view') }}</h3>
                 @include('quran._mode_toggle', ['wide' => true])
-                <div class="segmented w-full mt-2" x-show="prefs.mode === 'translation'">
-                    <button type="button" class="segmented-item flex-1" :aria-current="prefs.verseShow === 'both'" @click="prefs.verseShow = 'both'">{{ __('quran.show_both') }}</button>
-                    <button type="button" class="segmented-item flex-1" :aria-current="prefs.verseShow === 'arabic'" @click="prefs.verseShow = 'arabic'">{{ __('quran.show_arabic') }}</button>
-                    <button type="button" class="segmented-item flex-1" :aria-current="prefs.verseShow === 'translation'" @click="prefs.verseShow = 'translation'">{{ __('quran.show_meaning') }}</button>
-                </div>
             </section>
 
             <section>

@@ -8,7 +8,7 @@ const API = 'https://api.alquran.cloud/v1';
 const INDOPAK = (n) => `https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/ara-quranindopak/${n}.json`;
 export const SCRIPTS = ['uthmani', 'indopak', 'tajweed'];
 const PREFS_KEY = 'quran:prefs';
-const META_KEY = 'quran:meta:v1';
+const META_KEY = 'quran:meta:v2';   // v2 adds where each of the 604 mushaf pages starts
 const LAST_KEY = 'quran:last';   // where this browser stopped reading — {s, a, at}; this browser only
 
 export const TRANSLATIONS = [
@@ -93,13 +93,14 @@ async function getJson(url, raw = false) {
 export async function surahMeta() {
     try {
         const cached = JSON.parse(localStorage.getItem(META_KEY) || 'null');
-        if (cached && Date.now() - cached.at < 7 * 864e5 && cached.surahs?.length === 114) return cached;
+        if (cached && Date.now() - cached.at < 7 * 864e5 && cached.surahs?.length === 114 && cached.pages?.length === 604) return cached;
     } catch { /* ignore */ }
     const [surahs, meta] = await Promise.all([getJson(`${API}/surah`), getJson(`${API}/meta`)]);
     const data = {
         at: Date.now(),
         surahs: surahs.map((s) => ({ n: s.number, ar: s.name, en: s.englishName, meaning: s.englishNameTranslation, ayahs: s.numberOfAyahs, type: s.revelationType })),
         juzs: meta.juzs.references.map((r) => ({ surah: r.surah, ayah: r.ayah })),
+        pages: meta.pages.references.map((r) => ({ surah: r.surah, ayah: r.ayah })),
     };
     try { localStorage.setItem(META_KEY, JSON.stringify(data)); } catch { /* full or private mode */ }
     return data;
@@ -113,6 +114,7 @@ function loadPrefs() {
         delete p.tajweed;
         if (!SCRIPTS.includes(p.script)) p.script = DEFAULTS.script;
         if (!['both', 'arabic', 'translation'].includes(p.verseShow)) p.verseShow = 'both';
+        p.mode = 'translation';   // owner 2026-12-07: a surah always opens verse by verse
         if (!['arabic', 'translation'].includes(p.readShow)) p.readShow = 'arabic';
         p.translations = (p.translations || []).filter((t) => TRANSLATIONS.some((x) => x.id === t));
         if (!RECITERS.some((r) => r.id === p.reciter)) p.reciter = DEFAULTS.reciter;
@@ -131,6 +133,49 @@ export function lastRead() {
     }
 }
 
+/* ------------------------------------------------------------------ usage (time spent) */
+
+/**
+ * Counts how long this visitor reads (page visible) and listens (audio playing), and reports the deltas to
+ * /quran/usage every 30 s and when leaving (sendBeacon). Only counters reach the server; the visitor id is a random
+ * value this browser made for itself. `isPlaying` tells whether the recitation is playing right now.
+ */
+export function trackUsage(cfg, surah, isPlaying = () => false) {
+    if (!cfg.usageUrl) return;
+    let vid;
+    try {
+        vid = localStorage.getItem('quran:vid');
+        if (!/^[a-f0-9]{32}$/.test(vid || '')) {
+            vid = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+            localStorage.setItem('quran:vid', vid);
+        }
+    } catch {
+        return;   // no storage → no stable id → do not count
+    }
+    let read = 0;
+    let listen = 0;
+    setInterval(() => {
+        if (document.visibilityState === 'visible') read += 1;
+        if (isPlaying()) listen += 1;
+    }, 1000);
+    const send = (beacon) => {
+        if (read === 0 && listen === 0) return;
+        const body = new FormData();
+        body.append('_token', document.querySelector('meta[name="csrf-token"]')?.content ?? '');
+        body.append('v', vid);
+        body.append('s', String(surah || 0));
+        body.append('r', String(Math.min(read, 90)));
+        body.append('l', String(Math.min(listen, 90)));
+        read = 0;
+        listen = 0;
+        if (beacon && navigator.sendBeacon) navigator.sendBeacon(cfg.usageUrl, body);
+        else fetch(cfg.usageUrl, { method: 'POST', body, keepalive: true, credentials: 'same-origin' }).catch(() => {});
+    };
+    setInterval(() => send(false), 30000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') send(true); });
+    window.addEventListener('pagehide', () => send(true));
+}
+
 /* ------------------------------------------------------------------ surah list (index) */
 
 export function quranIndex(cfg) {
@@ -145,6 +190,7 @@ export function quranIndex(cfg) {
         last: lastRead(),
         bnNum,
         async init() {
+            trackUsage(cfg, 0);
             await this.load();
         },
         async load() {
@@ -198,10 +244,23 @@ export function quranReader(cfg) {
         loading: true,
         failed: false,
         listOpen: false,
-        listTab: 'surah',      // sidebar: 'surah' | 'verse' | 'juz'
+        // sidebar: 'surah' | 'verse' | 'juz' | 'page' — kept for this browsing session, so jumping to a page in another
+        // surah lands with the পৃষ্ঠা tab still open (owner 2026-12-07)
+        listTab: (() => {
+            // 'সূরা' by default; only a jump made FROM the sidebar (goTo) hands its tab to the next page, once.
+            try {
+                const t = sessionStorage.getItem('quran:listTab');
+                sessionStorage.removeItem('quran:listTab');
+                return ['surah', 'verse', 'juz', 'page'].includes(t) ? t : 'surah';
+            } catch {
+                return 'surah';
+            }
+        })(),
         pickSurah: cfg.surah,  // verse tab: whose verses are listed
         verseQ: '',
         juzs: [],
+        pageStarts: [],      // page tab: where each mushaf page starts
+        pageQ: '',
         settingsOpen: false,
         legendOpen: false,
         q: '',
@@ -218,6 +277,7 @@ export function quranReader(cfg) {
 
         async init() {
             MARK = cfg.mark || 'classic';
+            trackUsage(cfg, cfg.surah, () => this.playing);
             this.$watch('prefs', () => {
                 try { localStorage.setItem(PREFS_KEY, JSON.stringify(this.prefs)); } catch { /* ignore */ }
             }, { deep: true });
@@ -234,7 +294,7 @@ export function quranReader(cfg) {
             this.audio.addEventListener('ended', () => this.onEnded());
             this.audio.addEventListener('error', () => this.onAudioError());
 
-            surahMeta().then((m) => { this.surahs = m.surahs; this.juzs = m.juzs; this.$nextTick(() => this.scrollListToCurrent()); }).catch(() => {});
+            surahMeta().then((m) => { this.surahs = m.surahs; this.juzs = m.juzs; this.pageStarts = m.pages || []; this.$nextTick(() => this.scrollListToCurrent()); }).catch(() => {});
             await this.load();
         },
 
@@ -262,7 +322,7 @@ export function quranReader(cfg) {
                 this.visible = { juz: this.ayahs[0]?.juz, page: this.ayahs[0]?.page };
                 if (this.prefs.script === 'indopak') await this.loadIndopak();
                 this.loading = false;
-                this.$nextTick(() => { this.observe(); this.jumpToStart(); });
+                this.$nextTick(() => { this.observe(); this.jumpToStart(); setTimeout(() => this.scrollListToCurrent(), 450); });
             } catch {
                 this.failed = true;
                 this.loading = false;
@@ -370,8 +430,14 @@ export function quranReader(cfg) {
             const top = el.getBoundingClientRect().top + window.scrollY - 140;
             window.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : behavior });
         },
+        /** Centre the current surah / verse / juz / page row inside its own list — never scrolls the page itself. */
         scrollListToCurrent() {
-            this.$root.querySelectorAll('[data-current-surah]').forEach((el) => el.scrollIntoView({ block: 'center' }));
+            this.$root.querySelectorAll('[data-current-surah]').forEach((el) => {
+                const list = el.closest('nav');
+                if (!list || !el.offsetParent) return;   // hidden tab
+                const delta = el.getBoundingClientRect().top - list.getBoundingClientRect().top;
+                list.scrollTop += delta - list.clientHeight / 2 + el.offsetHeight / 2;
+            });
         },
         observe() {
             this._io?.disconnect();
@@ -394,6 +460,7 @@ export function quranReader(cfg) {
             return out;
         },
         setMode(m) { this.prefs.mode = m; this.$nextTick(() => this.observe()); },
+        setVerseShow(v) { this.prefs.mode = 'translation'; this.prefs.verseShow = v; this.$nextTick(() => this.observe()); },
         setReadShow(v) { this.prefs.mode = 'reading'; this.prefs.readShow = v; this.$nextTick(() => this.observe()); },
 
         remember(ayah) {
@@ -411,11 +478,18 @@ export function quranReader(cfg) {
             const all = Array.from({ length: total }, (_, i) => i + 1);
             return q ? all.filter((v) => String(v).startsWith(q)) : all;
         },
+        /** Page tab: the pages to list, narrowed by the typed page number (Bengali or Latin digits). */
+        pageList() {
+            const q = this.pageQ.trim().replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+            const all = this.pageStarts.map((p, i) => ({ n: i + 1, ...p }));
+            return q ? all.filter((p) => String(p.n).startsWith(q)) : all;
+        },
         goTo(surah, ayah) {
             if (surah === this.n) {
                 this.listOpen = false;
                 this.scrollToAyah(ayah);
             } else {
+                try { sessionStorage.setItem('quran:listTab', this.listTab); } catch { /* ignore */ }
                 location.href = this.url(surah, ayah);
             }
         },

@@ -1,4 +1,4 @@
-@php $cfg = ['names' => $names, 'meanings' => $meanings, 'url' => route('quran.show', '__N__')]; @endphp
+@php $cfg = ['names' => $names, 'meanings' => $meanings, 'usageUrl' => route('quran.usage'), 'url' => route('quran.show', '__N__')]; @endphp
 @include('quran._font')
 
 <x-layout.public :title="__('quran.title')" :description="__('quran.intro')" :canonical="route('quran.index')">

@@ -20,6 +20,7 @@ use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\Student;
 use App\Http\Controllers\QuranController;
+use App\Http\Controllers\QuranUsageController;
 use App\Http\Controllers\ZakatController;
 use Illuminate\Support\Facades\Route;
 
@@ -46,6 +47,8 @@ Route::get('zakat-calculator', [ZakatController::class, 'index'])->name('zakat.i
 // nothing is stored or proxied here (owner 2026-12-07).
 Route::get('quran', [QuranController::class, 'index'])->name('quran.index');
 Route::get('quran/{surah}', [QuranController::class, 'show'])->whereNumber('surah')->name('quran.show');
+// Time-spent heartbeat (counters only) — two a minute per reader at most.
+Route::post('quran/usage', [QuranUsageController::class, 'store'])->middleware('throttle:12,1')->name('quran.usage');
 Route::post('zakat-calculator', [ZakatController::class, 'calculate'])->name('zakat.calculate');
 
 Route::get('ask-ustaz', [AskUstazController::class, 'show'])->name('ask-ustaz.show');
@@ -352,6 +355,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         Route::delete('messages/{conversation}/{message}', [Admin\MessageController::class, 'destroyMessage'])->name('messages.message.destroy')->middleware('throttle:60,1');
         Route::delete('messages/{conversation}', [Admin\MessageController::class, 'destroy'])->name('messages.destroy');
     });
+
+    // Al-Quran page usage (time read / listened) — counters only, any admin may look.
+    Route::get('quran-stats', [Admin\QuranStatsController::class, 'index'])->name('quran-stats.index');
 
     // Daily amol tracker — read-only checklists plus a per-day comment.
     Route::middleware('perm:amol.view')->group(function () {

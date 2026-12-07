@@ -33,6 +33,7 @@ return [
     'books' => 'Books',
     'articles' => 'Articles',
     'fatwa' => 'Fatwa & Q&A',
+    'quran_stats' => 'Quran statistics',
     'quran' => 'Al-Quran',
     'zakat' => 'Zakat Calculator',
     'ask_ustaz' => 'Ask Ustaz',

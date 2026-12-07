@@ -41,9 +41,11 @@
                 <x-ui.brand :sub="false" class="nav-full" />
                 <x-ui.brand :compact="true" class="nav-rail-only mx-auto" />
             </div>
-            <nav class="flex-1 p-3 overflow-y-auto overflow-x-hidden hide-scrollbar" aria-label="{{ __('nav.main_menu') }}">
+            <nav data-sidebar-scroll class="flex-1 p-3 overflow-y-auto overflow-x-hidden hide-scrollbar" aria-label="{{ __('nav.main_menu') }}">
                 <x-layout.sidebar-nav :nav="$nav" :context="$context" />
             </nav>
+            {{-- Keep the menu where it was: every click is a full page load, so restore its scroll before paint (owner 2026-12-07). --}}
+            <script>(function (n) { try { n.scrollTop = +sessionStorage.getItem('sidebar-scroll') || 0; var a = n.querySelector('[aria-current=page]'); if (a) { var r = a.getBoundingClientRect(), b = n.getBoundingClientRect(); if (r.top < b.top || r.bottom > b.bottom) a.scrollIntoView({ block: 'nearest' }); } } catch (e) {} })(document.currentScript.previousElementSibling);</script>
             <div class="border-t border-line p-3">
                 <button type="button" onclick="window.toggleSidebar()"
                         class="sidebar-toggle w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-muted hover:text-ink hover:bg-ink/5 transition-colors"

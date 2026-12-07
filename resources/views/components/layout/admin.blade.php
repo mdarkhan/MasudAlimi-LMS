@@ -50,6 +50,8 @@
         $nav[] = ['label' => __('nav.amol'), 'group' => 'content', 'href' => route('admin.amol.index'), 'icon' => 'checklist', 'active' => request()->routeIs('admin.amol.*')];
     }
 
+    $nav[] = ['label' => __('nav.quran_stats'), 'group' => 'content', 'href' => route('admin.quran-stats.index'), 'icon' => 'quran', 'active' => request()->routeIs('admin.quran-stats.*')];
+
     if ($user?->hasPermission('feedback.manage')) {
         $nav[] = ['label' => __('nav.feedback'), 'group' => 'content', 'href' => route('admin.feedback.index'), 'icon' => 'checklist', 'active' => request()->routeIs('admin.feedback.*')];
     }

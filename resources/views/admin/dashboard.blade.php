@@ -53,6 +53,25 @@
         <x-ui.stat :label="__('dashboard.total_points_held')" :value="bn($pointsHeld)" tone="ink" />
     </div>
 
+    {{-- Al-Quran pages: the last seven days at a glance, with a tiny daily listening chart --}}
+    @php
+        $qwDur = fn (int $s) => intdiv($s, 3600) ? bn(intdiv($s, 3600)).' '.__('quran_stats.h').' '.bn(intdiv($s % 3600, 60)).' '.__('quran_stats.m') : bn(intdiv($s, 60)).' '.__('quran_stats.m');
+        $qwMax = max(1, $quranWeek['days']->max('listen_s'));
+    @endphp
+    <a href="{{ route('admin.quran-stats.index') }}" class="group mb-8 flex flex-wrap items-center gap-4 rounded-(--radius-card) border border-line bg-card p-5 shadow-(--shadow-soft) hover:border-brand/40 transition">
+        <span class="grid place-items-center size-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-sm"><x-ui.icon name="quran" class="w-6 h-6" /></span>
+        <span class="min-w-0 flex-1">
+            <span class="block font-bold text-ink">{{ __('quran_stats.card_title') }}</span>
+            <span class="block text-sm text-muted">{{ __('quran_stats.card_line', ['visitors' => bn($quranWeek['visitors']), 'listen' => $qwDur($quranWeek['listen_seconds'])]) }}</span>
+        </span>
+        <span class="flex items-end gap-1 h-10" aria-hidden="true">
+            @foreach ($quranWeek['days'] as $d)
+                <span class="w-2.5 rounded-sm {{ $d->listen_s ? 'bg-emerald-500' : 'bg-line' }}" style="height: {{ max(12, round($d->listen_s / $qwMax * 100)) }}%"></span>
+            @endforeach
+        </span>
+        <span class="text-sm font-semibold text-brand group-hover:underline">{{ __('quran_stats.card_link') }} →</span>
+    </a>
+
     {{-- Open feedback forms: how many students have answered so far. --}}
     @if ($openFeedback->isNotEmpty())
         <section class="mb-8" aria-labelledby="feedback-widget">

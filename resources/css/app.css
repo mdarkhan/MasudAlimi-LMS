@@ -1285,3 +1285,62 @@ html:has(.quran-reader.has-player) body { padding-bottom: calc(6rem + env(safe-a
 @keyframes hero-nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
 @media (prefers-reduced-motion: reduce) { .hero-cta, .hero-cta-icon, .hero-cta-arrow, .hero-cta-primary::after { transition: none; animation: none; }
     .hero-cta-quran, .hero-cta-quran::before, .hero-book-left, .hero-book-right, .hero-book-rays { animation: none; } .hero-book-rays { opacity: 1; } }
+
+/* ---------------------------------------------------------------------------------------------
+   Admin → Al-Quran statistics (owner 2026-12-07: "3D, professional"). Glossy colour tiles that tilt a little on
+   hover, bar charts with rounded 3D shading over guide lines, pill bars for surahs.
+   --------------------------------------------------------------------------------------------- */
+.qs-tile { --a: #38bdf8; --b: #2563eb; position: relative; overflow: hidden; isolation: isolate; border-radius: 1.4rem;
+    padding: 1.1rem 1.2rem 1rem; color: #fff; background: linear-gradient(150deg, var(--a), var(--b));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), inset 0 -4px 0 rgb(0 0 0 / .14),
+                0 22px 34px -22px var(--b), 0 8px 16px -10px rgb(0 0 0 / .28);
+    transform: perspective(900px) rotateX(0) translateY(0); transition: transform .35s ease, box-shadow .35s ease; }
+.qs-tile::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(120% 90% at 0% 0%, rgb(255 255 255 / .32), transparent 55%),
+                linear-gradient(to bottom, rgb(255 255 255 / .08), transparent 40%); }
+.qs-tile:hover { transform: perspective(900px) rotateX(7deg) translateY(-3px);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), inset 0 -4px 0 rgb(0 0 0 / .14), 0 30px 40px -24px var(--b), 0 12px 20px -12px rgb(0 0 0 / .3); }
+.qs-tile--sky { --a: #38bdf8; --b: #1d4ed8; }
+.qs-tile--emerald { --a: #34d399; --b: #047857; }
+.qs-tile--amber { --a: #fbbf24; --b: #c2410c; }
+.qs-tile--violet { --a: #a78bfa; --b: #5b21b6; }
+.qs-tile-label { font-size: .9rem; font-weight: 700; opacity: .95; line-height: 1.35; }
+.qs-tile-icon { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: .9rem;
+    background: rgb(255 255 255 / .2); box-shadow: inset 0 1px 0 rgb(255 255 255 / .45), 0 6px 14px -6px rgb(0 0 0 / .35);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.qs-tile-value { position: relative; margin-top: .55rem; font-size: 1.85rem; line-height: 1.15; font-weight: 900;
+    font-variant-numeric: tabular-nums; text-shadow: 0 2px 6px rgb(0 0 0 / .18); }
+.qs-tile-sub { position: relative; margin-top: .55rem; padding-top: .55rem; border-top: 1px solid rgb(255 255 255 / .25); font-size: .78rem; opacity: .9; }
+.qs-tile-ghost { position: absolute; right: -1rem; bottom: -1.2rem; width: 7rem; height: 7rem; opacity: .14; transform: rotate(-12deg); z-index: -1; }
+
+.qs-panel { border-radius: var(--radius-card); border: 1px solid var(--line); background: var(--card); padding: 1.25rem;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 18px 34px -26px rgb(0 0 0 / .35), 0 2px 6px rgb(0 0 0 / .04); }
+.dark .qs-panel { box-shadow: inset 0 1px 0 rgb(255 255 255 / .04), 0 18px 34px -24px rgb(0 0 0 / .7); }
+
+/* bar chart: guide lines, a soft floor shadow, bars shaded left-light / right-dark with a bright top edge */
+.qs-plot { --c1: #6ee7b7; --c2: #10b981; --c3: #047857; position: relative; display: flex; align-items: flex-end; gap: 3px; height: 11rem;
+    padding-bottom: 6px; background-image: linear-gradient(to top, var(--line) 1px, transparent 1px);
+    background-size: 100% 25%; background-position: 0 -6px; }
+.qs-plot::after { content: ''; position: absolute; left: 2%; right: 2%; bottom: 0; height: 8px; border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(0 0 0 / .18), transparent); pointer-events: none; }
+.qs-plot--sky { --c1: #7dd3fc; --c2: #0ea5e9; --c3: #1d4ed8; }
+.qs-bar { position: relative; width: 100%; border-radius: 6px 6px 2px 2px;
+    background: linear-gradient(90deg, var(--c1) 0%, var(--c2) 45%, var(--c3) 100%);
+    box-shadow: inset 0 2px 0 rgb(255 255 255 / .55), 2px 0 0 color-mix(in srgb, var(--c3) 70%, #000) , 0 6px 10px -6px var(--c3);
+    transform-origin: bottom; animation: qs-grow .6s cubic-bezier(.2, .8, .2, 1) both; transition: filter .15s; }
+.group:hover .qs-bar { filter: brightness(1.12) saturate(1.1); }
+.qs-bar.is-empty { background: var(--line); box-shadow: none; }
+@keyframes qs-grow { from { transform: scaleY(0); } }
+
+/* surah pills */
+.qs-track { display: flex; height: .7rem; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--line) 70%, transparent);
+    box-shadow: inset 0 2px 3px rgb(0 0 0 / .12); }
+.qs-fill { height: 100%; box-shadow: inset 0 2px 0 rgb(255 255 255 / .45), inset 0 -2px 0 rgb(0 0 0 / .12); }
+.qs-fill--emerald { background: linear-gradient(to bottom, #6ee7b7, #059669); }
+.qs-fill--amber { background: linear-gradient(to bottom, #fde68a, #f59e0b); }
+.qs-avatar { flex: none; display: grid; place-items: center; min-width: 2.25rem; height: 2.25rem; padding: 0 .35rem; border-radius: 999px;
+    font-size: .75rem; font-weight: 800; color: var(--brand-ink); background: linear-gradient(145deg, var(--brand), var(--brand-strong));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 4px 8px -4px var(--brand); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .qs-tile, .qs-bar { transition: none; animation: none; } .qs-tile:hover { transform: none; } }
+.qs-tile-value { white-space: nowrap; }
+.qs-unit { font-size: .5em; font-weight: 700; opacity: .85; margin-inline: .2em .35em; }
