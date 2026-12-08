@@ -31,8 +31,8 @@
 <x-layout.base :title="$title" :description="$description" :canonical="$canonical" :og-image="$ogImage">
     <div x-data="{ open: false }" @keydown.escape.window="open = false" class="min-h-screen flex flex-col">
         <header class="sticky top-0 z-30 bg-surface/85 backdrop-blur border-b border-line">
-            <div class="max-w-6xl 2xl:max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
-                <x-ui.brand class="min-w-0" />
+            <div class="max-w-6xl 2xl:max-w-[88rem] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
+                <x-ui.brand class="min-w-0 2xl:shrink-0" />
 
                 {{-- Seven items don't fit beside the brand + action icons until quite
                      wide (measured overflow up to ~1100px), so the full horizontal nav
@@ -44,13 +44,13 @@
                            @class([
                                'px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors',
                                'text-brand-strong bg-brand-tint' => $item['active'] ?? false,
-                               'text-muted hover:text-ink hover:bg-ink/5' => ! ($item['active'] ?? false),
+                               'text-muted hover:text-brand-ink hover:bg-brand' => ! ($item['active'] ?? false),
                            ])>{{ $item['label'] }}</a>
                     @endforeach
                 </nav>
 
                 <div class="flex items-center shrink-0 gap-0.5 sm:gap-2">
-                    <a href="{{ route('search.index') }}" class="p-1.5 sm:p-2 rounded-lg text-muted hover:text-ink hover:bg-ink/5" aria-label="{{ __('public.search_heading') }}">
+                    <a href="{{ route('search.index') }}" class="p-1.5 sm:p-2 rounded-lg text-muted hover:text-brand-strong hover:bg-brand-tint" aria-label="{{ __('public.search_heading') }}">
                         <x-ui.icon name="search" class="w-5 h-5" />
                     </a>
                     <x-ui.locale-toggle />
@@ -61,7 +61,7 @@
                         {{-- Wrapper does the hiding: x-ui.button forces inline-flex, so `hidden` on the button itself never wins. --}}
                         <span class="hidden sm:inline-flex"><x-ui.button :href="route('login')" size="sm">{{ __('nav.login') }}</x-ui.button></span>
                     @endauth
-                    <button x-ref="menuButton" @click="open = !open" :aria-expanded="open.toString()" aria-haspopup="true" class="2xl:hidden p-1.5 sm:p-2 text-muted hover:text-ink" aria-label="{{ __('nav.open_menu') }}">
+                    <button x-ref="menuButton" @click="open = !open" :aria-expanded="open.toString()" aria-haspopup="true" class="2xl:hidden p-1.5 sm:p-2 rounded-lg text-muted hover:text-brand-strong hover:bg-brand-tint" aria-label="{{ __('nav.open_menu') }}">
                         <x-ui.icon name="menu" x-show="! open" />
                         <x-ui.icon name="close" x-show="open" x-cloak />
                     </button>

@@ -627,7 +627,8 @@ table.is-sorted [data-reorder] { visibility: hidden; }
     color: var(--muted);
     transition: background-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
-.segmented-item:hover { color: var(--ink); }
+.segmented-item:hover { color: var(--brand-strong); }
+.segmented-item[aria-current='false']:hover { background-color: var(--brand-tint); }
 .segmented-item[aria-current='true'] {
     background-color: var(--surface-raised);
     color: var(--ink);
