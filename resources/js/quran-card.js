@@ -22,6 +22,37 @@ function logo() {
     return logoPromise;
 }
 
+let inverted = null;
+/**
+ * The logo with green and white swapped: every pixel is placed between the logo's green (→ white) and its white
+ * (→ the green) by its lightness, so the anti-aliased edges stay smooth. Transparent corners stay transparent.
+ */
+function invertedLogo(img) {
+    if (inverted) return inverted;
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const x = c.getContext('2d');
+    x.drawImage(img, 0, 0);
+    const data = x.getImageData(0, 0, c.width, c.height);
+    const p = data.data;
+    // lightness of the logo's own green and of its white mark
+    const lum = (i) => 0.2126 * p[i] + 0.7152 * p[i + 1] + 0.0722 * p[i + 2];
+    const center = ((c.height >> 1) * c.width + 8) * 4;   // a point on the green background, near the left edge
+    const g = [p[center], p[center + 1], p[center + 2]];
+    const lg = lum(center);
+    for (let i = 0; i < p.length; i += 4) {
+        if (p[i + 3] === 0) continue;
+        const t = Math.max(0, Math.min(1, (lum(i) - lg) / (255 - lg)));   // 0 = green, 1 = white
+        p[i] = Math.round(255 + (g[0] - 255) * t);
+        p[i + 1] = Math.round(255 + (g[1] - 255) * t);
+        p[i + 2] = Math.round(255 + (g[2] - 255) * t);
+    }
+    x.putImageData(data, 0, 0);
+    inverted = c;
+    return c;
+}
+
 /** Break text into lines that fit `max` px with the context's current font. */
 function wrap(ctx, text, max) {
     const words = text.split(/ +/).filter(Boolean);   // plain spaces only: a no-break space keeps the verse sign on its word
@@ -199,17 +230,23 @@ export async function drawVerseCard(d) {
     // header: logo + site name (left), surah + reference (right)
     ctx.textBaseline = 'middle';
     if (img) {
+        // The logo with its colours swapped (owner 2026-12-08): a white tile with the green mosque, so it stands out
+        // on the green background. A soft shadow lifts it off the pattern.
         ctx.save();
-        roundRect(ctx, 80, top - 32, 64, 64, 17);
-        ctx.clip();
-        ctx.drawImage(img, 80, top - 32, 64, 64);
+        ctx.shadowColor = 'rgba(0,0,0,0.3)';
+        ctx.shadowBlur = 16;
+        ctx.shadowOffsetY = 4;
+        ctx.fillStyle = '#ffffff';
+        roundRect(ctx, 80, top - 34, 68, 68, 18);
+        ctx.fill();
         ctx.restore();
+        ctx.drawImage(invertedLogo(img), 80, top - 34, 68, 68);
     }
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'left';
     ctx.direction = 'ltr';
     ctx.font = `bold 34px ${BN_FONT}`;
-    ctx.fillText(d.site, img ? 160 : 80, top + 2);
+    ctx.fillText(d.site, img ? 166 : 80, top + 2);
     ctx.textAlign = 'right';
     ctx.font = `bold 34px ${BN_FONT}`;
     const refW = ctx.measureText(d.ref).width;

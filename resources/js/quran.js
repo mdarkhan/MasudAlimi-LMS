@@ -13,6 +13,9 @@ const LAST_KEY = 'quran:last';   // where this browser stopped reading — {s, a
 
 import { drawVerseCard, canvasBlob } from './quran-card.js';
 
+/** Latin surah slugs (quran.com spelling) for downloaded file names: surah-al-fatihah-1-3.png (owner 2026-12-08). */
+const SURAH_SLUGS = 'al-fatihah al-baqarah ali-imran an-nisa al-maidah al-anam al-araf al-anfal at-tawbah yunus hud yusuf ar-rad ibrahim al-hijr an-nahl al-isra al-kahf maryam taha al-anbya al-hajj al-muminun an-nur al-furqan ash-shuara an-naml al-qasas al-ankabut ar-rum luqman as-sajdah al-ahzab saba fatir ya-sin as-saffat sad az-zumar ghafir fussilat ash-shuraa az-zukhruf ad-dukhan al-jathiyah al-ahqaf muhammad al-fath al-hujurat qaf adh-dhariyat at-tur an-najm al-qamar ar-rahman al-waqiah al-hadid al-mujadila al-hashr al-mumtahanah as-saf al-jumuah al-munafiqun at-taghabun at-talaq at-tahrim al-mulk al-qalam al-haqqah al-maarij nuh al-jinn al-muzzammil al-muddaththir al-qiyamah al-insan al-mursalat an-naba an-naziat abasa at-takwir al-infitar al-mutaffifin al-inshiqaq al-buruj at-tariq al-ala al-ghashiyah al-fajr al-balad ash-shams al-layl ad-duhaa ash-sharh at-tin al-alaq al-qadr al-bayyinah az-zalzalah al-adiyat al-qariah at-takathur al-asr al-humazah al-fil quraysh al-maun al-kawthar al-kafirun an-nasr al-masad al-ikhlas al-falaq an-nas'.split(' ');
+
 export const TRANSLATIONS = [
     { id: 'bn.bengali', bn: 'মুহিউদ্দীন খান', en: 'Muhiuddin Khan (Bengali)' },
     { id: 'bn.hoque', bn: 'জহুরুল হক', en: 'Zohurul Hoque (Bengali)' },
@@ -621,7 +624,8 @@ export function quranReader(cfg) {
             }
         },
         shareFile() {
-            return new File([this.shareBlob], `quran-${this.n}-${this.shareAyah.n}${this.shareFormat === 'story' ? '-story' : ''}.png`, { type: 'image/png' });
+            const name = `surah-${SURAH_SLUGS[this.n - 1] || this.n}-${this.n}-${this.shareAyah.n}${this.shareFormat === 'story' ? '-story' : ''}.png`;
+            return new File([this.shareBlob], name, { type: 'image/png' });
         },
         socialUrl(kind) {
             const a = this.shareAyah;

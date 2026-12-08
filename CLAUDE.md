@@ -629,7 +629,8 @@ tajweed colour legend dropdown, settings drawer, bottom player) in the site's ow
   `quran.usage` every 30 s and on leaving (sendBeacon, throttle 12/min, ≤90 s per beat). `QuranUsageService` (only writer)
   upserts `quran_visitor_days` (date + a random browser id `quran:vid` + user_id when signed in; no IP) and
   `quran_surah_days`. Admin → কুরআন পরিসংখ্যান (`admin.quran-stats.index`, any admin) shows totals, daily charts, top
-  surahs and the signed-in people who spent most time (guests never named), for presets or any from–to; the admin
+  surahs and the signed-in people who spent most time (guests never named). **Staff accounts' reading time is
+  not counted (owner 2026-12-08) — only their listening;** a staff visit with no listening adds nothing, for presets or any from–to; the admin
   dashboard has a 7-day card. Never store Quran text/audio here.
 - "Continue reading" = `quran:last` in the reader's localStorage (`{s, a, at}`, saved from the visible/playing verse),
   shown as a card on `/quran`. No account or server state; a reading goal was deliberately left out (owner).
@@ -645,7 +646,8 @@ tajweed colour legend dropdown, settings drawer, bottom player) in the site's ow
   Short verse link `/quran/{surah}/{ayah}` (`quran.verse`, same page, starts at the verse; `?startingVerse=` still works for
   old links). "Share" opens `quran/_share` (quran.com-style): hadith, link + copy, Facebook/X/WhatsApp/Telegram share URLs, and the verse
   as an image (square 1080² post or 1080×1920 story) drawn on a canvas by `resources/js/quran-card.js` — download, copy, or
-  the phone's own share sheet. Drawn in the browser; nothing is sent or stored. No translator line (owner). Text
+  the phone's own share sheet. Drawn in the browser; nothing is sent or stored. No translator line (owner). Downloads are named `surah-al-fatihah-1-3.png`
+  (`SURAH_SLUGS` in quran.js); the logo is drawn colour-swapped (white tile, green mosque) so it shows on the green. Text
   keeps a readable minimum; a long verse makes the post taller (up to 1920) instead; only 2:282-size verses go below it.
 - Verse numbers are centred on their measured ink (`--digit-shift`, from Scheherazade New 700 pixels) — re-measure if the
   digit font changes. Share links use the absolute `route()` URL as is (never prefix `location.origin`).

@@ -21,7 +21,10 @@ class QuranUsageController extends Controller
             'l' => ['nullable', 'integer', 'min:0'],
         ]);
 
-        $usage->record($data['v'], $request->user()?->getKey(), (int) ($data['s'] ?? 0), (int) ($data['r'] ?? 0), (int) ($data['l'] ?? 0));
+        $user = $request->user();
+        // Staff (owner 2026-12-08): their reading/visits are not counted, only their listening to the recitation.
+        $read = $user && ! $user->isStudent() ? 0 : (int) ($data['r'] ?? 0);
+        $usage->record($data['v'], $user?->getKey(), (int) ($data['s'] ?? 0), $read, (int) ($data['l'] ?? 0));
 
         return response()->noContent();
     }

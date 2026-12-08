@@ -51,6 +51,17 @@ class QuranUsageTest extends TestCase
         $this->actingAs($this->makeAdmin())->get(route('admin.dashboard'))->assertOk()->assertSee(__('quran_stats.card_title'));
     }
 
+    public function test_staff_reading_is_ignored_but_their_listening_counts(): void
+    {
+        $admin = $this->makeAdmin();
+        $this->actingAs($admin)->post(route('quran.usage'), ['v' => $this->vid, 's' => 1, 'r' => 30])->assertNoContent();
+        $this->assertDatabaseCount('quran_visitor_days', 0);   // a staff visit alone is not a visit
+
+        $this->actingAs($admin)->post(route('quran.usage'), ['v' => $this->vid, 's' => 1, 'r' => 30, 'l' => 20])->assertNoContent();
+        $row = \Illuminate\Support\Facades\DB::table('quran_visitor_days')->sole();
+        $this->assertSame([0, 20], [(int) $row->read_seconds, (int) $row->listen_seconds]);
+    }
+
     public function test_students_cannot_open_the_statistics(): void
     {
         $this->actingAs($this->makeStudent())->get(route('admin.quran-stats.index'))->assertForbidden();
