@@ -36,6 +36,15 @@ class QuranTest extends TestCase
         $this->assertCount(114, QuranMeta::BN_NAMES);
     }
 
+    public function test_a_verse_has_a_short_link_that_opens_its_surah(): void
+    {
+        $this->assertSame(url('/quran/2/282'), route('quran.verse', [2, 282]));
+        $this->get('/quran/2/282')->assertOk()->assertViewHas('startAyah', 282)
+            ->assertSee('<link rel="canonical" href="'.route('quran.show', 2).'"', false);
+        $this->get('/quran/2/287')->assertNotFound();   // al-Baqara has 286 verses
+        $this->get('/quran/1/0')->assertNotFound();
+    }
+
     public function test_the_public_menu_links_to_it(): void
     {
         $this->get(route('home'))->assertOk()->assertSee(route('quran.index'), false)->assertSee(__('nav.quran'));

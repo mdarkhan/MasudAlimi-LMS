@@ -11,6 +11,8 @@ const PREFS_KEY = 'quran:prefs';
 const META_KEY = 'quran:meta:v2';   // v2 adds where each of the 604 mushaf pages starts
 const LAST_KEY = 'quran:last';   // where this browser stopped reading — {s, a, at}; this browser only
 
+import { drawVerseCard, canvasBlob } from './quran-card.js';
+
 export const TRANSLATIONS = [
     { id: 'bn.bengali', bn: 'মুহিউদ্দীন খান', en: 'Muhiuddin Khan (Bengali)' },
     { id: 'bn.hoque', bn: 'জহুরুল হক', en: 'Zohurul Hoque (Bengali)' },
@@ -61,9 +63,18 @@ const label = (item) => (item ? (isBn() ? item.bn : item.en) : '');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** Al Quran Cloud's tajweed markup — "[h:12[ٱ]" / "[n[ـٰ]" — into coloured spans (or plain text). */
+// Rules can nest ("[o[ُوٓ[s[اْ]]" in 2:282), so the innermost tag is resolved first, repeatedly, until none is left.
+function untag(text, fn) {
+    let prev;
+    do {
+        prev = text;
+        text = text.replace(/\[([a-z])(?::\d+)?\[([^[\]]*)\]/g, fn);
+    } while (text !== prev);
+    return text;
+}
 function tajweedHtml(text, colour) {
     const safe = esc(text.replace(/^﻿/, ''));
-    return safe.replace(/\[([a-z])(?::\d+)?\[([^\]]*)\]/g, (_, code, inner) => (colour ? `<span class="tj tj-${code}">${inner}</span>` : inner));
+    return untag(safe, (_, code, inner) => (colour ? `<span class="tj tj-${code}">${inner}</span>` : inner));
 }
 /** The verse-end medallion (owner's design): gold frame, deep green inside, the number in Arabic digits. */
 // The verse-marker design the super admin chose (ডিজাইন ও রং → আয়াত চিহ্ন); the reader sets it from its config.
@@ -78,7 +89,7 @@ export function medal(n) {
     // The Amiri Quran end-of-ayah ornament (U+06DD) drawn in gold over a green oval, the number on top in cream.
     return `<span class="ayah-mark${three}" aria-label="${n}"><i></i><span class="am-o" aria-hidden="true">۝</span><b><s>${digits}</s></b></span>`;
 }
-const plainText = (text) => text.replace(/^﻿/, '').replace(/\[([a-z])(?::\d+)?\[([^\]]*)\]/g, '$2');
+const plainText = (text) => untag(text.replace(/^﻿/, ''), (_, code, inner) => inner);
 
 async function getJson(url, raw = false) {
     const res = await fetch(url, { headers: { Accept: 'application/json' } });
@@ -216,7 +227,7 @@ export function quranIndex(cfg) {
             return this.surahs.filter((s) => String(s.n) === digits || this.names[s.n].includes(this.q.trim())
                 || s.en.toLowerCase().replace(/[^a-z]/g, '').includes(q.replace(/[^a-z]/g, '') || '\u0000') || s.ar.includes(this.q.trim()));
         },
-        url(n, ayah = null) { return cfg.url.replace('__N__', n) + (ayah && ayah > 1 ? `?startingVerse=${ayah}` : ''); },
+        url(n, ayah = null) { return cfg.url.replace('__N__', n) + (ayah && ayah > 1 ? `/${ayah}` : ''); },
         juzStart(j) {
             const s = this.surahs[j.surah - 1];
             return s ? { name: this.name(s), ayah: j.ayah } : null;
@@ -228,6 +239,10 @@ export function quranIndex(cfg) {
 
 export function quranReader(cfg) {
     return {
+        // Signed-in reader's bookmarks + hifz (null for guests / feature off) — owner 2026-12-08
+        me: cfg.me || null,
+        bookmarks: new Set((cfg.me && cfg.me.bookmarks) || []),
+        memorized: (cfg.me && cfg.me.memorized) || 0,
         n: cfg.surah,
         names: cfg.names,
         t: cfg.t,
@@ -274,6 +289,11 @@ export function quranReader(cfg) {
         audioError: '',
         loadingAudio: false,
         copiedKey: null,
+        shareAyah: null,      // the verse in the share dialog
+        shareFormat: 'square',
+        shareImg: '',         // object URL of the preview image
+        shareBusy: false,
+        shareFlash: '',
 
         async init() {
             MARK = cfg.mark || 'classic';
@@ -404,7 +424,7 @@ export function quranReader(cfg) {
             const digits = q.replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d));
             return this.surahs.filter((s) => String(s.n) === digits || this.names[s.n].includes(this.q.trim()) || s.en.toLowerCase().includes(q));
         },
-        url(n, ayah = null) { return cfg.url.replace('__N__', n) + (ayah && ayah > 1 ? `?startingVerse=${ayah}` : ''); },
+        url(n, ayah = null) { return cfg.url.replace('__N__', n) + (ayah && ayah > 1 ? `/${ayah}` : ''); },
         /** Settings preview: the bismillah in the chosen script, with the verse-end medallion. */
         get previewHtml() {
             const text = {
@@ -421,7 +441,8 @@ export function quranReader(cfg) {
         /* --- scrolling & position --- */
         jumpToStart() {
             const p = new URLSearchParams(location.search);
-            const v = parseInt(p.get('startingVerse') || location.hash.replace('#', '') || '0', 10);
+            // /quran/2/282 (short link), or the older ?startingVerse=282 / #282 links already shared
+            const v = parseInt(cfg.startAyah || p.get('startingVerse') || location.hash.replace('#', '') || '0', 10);
             if (v > 1) this.scrollToAyah(v, 'auto');
         },
         scrollToAyah(n, behavior = 'smooth') {
@@ -552,17 +573,126 @@ export function quranReader(cfg) {
         closePlayer() { this.audio.pause(); this.playerShown = false; this.current = null; },
 
         /* --- copy / share --- */
+        verseLink(a) { return new URL(cfg.url.replace("__N__", this.n) + `/${a.n}`, location.href).href; },
         async copy(a) {
             const tr = this.prefs.translations.map((id) => a.tr[id]).filter(Boolean).join('\n');
             const ref = `— ${this.surahName(this.surah)} ${bnNum(this.n)}:${bnNum(a.n)}`;
-            await navigator.clipboard?.writeText(`${a.plain}\n\n${tr}\n${ref}`.trim());
+            // The verse's own link under it (owner 2026-12-08), so a pasted verse leads back here.
+            await navigator.clipboard?.writeText(`${a.plain}\n\n${tr}\n${ref}`.trim() + `\n${this.verseLink(a)}`);
             this.flashCopied(`c${a.n}`);
         },
-        async share(a) {
-            // cfg.url is already absolute (route()), so the link is used as is — never prefix the origin again.
-            await navigator.clipboard?.writeText(new URL(this.url(this.n, a.n), location.href).href);
-            this.flashCopied(`s${a.n}`);
+        /* Share dialog (quran.com-style): link, social apps, and the verse as an image for social media. */
+        share(a) {
+            this.shareAyah = a;
+            this.shareFlash = '';
+            this.renderShareImage();
         },
+        closeShare() {
+            this.shareAyah = null;
+            if (this.shareImg) URL.revokeObjectURL(this.shareImg);
+            this.shareImg = '';
+        },
+        setShareFormat(f) { if (this.shareFormat !== f) { this.shareFormat = f; this.renderShareImage(); } },
+        shareCardData(a) {
+            const id = this.prefs.translations.find((t) => a.tr[t]);
+            const ar = '٠١٢٣٤٥٦٧٨٩';
+            return {
+                arabic: `${a.plain}\u00A0\u06DD${String(a.n).replace(/\d/g, (x) => ar[x])}`,
+                translation: id ? a.tr[id] : '',
+                surah: this.surahName(this.surah),
+                ref: `${bnNum(this.n)}:${bnNum(a.n)}`,
+                link: this.verseLink(a).replace(/^https?:\/\//, ''),
+                site: this.t.site_name,
+                format: this.shareFormat,
+            };
+        },
+        async renderShareImage() {
+            const a = this.shareAyah;
+            if (!a) return;
+            this.shareBusy = true;
+            try {
+                const blob = await canvasBlob(await drawVerseCard(this.shareCardData(a)));
+                if (this.shareAyah !== a) return;
+                if (this.shareImg) URL.revokeObjectURL(this.shareImg);
+                this.shareBlob = blob;
+                this.shareImg = URL.createObjectURL(blob);
+            } finally {
+                this.shareBusy = false;
+            }
+        },
+        shareFile() {
+            return new File([this.shareBlob], `quran-${this.n}-${this.shareAyah.n}${this.shareFormat === 'story' ? '-story' : ''}.png`, { type: 'image/png' });
+        },
+        socialUrl(kind) {
+            const a = this.shareAyah;
+            if (!a) return '#';
+            const link = encodeURIComponent(this.verseLink(a));
+            const text = encodeURIComponent(`${this.surahName(this.surah)} ${bnNum(this.n)}:${bnNum(a.n)}`);
+            return {
+                facebook: `https://www.facebook.com/sharer/sharer.php?u=${link}`,
+                x: `https://x.com/intent/post?url=${link}&text=${text}`,
+                whatsapp: `https://wa.me/?text=${text}%20${link}`,
+                telegram: `https://t.me/share/url?url=${link}&text=${text}`,
+            }[kind];
+        },
+        flashShare(msg) { this.shareFlash = msg; setTimeout(() => { if (this.shareFlash === msg) this.shareFlash = ''; }, 1800); },
+        async copyShareLink() {
+            await navigator.clipboard?.writeText(this.verseLink(this.shareAyah));
+            this.flashShare(this.t.link_copied);
+        },
+        downloadShareImage() {
+            if (!this.shareBlob) return;
+            const link = document.createElement('a');
+            link.href = this.shareImg;
+            link.download = this.shareFile().name;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        },
+        get canCopyImage() { return !!(window.ClipboardItem && navigator.clipboard?.write); },
+        async copyShareImage() {
+            try {
+                await navigator.clipboard.write([new ClipboardItem({ 'image/png': this.shareBlob })]);
+                this.flashShare(this.t.image_copied);
+            } catch { this.downloadShareImage(); }
+        },
+        get canNativeShare() { return !!navigator.share; },
+        async nativeShare() {
+            const a = this.shareAyah;
+            const data = { title: `${this.surahName(this.surah)} ${bnNum(this.n)}:${bnNum(a.n)}`, url: this.verseLink(a) };
+            const file = this.shareBlob && this.shareFile();
+            try {
+                if (file && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: data.title, text: data.url });
+                else await navigator.share(data);
+            } catch { /* cancelled */ }
+        },
+        /* --- bookmarks & hifz (signed-in) --- */
+        isBookmarked(a) { return this.bookmarks.has(a.n); },
+        async personal(url, body) {
+            const r = await fetch(url, {
+                method: 'POST', credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '' },
+                body: JSON.stringify(body),
+            });
+            return r.ok ? r.json() : null;
+        },
+        async toggleBookmark(a) {
+            if (!this.me) return;
+            const res = await this.personal(this.me.bookmarkUrl, { surah: this.n, ayah: a.n });
+            if (!res) return;
+            const next = new Set(this.bookmarks);
+            res.bookmarked ? next.add(a.n) : next.delete(a.n);
+            this.bookmarks = next;
+        },
+        // "Memorised up to here": tapping the last memorised verse again steps back one.
+        async markMemorized(a) {
+            if (!this.me) return;
+            const target = this.memorized === a.n ? a.n - 1 : a.n;
+            const res = await this.personal(this.me.hifzUrl, { surah: this.n, memorized: target });
+            if (res) this.memorized = res.memorized;
+        },
+        get hifzPercent() { return this.me && this.me.total ? Math.round(this.memorized / this.me.total * 100) : 0; },
+
         flashCopied(key) { this.copiedKey = key; setTimeout(() => { if (this.copiedKey === key) this.copiedKey = null; }, 1600); },
     };
 }

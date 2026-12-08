@@ -49,3 +49,18 @@ Schedule::command('security:check-advisories')->dailyAt('09:00')->withoutOverlap
 // Zakat calculator prices (owner 2026-12-08): gold and silver per gram from the official BAJUS rate page, twice a
 // day. Sanity-checked; a failed read keeps the previous prices. Off when staff switch to hand-typed prices.
 Schedule::command('zakat:sync-metal-prices')->twiceDaily(10, 18)->withoutOverlapping();
+
+// Announcements (owner 2026-12-08): waiting emails go out a small batch per minute — no queue worker,
+// gentle on the mail server. Each email is attempted once.
+Schedule::command('announcements:send-emails')->everyMinute()->withoutOverlapping();
+
+// Daily encrypted database backup to R2, 30 days kept (owner 2026-12-08). A failure alerts super admins once.
+Schedule::command('backup:run')->dailyAt('03:30')->withoutOverlapping();
+
+// Phone/computer push notifications (owner 2026-12-08): prayer-time reminders are queued first, then every waiting
+// push is delivered — both every minute on the existing scheduler, no queue worker.
+Schedule::command('prayers:remind')->everyMinute()->withoutOverlapping();
+Schedule::command('push:send')->everyMinute()->withoutOverlapping();
+
+// Monthly report for the ustaz (owner 2026-12-08): last month's figures on the 1st at 08:00, once.
+Schedule::command('reports:monthly')->monthlyOn(1, '08:00')->withoutOverlapping();

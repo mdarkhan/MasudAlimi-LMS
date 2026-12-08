@@ -5,16 +5,36 @@
         'names' => $names,
         'meanings' => $meanings,
         'url' => route('quran.show', '__N__'),
+        'startAyah' => $startAyah ?? null,
         't' => trans('quran'),
         'mark' => $mark,
         'usageUrl' => route('quran.usage'),
+        // Signed-in readers: their bookmarks in this surah and how many verses they have memorised.
+        'me' => auth()->check() && \App\Support\Features::on('quran_bookmarks') ? [
+            'bookmarks' => app(\App\Services\Quran\QuranPersonalService::class)->bookmarkedAyahs(auth()->user(), $surah),
+            'memorized' => app(\App\Services\Quran\QuranPersonalService::class)->memorized(auth()->user(), $surah),
+            'total' => \App\Support\QuranMeta::AYAHS[$surah],
+            'bookmarkUrl' => route('quran.bookmark'),
+            'hifzUrl' => route('quran.hifz'),
+            'mineUrl' => route('quran.mine'),
+        ] : null,
     ];
     $playSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z"/></svg>';
     $pauseSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4.2" height="15" rx="1.3"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.3"/></svg>';
 @endphp
 @include('quran._font')
 
-<x-layout.public :title="__('quran.surah_n', ['n' => $bnName])" :description="__('quran.intro')" :canonical="route('quran.show', $surah)">
+@php
+    $seoDescription = __('quran.seo_description', ['name' => $bnName, 'meaning' => $meanings[$surah] ?? '', 'n' => bn(\App\Support\QuranMeta::AYAHS[$surah]), 'no' => bn($surah)]);
+@endphp
+@push('head')
+    <script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => [
+        ['@type' => 'ListItem', 'position' => 1, 'name' => 'মাসউদ আলিমী', 'item' => route('home')],
+        ['@type' => 'ListItem', 'position' => 2, 'name' => 'আল-কুরআন', 'item' => route('quran.index')],
+        ['@type' => 'ListItem', 'position' => 3, 'name' => 'সূরা '.$bnName, 'item' => route('quran.show', $surah)],
+    ]], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
+@endpush
+<x-layout.public :title="__('quran.surah_n', ['n' => $bnName])" :description="$seoDescription" :canonical="route('quran.show', $surah)">
 <div x-data="quranReader(@js($cfg))" class="quran-reader quran-accent-{{ $accent }}" :class="playerShown && 'has-player'"
      @keydown.escape.window="listOpen = false; settingsOpen = false; legendOpen = false">
     @include('quran._symbols')
@@ -176,6 +196,12 @@
                         <span x-text="surah?.type === 'Meccan' ? @js(__('quran.meccan')) : @js(__('quran.medinan'))"></span> ·
                         <span x-text="@js(__('quran.ayahs')).replace(':n', bnNum(surah?.ayahs ?? 0))"></span>
                     </p>
+                    <template x-if="me">
+                        <a :href="me.mineUrl" class="mt-3 mx-auto flex max-w-xs items-center gap-2 text-xs text-muted hover:text-brand" :title="@js(__('quran.my_quran'))">
+                            <span class="shrink-0" x-text="@js(__('quran.hifz_short', ['n' => '__N__', 't' => '__T__'])).replace('__N__', bnNum(memorized)).replace('__T__', bnNum(me.total))"></span>
+                            <span class="h-1.5 flex-1 rounded-full bg-line/70 overflow-hidden"><span class="block h-full rounded-full bg-emerald-500 transition-all" :style="'width:' + hifzPercent + '%'"></span></span>
+                        </a>
+                    </template>
                     <button type="button" @click="current === null ? playAt(0) : toggle()" :disabled="loading || failed"
                             class="press mt-4 inline-flex items-center gap-2 rounded-full bg-brand text-brand-ink px-5 py-2.5 text-sm font-bold shadow-sm disabled:opacity-50">
                         <span class="size-4" x-show="!playing">{!! $playSvg !!}</span>
@@ -239,7 +265,19 @@
                                     <x-ui.icon name="copy" class="w-4 h-4" x-show="copiedKey !== `c${a.n}`" />
                                     <x-ui.icon name="check" class="w-4 h-4 text-brand" x-show="copiedKey === `c${a.n}`" x-cloak />
                                 </button>
-                                <button type="button" @click="share(a)" class="quran-tool" :aria-label="@js(__('quran.share'))" :title="copiedKey === `s${a.n}` ? @js(__('quran.copied')) : @js(__('quran.share'))">
+                                <template x-if="me">
+                                    <span class="contents">
+                                        <button type="button" @click="toggleBookmark(a)" class="quran-tool" :class="isBookmarked(a) && 'text-gold-ink'" :aria-pressed="isBookmarked(a)"
+                                                :aria-label="isBookmarked(a) ? @js(__('quran.unbookmark')) : @js(__('quran.bookmark'))" :title="isBookmarked(a) ? @js(__('quran.unbookmark')) : @js(__('quran.bookmark'))">
+                                            <svg class="w-4 h-4" viewBox="0 0 24 24" :fill="isBookmarked(a) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4-6.5 4v-16a1 1 0 0 1 1-1Z"/></svg>
+                                        </button>
+                                        <button type="button" @click="markMemorized(a)" class="quran-tool" :class="a.n <= memorized && 'text-emerald-600 dark:text-emerald-400'"
+                                                :aria-label="@js(__('quran.memorized_upto'))" :title="@js(__('quran.memorized_upto'))">
+                                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/><path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/><path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/><path d="M3.477 10.896a4 4 0 0 1 .585-.396"/><path d="M19.938 10.5a4 4 0 0 1 .585.396"/><path d="M6 18a4 4 0 0 1-1.967-.516"/><path d="M19.967 17.484A4 4 0 0 1 18 18"/></svg>
+                                        </button>
+                                    </span>
+                                </template>
+                                <button type="button" @click="share(a)" class="quran-tool" :aria-label="@js(__('quran.share'))" :title="@js(__('quran.share'))">
                                     <svg x-show="copiedKey !== `s${a.n}`" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5 7 7-7 7"/><path d="M21 12H11a7 7 0 0 0-7 7v1"/></svg>
                                     <x-ui.icon name="check" class="w-4 h-4 text-brand" x-show="copiedKey === `s${a.n}`" x-cloak />
                                 </button>
@@ -436,5 +474,6 @@
             </div>
         </div>
     </div>
+    @include('quran._share')
 </div>
 </x-layout.public>

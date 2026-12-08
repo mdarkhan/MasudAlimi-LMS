@@ -43,10 +43,20 @@ Route::get('books/{book:slug}', [BookController::class, 'show'])->name('books.sh
 Route::get('search', [SearchController::class, 'index'])->name('search.index');
 
 Route::get('zakat-calculator', [ZakatController::class, 'index'])->name('zakat.index');
+// Anyone can check a certificate (stays on even if the certificates feature is hidden — issued ones must verify).
+Route::get('verify/{code?}', [\App\Http\Controllers\CertificateVerifyController::class, 'show'])->middleware('throttle:60,1')->name('certificates.verify');
 // Al-Quran: read and listen. Text, translation and audio stream straight from Al Quran Cloud to the browser —
 // nothing is stored or proxied here (owner 2026-12-07).
 Route::get('quran', [QuranController::class, 'index'])->name('quran.index');
 Route::get('quran/{surah}', [QuranController::class, 'show'])->whereNumber('surah')->name('quran.show');
+// A verse's short link (owner 2026-12-08): /quran/2/282 opens surah 2 at verse 282.
+Route::get('quran/{surah}/{ayah}', [QuranController::class, 'show'])->whereNumber(['surah', 'ayah'])->name('quran.verse');
+// A signed-in reader's bookmarks and hifz progress (owner 2026-12-08).
+Route::middleware(['auth', 'feature:quran_bookmarks'])->group(function () {
+    Route::get('quran/mine', [\App\Http\Controllers\QuranPersonalController::class, 'index'])->name('quran.mine');
+    Route::post('quran/bookmarks', [\App\Http\Controllers\QuranPersonalController::class, 'bookmark'])->middleware('throttle:60,1')->name('quran.bookmark');
+    Route::post('quran/hifz', [\App\Http\Controllers\QuranPersonalController::class, 'hifz'])->middleware('throttle:60,1')->name('quran.hifz');
+});
 // Time-spent heartbeat (counters only) — two a minute per reader at most.
 Route::post('quran/usage', [QuranUsageController::class, 'store'])->middleware('throttle:12,1')->name('quran.usage');
 Route::post('zakat-calculator', [ZakatController::class, 'calculate'])->name('zakat.calculate');
@@ -72,6 +82,7 @@ Route::get('form/{slug}', fn (string $slug) => redirect()->route('feedback.share
 
 Route::get('sitemap.xml', [SitemapController::class, 'sitemap'])->name('sitemap');
 Route::get('robots.txt', [SitemapController::class, 'robots'])->name('robots');
+Route::get('llms.txt', [SitemapController::class, 'llms'])->name('llms');
 
 /*
  * Authentication
@@ -79,6 +90,9 @@ Route::get('robots.txt', [SitemapController::class, 'robots'])->name('robots');
 Route::middleware('guest')->group(function () {
     Route::get('login', [LoginController::class, 'show'])->name('login');
     Route::post('login', [LoginController::class, 'store'])->name('login.store');
+    // Second step of an optional two-step login (authenticator code or a recovery code).
+    Route::get('login/two-factor', [\App\Http\Controllers\Auth\TwoFactorChallengeController::class, 'show'])->name('two-factor.challenge');
+    Route::post('login/two-factor', [\App\Http\Controllers\Auth\TwoFactorChallengeController::class, 'store'])->middleware('throttle:10,1')->name('two-factor.verify');
 
     // Self-service reset with a 6-digit code mailed to the account's own address. Same response
     // whatever the account.
@@ -120,6 +134,12 @@ Route::middleware(['auth', 'account.active', 'password.changed'])->group(functio
     Route::get('notifications/poll', [NotificationController::class, 'poll'])->name('notifications.poll');
     Route::put('notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
     Route::get('notifications/{notification}/open', [NotificationController::class, 'open'])->name('notifications.open');
+    // Push notifications for this browser, and the student's prayer-time reminder switch.
+    Route::middleware('feature:push')->group(function () {
+        Route::post('push/subscribe', [\App\Http\Controllers\PushController::class, 'subscribe'])->middleware('throttle:20,1')->name('push.subscribe');
+        Route::post('push/unsubscribe', [\App\Http\Controllers\PushController::class, 'unsubscribe'])->middleware('throttle:20,1')->name('push.unsubscribe');
+        Route::post('push/prayer-reminders', [\App\Http\Controllers\PushController::class, 'prayerReminders'])->middleware(['feature:prayer_reminders', 'throttle:20,1'])->name('push.prayer');
+    });
     Route::delete('notifications/{notification}', [NotificationController::class, 'destroy'])->name('notifications.destroy');
 });
 
@@ -128,10 +148,20 @@ Route::middleware(['auth', 'account.active', 'password.changed'])->group(functio
  */
 Route::middleware(['auth', 'account.active', 'password.changed', 'role:student'])->group(function () {
     Route::get('dashboard', [Student\DashboardController::class, 'index'])->name('student.dashboard');
+    Route::get('announcements', [Student\AnnouncementController::class, 'index'])->middleware('feature:announcements')->name('student.announcements.index');
+    // Add / change the email: a code to the new address, saved only when typed back.
+    Route::post('email/send', [Student\EmailController::class, 'send'])->middleware('throttle:6,10')->name('student.email.send');
+    Route::post('email/verify', [Student\EmailController::class, 'verify'])->middleware('throttle:15,10')->name('student.email.verify');
+    Route::post('email/cancel', [Student\EmailController::class, 'cancel'])->name('student.email.cancel');
 
     Route::get('courses', [Student\CourseController::class, 'index'])->name('student.courses.index');
     Route::get('courses/{lesson:slug}', [Student\CourseController::class, 'show'])->name('student.courses.show');
     Route::post('courses/{course}/apply', [Student\CourseController::class, 'apply'])->middleware('throttle:10,10')->name('student.courses.apply');
+    Route::get('review', [Student\ReviewController::class, 'index'])->middleware('feature:review')->name('student.review.index');
+    Route::post('review/answer', [Student\ReviewController::class, 'answer'])->middleware(['feature:review', 'throttle:120,1'])->name('student.review.answer');
+    Route::get('certificates', [Student\CertificateController::class, 'index'])->middleware('feature:certificates')->name('student.certificates.index');
+    Route::get('certificates/{code}', [Student\CertificateController::class, 'show'])->middleware('feature:certificates')->name('student.certificates.show');
+    Route::post('lessons/{lesson:slug}/done', [Student\CourseController::class, 'done'])->middleware(['feature:lesson_progress', 'throttle:60,1'])->name('student.lessons.done');
 
     Route::get('exams', [Student\ExamController::class, 'index'])->name('student.exams.index');
 
@@ -198,6 +228,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
     // The signed-in admin's own account (password). No perm: — everyone may manage their own.
     Route::get('account', [Admin\AccountController::class, 'edit'])->name('account.edit');
     Route::put('account/password', [Admin\AccountController::class, 'updatePassword'])->name('account.password');
+    Route::middleware('feature:two_factor')->group(function () {
+        Route::post('account/two-factor', [Admin\TwoFactorController::class, 'start'])->name('two-factor.start');
+        Route::post('account/two-factor/confirm', [Admin\TwoFactorController::class, 'confirm'])->middleware('throttle:10,1')->name('two-factor.confirm');
+        Route::post('account/two-factor/recovery', [Admin\TwoFactorController::class, 'recovery'])->middleware('throttle:5,1')->name('two-factor.recovery');
+        Route::delete('account/two-factor', [Admin\TwoFactorController::class, 'disable'])->middleware('throttle:5,1')->name('two-factor.disable');
+        Route::post('account/two-factor/cancel', [Admin\TwoFactorController::class, 'cancel'])->name('two-factor.cancel');
+    });
     Route::get('search', [Admin\SearchController::class, 'index'])->name('search.index');
 
     // Students — literal routes are declared before the {student} wildcard so
@@ -239,6 +276,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         Route::post('courses/{course}/award-toppers', [Admin\CourseController::class, 'awardToppers'])->name('courses.award-toppers');
         // Enrolment (who takes the course) — used to send things to one course's students.
         Route::get('courses/{course}/students', [Admin\CourseStudentController::class, 'index'])->name('courses.students.index');
+        Route::middleware('feature:certificates')->group(function () {
+            Route::get('courses/{course}/certificates', [Admin\CertificateController::class, 'index'])->name('courses.certificates.index');
+            Route::post('courses/{course}/certificates', [Admin\CertificateController::class, 'issue'])->name('courses.certificates.issue');
+            Route::post('certificates/{certificate}/revoke', [Admin\CertificateController::class, 'revoke'])->name('certificates.revoke');
+        });
         Route::post('courses/{course}/students', [Admin\CourseStudentController::class, 'store'])->name('courses.students.store');
         Route::post('courses/{course}/students/from-exams', [Admin\CourseStudentController::class, 'fromExams'])->name('courses.students.from-exams');
         Route::delete('courses/{course}/students/{student}', [Admin\CourseStudentController::class, 'destroy'])->name('courses.students.destroy');
@@ -332,6 +374,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         Route::put('notices/{notice}', [Admin\NoticeController::class, 'update'])->name('notices.update');
         Route::put('notices/{notice}/toggle', [Admin\NoticeController::class, 'toggle'])->name('notices.toggle');
         Route::delete('notices/{notice}', [Admin\NoticeController::class, 'destroy'])->name('notices.destroy');
+        Route::get('announcements', [Admin\AnnouncementController::class, 'index'])->middleware('feature:announcements')->name('announcements.index');
+        Route::post('announcements', [Admin\AnnouncementController::class, 'store'])->middleware(['feature:announcements', 'throttle:10,10'])->name('announcements.store');
     });
 
     // FAQ
@@ -358,6 +402,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
 
     // Al-Quran page usage (time read / listened) — counters only, any admin may look.
     Route::get('quran-stats', [Admin\QuranStatsController::class, 'index'])->name('quran-stats.index');
+    Route::get('stats', [Admin\SiteStatsController::class, 'index'])->name('stats.index');
 
     // Daily amol tracker — read-only checklists plus a per-day comment.
     Route::middleware('perm:amol.view')->group(function () {
@@ -416,6 +461,15 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         // Appearance: the site's design and colour palette (presentation only — features never change).
         Route::get('appearance', [Admin\AppearanceController::class, 'edit'])->name('appearance.edit');
         Route::put('appearance', [Admin\AppearanceController::class, 'update'])->name('appearance.update');
+
+        // Database backups to R2 (list, back up now, download a decrypted copy).
+        Route::get('backups', [Admin\BackupController::class, 'index'])->name('backups.index');
+        Route::post('backups', [Admin\BackupController::class, 'store'])->middleware('throttle:5,10')->name('backups.store');
+        Route::get('backups/download', [Admin\BackupController::class, 'download'])->middleware('throttle:10,10')->name('backups.download');
+
+        // Feature switches: turn each optional feature on/off site-wide (App\Support\Features).
+        Route::get('features', [Admin\FeatureController::class, 'edit'])->name('features.edit');
+        Route::put('features', [Admin\FeatureController::class, 'update'])->name('features.update');
 
         // Audio storage: the Cloudflare R2 bucket for lesson audio (secret stored encrypted) + usage dashboard.
         Route::get('audio-storage', [Admin\AudioStorageController::class, 'index'])->name('audio-storage.index');

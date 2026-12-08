@@ -72,4 +72,11 @@ return [
     'mail_settings' => 'Email setup',
     'audio_storage' => 'Audio storage',
     'appearance' => 'Design & colours',
+    'announcements' => 'Announcements',
+    'site_stats' => 'Statistics',
+    'features' => 'Features on/off',
+    'backups' => 'Backups',
+    'certificates' => 'Certificates',
+    'review' => 'Review mistakes',
+    'my_quran' => 'My Quran',
 ];

@@ -56,7 +56,7 @@ return [
 
     // Course progress
     'course_completed' => 'সম্পন্ন',
-    'course_progress' => ':viewed/:total টি ক্লাস দেখা হয়েছে',
+    'course_progress' => ':viewed/:total টি ক্লাস শোনা শেষ',
 
     // Admin dashboard
     'admin_heading' => 'অ্যাডমিন ড্যাশবোর্ড',

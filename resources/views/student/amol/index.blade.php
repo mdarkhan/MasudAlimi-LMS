@@ -19,6 +19,26 @@
             @endforeach
         </div>
         <p class="text-xs text-muted mt-2">{{ __('amol.prayer_times_note') }}</p>
+
+        @if (\App\Support\Features::on('prayer_reminders') && \App\Support\Features::on('push'))
+            {{-- Prayer-time reminders: a push at the start of each prayer (needs notifications on this device). --}}
+            <div class="mt-4 pt-4 border-t border-line" x-data="prayerReminders({ on: @js((bool) auth()->user()->prayer_reminders), url: @js(route('push.prayer')) })">
+                <div class="flex items-center gap-3">
+                    <span class="w-9 h-9 rounded-xl bg-brand-tint text-brand grid place-items-center shrink-0"><x-ui.icon name="bell" class="w-4 h-4" /></span>
+                    <div class="flex-1 min-w-0">
+                        <p class="font-semibold text-ink text-sm">{{ __('amol.reminders') }}</p>
+                        <p class="text-xs text-muted">{{ __('amol.reminders_hint') }}</p>
+                    </div>
+                    <button type="button" role="switch" :aria-checked="on" @click="toggle()" :disabled="busy"
+                            class="relative inline-flex h-7 w-12 shrink-0 rounded-full transition-colors" :class="on ? 'bg-brand' : 'bg-line'">
+                        <span class="sr-only">{{ __('amol.reminders') }}</span>
+                        <span class="absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform" :class="on && 'translate-x-5'"></span>
+                    </button>
+                </div>
+                <p class="text-xs text-amber-700 dark:text-amber-300 mt-2" x-show="on && !pushOn" x-cloak>{{ __('amol.reminders_need_push') }}</p>
+            </div>
+            <x-pwa.prompts class="mt-3 space-y-3" />
+        @endif
     </x-ui.card>
 
     <x-amol.summary-strip :stats="$stats" />

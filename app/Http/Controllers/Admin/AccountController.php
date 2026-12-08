@@ -21,7 +21,17 @@ class AccountController extends Controller
 {
     public function edit(Request $request): View
     {
-        return view('admin.account', ['user' => $request->user()]);
+        $twoFactor = app(\App\Services\Auth\TwoFactorService::class);
+        $user = $request->user();
+        $setup = $request->session()->get('two_factor_setup');
+
+        return view('admin.account', [
+            'user' => $user,
+            'twoFactorOn' => $twoFactor->enabled($user),
+            'recoveryLeft' => $twoFactor->enabled($user) ? $twoFactor->remainingRecoveryCodes($user) : 0,
+            'setupSecret' => is_string($setup) ? $setup : null,
+            'setupQr' => is_string($setup) ? $twoFactor->qrSvg($twoFactor->otpauthUri($user, $setup)) : null,
+        ]);
     }
 
     public function updatePassword(Request $request, AuditLogger $audit): RedirectResponse

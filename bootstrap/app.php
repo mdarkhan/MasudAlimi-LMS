@@ -31,9 +31,16 @@ return Application::configure(basePath: dirname(__DIR__))
             'perm' => \App\Http\Middleware\EnsurePermission::class,
             'password.changed' => \App\Http\Middleware\EnsurePasswordChanged::class,
             'account.active' => \App\Http\Middleware\EnsureAccountActive::class,
+            'feature' => \App\Http\Middleware\EnsureFeature::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Email + bell the staff about errors in production (throttled per error; see ErrorAlertService).
+        // Runs only for exceptions Laravel reports — never 404s, validation or auth failures.
+        $exceptions->report(function (\Throwable $e): void {
+            app(\App\Services\Monitoring\ErrorAlertService::class)->report($e);
+        });
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

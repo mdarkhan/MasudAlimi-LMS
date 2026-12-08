@@ -12,6 +12,7 @@ class ProductionSecurityTest extends TestCase
 
     public function test_baseline_security_headers_are_present_on_every_response(): void
     {
+        config(['app.security_headers_by_server' => false]);
         $response = $this->get(route('home'));
 
         $response->assertHeader('X-Frame-Options', 'DENY');
@@ -21,10 +22,30 @@ class ProductionSecurityTest extends TestCase
 
     public function test_hsts_is_only_sent_over_a_secure_request(): void
     {
+        config(['app.security_headers_by_server' => false]);
         $this->get(route('home'))->assertHeaderMissing('Strict-Transport-Security');
 
         $response = $this->get('https://localhost/');   // simulates an HTTPS request
         $response->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+
+    public function test_behind_a_server_that_adds_the_basic_headers_they_are_not_sent_twice(): void
+    {
+        config(['app.security_headers_by_server' => true]);
+
+        $this->get('https://localhost/')
+            ->assertHeaderMissing('X-Frame-Options')->assertHeaderMissing('Strict-Transport-Security')
+            ->assertHeader('Permissions-Policy');
+    }
+
+    public function test_a_content_security_policy_is_sent_and_forbids_framing_and_foreign_scripts(): void
+    {
+        $csp = $this->get(route('home'))->headers->get('Content-Security-Policy');
+
+        $this->assertStringContainsString("frame-ancestors 'none'", $csp);
+        $this->assertStringContainsString("script-src 'self' 'unsafe-inline' 'unsafe-eval'", $csp);
+        $this->assertStringContainsString("object-src 'none'", $csp);
+        $this->assertStringContainsString('https://api.alquran.cloud', $csp);
     }
 
     public function test_csv_exports_neutralise_formula_injection_in_free_text_fields(): void

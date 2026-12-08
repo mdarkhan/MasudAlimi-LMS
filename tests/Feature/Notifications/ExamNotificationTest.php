@@ -168,10 +168,10 @@ class ExamNotificationTest extends TestCase
         $this->artisan('exams:send-notifications')->assertSuccessful();
 
         $s = $this->student();
-        $this->actingAs($s)->put(route('student.profile.update'), ['email' => 'kid@example.com'])->assertRedirect();
+        $this->actingAs($s)->put(route('student.profile.update'), ['phone' => '01700000000'])->assertRedirect();
         $this->assertFalse($s->fresh()->notify_by_email);
 
-        $this->actingAs($s)->put(route('student.profile.update'), ['email' => 'kid@example.com', 'notify_by_email' => '1'])->assertRedirect();
+        $this->actingAs($s)->put(route('student.profile.update'), ['phone' => '01700000000', 'notify_by_email' => '1'])->assertRedirect();
         $this->assertTrue($s->fresh()->notify_by_email);
     }
 }

@@ -50,6 +50,7 @@
         $nav[] = ['label' => __('nav.amol'), 'group' => 'content', 'href' => route('admin.amol.index'), 'icon' => 'checklist', 'active' => request()->routeIs('admin.amol.*')];
     }
 
+    $nav[] = ['label' => __('nav.site_stats'), 'group' => 'content', 'href' => route('admin.stats.index'), 'icon' => 'gauge', 'active' => request()->routeIs('admin.stats.*')];
     $nav[] = ['label' => __('nav.quran_stats'), 'group' => 'content', 'href' => route('admin.quran-stats.index'), 'icon' => 'quran', 'active' => request()->routeIs('admin.quran-stats.*')];
 
     if ($user?->hasPermission('feedback.manage')) {
@@ -58,6 +59,7 @@
 
     if ($user?->hasPermission('notices.manage')) {
         $nav[] = ['label' => __('nav.notices'), 'group' => 'content', 'href' => route('admin.notices.index'), 'icon' => 'megaphone', 'active' => request()->routeIs('admin.notices.*')];
+        if (\App\Support\Features::on('announcements')) $nav[] = ['label' => __('nav.announcements'), 'group' => 'content', 'href' => route('admin.announcements.index'), 'icon' => 'send', 'active' => request()->routeIs('admin.announcements.*')];
     }
 
     if ($user?->hasPermission('faqs.manage')) {
@@ -74,6 +76,8 @@
     // Staff & role management — super_admin only, deliberately not a perm: gate (see
     // routes/web.php): a regular admin must never see or reach this area.
     if ($user?->hasRole(\App\Models\Role::SUPER_ADMIN)) {
+        $nav[] = ['label' => __('nav.backups'), 'group' => 'system', 'href' => route('admin.backups.index'), 'icon' => 'archive', 'active' => request()->routeIs('admin.backups.*')];
+        $nav[] = ['label' => __('nav.features'), 'group' => 'system', 'href' => route('admin.features.edit'), 'icon' => 'sparkles', 'active' => request()->routeIs('admin.features.*')];
         $nav[] = ['label' => __('nav.appearance'), 'group' => 'system', 'href' => route('admin.appearance.edit'), 'icon' => 'palette', 'active' => request()->routeIs('admin.appearance.*')];
         $nav[] = ['label' => __('nav.mail_settings'), 'group' => 'system', 'href' => route('admin.mail-settings.edit'), 'icon' => 'mail', 'active' => request()->routeIs('admin.mail-settings.*')];
         $nav[] = ['label' => __('nav.audio_storage'), 'group' => 'system', 'href' => route('admin.audio-storage.index'), 'icon' => 'volume', 'active' => request()->routeIs('admin.audio-storage.*')];

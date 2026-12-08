@@ -1,10 +1,12 @@
-@php($signup = $purpose === \App\Models\EmailCode::SIGNUP)
+@php($signup = in_array($purpose, [\App\Models\EmailCode::SIGNUP, \App\Models\EmailCode::VERIFY], true))
 <x-mail::message>
 # {{ $signup ? 'আপনার ইমেইল যাচাই করুন' : 'পাসওয়ার্ড রিসেট করুন' }}
 
 <p class="greeting">আসসালামু আলাইকুম {{ $recipientName }},</p>
 
-@if ($signup)
+@if ($purpose === \App\Models\EmailCode::VERIFY)
+আপনার মাসউদ আলিমী অ্যাকাউন্টে এই ইমেইল ঠিকানা যোগ করতে নিচের কোডটি সাইটে লিখুন। এরপর পরীক্ষা, ফলাফল ও ঘোষণার খবর এই ঠিকানায় পাবেন।
+@elseif ($signup)
 মাসউদ আলিমী-তে অ্যাকাউন্ট খোলার শেষ ধাপ — নিচের কোডটি সাইটের যাচাই পেজে লিখুন।
 @else
 আপনার অ্যাকাউন্টের পাসওয়ার্ড রিসেটের অনুরোধ পেয়েছি। নিচের বোতামে চাপ দিলেই সরাসরি নতুন পাসওয়ার্ড দেওয়ার পেজ খুলবে।

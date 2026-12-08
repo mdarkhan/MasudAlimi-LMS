@@ -20,6 +20,20 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $fullTitle }}</title>
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    @php $pwaOn = \App\Support\Features::on('pwa'); $pushOn = \App\Support\Features::on('push'); @endphp
+    @if ($pwaOn)
+        {{-- Installable as a phone app (owner 2026-12-08): the logo as the home-screen icon. --}}
+        <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+        <link rel="apple-touch-icon" href="{{ asset('icons/apple-touch-icon.png') }}">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-title" content="মাসউদ আলিমী">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    @endif
+    <meta name="theme-color" content="#0F6B4F">
+    @if ($pwaOn || $pushOn)
+        <meta name="pwa" content="{{ json_encode(['sw' => asset('sw.js'), 'pwa' => $pwaOn, 'push' => $pushOn && auth()->check(), 'subscribe' => $pushOn ? route('push.subscribe') : null, 'unsubscribe' => $pushOn ? route('push.unsubscribe') : null]) }}">
+    @endif
 
     @if ($description)<meta name="description" content="{{ $description }}">@endif
     @if ($canonical)<link rel="canonical" href="{{ $canonical }}">@endif
@@ -31,7 +45,29 @@
     <meta property="og:title" content="{{ $title ?: 'মাসউদ আলিমী' }}">
     @if ($description)<meta property="og:description" content="{{ $description }}">@endif
     @if ($canonical)<meta property="og:url" content="{{ $canonical }}">@endif
-    @if ($ogImage)<meta property="og:image" content="{{ $ogImage }}">@endif
+    @php $shareImage = $ogImage ?: asset('images/og-default.jpg'); @endphp
+    <meta property="og:image" content="{{ $shareImage }}">
+    @unless ($ogImage)<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">@endunless
+    <meta property="og:locale" content="{{ app()->getLocale() === 'en' ? 'en_US' : 'bn_BD' }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $title ?: 'মাসউদ আলিমী' }}">
+    @if ($description)<meta name="twitter:description" content="{{ $description }}">@endif
+    <meta name="twitter:image" content="{{ $shareImage }}">
+    @php $seo = app(\App\Services\Settings\SettingService::class); @endphp
+    @if (filled($seo->get('google_site_verification')))<meta name="google-site-verification" content="{{ $seo->get('google_site_verification') }}">@endif
+    @if (filled($seo->get('bing_site_verification')))<meta name="msvalidate.01" content="{{ $seo->get('bing_site_verification') }}">@endif
+    @unless ($noindex)
+        {{-- Structured data for search engines and AI search: who this site is, and its site search. --}}
+        <script type="application/ld+json">{!! json_encode([
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                ['@type' => 'Organization', '@id' => url('/').'#org', 'name' => 'মাসউদ আলিমী', 'alternateName' => 'Masud Alimi', 'url' => url('/'), 'logo' => asset('icons/icon-512.png'),
+                 'description' => 'কুরআন, তাফসির ও সীরাত শিক্ষার একটি নির্ভরযোগ্য মাধ্যম', 'inLanguage' => 'bn'],
+                ['@type' => 'WebSite', '@id' => url('/').'#site', 'name' => 'মাসউদ আলিমী', 'url' => url('/'), 'inLanguage' => 'bn', 'publisher' => ['@id' => url('/').'#org'],
+                 'potentialAction' => ['@type' => 'SearchAction', 'target' => route('search.index').'?q={search_term_string}', 'query-input' => 'required name=search_term_string']],
+            ],
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
+    @endunless
 
     {{-- Warms up the connection to Google Drive ahead of a lesson's embedded audio
          player (resources/views/student/courses/show.blade.php) — the DNS lookup +

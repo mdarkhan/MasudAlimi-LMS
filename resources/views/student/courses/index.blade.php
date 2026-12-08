@@ -29,6 +29,16 @@
         </div>
     </form>
 
+    @if ($focusProgress && $focusProgress['total'] > 0)
+        <div class="mb-5 rounded-2xl border border-line bg-card p-4">
+            <div class="flex items-center justify-between text-sm mb-2">
+                <span class="font-semibold text-ink">{{ __('lessons.progress_title') }} · {{ __('lessons.course_progress', ['done' => bn($focusProgress['completed']), 'total' => bn($focusProgress['total'])]) }}</span>
+                <span class="font-bold text-brand tabular-nums">{{ bn($focusProgress['percent']) }}%</span>
+            </div>
+            <div class="h-2.5 rounded-full bg-line/60 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-emerald-600" style="width: {{ $focusProgress['percent'] }}%"></div></div>
+        </div>
+    @endif
+
     @if ($lessons->isEmpty())
         <x-ui.card><x-ui.empty :title="__('courses.none_found')">{{ __('courses.none_found_hint') }}</x-ui.empty></x-ui.card>
     @else
@@ -43,7 +53,13 @@
                                 <x-ui.badge color="brand"><x-ui.icon name="video" class="w-3 h-3" /></x-ui.badge>
                             @endif
                         </div>
-                        <span class="text-xs text-muted flex items-center gap-1 shrink-0"><x-ui.icon name="clock" class="w-3.5 h-3.5" />{{ $lesson->duration_label ?? '—' }}</span>
+                        <span class="text-xs text-muted flex items-center gap-1 shrink-0">
+                            @if ($progressOn && $doneIds->has($lesson->id))
+                                <span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 px-2 py-0.5 font-semibold" title="{{ __('lessons.done') }}"><x-ui.icon name="check" class="w-3 h-3" />{{ __('lessons.done') }}</span>
+                            @else
+                                <x-ui.icon name="clock" class="w-3.5 h-3.5" />{{ $lesson->duration_label ?? '—' }}
+                            @endif
+                        </span>
                     </div>
                     <h3 class="font-bold text-ink group-hover:text-brand transition-colors">{{ $lesson->title }}</h3>
                     @if ($lesson->description)<p class="mt-1.5 text-sm text-muted line-clamp-2">{{ $lesson->description }}</p>@endif

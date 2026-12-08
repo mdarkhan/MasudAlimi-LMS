@@ -17,29 +17,52 @@ use Illuminate\Support\Collection;
  */
 class LessonProgressService
 {
-    /** Record (or refresh) that $user opened $lesson, then check for course completion. */
+    /** Record (or refresh) that $user opened $lesson ("continue" / "what next" — not progress by itself). */
     public function recordView(User $user, Lesson $lesson): void
     {
         LessonView::query()->updateOrCreate(
             ['user_id' => $user->getKey(), 'lesson_id' => $lesson->getKey()],
             ['viewed_at' => now()],
         );
-
-        $this->maybeMarkCourseComplete($user, $lesson->course);
     }
 
-    /** @return array{viewed: int, total: int} */
+    /**
+     * Mark a lesson done listening (or undo it). Progress and course completion count only done lessons
+     * (owner 2026-12-08). Idempotent.
+     */
+    public function setCompleted(User $user, Lesson $lesson, bool $done): void
+    {
+        $view = LessonView::query()->firstOrNew(['user_id' => $user->getKey(), 'lesson_id' => $lesson->getKey()]);
+        $view->viewed_at ??= now();
+        $view->completed_at = $done ? ($view->completed_at ?? now()) : null;
+        $view->save();
+
+        if ($done) {
+            $this->maybeMarkCourseComplete($user, $lesson->course);
+        }
+    }
+
+    public function isCompleted(User $user, Lesson $lesson): bool
+    {
+        return LessonView::query()->where('user_id', $user->getKey())->where('lesson_id', $lesson->getKey())->whereNotNull('completed_at')->exists();
+    }
+
+    /** @return Collection<int, int> ids of $user's done lessons among $lessonIds (all when null) */
+    public function completedLessonIds(User $user, ?iterable $lessonIds = null): Collection
+    {
+        return LessonView::query()->where('user_id', $user->getKey())->whereNotNull('completed_at')
+            ->when($lessonIds !== null, fn ($q) => $q->whereIn('lesson_id', collect($lessonIds)))
+            ->pluck('lesson_id');
+    }
+
+    /** @return array{viewed: int, completed: int, total: int, percent: int} viewed = done (kept for older views) */
     public function courseProgress(User $user, Course $course): array
     {
         $lessonIds = $this->publishedLessonIds($course);
         $total = $lessonIds->count();
+        $done = $total === 0 ? 0 : $this->completedLessonIds($user, $lessonIds)->count();
 
-        $viewed = $total === 0 ? 0 : LessonView::query()
-            ->where('user_id', $user->getKey())
-            ->whereIn('lesson_id', $lessonIds)
-            ->count();
-
-        return ['viewed' => $viewed, 'total' => $total];
+        return ['viewed' => $done, 'completed' => $done, 'total' => $total, 'percent' => $total ? (int) round($done / $total * 100) : 0];
     }
 
     public function hasCompletedCourse(User $user, Course $course): bool
@@ -89,12 +112,9 @@ class LessonProgressService
             return;
         }
 
-        $viewed = LessonView::query()
-            ->where('user_id', $user->getKey())
-            ->whereIn('lesson_id', $lessonIds)
-            ->count();
+        $done = $this->completedLessonIds($user, $lessonIds)->count();
 
-        if ($viewed >= $lessonIds->count()) {
+        if ($done >= $lessonIds->count()) {
             CourseCompletion::query()->firstOrCreate(
                 ['user_id' => $user->getKey(), 'course_id' => $course->getKey()],
                 ['completed_at' => now()],

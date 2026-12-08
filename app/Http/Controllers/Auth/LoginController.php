@@ -86,6 +86,14 @@ class LoginController extends Controller
 
         RateLimiter::clear($this->throttleKey($request, $data['identifier']));
 
+        // Two-step login (optional, staff): password is right, now ask for the authenticator code before signing in.
+        if (\App\Support\Features::on('two_factor') && app(\App\Services\Auth\TwoFactorService::class)->enabled($user)) {
+            $request->session()->regenerate();
+            $request->session()->put('two_factor', ['user' => $user->getKey(), 'remember' => $request->boolean('remember'), 'at' => time()]);
+
+            return redirect()->route('two-factor.challenge');
+        }
+
         Auth::login($user, remember: $request->boolean('remember'));
         $request->session()->regenerate();
         $user->forceFill(['last_login_at' => now()])->save();

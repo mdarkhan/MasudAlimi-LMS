@@ -16,6 +16,43 @@
                 <h1 class="text-2xl font-black text-ink">{{ $lesson->title }}</h1>
                 @if ($lesson->description)<p class="mt-2 text-sm text-muted leading-relaxed">{{ $lesson->description }}</p>@endif
 
+                @if ($progressOn)
+                    {{-- Progress: mark done (or the player marks it at 90 %), and how far the course is. --}}
+                    <div class="mt-4 rounded-xl border border-line bg-surface-raised/60 p-3.5"
+                         x-data="{ done: @js($isDone), busy: false, completed: @js($courseProgress['completed']), total: @js($courseProgress['total']),
+                                   num(n) { return @js(app()->getLocale() !== 'en') ? String(n).replace(/[0-9]/g, c => '০১২৩৪৫৬৭৮৯'[c]) : String(n) },
+                                   async set(v) {
+                                       if (this.busy || v === this.done) return;
+                                       this.busy = true;
+                                       try {
+                                           const r = await fetch(@js(route('student.lessons.done', $lesson->slug)), { method: 'POST', credentials: 'same-origin',
+                                               headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
+                                               body: JSON.stringify({ done: v }) });
+                                           if (r.ok) { const j = await r.json(); this.done = j.done; this.completed = j.completed; this.total = j.total; }
+                                       } finally { this.busy = false; }
+                                   } }"
+                         @lesson-heard.window="set(true)">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <button type="button" @click="set(! done)" :disabled="busy"
+                                    class="inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold border transition-colors"
+                                    :class="done ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-card border-line text-ink hover:border-brand/50'">
+                                <span class="w-5 h-5 rounded-full grid place-items-center" :class="done ? 'bg-white/25' : 'border-2 border-line'">
+                                    <x-ui.icon name="check" class="w-3.5 h-3.5" x-show="done" />
+                                </span>
+                                <span x-text="done ? @js(__('lessons.done')) : @js(__('lessons.mark_done'))"></span>
+                            </button>
+                            <div class="flex-1 min-w-[10rem]">
+                                <div class="flex items-center justify-between text-xs text-muted mb-1">
+                                    <span x-text="@js(__('lessons.course_progress', ['done' => '__D__', 'total' => '__T__'])).replace('__D__', num(completed)).replace('__T__', num(total))"></span>
+                                    <span class="tabular-nums font-semibold text-ink" x-text="num(total ? Math.round(completed / total * 100) : 0) + '%'"></span>
+                                </div>
+                                <div class="h-2 rounded-full bg-line/60 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-emerald-600 transition-all duration-500" :style="'width:' + (total ? completed / total * 100 : 0) + '%'"></div></div>
+                            </div>
+                        </div>
+                        @if ($audioUrl)<p class="text-[11px] text-muted mt-2">{{ __('lessons.auto_done_hint') }}</p>@endif
+                    </div>
+                @endif
+
                 {{-- Video (YouTube) --}}
                 @if ($lesson->youtubeEmbedUrl())
                     <div class="mt-5 rounded-2xl overflow-hidden border border-line shadow-sm bg-black">

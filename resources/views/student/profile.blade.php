@@ -89,14 +89,16 @@
                 @endif
             </x-ui.card>
 
+            <x-pwa.prompts :compact="true" />
+
+            {{-- Email: added/changed only with a code check --}}
+            <x-account.email-card :user="$user" />
+
             {{-- Contact details --}}
             <x-ui.card>
                 <h3 class="font-bold text-ink mb-4">{{ __('profile.contact_info') }}</h3>
                 <form method="POST" action="{{ route('student.profile.update') }}" class="space-y-4">
                     @csrf @method('PUT')
-                    <x-ui.field :label="__('profile.email')" name="email">
-                        <x-ui.input name="email" type="email" :value="old('email', $user->email)" placeholder="email@example.com" />
-                    </x-ui.field>
                     <label class="flex items-start gap-2 text-sm text-ink">
                         <input type="checkbox" name="notify_by_email" value="1" @checked(old('notify_by_email', $user->notify_by_email)) class="mt-0.5 rounded border-line text-brand focus:ring-brand">
                         <span>{{ __('profile.notify_by_email') }}<span class="block text-xs text-muted">{{ __('profile.notify_by_email_hint') }}</span></span>

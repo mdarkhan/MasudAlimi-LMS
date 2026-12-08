@@ -46,6 +46,9 @@ class SettingService
         'hero_title_emphasis_en' => ['default' => '', 'type' => 'string', 'group' => 'general'],
         'hero_subtitle_en' => ['default' => '', 'type' => 'string', 'group' => 'general'],
         'telegram_url' => ['default' => '', 'type' => 'string', 'group' => 'general'],
+        // Search engines (owner 2026-12-08): the verification codes Google Search Console / Bing Webmaster Tools give.
+        'google_site_verification' => ['default' => '', 'type' => 'string', 'group' => 'general'],
+        'bing_site_verification' => ['default' => '', 'type' => 'string', 'group' => 'general'],
         // Other social channels shown in the public footer — same shape as telegram_url.
         // Blank by default; a channel with no URL configured simply isn't shown.
         'whatsapp_url' => ['default' => '', 'type' => 'string', 'group' => 'general'],
@@ -79,6 +82,27 @@ class SettingService
         'metal_prices_alerted' => ['default' => false, 'type' => 'boolean', 'group' => 'zakat'],
         'nisab_gold_karat' => ['default' => '22k', 'type' => 'string', 'group' => 'zakat'],
         'nisab_silver_karat' => ['default' => '22k', 'type' => 'string', 'group' => 'zakat'],
+        // Web Push identity (PushService). The private key is a secret: encrypted, never shown.
+        'push_vapid_public' => ['default' => '', 'type' => 'string', 'group' => 'push'],
+        'push_vapid_private' => ['default' => '', 'type' => 'secret', 'group' => 'push'],
+        // Daily database backup state (BackupService is the only writer).
+        'backup_last_at' => ['default' => '', 'type' => 'string', 'group' => 'backup'],
+        'backup_last_size' => ['default' => 0, 'type' => 'integer', 'group' => 'backup'],
+        'backup_last_error' => ['default' => '', 'type' => 'string', 'group' => 'backup'],
+        'backup_alerted' => ['default' => false, 'type' => 'boolean', 'group' => 'backup'],
+        // Feature switches (owner 2026-12-08, App\Support\Features): super admin → ফিচার চালু/বন্ধ. Off = hidden everywhere.
+        'feature_pwa' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
+        'feature_push' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
+        'feature_prayer_reminders' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
+        'feature_email_prompt' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
+        'feature_lesson_progress' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
+        'feature_certificates' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
+        'feature_review' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
+        'feature_quran_bookmarks' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
+        'feature_announcements' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
+        'feature_monthly_report' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
+        'feature_two_factor' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
+        'feature_backups' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
 
         // Homepage "About the Ustaz" section. about_photo is a path on the public disk
         // (same pattern as Book covers), not a secret.

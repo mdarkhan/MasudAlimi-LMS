@@ -1,0 +1,27 @@
+<?php
+
+return [
+    'heading' => 'Review mistakes',
+    'intro' => 'Questions you got wrong come back at intervals — right answers stretch the gap (1 day → 3 days), a wrong one starts over. Three right in a row and the question is “mastered”. Nothing here changes marks or rankings.',
+    'due' => 'Due today',
+    'learning' => 'Learning',
+    'mastered' => 'Mastered',
+    'none_yet' => 'No wrong questions yet. Questions you miss in exams with published results will appear here.',
+    'all_done' => 'All done for today! Alhamdulillah. The next ones come on their day.',
+    'question_of' => 'Question :n of :total',
+    'from' => 'From: :quiz',
+    'multiple' => 'More than one answer may be right',
+    'check' => 'Check',
+    'next' => 'Next question',
+    'finish' => 'Finish',
+    'correct' => 'Correct! MashaAllah.',
+    'wrong' => 'Not quite — the right answer is marked green.',
+    'explanation' => 'Explanation',
+    'box' => 'Step :n/3',
+    'mastered_now' => 'You have mastered this question!',
+    'bad_option' => 'Invalid answer.',
+    'session_done' => 'Round finished: :right of :total right.',
+    'more' => 'Show more questions',
+    'card_title' => ':n questions are waiting for review today',
+    'card_body' => 'Practise the questions you missed before.',
+];

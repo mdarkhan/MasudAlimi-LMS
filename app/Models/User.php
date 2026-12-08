@@ -23,7 +23,7 @@ use Illuminate\Validation\Rules\Password;
     'status', 'force_password_change', 'is_legacy_import', 'legacy_import_batch_id',
     'legacy_source_key', 'locale',
 ])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -50,6 +50,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'two_factor_confirmed_at' => 'datetime',
             'password' => 'hashed',
             'force_password_change' => 'boolean',
             'notify_by_email' => 'boolean',

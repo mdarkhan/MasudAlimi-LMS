@@ -215,6 +215,7 @@ Alpine.data('audioPlayer', (cfg) => ({
     rates: [1, 1.25, 1.5, 1.75, 2, 0.75],
     resumeAt: 0,
     lastSaved: 0,
+    heard: false,
 
     init() {
         const a = this.$refs.audio;
@@ -225,6 +226,11 @@ Alpine.data('audioPlayer', (cfg) => ({
         a.addEventListener('loadedmetadata', () => { this.duration = a.duration || this.duration; this.ready = true; });
         a.addEventListener('timeupdate', () => {
             this.current = a.currentTime;
+            // Heard 90 %: the lesson page marks it "done listening" (once per page).
+            if (!this.heard && a.duration && a.currentTime / a.duration >= 0.9) {
+                this.heard = true;
+                window.dispatchEvent(new CustomEvent('lesson-heard'));
+            }
             if (Math.abs(a.currentTime - this.lastSaved) > 5) {
                 this.lastSaved = a.currentTime;
                 localStorage.setItem(cfg.key, String(a.currentTime));

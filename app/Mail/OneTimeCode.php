@@ -24,7 +24,7 @@ class OneTimeCode extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: $this->purpose === EmailCode::SIGNUP
+        return new Envelope(subject: in_array($this->purpose, [EmailCode::SIGNUP, EmailCode::VERIFY], true)
             ? "{$this->code} — ইমেইল যাচাইয়ের কোড · মাসউদ আলিমী"
             : "{$this->code} — পাসওয়ার্ড রিসেটের কোড · মাসউদ আলিমী");
     }

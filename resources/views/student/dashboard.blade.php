@@ -1,23 +1,5 @@
 <x-layout.student :title="__('nav.dashboard')" :heading="__('nav.dashboard')">
-    @if ($notices->isNotEmpty())
-        <div class="mb-6"><x-ui.notice-banner :notices="$notices" /></div>
-    @endif
-
-    {{-- Just signed up: say hello once, with the roll and the one next step (enrol in a course). --}}
-    @if (session('signup_welcome'))
-        <div class="mb-6 rounded-(--radius-card) border border-brand/40 bg-brand-tint/50 p-5 flex flex-col sm:flex-row sm:items-center gap-4">
-            <div class="w-12 h-12 rounded-2xl bg-brand text-brand-ink grid place-items-center shrink-0"><x-ui.icon name="check" class="w-6 h-6" /></div>
-            <div class="flex-1 min-w-0">
-                <p class="font-bold text-ink">{{ __('signup.welcome_title') }}</p>
-                <p class="text-sm text-muted mt-0.5">{{ __('signup.welcome_body', ['roll' => bn(session('signup_welcome'))]) }}</p>
-            </div>
-            @if ($user->course_access === \App\Models\User::ACCESS_ENROLLMENT)
-                <x-ui.button :href="route('student.courses.index')" class="shrink-0">{{ __('signup.welcome_cta') }}</x-ui.button>
-            @endif
-        </div>
-    @endif
-
-    {{-- Welcome --}}
+    {{-- Welcome: always the first thing on the page (owner 2026-12-08). --}}
     <x-ui.card class="relative overflow-hidden mb-6">
         <div class="absolute inset-0 geo-accent opacity-50" aria-hidden="true"></div>
         <div class="relative flex items-center gap-4 sm:gap-5">
@@ -40,6 +22,41 @@
             </div>
         </div>
     </x-ui.card>
+    {{-- Just signed up: say hello once, with the roll and the one next step (enrol in a course). --}}
+    @if (session('signup_welcome'))
+        <div class="mb-6 rounded-(--radius-card) border border-brand/40 bg-brand-tint/50 p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-brand text-brand-ink grid place-items-center shrink-0"><x-ui.icon name="check" class="w-6 h-6" /></div>
+            <div class="flex-1 min-w-0">
+                <p class="font-bold text-ink">{{ __('signup.welcome_title') }}</p>
+                <p class="text-sm text-muted mt-0.5">{{ __('signup.welcome_body', ['roll' => bn(session('signup_welcome'))]) }}</p>
+            </div>
+            @if ($user->course_access === \App\Models\User::ACCESS_ENROLLMENT)
+                <x-ui.button :href="route('student.courses.index')" class="shrink-0">{{ __('signup.welcome_cta') }}</x-ui.button>
+            @endif
+        </div>
+    @endif
+
+    @if ($notices->isNotEmpty())
+        <div class="mb-6"><x-ui.notice-banner :notices="$notices" /></div>
+    @endif
+
+    {{-- Install as an app / turn on notifications — each card shows only when it applies. --}}
+    <x-pwa.prompts class="mb-6 space-y-3" />
+    <x-account.email-card :user="auth()->user()" :prompt="true" class="mb-6" />
+    @if (\App\Support\Features::on('review'))
+        @php $reviewService = app(\App\Services\Review\ReviewService::class); $reviewService->sync(auth()->user()); $reviewDue = $reviewService->counts(auth()->user())['due']; @endphp
+        @if ($reviewDue > 0)
+            <a href="{{ route('student.review.index') }}" class="mb-6 flex items-center gap-4 rounded-2xl border border-lapis/30 bg-lapis-tint/50 p-4 hover:border-lapis/60 transition-colors">
+                <span class="w-11 h-11 rounded-xl bg-lapis text-white grid place-items-center shrink-0"><x-ui.icon name="practice" class="w-5 h-5" /></span>
+                <span class="flex-1 min-w-0">
+                    <span class="block font-bold text-ink">{{ __('review.card_title', ['n' => bn($reviewDue)]) }}</span>
+                    <span class="block text-xs text-muted mt-0.5">{{ __('review.card_body') }}</span>
+                </span>
+                <x-ui.icon name="chevron" class="w-5 h-5 text-lapis shrink-0" />
+            </a>
+        @endif
+    @endif
+
 
     {{-- Feedback the ustaz is waiting for. Shown only while a form is open AND unanswered; it disappears
          from here the moment the student submits (the form stays reachable under "ফিডব্যাক"). --}}

@@ -2,43 +2,98 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Settings\SettingService;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Vite;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Baseline security headers on every response. Deliberately NOT a Content-Security-
- * Policy: this app relies on Alpine's inline directives, an inline pre-paint theme
- * script (base.blade.php), and embeds Google Drive/YouTube iframes — a correct CSP for
- * all of that needs careful nonce/host tuning and its own testing pass, not a
- * drive-by addition here.
+ * Security headers on every response (owner 2026-12-08: one copy of each header, plus a Content-Security-Policy).
  *
- * - X-Frame-Options: DENY — stops this site's own pages (admin login, the live exam)
- *   from being framed elsewhere for clickjacking. Does not affect this app framing
- *   OTHER sites (Drive/YouTube embeds), which is the opposite direction.
- * - X-Content-Type-Options: nosniff — stops the browser guessing a different MIME type
- *   for an upload (e.g. a book cover) than what it was validated and stored as.
- * - Referrer-Policy: only the origin leaves this site in a cross-site Referer header;
- *   the full path (which could include a token, e.g. the credential-export link) never
- *   does.
- * - Strict-Transport-Security: only sent over an already-HTTPS request — sending it
- *   over plain HTTP would do nothing (browsers ignore it) and could be misleading in
- *   local dev.
+ * Basic headers — sent by the app ONLY when the web server does not already add them:
+ * - X-Frame-Options, X-Content-Type-Options (nosniff), Referrer-Policy, Strict-Transport-Security (HTTPS only).
+ *   The production container (serversideup nginx image on FlyNode) adds all four itself to every PHP response, so
+ *   sending them again produced every header twice — and two DIFFERENT X-Frame-Options values (DENY + SAMEORIGIN).
+ *   Detected by that image's config folder; override with SECURITY_HEADERS_BY_SERVER=true|false.
+ *
+ * Content-Security-Policy — always sent by the app (no server adds one):
+ * - Scripts only from this site. 'unsafe-inline' + 'unsafe-eval' stay because Alpine evaluates its x-* expressions
+ *   and the pages use small inline scripts and onchange="…" handlers; what the policy adds is that NO script, style,
+ *   font, frame or connection from any other host loads unless it is listed below — an injected <script src=evil>
+ *   is refused, the page cannot be framed (frame-ancestors 'none', which also overrides the server's SAMEORIGIN),
+ *   <base> cannot be hijacked, forms can only post back to this site, and plugins (<object>) are off.
+ * - Allowed outside hosts, each for a feature: Google Fonts (Quran pages), Al Quran Cloud + jsDelivr (Quran text),
+ *   Cloudflare R2 (lesson audio upload), Google Drive + YouTube (lesson embeds). Images and audio may come from any
+ *   https address (book covers, reciters' audio, lesson audio links).
+ * - Skipped while the Vite dev server runs (local `npm run dev` only).
  */
 class AddSecurityHeaders
 {
+    private static ?bool $serverAddsBasics = null;
+
+    public function __construct(private readonly SettingService $settings) {}
+
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
 
-        $response->headers->set('X-Frame-Options', 'DENY');
-        $response->headers->set('X-Content-Type-Options', 'nosniff');
-        $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+        if (! self::serverAddsBasicHeaders()) {
+            $response->headers->set('X-Frame-Options', 'DENY');
+            $response->headers->set('X-Content-Type-Options', 'nosniff');
+            $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+            if ($request->secure()) {
+                $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+            }
+        }
 
-        if ($request->secure()) {
-            $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+        $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+
+        if (! Vite::isRunningHot()) {
+            $response->headers->set('Content-Security-Policy', $this->policy($request));
         }
 
         return $response;
+    }
+
+    public static function serverAddsBasicHeaders(): bool
+    {
+        $configured = config('app.security_headers_by_server');
+        if ($configured !== null && $configured !== '') {
+            return filter_var($configured, FILTER_VALIDATE_BOOLEAN);
+        }
+
+        return self::$serverAddsBasics ??= is_dir('/etc/nginx/site-opts.d');
+    }
+
+    private function policy(Request $request): string
+    {
+        $r2 = ['https://*.r2.cloudflarestorage.com'];
+        $public = parse_url((string) $this->settings->get('r2_public_url'), PHP_URL_HOST);
+        if (is_string($public) && $public !== '') {
+            $r2[] = 'https://'.$public;
+        }
+
+        $directives = [
+            "default-src 'self'",
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+            "font-src 'self' data: https://fonts.gstatic.com",
+            "img-src 'self' data: blob: https:",
+            "media-src 'self' data: blob: https:",
+            "connect-src 'self' https://api.alquran.cloud https://cdn.jsdelivr.net ".implode(' ', $r2),
+            'frame-src https://drive.google.com https://docs.google.com https://www.youtube-nocookie.com https://www.youtube.com',
+            "worker-src 'self' blob:",
+            "manifest-src 'self'",
+            "object-src 'none'",
+            "base-uri 'self'",
+            "form-action 'self'",
+            "frame-ancestors 'none'",
+        ];
+        if ($request->secure()) {
+            $directives[] = 'upgrade-insecure-requests';
+        }
+
+        return implode('; ', $directives);
     }
 }

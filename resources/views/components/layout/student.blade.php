@@ -28,6 +28,20 @@
         ['label' => __('nav.profile'), 'group' => 'account', 'href' => route('student.profile.edit'), 'icon' => 'profile', 'active' => request()->routeIs('student.profile.*')],
     ];
 
+    if (\App\Support\Features::on('review')) {
+        $nav[] = ['label' => __('nav.review'), 'group' => 'learning', 'href' => route('student.review.index'), 'icon' => 'practice', 'active' => request()->routeIs('student.review.*')];
+    }
+    if (\App\Support\Features::on('quran_bookmarks')) {
+        // Bookmarks + hifz progress (the page itself sits beside the public reader, /quran/mine).
+        $nav[] = ['label' => __('nav.my_quran'), 'group' => 'learning', 'href' => route('quran.mine'), 'icon' => 'quran', 'active' => request()->routeIs('quran.mine')];
+    }
+    if (\App\Support\Features::on('certificates')) {
+        $nav[] = ['label' => __('nav.certificates'), 'group' => 'progress', 'href' => route('student.certificates.index'), 'icon' => 'results', 'active' => request()->routeIs('student.certificates.*')];
+    }
+    if (\App\Support\Features::on('announcements')) {
+        $nav[] = ['label' => __('nav.announcements'), 'group' => 'connect', 'href' => route('student.announcements.index'), 'icon' => 'megaphone', 'active' => request()->routeIs('student.announcements.*')];
+    }
+
     // Sidebar sections, in this order (stable sort keeps each section's own order).
     $groupOrder = ['main' => 0, 'learning' => 1, 'progress' => 2, 'connect' => 3, 'account' => 4];
     usort($nav, fn ($a, $b) => ($groupOrder[$a['group'] ?? 'main'] ?? 9) <=> ($groupOrder[$b['group'] ?? 'main'] ?? 9));

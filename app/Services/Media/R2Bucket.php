@@ -88,6 +88,29 @@ class R2Bucket implements AudioBucket
         return ['objects' => $objects, 'bytes' => $bytes];
     }
 
+    public function putFile(string $key, string $localPath, string $contentType): void
+    {
+        $this->client->putObject(['Bucket' => $this->bucket, 'Key' => $key, 'SourceFile' => $localPath, 'ContentType' => $contentType]);
+    }
+
+    public function getFile(string $key, string $localPath): void
+    {
+        $this->client->getObject(['Bucket' => $this->bucket, 'Key' => $key, 'SaveAs' => $localPath]);
+    }
+
+    public function list(string $prefix): array
+    {
+        $out = [];
+        foreach ($this->client->getPaginator('ListObjectsV2', ['Bucket' => $this->bucket, 'Prefix' => $prefix]) as $page) {
+            foreach ($page['Contents'] ?? [] as $object) {
+                $out[] = ['key' => (string) $object['Key'], 'size' => (int) $object['Size'], 'modified' => $object['LastModified']];
+            }
+        }
+        usort($out, fn ($a, $b) => $a['modified'] <=> $b['modified']);
+
+        return $out;
+    }
+
     public function probe(): void
     {
         $this->client->listObjectsV2(['Bucket' => $this->bucket, 'MaxKeys' => 1]);

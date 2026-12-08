@@ -641,6 +641,12 @@ tajweed colour legend dropdown, settings drawer, bottom player) in the site's ow
   Reading Arabic is split into the 604-page Madinah mushaf pages (each verse's `page` from the API) with the page number
   under each — line breaks are the browser's; exact printed lines would need KFGQPC per-page fonts.
 - Bismillah (not 1 / 9) = the U+FDFD sign in Scheherazade New between gold ornaments, meaning below (`quran.bismillah_meaning`).
+- **Copy / share (owner 2026-12-08):** "copy" puts the verse, translation, reference AND the verse link on the clipboard.
+  Short verse link `/quran/{surah}/{ayah}` (`quran.verse`, same page, starts at the verse; `?startingVerse=` still works for
+  old links). "Share" opens `quran/_share` (quran.com-style): hadith, link + copy, Facebook/X/WhatsApp/Telegram share URLs, and the verse
+  as an image (square 1080² post or 1080×1920 story) drawn on a canvas by `resources/js/quran-card.js` — download, copy, or
+  the phone's own share sheet. Drawn in the browser; nothing is sent or stored. No translator line (owner). Text
+  keeps a readable minimum; a long verse makes the post taller (up to 1920) instead; only 2:282-size verses go below it.
 - Verse numbers are centred on their measured ink (`--digit-shift`, from Scheherazade New 700 pixels) — re-measure if the
   digit font changes. Share links use the absolute `route()` URL as is (never prefix `location.origin`).
 - **Scripts:** Uthmani and Tajweed come from Al Quran Cloud's `quran-tajweed` (colours on/off); **IndoPak** from the
@@ -697,6 +703,77 @@ something must never reach live by itself — the owner approves, then it is dep
   `composer.lock` to Packagist's public advisory API, matches each `affectedVersions` with `composer/semver`, and
   announces only NEW advisories (`security_advisory_alerts`, one row per advisory id) — bell to active super admins +
   one email to `admin_notify_emails`. A Packagist outage is logged and retried the next day; nothing else changes.
+
+## Monitoring, announcements, statistics (owner decision 2026-12-08)
+
+- **Error alerts**: `ErrorAlertService` is hooked into `bootstrap/app.php` `withExceptions()->report()` — only exceptions
+  Laravel reports (never 404 / validation / auth). Production only; one email per distinct error (class+file+line) per hour,
+  at most 20 a day, to `admin_notify_emails` + one refreshed bell row for super admins. Carries the error type, a short
+  message, file:line, page path (no query/form data) and account id — never form contents, cookies or passwords. Never throws.
+- **Uptime**: `/up` also checks the database (`DiagnosingHealth` listener in AppServiceProvider). `.github/workflows/uptime.yml`
+  hits `/up` + the home page every 10 min (3 tries); a failure emails the repo owner. The site cannot report its own outage.
+- **Announcements** (`AnnouncementService` = only writer of `announcements` / `announcement_recipients`; admin
+  `admin.announcements.*` under `perm:notices.manage`; students `/announcements`): recipients are fixed at send time (active
+  students, or a course's `course_user` students), every one gets a bell at once; emails (only with an address and
+  `notify_by_email`) go 20 immediately, then 40 a minute via `announcements:send-emails` — no queue worker. Each row is
+  claimed before sending, so no double mail; a failure is recorded, never retried. Body is plain text, always escaped.
+- **Statistics** (`SiteStatsService`, admin `admin.stats.index`, read-only, nothing stored): "active" = a student did
+  something that day (exam/practice attempt, lesson view, amol tick, signed-in Quran use); staff never count. 12-month
+  series, per-course activity, exam participation vs today's eligible roster (approximate for old exams).
+  `App\Support\DateRange` is the shared period picker.
+
+## Security headers & staff sign-in alerts (owner decision 2026-12-08)
+
+- **`AddSecurityHeaders`**: the production container (serversideup nginx on FlyNode) itself adds X-Frame-Options
+  (SAMEORIGIN), nosniff, Referrer-Policy and HSTS to every PHP response, so the app sends those four ONLY when the
+  server does not (detected by `/etc/nginx/site-opts.d`; force with `SECURITY_HEADERS_BY_SERVER`). The app always sends
+  `Permissions-Policy` and the **Content-Security-Policy**: scripts from this site only ('unsafe-inline' + 'unsafe-eval'
+  stay — Alpine expressions, inline scripts, onchange handlers), `frame-ancestors 'none'`, `object-src 'none'`,
+  `base-uri`/`form-action 'self'`; outside hosts are an allow-list per feature (Google Fonts; Al Quran Cloud + jsDelivr;
+  `*.r2.cloudflarestorage.com` + the `r2_public_url` host; Drive/Docs/YouTube frames); images and audio from any https.
+  **A new outside script, font, frame or fetch host must be added to `policy()` or the browser blocks it.** Skipped
+  while the Vite dev server runs.
+- **New-device alert** (`NewDeviceAlertService`, on the `Login` event, staff only): each browser gets a random 5-year
+  cookie `staff_device_{id}`; only its sha256 is stored (`known_devices`). A sign-in without a known token emails the
+  staff member's own address + bell (time, "Chrome · Windows", IP, link to change password). An account's first
+  browser is recorded silently. Never blocks a sign-in.
+
+## Owner round 2026-12-08: switches, backups, 2FA, app/push, progress, certificates, review, hifz, SEO
+
+- **Feature switches** (`App\Support\Features`, settings `feature_*`, super admin → ফিচার চালু/বন্ধ, route middleware
+  `feature:name`): pwa, push, prayer_reminders, email_prompt, lesson_progress, certificates, review, quran_bookmarks,
+  announcements, monthly_report, two_factor, backups. Off = menus/cards/routes hidden (404); data kept. **Every new optional
+  feature gets a switch.** `/verify/{code}` stays on even with certificates off (issued ones must verify).
+- **Backups** (`BackupService`, `backup:run` daily 03:30, super admin → ব্যাকআপ): whole DB dumped in PHP (no mysqldump on
+  the host), gzip, libsodium secretstream under a key derived from APP_KEY, to the R2 bucket `backups/`, 30 days (newest never
+  deleted, lesson audio never touched). Download = decrypted .sql.gz for phpMyAdmin. **Changing APP_KEY makes old backups
+  unreadable.** Restore was verified locally into a scratch DB (exact row/score/name match).
+- **2FA** (`TwoFactorService` only writer of users.two_factor_*; optional, staff, recommended card): RFC 6238 TOTP verified
+  against the RFC vectors, secret encrypted, 8 hashed one-time recovery codes (no look-alike chars), a code never reused;
+  login parks the user in session `two_factor` (10 min) until `two-factor.challenge`; turning off needs the password.
+- **Phone app + push**: `public/manifest.webmanifest`, `public/sw.js` (push + offline page only — pages are never cached),
+  icons in `public/icons` (from the logo). `PushService` = only writer of push_subscriptions/push_outbox; every
+  `NotificationService::notify()` is also queued as a push; `push:send` + `prayers:remind` every minute (no worker). VAPID keys
+  live in settings (private = secret) and are never regenerated while subscriptions exist. iPhone push works only once the
+  site is added to the home screen (Apple's rule).
+- **Email add/verify** (`Student\EmailController`, `EmailCode::VERIFY`): the profile no longer accepts an email directly; a
+  code goes to the new address and only a typed-back code saves it (verified, notify_by_email on).
+- **Lesson progress**: `lesson_views.completed_at` = "done listening" (button, or the site's own player at 90 %); opening a
+  lesson is NOT progress any more (old views were not back-filled). Course completion counts done lessons.
+- **Certificates** (`CertificateService` only writer): staff issue per course (eligibility = all lessons done or ≥80 % of the
+  course's exams — a hint only), name/course snapshot, serial MA-YYYY-NNNNN, 10-char code, QR → `/verify/{code}`; printable A4
+  landscape page (browser "Save as PDF" — server PDF tools cannot shape Bengali). Revoke keeps the row.
+- **Wrong-question review** (`ReviewService` only writer of review_items): only from the student's own finished attempts of
+  quizzes that are closed AND released (never a live key); Leitner 1→3 days, mastered after 3 right in a row (owner 2026-12-08); server-checked,
+  foreign option fails closed; never touches scores.
+- **Quran bookmarks/hifz** (`QuranPersonalService`): signed-in readers' surah/verse numbers only (never text/audio) — the
+  owner-approved exception to "the Quran pages store nothing". `QuranMeta::AYAHS` (6236) bounds them. `/quran/mine`
+  renders inside the student panel for students (sidebar "আমার কুরআন"), public layout for staff. Hifz button = brain icon.
+- **SEO / AI search**: sitemap includes /quran + 114 surahs + books; robots explicitly allows AI *search* agents
+  (OAI-SearchBot, ChatGPT-User, Claude-SearchBot/-User, PerplexityBot) — training bots are a Cloudflare choice; `/llms.txt`;
+  default share image `public/images/og-default.jpg`; JSON-LD Organization/WebSite (+ BreadcrumbList on surahs); Settings →
+  সার্চ ইঞ্জিন holds the Google/Bing verification codes (bare code only, regex-checked).
+- **Monthly report** (`MonthlyReportService`, `reports:monthly` on the 1st 08:00, once per month).
 
 ## Student ↔ ustaz messaging
 

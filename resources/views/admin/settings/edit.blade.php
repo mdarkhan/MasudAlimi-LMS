@@ -9,6 +9,7 @@
         'about' => ['icon' => 'profile', 'label' => __('settings.about_heading'), 'fields' => ['about_bio', 'about_photo']],
         'social' => ['icon' => 'share', 'label' => __('settings.tab_social'), 'fields' => ['telegram_url', 'whatsapp_url', 'facebook_page_url', 'facebook_group_url', 'dev_name_bn', 'dev_name_en', 'dev_whatsapp_url', 'dev_linkedin_url']],
         'zakat' => ['icon' => 'points', 'label' => __('settings.tab_zakat'), 'fields' => ['gold_price_per_gram', 'silver_price_per_gram', 'nisab_basis', 'currency_label']],
+        'search' => ['icon' => 'search', 'label' => __('settings.tab_search'), 'fields' => ['google_site_verification', 'bing_site_verification']],
         'calendar' => ['icon' => 'calendar', 'label' => __('settings.tab_calendar'), 'fields' => ['calendar_latitude', 'calendar_longitude', 'calendar_location_label', 'prayer_fajr_angle', 'prayer_isha_angle', 'prayer_asr_factor', 'calendar_timezone', 'hijri_offset_days']],
     ];
     // After a failed save, open the tab that holds the first invalid field.
@@ -350,6 +351,29 @@
             </div>
 
             {{-- ── Calendar & prayer times ─────────────────────────────────────── --}}
+            {{-- ── Search engines ──────────────────────────────────────────────── --}}
+            <div x-show="tab === 'search'" x-cloak role="tabpanel" class="divide-y divide-line">
+                <section class="{{ $section }}">
+                    <div>
+                        <h2 class="font-bold text-ink">{{ __('settings.search_heading') }}</h2>
+                        <p class="text-xs text-muted mt-1 leading-relaxed">{{ __('settings.search_hint') }}</p>
+                    </div>
+                    <form method="POST" action="{{ route('admin.settings.general') }}">
+                        @csrf @method('PUT')
+                        <div class="space-y-4">
+                            <x-ui.field :label="__('settings.google_verification')" name="google_site_verification" :hint="__('settings.google_verification_hint')">
+                                <x-ui.input name="google_site_verification" value="{{ old('google_site_verification', $general['google_site_verification']) }}" dir="ltr" placeholder="AbC123…" />
+                            </x-ui.field>
+                            <x-ui.field :label="__('settings.bing_verification')" name="bing_site_verification" :hint="__('settings.bing_verification_hint')">
+                                <x-ui.input name="bing_site_verification" value="{{ old('bing_site_verification', $general['bing_site_verification']) }}" dir="ltr" />
+                            </x-ui.field>
+                            <p class="text-xs text-muted">{{ __('settings.sitemap_line') }} <code dir="ltr" class="text-ink">{{ route('sitemap') }}</code></p>
+                        </div>
+                        <div class="{{ $footer }}"><x-ui.button type="submit">{{ __('settings.save') }}</x-ui.button></div>
+                    </form>
+                </section>
+            </div>
+
             <div x-show="tab === 'calendar'" x-cloak role="tabpanel" class="divide-y divide-line">
                 <section class="{{ $section }}">
                     <div>

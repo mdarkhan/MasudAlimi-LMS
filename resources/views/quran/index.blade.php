@@ -21,6 +21,12 @@
         </section>
 
         <div class="max-w-6xl mx-auto px-4 sm:px-6 mt-6">
+            @if (auth()->check() && \App\Support\Features::on('quran_bookmarks'))
+                <a href="{{ route('quran.mine') }}" class="mb-4 inline-flex items-center gap-2 rounded-full border border-line bg-card px-4 py-2 text-sm font-semibold text-ink hover:border-brand/40 transition-colors">
+                    <svg class="w-4 h-4 text-gold-ink" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4-6.5 4v-16a1 1 0 0 1 1-1Z"/></svg>
+                    {{ __('quran.open_mine') }}
+                </a>
+            @endif
             {{-- Continue reading: where this browser stopped last time (kept in the reader's own browser only) --}}
             <template x-if="last && surahs.length">
                 <div class="mb-6">

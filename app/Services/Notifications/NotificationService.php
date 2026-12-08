@@ -54,6 +54,13 @@ class NotificationService
             'read_at' => null,
         ])->save();
 
+        // The same notice on the recipient's phone/computer, if they allowed push (sent by `push:send`).
+        try {
+            app(\App\Services\Push\PushService::class)->queue((int) $recipient->getKey(), $title, $body, route('notifications.open', $notification), $type.':'.($subjectId ?? $notification->getKey()));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         return $notification;
     }
 

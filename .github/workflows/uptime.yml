@@ -1,0 +1,31 @@
+# Uptime check (owner 2026-12-08): every 10 minutes GitHub opens https://masudalimi.com/up (PHP + database)
+# and the home page. If the site is down — checked 3 times, a minute apart, so a blip is not an alarm — the
+# run fails and GitHub emails the repository owner. The site cannot report its own outage, so this runs
+# outside it. Note: GitHub may delay scheduled runs by a few minutes, and pauses schedules in a repository
+# with no commits for 60 days (re-enable under Actions → Uptime if that ever happens).
+name: Uptime
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Site and database respond
+        run: |
+          for attempt in 1 2 3; do
+            up=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 https://masudalimi.com/up || echo 000)
+            home=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 https://masudalimi.com/ || echo 000)
+            echo "attempt $attempt: /up=$up home=$home"
+            if [ "$up" = "200" ] && [ "$home" = "200" ]; then exit 0; fi
+            sleep 60
+          done
+          echo "::error::masudalimi.com is down (/up=$up, home=$home)"
+          exit 1

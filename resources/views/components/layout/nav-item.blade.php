@@ -26,6 +26,7 @@
         'import' => 'from-teal-400 to-cyan-600', 'share' => 'from-blue-400 to-blue-600', 'shield' => 'from-emerald-500 to-teal-700',
         'volume' => 'from-orange-400 to-amber-600',
         'quran' => 'from-emerald-400 to-teal-600',
+        'send' => 'from-violet-400 to-indigo-600', 'gauge' => 'from-indigo-400 to-blue-600',
     ];
     $tile = $tiles[$icon] ?? 'from-slate-400 to-slate-600';
 

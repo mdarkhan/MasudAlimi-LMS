@@ -915,6 +915,10 @@ html.enter-anim #main > * > :nth-child(n+6) { animation-delay: 340ms; }
 .dp-trigger > svg { width: 1.05rem; height: 1.05rem; flex: none; color: var(--brand); }
 .dp-trigger.dp-empty .dp-trigger-text { color: var(--muted); }
 .dp-trigger-text { overflow: hidden; text-overflow: ellipsis; }
+/* Always reserve the scrollbar's space, so locking page scroll (the date picker below, any dialog) never makes the
+   page ~15px wider and shift sideways (owner 2026-12-08, statistics page). Overlay scrollbars (macOS, phones) are
+   unaffected. */
+html { scrollbar-gutter: stable; }
 html.dp-open { overflow: hidden; }
 
 .dp-backdrop {
@@ -1149,11 +1153,11 @@ html.dp-open { overflow: hidden; }
 /* Reading the meaning as continuous text */
 .quran-reading-tr { line-height: 1.95; text-align: start; text-align-last: auto; }
 .quran-tr-num { font-size: .68em; font-weight: 800; color: var(--brand); margin-inline-end: .2em; font-variant-numeric: tabular-nums; }
-@media (max-width: 639px) {
-    .quran-ayah { flex-direction: column; gap: .5rem; padding-inline: .25rem; }
-    .quran-ayah-tools { flex-direction: row; width: auto; }
-    .quran-key { margin: 0 .35rem 0 0; }
-}
+/* Tools sit in one row above the verse on every screen (owner 2026-12-08: the side column left a tall gap on PCs). */
+.quran-ayah { flex-direction: column; gap: .5rem; }
+.quran-ayah-tools { flex-direction: row; width: auto; }
+.quran-key { margin: 0 .35rem 0 0; }
+@media (max-width: 639px) { .quran-ayah { padding-inline: .25rem; } }
 
 /* Reading (continuous Arabic) */
 .quran-reading {
@@ -1331,6 +1335,10 @@ html:has(.quran-reader.has-player) body { padding-bottom: calc(6rem + env(safe-a
 .group:hover .qs-bar { filter: brightness(1.12) saturate(1.1); }
 .qs-bar.is-empty { background: var(--line); box-shadow: none; }
 @keyframes qs-grow { from { transform: scaleY(0); } }
+/* per-bar colours for grouped charts (admin statistics) */
+.qs-bar--sky { --c1: #7dd3fc; --c2: #0ea5e9; --c3: #1d4ed8; }
+.qs-bar--amber { --c1: #fde68a; --c2: #f59e0b; --c3: #c2410c; }
+.qs-dot { display: inline-block; width: .6rem; height: .6rem; border-radius: 999px; }
 
 /* surah pills */
 .qs-track { display: flex; height: .7rem; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--line) 70%, transparent);

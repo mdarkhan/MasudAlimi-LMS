@@ -72,4 +72,11 @@ return [
     'mail_settings' => 'ইমেইল সেটআপ',
     'audio_storage' => 'অডিও স্টোরেজ',
     'appearance' => 'ডিজাইন ও রং',
+    'announcements' => 'ঘোষণা',
+    'site_stats' => 'পরিসংখ্যান',
+    'features' => 'ফিচার চালু/বন্ধ',
+    'backups' => 'ব্যাকআপ',
+    'certificates' => 'সার্টিফিকেট',
+    'review' => 'ভুল প্রশ্নের অনুশীলন',
+    'my_quran' => 'আমার কুরআন',
 ];

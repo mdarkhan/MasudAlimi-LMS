@@ -3,6 +3,20 @@
 
     {{-- Today: the most urgent piece of work as one focus card, the rest as small tiles, or a calm all-clear. --}}
     @php $focusTask = $tasks[0] ?? null; $otherTasks = array_slice($tasks, 1); @endphp
+    @if (\App\Support\Features::on('two_factor') && ! app(\App\Services\Auth\TwoFactorService::class)->enabled(auth()->user()))
+        {{-- Optional but recommended: nudge each staff member to turn on two-step login --}}
+        <a href="{{ route('admin.account.edit') }}#two-factor" class="mb-5 flex items-center gap-4 rounded-2xl border border-amber-300/70 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/30 p-4 hover:border-amber-400 transition-colors">
+            <span class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 grid place-items-center shrink-0"><x-ui.icon name="shield" class="w-5 h-5" /></span>
+            <span class="flex-1 min-w-0">
+                <span class="block font-semibold text-ink">{{ __('two_factor.card_title') }}</span>
+                <span class="block text-xs text-muted mt-0.5">{{ __('two_factor.card_body') }}</span>
+            </span>
+            <span class="text-sm font-semibold text-amber-700 dark:text-amber-300 shrink-0">{{ __('two_factor.card_button') }} →</span>
+        </a>
+    @endif
+
+    <x-pwa.prompts class="mb-5 space-y-3" />
+
     <section class="mb-6" aria-labelledby="admin-today">
         <div class="flex items-baseline justify-between gap-3 mb-3">
             <h2 id="admin-today" class="text-lg font-bold text-ink">{{ __('dashboard.admin_today') }}</h2>

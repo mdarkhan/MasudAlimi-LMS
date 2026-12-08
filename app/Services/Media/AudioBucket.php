@@ -30,6 +30,19 @@ interface AudioBucket
      */
     public function usage(): array;
 
+    /** Upload a local file from the server (database backups). */
+    public function putFile(string $key, string $localPath, string $contentType): void;
+
+    /** Download an object to a local file (database backups). */
+    public function getFile(string $key, string $localPath): void;
+
+    /**
+     * Objects under a prefix, oldest first.
+     *
+     * @return list<array{key: string, size: int, modified: \DateTimeInterface}>
+     */
+    public function list(string $prefix): array;
+
     /** Cheap "can these credentials reach the bucket?" probe. Throws on failure. */
     public function probe(): void;
 

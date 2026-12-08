@@ -91,4 +91,12 @@ return [
     'about_bio_placeholder' => 'উস্তাযের সংক্ষিপ্ত পরিচিতি লিখুন…',
     'location' => 'অবস্থান',
     'prayer_times' => 'নামাজের সময়ের হিসাব',
+    'tab_search' => 'সার্চ ইঞ্জিন',
+    'search_heading' => 'Google ও Bing-এ সাইট যুক্ত করা',
+    'search_hint' => 'Google Search Console বা Bing Webmaster Tools-এ “HTML tag” পদ্ধতি বাছলে যে কোড দেয় (content="…" এর ভেতরের অংশ) শুধু সেটি এখানে বসান। সংরক্ষণের পর সেখানে “Verify” চাপুন, তারপর নিচের সাইটম্যাপ ঠিকানাটি জমা দিন।',
+    'google_verification' => 'Google যাচাই কোড',
+    'google_verification_hint' => 'যেমন: AbC123xyz… — পুরো <meta> ট্যাগ নয়, শুধু কোড।',
+    'bing_verification' => 'Bing যাচাই কোড',
+    'bing_verification_hint' => 'ঐচ্ছিক। Bing-এ দিলে ChatGPT সার্চেও সাইট দ্রুত আসে।',
+    'sitemap_line' => 'সাইটম্যাপের ঠিকানা:',
 ];

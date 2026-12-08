@@ -56,7 +56,7 @@ return [
 
     // Course progress
     'course_completed' => 'Completed',
-    'course_progress' => ':viewed/:total lessons viewed',
+    'course_progress' => ':viewed/:total lessons done',
 
     // Admin dashboard
     'admin_heading' => 'Admin Dashboard',

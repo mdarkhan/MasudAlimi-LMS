@@ -47,7 +47,14 @@ class CourseController extends Controller
             ->paginate(PerPage::resolve($request))
             ->withQueryString();
 
+        $progressOn = \App\Support\Features::on('lesson_progress');
+        $doneIds = $progressOn ? $this->progress->completedLessonIds($user, $lessons->pluck('id'))->flip() : collect();
+        $focus = $courseFilter ? $courses->firstWhere('slug', $courseFilter) : null;
+
         return view('student.courses.index', [
+            'progressOn' => $progressOn,
+            'doneIds' => $doneIds,
+            'focusProgress' => $progressOn && $focus ? $this->progress->courseProgress($user, $focus) : null,
             'courses' => $courses,
             'lessons' => $lessons,
             'search' => $search,
@@ -58,6 +65,19 @@ class CourseController extends Controller
             'requests' => $allowed !== null ? $this->enrollment->requestsFor($user) : collect(),
             'focusCourse' => (int) $request->query('enroll'),
         ]);
+    }
+
+    /** Mark a lesson done listening (or undo). JSON for the page's button / the player's 90 % mark. */
+    public function done(Request $request, Lesson $lesson): \Illuminate\Http\JsonResponse|RedirectResponse
+    {
+        abort_unless($lesson->is_published && $lesson->course->is_published && $request->user()->canAccessCourse($lesson->course_id), 404);
+        $done = $request->boolean('done', true);
+        $this->progress->setCompleted($request->user(), $lesson, $done);
+        $progress = $this->progress->courseProgress($request->user(), $lesson->course);
+
+        return $request->wantsJson()
+            ? response()->json(['done' => $done, 'completed' => $progress['completed'], 'total' => $progress['total'], 'percent' => $progress['percent']])
+            : back();
     }
 
     /** A self-signed-up student applies to join a course. */
@@ -94,7 +114,12 @@ class CourseController extends Controller
         // A plain .mp3/.m4a link given as an "other" source plays in the same player (no iframe).
         $audioUrl ??= $lesson->directAudioUrl();
 
+        $progressOn = \App\Support\Features::on('lesson_progress');
+
         return view('student.courses.show', [
+            'progressOn' => $progressOn,
+            'isDone' => $progressOn && $this->progress->isCompleted($request->user(), $lesson),
+            'courseProgress' => $progressOn ? $this->progress->courseProgress($request->user(), $lesson->course) : null,
             'lesson' => $lesson,
             'audioUrl' => $audioUrl,
             'previousLesson' => $this->adjacentLesson($lesson, 'previous'),

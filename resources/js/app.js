@@ -2,6 +2,7 @@ import Alpine from 'alpinejs';
 import './audio';
 import './datepicker';
 import { quranIndex, quranReader } from './quran';
+import { appPrompts, prayerReminders } from './pwa';
 
 // Theme: honour a stored choice, else the OS preference. Applied in the <head>
 // inline script too, to avoid a flash before this module loads.
@@ -344,6 +345,8 @@ Alpine.data('amolBoardNote', (cfg) => ({
     },
 }));
 
+Alpine.data('appPrompts', appPrompts);
+Alpine.data('prayerReminders', prayerReminders);
 Alpine.data('quranIndex', quranIndex);
 Alpine.data('quranReader', quranReader);
 

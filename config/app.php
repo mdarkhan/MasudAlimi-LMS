@@ -88,6 +88,12 @@ return [
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 
+    /*
+    | Does the web server already add X-Frame-Options / nosniff / Referrer-Policy / HSTS to PHP responses?
+    | null = detect (the production serversideup nginx image does); true/false to force. See AddSecurityHeaders.
+    */
+    'security_headers_by_server' => env('SECURITY_HEADERS_BY_SERVER'),
+
     'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),
 
     /*

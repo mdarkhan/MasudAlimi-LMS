@@ -19,8 +19,17 @@ class SitemapController extends Controller
             ['loc' => route('blog.index'), 'priority' => '0.8'],
             ['loc' => route('zakat.index'), 'priority' => '0.7'],
             ['loc' => route('ask-ustaz.show'), 'priority' => '0.6'],
+            ['loc' => route('contact.show'), 'priority' => '0.4'],
             ['loc' => route('privacy'), 'priority' => '0.3'],
+            // Al-Quran: the surah list and all 114 surahs (owner 2026-12-08 — the reader is the site's biggest public section).
+            ['loc' => route('quran.index'), 'priority' => '0.9'],
         ];
+        foreach (range(1, \App\Support\QuranMeta::SURAHS) as $n) {
+            $urls[] = ['loc' => route('quran.show', $n), 'priority' => '0.7'];
+        }
+        foreach (\App\Models\Book::query()->published()->orderBy('sort_order')->get(['slug', 'updated_at']) as $book) {
+            $urls[] = ['loc' => route('books.show', $book), 'lastmod' => $book->updated_at?->toAtomString(), 'priority' => '0.6'];
+        }
 
         foreach (Post::query()->public()->latest('published_at')->get(['slug', 'updated_at']) as $post) {
             $urls[] = [
@@ -44,6 +53,43 @@ class SitemapController extends Controller
         return response($xml, 200, ['Content-Type' => 'application/xml']);
     }
 
+    /**
+     * llms.txt (llmstxt.org): a short plain guide for AI assistants (ChatGPT, Claude, Gemini, Perplexity) — what the
+     * site is and where its public sections are, so they can describe and link it correctly.
+     */
+    public function llms(): Response
+    {
+        $books = \App\Models\Book::query()->published()->orderBy('sort_order')->get(['slug', 'title']);
+        $lines = [
+            '# মাসউদ আলিমী (Masud Alimi)',
+            '',
+            '> কুরআন, তাফসির ও সীরাত শিক্ষার একটি নির্ভরযোগ্য মাধ্যম — a Bengali Islamic learning site: courses and exams for enrolled students, an Al-Quran reader with Bengali translation and recitation, a Zakat calculator with daily gold/silver prices, and questions to the ustaz.',
+            '',
+            'Language: Bengali (bn), with an English interface option. All religious content is in Bengali.',
+            '',
+            '## Public sections',
+            '- [Home]('.route('home').'): about the ustaz, notices, latest activity',
+            '- [Al-Quran]('.route('quran.index').'): all 114 surahs — Arabic (Uthmani, IndoPak, Tajweed colours), Bengali translations (Muhiuddin Khan, Zohurul Hoque), English (Sahih International), verse-by-verse audio. One page per surah: '.route('quran.show', 1).' … '.route('quran.show', 114),
+            '- [Zakat calculator]('.route('zakat.index').'): Nisab by gold or silver using the day’s BAJUS (Bangladesh Jewellers Association) price; standard 2.5% rule',
+            '- [Ask the ustaz]('.route('ask-ustaz.show').'): send a question by email (nothing is published or stored)',
+            '- [Articles]('.route('blog.index').'): articles and fatwas',
+            '- [Verify a certificate]('.route('certificates.verify').'): check a course certificate by its code',
+            '- [Contact]('.route('contact.show').')',
+        ];
+        if ($books->isNotEmpty()) {
+            $lines[] = '';
+            $lines[] = '## Books';
+            foreach ($books as $b) {
+                $lines[] = '- ['.$b->title.']('.route('books.show', $b).')';
+            }
+        }
+        $lines[] = '';
+        $lines[] = '## Not public';
+        $lines[] = '- Student and admin areas (dashboard, exams, results, messages) require a login and must not be indexed.';
+
+        return response(implode("\n", $lines)."\n", 200, ['Content-Type' => 'text/plain; charset=utf-8']);
+    }
+
     public function robots(): Response
     {
         $lines = [
@@ -58,7 +104,23 @@ class SitemapController extends Controller
             'Disallow: /leaderboards',
             'Disallow: /points',
             'Disallow: /profile',
+            'Disallow: /certificates',
+            'Disallow: /review',
             'Allow: /',
+            '',
+            // AI SEARCH assistants (they answer questions and link to the page) — explicitly welcome (owner 2026-12-08).
+            // Training crawlers are a separate choice, made in Cloudflare (AI Crawl Control), not here.
+            '# AI search / answer engines: allowed (they cite and link back)',
+            'User-agent: OAI-SearchBot',
+            'User-agent: ChatGPT-User',
+            'User-agent: Claude-SearchBot',
+            'User-agent: Claude-User',
+            'User-agent: PerplexityBot',
+            'User-agent: Perplexity-User',
+            'Allow: /',
+            'Disallow: /admin',
+            'Disallow: /dashboard',
+            '',
             'Sitemap: '.route('sitemap'),
         ];
 

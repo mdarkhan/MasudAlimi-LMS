@@ -41,4 +41,11 @@ return [
     'viewed_by_col' => 'Viewed by',
     'syllabus' => 'Next preparation / Syllabus',
     'audio_not_playing_hint' => 'If the audio does not play, open or download it with the button below. If Drive asks you to sign in, sign in to your Google account once and try again.',
+    'mark_done' => 'Mark as done listening',
+    'done' => 'Done listening',
+    'undo_done' => 'Remove the mark',
+    'course_progress' => ':done of :total classes done in this course',
+    'auto_done_hint' => 'Marked automatically after 90% of the audio.',
+    'progress_title' => 'Your progress',
+    'progress_percent' => ':percent% complete',
 ];

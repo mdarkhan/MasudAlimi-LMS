@@ -72,6 +72,9 @@ class SettingController extends Controller
             'dev_linkedin_url' => ['nullable', 'url', 'max:250'],
             'ustaz_email' => ['nullable', 'email', 'max:190'],
             'contact_email' => ['nullable', 'email', 'max:190'],
+            // Only the code itself (letters, digits, - and _): never markup in the page head.
+            'google_site_verification' => ['nullable', 'string', 'max:120', 'regex:/^[A-Za-z0-9_\-]+$/'],
+            'bing_site_verification' => ['nullable', 'string', 'max:120', 'regex:/^[A-Za-z0-9_\-]+$/'],
         ]);
 
         $this->settings->set($data, $request->user());

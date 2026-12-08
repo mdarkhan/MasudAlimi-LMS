@@ -91,4 +91,12 @@ return [
     'about_bio_placeholder' => 'Write a short introduction of the ustaz…',
     'location' => 'Location',
     'prayer_times' => 'Prayer time calculation',
+    'tab_search' => 'Search engines',
+    'search_heading' => 'Add the site to Google and Bing',
+    'search_hint' => 'In Google Search Console or Bing Webmaster Tools choose the “HTML tag” method and paste only the code (the part inside content="…"). Save, press “Verify” there, then submit the sitemap address below.',
+    'google_verification' => 'Google verification code',
+    'google_verification_hint' => 'e.g. AbC123xyz… — just the code, not the whole <meta> tag.',
+    'bing_verification' => 'Bing verification code',
+    'bing_verification_hint' => 'Optional. Bing also feeds ChatGPT search.',
+    'sitemap_line' => 'Sitemap address:',
 ];

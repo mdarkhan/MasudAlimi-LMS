@@ -104,8 +104,9 @@
                              'failed' => __('amol.board_save_failed')];
                 @endphp
                 {{-- The card opens the student's full day; "add comment" unfolds a box to write it right here. --}}
-                <div x-data="amolBoardNote(@js($card))" class="rounded-2xl border bg-card transition"
-                     :class="open ? 'border-brand/50 shadow-(--shadow-soft) ring-2 ring-brand/15' : 'border-line hover:border-brand/40 hover:shadow-sm'">
+                {{-- The editor floats over the cards below (owner 2026-12-08): opening it never resizes or moves another card. --}}
+                <div x-data="amolBoardNote(@js($card))" @click.outside="if (draft === saved) open = false" class="relative flex flex-col rounded-2xl border bg-card transition"
+                     :class="open ? 'z-20 border-brand/50 shadow-(--shadow-soft) ring-2 ring-brand/15' : 'border-line hover:border-brand/40 hover:shadow-sm'">
                     <a href="{{ $dayUrl }}" class="block p-4 pb-0 rounded-t-2xl">
                         <div class="flex items-center gap-3">
                             <span class="shrink-0 grid place-items-center size-10 rounded-full bg-gradient-to-br from-brand to-brand-strong text-brand-ink font-bold tabular-nums shadow-sm ring-[3px] ring-brand-tint {{ mb_strlen((string) $s->roll) > 3 ? 'text-xs' : 'text-base' }}"
@@ -125,7 +126,7 @@
                         </div>
                     </a>
 
-                    <div class="px-4 pt-3 pb-4 flex items-end justify-between gap-3">
+                    <div class="mt-auto px-4 pt-3 pb-4 flex items-end justify-between gap-3">
                         {{-- last 7 days, the chosen day last --}}
                         <a href="{{ $dayUrl }}" class="flex items-end gap-1 h-8" title="{{ __('amol.board_week', ['avg' => bn($row['week_average'])]) }}">
                             @foreach ($row['week'] as $i => $wp)
@@ -150,7 +151,8 @@
                     </template>
 
                     {{-- Write the comment right here --}}
-                    <div x-show="open" x-cloak x-transition.opacity.duration.150ms class="px-4 pb-4">
+                    <div x-show="open" x-cloak x-transition.opacity.duration.150ms
+                         class="absolute inset-x-0 top-full mt-2 rounded-2xl border border-brand/40 bg-card p-4 shadow-xl ring-2 ring-brand/10">
                         <form @submit.prevent="save()" class="space-y-2">
                             <textarea x-ref="box" x-model="draft" rows="3" maxlength="2000" required
                                       @keydown.meta.enter.prevent="save()" @keydown.ctrl.enter.prevent="save()" @keydown.escape="open = false"
@@ -167,7 +169,7 @@
                             </div>
                         </form>
                     </div>
-                    <p x-show="flash" x-cloak x-transition.opacity class="px-4 pb-3 -mt-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400" x-text="flash"></p>
+                    <p x-show="flash" x-cloak x-transition.opacity class="absolute end-4 top-full mt-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400" x-text="flash"></p>
                 </div>
             @endforeach
         </div>

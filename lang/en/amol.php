@@ -93,4 +93,9 @@ return [
     'board_save_failed' => 'The comment was not saved. Try again.',
     'board_cancel' => 'Cancel',
     'board_send' => 'Send',
+    'reminder_title' => 'Time for :prayer',
+    'reminder_body' => 'Pray, then tick it in your amol list.',
+    'reminders' => 'Prayer-time reminders',
+    'reminders_hint' => 'A reminder on this phone/computer when each prayer time begins.',
+    'reminders_need_push' => 'Turn on notifications on this device first.',
 ];

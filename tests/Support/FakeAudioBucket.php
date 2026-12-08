@@ -47,6 +47,40 @@ class FakeAudioBucket implements AudioBucket
         return ['objects' => count($this->objects), 'bytes' => array_sum($this->objects)];
     }
 
+    /** @var array<string, string> key => file contents (backups) */
+    public array $files = [];
+
+    /** @var array<string, \DateTimeInterface> */
+    public array $modified = [];
+
+    public function putFile(string $key, string $localPath, string $contentType): void
+    {
+        $this->files[$key] = (string) file_get_contents($localPath);
+        $this->objects[$key] = strlen($this->files[$key]);
+        $this->modified[$key] ??= new \DateTimeImmutable;
+    }
+
+    public function getFile(string $key, string $localPath): void
+    {
+        if (! isset($this->files[$key])) {
+            throw new RuntimeException('NoSuchKey');
+        }
+        file_put_contents($localPath, $this->files[$key]);
+    }
+
+    public function list(string $prefix): array
+    {
+        $out = [];
+        foreach ($this->objects as $key => $size) {
+            if (str_starts_with($key, $prefix)) {
+                $out[] = ['key' => $key, 'size' => $size, 'modified' => $this->modified[$key] ?? new \DateTimeImmutable];
+            }
+        }
+        usort($out, fn ($a, $b) => $a['modified'] <=> $b['modified']);
+
+        return $out;
+    }
+
     public function probe(): void
     {
         if ($this->failProbe) {

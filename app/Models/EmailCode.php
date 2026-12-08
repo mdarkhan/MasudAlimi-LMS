@@ -15,6 +15,9 @@ class EmailCode extends Model
 
     public const RESET = 'reset';
 
+    /** A signed-in student adding or changing their email (owner 2026-12-08). */
+    public const VERIFY = 'verify';
+
     protected function casts(): array
     {
         return [

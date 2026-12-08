@@ -10,11 +10,13 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "bacon/bacon-qr-code": "^3.0",
         "composer/semver": "^3.4",
         "laravel/framework": "^13.45",
         "laravel/socialite": "^5.30",
         "laravel/tinker": "^3.0",
         "league/flysystem-aws-s3-v3": "^3.0",
+        "minishlink/web-push": "^9.0",
         "openspout/openspout": "^5.3",
         "phpseclib/bcmath_compat": "^2.0"
     },

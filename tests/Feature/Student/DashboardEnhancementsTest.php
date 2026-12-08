@@ -229,29 +229,35 @@ class DashboardEnhancementsTest extends TestCase
 
     // ── Lesson progress, continue watching, completion badge ───────────────────────
 
-    public function test_visiting_a_lesson_records_progress_shown_on_the_dashboard(): void
+    public function test_marking_lessons_done_is_the_progress_shown_on_the_dashboard(): void
     {
         $student = $this->makeStudent();
         $course = Course::factory()->create(['is_published' => true, 'title' => 'অগ্রগতি কোর্স']);
         $lessons = Lesson::factory()->count(2)->create(['course_id' => $course->id, 'is_published' => true]);
 
+        // Opening a lesson feeds "continue"; progress counts only lessons marked done listening (owner 2026-12-08).
         $this->actingAs($student)->get(route('student.courses.show', $lessons[0]->slug))->assertOk();
-
         $this->actingAs($student)->get(route('student.dashboard'))
             ->assertOk()
             ->assertSee(__('dashboard.continue_heading'))
             ->assertSee($lessons[0]->title)
+            ->assertSee(__('dashboard.course_progress', ['viewed' => bn(0), 'total' => bn(2)]));
+
+        $this->actingAs($student)->postJson(route('student.lessons.done', $lessons[0]->slug), ['done' => true])->assertOk();
+        $this->actingAs($student)->get(route('student.dashboard'))
             ->assertSee(__('dashboard.course_progress', ['viewed' => bn(1), 'total' => bn(2)]));
     }
 
-    public function test_course_gets_a_completion_badge_once_every_published_lesson_is_viewed(): void
+    public function test_course_gets_a_completion_badge_once_every_published_lesson_is_done(): void
     {
         $student = $this->makeStudent();
         $course = Course::factory()->create(['is_published' => true]);
         $lesson = Lesson::factory()->create(['course_id' => $course->id, 'is_published' => true]);
 
         $this->actingAs($student)->get(route('student.courses.show', $lesson->slug))->assertOk();
+        $this->assertDatabaseMissing('course_completions', ['user_id' => $student->id]);   // opening is not finishing
 
+        $this->actingAs($student)->postJson(route('student.lessons.done', $lesson->slug), ['done' => true])->assertOk();
         $this->actingAs($student)->get(route('student.dashboard'))
             ->assertOk()
             ->assertSee(__('dashboard.course_completed'));
