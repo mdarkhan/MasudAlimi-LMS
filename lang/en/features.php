@@ -17,5 +17,6 @@ return [
     'announcements' => 'Announcements', 'announcements_hint' => 'Students’ “Announcements” page and the admin announcement sender.',
     'monthly_report' => 'Monthly report email', 'monthly_report_hint' => 'On the 1st of each month, last month’s figures go to the staff address.',
     'two_factor' => 'Two-step login (2FA)', 'two_factor_hint' => 'Staff may protect their login with an authenticator app.',
+    'help' => 'Help & FAQ', 'help_hint' => 'The student panel\'s FAQ page, grouped by section, with search.',
     'backups' => 'Daily backups', 'backups_hint' => 'Every night an encrypted copy of the database goes to R2, kept 30 days.',
 ];

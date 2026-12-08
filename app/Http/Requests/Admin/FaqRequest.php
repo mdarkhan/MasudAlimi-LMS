@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\Faq;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class FaqRequest extends FormRequest
 {
@@ -16,7 +18,8 @@ class FaqRequest extends FormRequest
         return [
             'question' => ['required', 'string', 'max:500'],
             'answer' => ['required', 'string', 'max:3000'],
-            'sort_order' => ['nullable', 'integer', 'min:0', 'max:100000'],
+            'faq_section_id' => ['nullable', 'integer', Rule::exists('faq_sections', 'id')],
+            'audience' => ['required', Rule::in(Faq::AUDIENCES)],
             'is_published' => ['sometimes', 'boolean'],
         ];
     }
@@ -24,8 +27,8 @@ class FaqRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'question.required' => 'প্রশ্নটি লিখুন।',
-            'answer.required' => 'উত্তরটি লিখুন।',
+            'question.required' => __('faqs.question_required'),
+            'answer.required' => __('faqs.answer_required'),
         ];
     }
 }

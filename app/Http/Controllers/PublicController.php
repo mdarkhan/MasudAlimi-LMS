@@ -75,7 +75,7 @@ class PublicController extends Controller
                 ->latest('published_at')
                 ->limit(3)
                 ->get(),
-            'faqs' => Faq::query()->published()->orderBy('sort_order')->get(),
+            'faqs' => app(\App\Services\Faq\FaqService::class)->ordered(Faq::query()->forPublic()->with('section')->get()),
             'openFeedback' => $this->openFeedbackForms(),
         ]);
     }

@@ -35,6 +35,9 @@
         // Bookmarks + hifz progress (the page itself sits beside the public reader, /quran/mine).
         $nav[] = ['label' => __('nav.my_quran'), 'group' => 'learning', 'href' => route('quran.mine'), 'icon' => 'quran', 'active' => request()->routeIs('quran.mine')];
     }
+    if (\App\Support\Features::on('help')) {
+        $nav[] = ['label' => __('nav.help'), 'group' => 'account', 'href' => route('student.help.index'), 'icon' => 'sparkles', 'active' => request()->routeIs('student.help.*')];
+    }
     if (\App\Support\Features::on('certificates')) {
         $nav[] = ['label' => __('nav.certificates'), 'group' => 'progress', 'href' => route('student.certificates.index'), 'icon' => 'results', 'active' => request()->routeIs('student.certificates.*')];
     }

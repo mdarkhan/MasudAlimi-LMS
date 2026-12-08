@@ -78,5 +78,6 @@ return [
     'backups' => 'Backups',
     'certificates' => 'Certificates',
     'review' => 'Review mistakes',
+    'help' => 'Help & FAQ',
     'my_quran' => 'My Quran',
 ];

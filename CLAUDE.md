@@ -775,6 +775,18 @@ something must never reach live by itself — the owner approves, then it is dep
   সার্চ ইঞ্জিন holds the Google/Bing verification codes (bare code only, regex-checked).
 - **Monthly report** (`MonthlyReportService`, `reports:monthly` on the 1st 08:00, once per month).
 
+## FAQ & student help (owner 2026-12-08)
+
+- `FaqService` is the only writer of `faqs` / `faq_sections` / `faq_votes`. Each answer has a section (nullable → "অন্যান্য")
+  and an `audience`: `public` (homepage only), `students` (the student panel's `/help` page only) or `both`. The two read
+  scopes are `Faq::forPublic()` and `Faq::forStudents()` (both require `is_published`). Deleting a section keeps its answers.
+- The suggested set lives in code (`App\Support\FaqStarter`); admin → FAQ → "add as drafts" copies in only the questions
+  not already present, **always unpublished**. Never publish from code.
+- Student help (`Student\HelpController`, feature switch `help`): search in the browser (`resources/js/faq.js`: NFC,
+  Bengali = Latin digits, every word must match, question hits rank first, hits highlighted), section chips, "most helpful",
+  deep links `#faq-{id}`, and "was this helpful?" — one changeable vote per student (`unique(faq_id, user_id)`). Admin sees
+  the counts; ≥2 votes with more "no" than "yes" = "needs work". FAQ text is plain, always escaped.
+
 ## Student ↔ ustaz messaging
 
 A chat-style thread between a logged-in student and the ustaz side. **Distinct from the public

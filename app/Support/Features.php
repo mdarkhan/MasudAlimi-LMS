@@ -22,6 +22,7 @@ final class Features
         'review' => 'practice',
         'quran_bookmarks' => 'quran',
         'announcements' => 'megaphone',
+        'help' => 'sparkles',
         'monthly_report' => 'document',
         'two_factor' => 'shield',
         'backups' => 'archive',

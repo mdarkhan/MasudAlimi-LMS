@@ -3,6 +3,7 @@ import './audio';
 import './datepicker';
 import { quranIndex, quranReader } from './quran';
 import { appPrompts, prayerReminders } from './pwa';
+import { faqAdmin, faqHelp } from './faq';
 
 // Theme: honour a stored choice, else the OS preference. Applied in the <head>
 // inline script too, to avoid a flash before this module loads.
@@ -299,6 +300,9 @@ Alpine.data('popMenu', () => ({
 }));
 
 // Amol board (admin): write a day's comment straight on a student's card, without leaving the board.
+Alpine.data('faqAdmin', faqAdmin);
+Alpine.data('faqHelp', faqHelp);
+
 Alpine.data('amolBoardNote', (cfg) => ({
     open: false,
     busy: false,

@@ -1352,3 +1352,6 @@ html:has(.quran-reader.has-player) body { padding-bottom: calc(6rem + env(safe-a
 @media (prefers-reduced-motion: reduce) { .qs-tile, .qs-bar { transition: none; animation: none; } .qs-tile:hover { transform: none; } }
 .qs-tile-value { white-space: nowrap; }
 .qs-unit { font-size: .5em; font-weight: 700; opacity: .85; margin-inline: .2em .35em; }
+
+/* FAQ search hits (student help page) */
+.faq-mark { background: color-mix(in srgb, #f59e0b 28%, transparent); color: inherit; border-radius: .25em; padding: 0 .12em; }

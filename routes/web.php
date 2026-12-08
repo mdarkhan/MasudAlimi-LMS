@@ -159,6 +159,9 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'role:student']
     Route::post('courses/{course}/apply', [Student\CourseController::class, 'apply'])->middleware('throttle:10,10')->name('student.courses.apply');
     Route::get('review', [Student\ReviewController::class, 'index'])->middleware('feature:review')->name('student.review.index');
     Route::post('review/answer', [Student\ReviewController::class, 'answer'])->middleware(['feature:review', 'throttle:120,1'])->name('student.review.answer');
+    // Help & FAQ (owner 2026-12-08): the student-facing answers, grouped by section, with search and "was this helpful?".
+    Route::get('help', [Student\HelpController::class, 'index'])->middleware('feature:help')->name('student.help.index');
+    Route::post('help/{faq}/vote', [Student\HelpController::class, 'vote'])->middleware(['feature:help', 'throttle:60,1'])->name('student.help.vote');
     Route::get('certificates', [Student\CertificateController::class, 'index'])->middleware('feature:certificates')->name('student.certificates.index');
     Route::get('certificates/{code}', [Student\CertificateController::class, 'show'])->middleware('feature:certificates')->name('student.certificates.show');
     Route::post('lessons/{lesson:slug}/done', [Student\CourseController::class, 'done'])->middleware(['feature:lesson_progress', 'throttle:60,1'])->name('student.lessons.done');
@@ -385,6 +388,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         Route::put('faqs/{faq}', [Admin\FaqController::class, 'update'])->name('faqs.update');
         Route::put('faqs/{faq}/toggle', [Admin\FaqController::class, 'togglePublish'])->name('faqs.toggle');
         Route::delete('faqs/{faq}', [Admin\FaqController::class, 'destroy'])->name('faqs.destroy');
+        Route::put('faqs/{faq}/move', [Admin\FaqController::class, 'move'])->name('faqs.move');
+        Route::post('faqs/starter', [Admin\FaqController::class, 'importStarter'])->name('faqs.starter');
+        Route::post('faqs/publish-drafts', [Admin\FaqController::class, 'publishDrafts'])->name('faqs.publish-drafts');
+        Route::post('faq-sections', [Admin\FaqController::class, 'storeSection'])->name('faqs.sections.store');
+        Route::put('faq-sections/{section}', [Admin\FaqController::class, 'updateSection'])->name('faqs.sections.update');
+        Route::put('faq-sections/{section}/move', [Admin\FaqController::class, 'moveSection'])->name('faqs.sections.move');
+        Route::delete('faq-sections/{section}', [Admin\FaqController::class, 'destroySection'])->name('faqs.sections.destroy');
     });
 
     // Messaging — the ustaz-side shared inbox. `start` is declared before the
