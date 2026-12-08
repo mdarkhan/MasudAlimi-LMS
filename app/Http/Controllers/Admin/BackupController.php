@@ -52,7 +52,8 @@ class BackupController extends Controller
         $audit->log('backup.downloaded', null, after: ['key' => $key]);
 
         $path = $this->backups->decryptToFile($key);
-        $name = str_replace('.enc', '', basename($key));
+        // the downloaded copy drops the random tail: db-2026-12-08-033000.sql.gz
+        $name = preg_replace('/-[a-z0-9]{20}(?=\.sql\.gz$)/', '', str_replace('.enc', '', basename($key)));
 
         return response()->download($path, $name, ['Content-Type' => 'application/gzip'])->deleteFileAfterSend();
     }

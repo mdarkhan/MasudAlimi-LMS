@@ -37,6 +37,7 @@ class BackupTest extends TestCase
         $this->assertCount(1, $this->bucket->files);
         $key = array_key_first($this->bucket->files);
         $this->assertStringStartsWith('backups/db-', $key);
+        $this->assertMatchesRegularExpression('#^backups/db-\d{4}-\d{2}-\d{2}-\d{6}-[a-z0-9]{20}\.sql\.gz\.enc$#', $key);
         $this->assertStringNotContainsString('ব্যাকআপ পরীক্ষা', $this->bucket->files[$key]);   // encrypted at rest
 
         $path = app(BackupService::class)->decryptToFile($key);
@@ -83,7 +84,8 @@ class BackupTest extends TestCase
         $this->actingAs($super)->post(route('admin.backups.store'))->assertSessionHas('success');
         $this->actingAs($super)->get(route('admin.backups.index'))->assertOk()->assertSee(__('backups.download'));
         $key = array_key_first($this->bucket->files);
-        $this->actingAs($super)->get(route('admin.backups.download', ['key' => $key]))->assertOk();
+        $res = $this->actingAs($super)->get(route('admin.backups.download', ['key' => $key]))->assertOk();
+        $this->assertMatchesRegularExpression('/filename="?db-\d{4}-\d{2}-\d{2}-\d{6}\.sql\.gz"?/', (string) $res->headers->get('content-disposition'));
         $this->actingAs($super)->get(route('admin.backups.download', ['key' => 'lessons/audio.mp3']))->assertNotFound();
     }
 }

@@ -66,7 +66,9 @@ class BackupService
         try {
             $this->dump($sql);
             $this->encrypt($sql, $enc);
-            $key = self::PREFIX.'db-'.CarbonImmutable::now()->format('Y-m-d-His').'.sql.gz.enc';
+            // A random tail (owner 2026-12-08) so a backup's name can never be guessed from its date, even if the
+            // bucket is reachable through a public link for lesson audio. The file is encrypted either way.
+            $key = self::PREFIX.'db-'.CarbonImmutable::now()->format('Y-m-d-His').'-'.\Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(20)).'.sql.gz.enc';
             $bucket = $this->bucket();
             $bucket->putFile($key, $enc, 'application/octet-stream');
             $size = (int) filesize($enc);

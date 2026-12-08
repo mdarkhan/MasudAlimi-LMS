@@ -747,7 +747,7 @@ something must never reach live by itself — the owner approves, then it is dep
   announcements, monthly_report, two_factor, backups. Off = menus/cards/routes hidden (404); data kept. **Every new optional
   feature gets a switch.** `/verify/{code}` stays on even with certificates off (issued ones must verify).
 - **Backups** (`BackupService`, `backup:run` daily 03:30, super admin → ব্যাকআপ): whole DB dumped in PHP (no mysqldump on
-  the host), gzip, libsodium secretstream under a key derived from APP_KEY, to the R2 bucket `backups/`, 30 days (newest never
+  the host), gzip, libsodium secretstream under a key derived from APP_KEY, to the R2 bucket `backups/` (name `db-{date}-{time}-{20 random chars}.sql.gz.enc`, unguessable), 30 days (newest never
   deleted, lesson audio never touched). Download = decrypted .sql.gz for phpMyAdmin. **Changing APP_KEY makes old backups
   unreadable.** Restore was verified locally into a scratch DB (exact row/score/name match).
 - **2FA** (`TwoFactorService` only writer of users.two_factor_*; optional, staff, recommended card): RFC 6238 TOTP verified
