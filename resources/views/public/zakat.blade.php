@@ -53,6 +53,11 @@
         'liabilityKeys' => $liabilityKeys,
         'groups' => $assetGroups,
         'values' => $values,
+        // Labels for the printed statement (public/_zakat_print).
+        'labels' => collect([...$assetKeys])->mapWithKeys(fn ($k) => [$k => __('zakat.a_'.$k)])
+            ->merge(collect($liabilityKeys)->mapWithKeys(fn ($k) => [$k => __('zakat.l_'.$k)]))->all(),
+        'groupLabels' => collect(array_keys($assetGroups))->mapWithKeys(fn ($g) => [$g => __('zakat.group_'.$g)])->all(),
+        'locale' => $en ? 'en-GB' : 'bn-BD',
     ];
     $server = $result;
     $metalName = ['gold' => __('zakat.basis_gold'), 'silver' => __('zakat.basis_silver')];
@@ -62,7 +67,8 @@
 @endphp
 
 <x-layout.public :title="__('zakat.heading')" :description="__('zakat.intro')" :canonical="route('zakat.index')">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12" x-data="zakatCalc(@js($boot))">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12" x-data="zakatCalc(@js($boot))" x-on:beforeprint.window="stampPrint()">
+        @include('public._zakat_print')
         {{-- Page-only artwork: the calculator badge and the gold / silver coins (gold here by owner request, 2026-12-09) --}}
         <svg width="0" height="0" class="absolute" aria-hidden="true" focusable="false">
             <defs>
@@ -265,7 +271,7 @@
 
                 <div class="flex flex-wrap gap-2 print:hidden">
                     <x-ui.button type="submit">{{ __('zakat.calculate') }}</x-ui.button>
-                    <x-ui.button variant="secondary" x-on:click="window.print()">{{ __('zakat.print') }}</x-ui.button>
+                    <x-ui.button variant="secondary" x-on:click="printSheet()">{{ __('zakat.print') }}</x-ui.button>
                     <x-ui.button variant="ghost" x-on:click="clearAll()">{{ __('zakat.reset') }}</x-ui.button>
                 </div>
             </div>
@@ -399,6 +405,44 @@
                     return @js(__('zakat.rates_missing', ['basis' => '__B__'])).replace('__B__', this.basis === 'gold' ? @js(__('zakat.basis_gold')) : @js(__('zakat.basis_silver')));
                 },
                 rateLine() { return @js(__('zakat.rate_line', ['rate' => '__R__'])).replace('__R__', this.digits(this.year === 'solar' ? '2.577%' : '2.5%')); },
+
+                // Printed statement: only the lines that were filled, grouped like the form.
+                printGroups() {
+                    return Object.entries(this._b.groups).map(([key, keys]) => {
+                        const rows = keys.filter(k => this.num(this.v[k]) > 0).map(k => ({ key: k, label: this._b.labels[k], amount: this.num(this.v[k]) }));
+                        return { key, label: this._b.groupLabels[key], rows, total: rows.reduce((s, r) => s + r.amount, 0) };
+                    }).filter(g => g.rows.length > 0);
+                },
+                printDebts() {
+                    return this._b.liabilityKeys.filter(k => this.num(this.v[k]) > 0).map(k => ({ key: k, label: this._b.labels[k], amount: this.num(this.v[k]) }));
+                },
+                printedAt: '',
+                stampPrint() {
+                    this.$nextTick(() => this.fitSheet());
+                    this.printedAt = new Date().toLocaleString(this._b.locale, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+                },
+                // Measure the statement off-screen at A4 width; if it is taller than one page, zoom its body down to fit.
+                fitSheet() {
+                    const sheet = document.getElementById('zakat-sheet');
+                    if (!sheet) return;
+                    const body = sheet.querySelector('.zp-fit');
+                    body.style.setProperty('--zp-zoom', 1);
+                    const prev = sheet.getAttribute('style');
+                    sheet.style.cssText = 'display:block;position:fixed;left:-10000px;top:0;visibility:hidden';
+                    const page = 296.5 * 96 / 25.4, over = sheet.scrollHeight - page;
+                    if (over > 2) body.style.setProperty('--zp-zoom', Math.max(0.7, (body.offsetHeight - over) / body.offsetHeight).toFixed(3));
+                    prev === null ? sheet.removeAttribute('style') : sheet.setAttribute('style', prev);
+                },
+                // The saved PDF gets a tidy file name (browsers use the page title), then the title is put back.
+                printSheet() {
+                    const title = document.title;
+                    document.title = 'zakat-' + new Date().toISOString().slice(0, 10);
+                    this.stampPrint();
+                    this.$nextTick(() => {
+                        window.print();
+                        setTimeout(() => { document.title = title; }, 500);
+                    });
+                },
 
                 digits(s) { return this._b.bnDigits ? s.replace(/[0-9]/g, c => '০১২৩৪৫৬৭৮৯'[c]) : s; },
                 // Bangladeshi grouping (12,34,567.00), Bengali digits in the Bengali UI.

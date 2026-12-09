@@ -588,6 +588,10 @@ Ustaz, Zakat calculator and the calendar. Conventions, all centralised:
   (Zakat is an amanah; wrong input is the user's responsibility; confirm with a scholar) in a RED card, like As-Sunnah's (owner
   2026-12-09) — keep it. The page's gold/silver coin artwork (`#zc-coin-gold` / `#zc-coin-silver`, in the view) and calculator badge
   are by owner request — another decorative exception to "gold = achievements only".
+  **Print / PDF (owner 2026-12-09)** prints `public/_zakat_print` — an A4 statement teleported to `<body>` and shown ONLY in
+  print media (button or Ctrl/⌘+P): green header with the 2:43 ayah and coin art, filled lines only, summary, payable box,
+  the সতর্কবাণী, site name in the footer. It reads the live Alpine state (nothing sent/stored); a very long one is zoomed to
+  stay on one page (`fitSheet()`). Paper colours are fixed hex, not theme tokens.
 - **Zakat prices come from BAJUS daily (owner 2026-12-08), `MetalPriceService` = only writer of `metal_prices_*`.**
   `zakat:sync-metal-prices` runs every 30 min but reads bajus.org/gold-price only when the latest 10:00 / 18:00 (Dhaka) slot
   has no good read yet, at most once an hour (`syncIfDue`, `metal_prices_attempted_at`; `--force` reads regardless). **Never go

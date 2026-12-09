@@ -174,4 +174,16 @@ class ZakatCalculatorServiceTest extends TestCase
             $this->assertTrue($this->zakat->calculate(['cash' => '70000'], [], null, ['silver' => $bad])['rates_missing'], "price '$bad'");
         }
     }
+
+    public function test_the_page_carries_the_printable_a4_statement_in_both_languages(): void
+    {
+        $this->get(route('zakat.index'))->assertOk()
+            ->assertSee('id="zakat-sheet"', false)
+            ->assertSee('@page { size: A4 portrait', false)
+            ->assertSee(__('zakat.p_title'))
+            ->assertSee('মাসউদ আলিমী')
+            ->assertSee('printSheet()', false);
+
+        $this->withSession(['locale' => 'en'])->get(route('zakat.index'))->assertOk()->assertSee('Zakat Statement');
+    }
 }
