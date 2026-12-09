@@ -580,14 +580,20 @@ Ustaz, Zakat calculator and the calendar. Conventions, all centralised:
   rate 0.025 lunar / 0.02577 solar). The browser preview must mirror the same formula/constants. Financial inputs are NEVER
   persisted. **Model (owner 2026-12-09, after studying the detailed Bangladeshi calculators):** 20 itemised asset lines in
   `ASSET_GROUPS` (metals, cash/bank/savings, dues & deposits, business, partnerships & shares, other) minus 7 debt lines
-  (`LIABILITY_KEYS`, only the part due within the coming year), capped at zero. The Nisab metal is AUTOMATIC, not a visitor
-  choice: gold alone → gold, silver alone → silver, anything mixed → the site's `nisab_basis` (silver default). The visitor
-  picks only the Zakat year (Hijri 2.5% | English 2.577%). **Everything is valued at the SELLING price** (owner): BAJUS rate ×
+  (`LIABILITY_KEYS`, only the part due within the coming year), capped at zero. The Nisab metal is AUTOMATIC by default
+  (gold alone → gold, silver alone → silver, anything mixed → the site's `nisab_basis`, silver default), but **the visitor may
+  choose silver or gold themselves** (owner 2026-12-09, `basis` = auto | silver | gold, rule `chosen`). The visitor also picks
+  the Zakat year (Hijri 2.5% | English 2.577%) — labelled just "হিজরি / ইংরেজি বছর": the owner's ustaz asked that "চান্দ্র" /
+  "সৌর" not be written. **Everything is valued at the SELLING price** (owner): BAJUS rate ×
   `zakat_sale_percent` (default 83 — old jewellery sells back ~17% under the rate; 100 = the BAJUS rate as is), applied to the
   weight helper AND the Nisab so a gold-only owner's test is exactly "7.5 ভরি or more". The page carries the "সতর্কবাণী"
   (Zakat is an amanah; wrong input is the user's responsibility; confirm with a scholar) in a RED card, like As-Sunnah's (owner
   2026-12-09) — keep it. The page's gold/silver coin artwork (`#zc-coin-gold` / `#zc-coin-silver`, in the view) and calculator badge
   are by owner request — another decorative exception to "gold = achievements only".
+  **Print / PDF (owner 2026-12-09)** prints `public/_zakat_print` — an A4 statement teleported to `<body>` and shown ONLY in
+  print media (button or Ctrl/⌘+P): green header with the 2:43 ayah and coin art, filled lines only, summary, payable box,
+  the সতর্কবাণী, site name in the footer. It reads the live Alpine state (nothing sent/stored); `fitSheet()` zooms the body to fill the page (short
+  content grows up to 125%, very long shrinks to stay on one page) and the warning sits just above the footer. Paper colours are fixed hex, not theme tokens.
 - **Zakat prices come from BAJUS daily (owner 2026-12-08), `MetalPriceService` = only writer of `metal_prices_*`.**
   `zakat:sync-metal-prices` runs every 30 min but reads bajus.org/gold-price only when the latest 10:00 / 18:00 (Dhaka) slot
   has no good read yet, at most once an hour (`syncIfDue`, `metal_prices_attempted_at`; `--force` reads regardless). **Never go

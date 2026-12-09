@@ -95,6 +95,32 @@ class ZakatCalculatorServiceTest extends TestCase
         $this->assertSame(['gold', 'mixed'], [$both['basis'], $both['rule']]);
     }
 
+    public function test_the_visitor_may_choose_the_nisab_metal_themselves(): void
+    {
+        // Gold alone would use the gold Nisab automatically; choosing silver applies the silver Nisab → due.
+        $r = $this->zakat->calculate(['gold_value' => '559872'], [], null, [], 'silver');
+        $this->assertSame(['silver', 'chosen'], [$r['basis'], $r['rule']]);
+        $this->assertSame('61236.00', $r['nisab']);
+        $this->assertTrue($r['nisab_reached']);
+
+        // Mixed wealth with the site on silver; choosing gold applies the gold Nisab → not due.
+        $g = $this->zakat->calculate(['cash' => '100000'], [], null, [], 'gold');
+        $this->assertSame(['gold', 'chosen'], [$g['basis'], $g['rule']]);
+        $this->assertFalse($g['nisab_reached']);
+
+        // 'auto' (or anything unknown) keeps the automatic rule.
+        $this->assertSame('gold_only', $this->zakat->calculate(['gold_value' => '559872'], [], null, [], 'auto')['rule']);
+        $this->assertSame('mixed', $this->zakat->calculate(['cash' => '1'], [], null, [], 'copper')['rule']);
+    }
+
+    public function test_the_form_posts_the_chosen_basis_and_rejects_an_unknown_one(): void
+    {
+        $this->post(route('zakat.calculate'), ['gold_value' => '559872', 'basis' => 'silver'])
+            ->assertOk()->assertSee(__('zakat.rule_chosen_silver'));
+        $this->post(route('zakat.calculate'), ['cash' => '1', 'basis' => 'copper'])->assertSessionHasErrors('basis');
+        $this->get(route('zakat.index'))->assertOk()->assertSee(__('zakat.basis_auto'))->assertDontSee('চান্দ্র');
+    }
+
     public function test_a_solar_zakat_year_uses_the_adjusted_rate(): void
     {
         $r = $this->zakat->calculate(['cash' => '100000'], [], 'solar');
@@ -173,5 +199,17 @@ class ZakatCalculatorServiceTest extends TestCase
         foreach (['0', '-5', 'abc', ''] as $bad) {
             $this->assertTrue($this->zakat->calculate(['cash' => '70000'], [], null, ['silver' => $bad])['rates_missing'], "price '$bad'");
         }
+    }
+
+    public function test_the_page_carries_the_printable_a4_statement_in_both_languages(): void
+    {
+        $this->get(route('zakat.index'))->assertOk()
+            ->assertSee('id="zakat-sheet"', false)
+            ->assertSee('@page { size: A4 portrait', false)
+            ->assertSee(__('zakat.p_title'))
+            ->assertSee('মাসউদ আলিমী')
+            ->assertSee('printSheet()', false);
+
+        $this->withSession(['locale' => 'en'])->get(route('zakat.index'))->assertOk()->assertSee('Zakat Statement');
     }
 }

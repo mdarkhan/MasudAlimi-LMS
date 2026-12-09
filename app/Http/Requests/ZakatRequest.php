@@ -24,6 +24,8 @@ class ZakatRequest extends FormRequest
 
         $rules = [
             'year' => ['nullable', Rule::in([ZakatCalculatorService::YEAR_LUNAR, ZakatCalculatorService::YEAR_SOLAR])],
+            // The visitor's own Nisab metal; 'auto' (or blank) = the automatic rule.
+            'basis' => ['nullable', Rule::in(['auto', ZakatCalculatorService::BASIS_GOLD, ZakatCalculatorService::BASIS_SILVER])],
             // The visitor's own per-gram selling price per metal — used only when the site has no price for it; never stored.
             'custom_gold_rate' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'custom_silver_rate' => ['nullable', 'numeric', 'min:0', 'max:99999999'],

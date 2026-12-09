@@ -9,14 +9,21 @@ return [
     'howto_1' => 'Fill each box carefully. Leave empty any asset or debt you do not have.',
     'howto_2' => 'Use the figures of the day your Zakat year completes — what you hold that day is what counts.',
     'howto_3' => 'With gold alone (and nothing else zakatable) Zakat is due from 7.5 bhori; with silver alone from 52.5 bhori. If gold or silver is mixed with cash or other assets, the value of 52.5 bhori of silver is the Nisab.',
-    'howto_4' => 'If a box is unclear, do not guess — ask the Ustaz.',
+    'howto_4' => 'If you are unsure about any field, please consult the Ustaz before filling it in.',
     'ask_ustaz' => 'Ask the Ustaz',
 
     // Year
     'year' => 'Your Zakat year',
-    'year_lunar' => 'Hijri (lunar) year — 2.5%',
-    'year_solar' => 'English (solar) year — 2.577%',
-    'year_hint' => 'The lunar year is the rule. If you keep your accounts by the English year, the rate is 2.577% to cover its 11 extra days.',
+    'year_lunar' => 'Hijri year — 2.5%',
+    'year_solar' => 'English year — 2.577%',
+    'year_hint' => 'The Hijri year is the rule. If you keep your accounts by the English year, the rate is 2.577% to cover its 11 extra days.',
+
+    // Nisab basis — the visitor's choice (owner 2026-12-09)
+    'basis' => 'Nisab basis',
+    'basis_auto' => 'Automatic (by your assets)',
+    'basis_opt_silver' => 'Silver — 52.5 bhori',
+    'basis_opt_gold' => 'Gold — 7.5 bhori',
+    'basis_hint' => 'On automatic, gold alone uses the gold Nisab, silver alone the silver Nisab, and mixed assets the :site Nisab. You may choose silver or gold yourself.',
 
     // Asset groups
     'step_assets' => 'Step 1 · Zakatable assets',
@@ -85,6 +92,27 @@ return [
 
     'calculate' => 'Calculate',
     'print' => 'Print / PDF',
+    // Printed A4 statement (owner 2026-12-09)
+    'p_title' => 'Zakat Statement',
+    'p_verse_meaning' => '“And establish prayer and give Zakat.” — Surah Al-Baqarah, 2:43',
+    'p_date' => 'Date',
+    'p_year' => 'Zakat year',
+    'p_year_lunar' => 'Hijri year — 2.5%',
+    'p_year_solar' => 'English year — 2.577%',
+    'p_nisab_basis' => 'Nisab basis',
+    'p_prices' => "Today's selling price (per bhori)",
+    'p_assets' => 'Zakatable assets',
+    'p_debts' => 'Deductible debts (due within the coming year)',
+    'p_item' => 'Item',
+    'p_amount' => 'Amount',
+    'p_no_assets' => 'No assets entered.',
+    'p_no_debts' => 'No debts entered.',
+    'p_summary' => 'Summary',
+    'p_nisab' => 'Nisab',
+    'p_status' => 'Status',
+    'p_due' => 'Zakat payable',
+    'p_private' => 'This statement was made in your own browser — none of your figures were stored anywhere.',
+    'p_printed' => 'Printed',
     'reset' => 'Clear all',
 
     'result' => 'Result',
@@ -98,6 +126,10 @@ return [
     'rule_silver_only' => 'You have silver only, so the silver Nisab applies.',
     'rule_mixed_silver' => 'Your assets are mixed, so the silver Nisab applies.',
     'rule_mixed_gold' => 'Your assets are mixed, so the gold Nisab applies.',
+    'rule_chosen_gold' => 'The gold Nisab you chose applies.',
+    'rule_chosen_silver' => 'The silver Nisab you chose applies.',
+    'basis_site_gold' => 'gold',
+    'basis_site_silver' => 'silver',
     'reached' => 'Nisab reached — Zakat is due',
     'below' => 'Below the Nisab — Zakat is not due',
     'due' => 'Your Zakat',
@@ -132,7 +164,7 @@ return [
     'note_scope' => 'This form should be enough for personal and small-business accounts, in sha Allah. With large or several businesses, calculate under a trusted scholar.',
     'note_print' => 'When done you can print or save it as a PDF, and it is good to show it to a scholar.',
     'warning_title' => 'Caution',
-    'warning_body' => 'Zakat is an obligatory act of worship and a trust (amanah) from Allah. Calculating it carefully with correct and complete information is the duty of every payer. This calculator only assists — it does not guarantee a final or error-free result, because the result depends entirely on what you enter. If wrong or incomplete information makes the calculation wrong, the responsibility lies with the user; this website does not accept it. Please confirm your preliminary figure with an experienced mufti or scholar.',
+    'warning_body' => 'Zakat is an obligatory act of worship and a trust (amanah) from Allah. Calculating it carefully with correct and complete information is the duty of every payer. This calculator only assists — it does not guarantee a final or error-free result, because the result depends entirely on what you enter. Any error arising from incorrect or incomplete information is not the responsibility of this website. We kindly ask you to have your preliminary figure verified by an experienced mufti or scholar.',
     'disclaimer' => 'This is an assisting calculation that depends on what you enter — confirm it with a scholar before you finalise it.',
 
     // Admin (Settings → Zakat)
