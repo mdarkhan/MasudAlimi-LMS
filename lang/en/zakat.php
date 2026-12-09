@@ -14,9 +14,16 @@ return [
 
     // Year
     'year' => 'Your Zakat year',
-    'year_lunar' => 'Hijri (lunar) year — 2.5%',
-    'year_solar' => 'English (solar) year — 2.577%',
-    'year_hint' => 'The lunar year is the rule. If you keep your accounts by the English year, the rate is 2.577% to cover its 11 extra days.',
+    'year_lunar' => 'Hijri year — 2.5%',
+    'year_solar' => 'English year — 2.577%',
+    'year_hint' => 'The Hijri year is the rule. If you keep your accounts by the English year, the rate is 2.577% to cover its 11 extra days.',
+
+    // Nisab basis — the visitor's choice (owner 2026-12-09)
+    'basis' => 'Nisab basis',
+    'basis_auto' => 'Automatic (by your assets)',
+    'basis_opt_silver' => 'Silver — 52.5 bhori',
+    'basis_opt_gold' => 'Gold — 7.5 bhori',
+    'basis_hint' => 'On automatic, gold alone uses the gold Nisab, silver alone the silver Nisab, and mixed assets the :site Nisab. You may choose silver or gold yourself.',
 
     // Asset groups
     'step_assets' => 'Step 1 · Zakatable assets',
@@ -90,8 +97,8 @@ return [
     'p_verse_meaning' => '“And establish prayer and give Zakat.” — Surah Al-Baqarah, 2:43',
     'p_date' => 'Date',
     'p_year' => 'Zakat year',
-    'p_year_lunar' => 'Hijri (lunar) — 2.5%',
-    'p_year_solar' => 'Gregorian (solar) — 2.577%',
+    'p_year_lunar' => 'Hijri year — 2.5%',
+    'p_year_solar' => 'English year — 2.577%',
     'p_nisab_basis' => 'Nisab basis',
     'p_prices' => "Today's selling price (per bhori)",
     'p_assets' => 'Zakatable assets',
@@ -119,6 +126,10 @@ return [
     'rule_silver_only' => 'You have silver only, so the silver Nisab applies.',
     'rule_mixed_silver' => 'Your assets are mixed, so the silver Nisab applies.',
     'rule_mixed_gold' => 'Your assets are mixed, so the gold Nisab applies.',
+    'rule_chosen_gold' => 'The gold Nisab you chose applies.',
+    'rule_chosen_silver' => 'The silver Nisab you chose applies.',
+    'basis_site_gold' => 'gold',
+    'basis_site_silver' => 'silver',
     'reached' => 'Nisab reached — Zakat is due',
     'below' => 'Below the Nisab — Zakat is not due',
     'due' => 'Your Zakat',

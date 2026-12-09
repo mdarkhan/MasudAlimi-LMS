@@ -35,6 +35,7 @@
         'currency' => $currency,
         'rates' => ['lunar' => (float) $constants['rate'], 'solar' => (float) $constants['rate_solar']],
         'year' => old('year', $old['year'] ?? 'lunar'),
+        'basisChoice' => old('basis', $old['basis'] ?? 'auto'),
         'goldNisab' => $goldNisab,       // server-computed (selling price) strings, or null
         'silverNisab' => $silverNisab,
         'goldRate' => $goldRate,         // market price per gram (Nisab karat)
@@ -166,14 +167,23 @@
         <form method="POST" action="{{ route('zakat.calculate') }}" class="grid gap-6 lg:grid-cols-[1.5fr_1fr] items-start">
             @csrf
             <div class="space-y-5 min-w-0">
-                {{-- Zakat year --}}
+                {{-- Zakat year + Nisab basis (the visitor may pick the metal; automatic by default) --}}
                 <x-ui.card>
-                    <x-ui.field :label="__('zakat.year')" name="year" :hint="__('zakat.year_hint')">
-                        <x-ui.select name="year" x-model="year">
-                            <option value="lunar">{{ __('zakat.year_lunar') }}</option>
-                            <option value="solar" @selected($boot['year'] === 'solar')>{{ __('zakat.year_solar') }}</option>
-                        </x-ui.select>
-                    </x-ui.field>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <x-ui.field :label="__('zakat.year')" name="year" :hint="__('zakat.year_hint')">
+                            <x-ui.select name="year" x-model="year">
+                                <option value="lunar">{{ __('zakat.year_lunar') }}</option>
+                                <option value="solar" @selected($boot['year'] === 'solar')>{{ __('zakat.year_solar') }}</option>
+                            </x-ui.select>
+                        </x-ui.field>
+                        <x-ui.field :label="__('zakat.basis')" name="basis" :hint="__('zakat.basis_hint', ['site' => __('zakat.basis_site_'.($siteBasis === 'gold' ? 'gold' : 'silver'))])">
+                            <x-ui.select name="basis" x-model="basisChoice">
+                                <option value="auto">{{ __('zakat.basis_auto') }}</option>
+                                <option value="silver" @selected($boot['basisChoice'] === 'silver')>{{ __('zakat.basis_opt_silver') }}</option>
+                                <option value="gold" @selected($boot['basisChoice'] === 'gold')>{{ __('zakat.basis_opt_gold') }}</option>
+                            </x-ui.select>
+                        </x-ui.field>
+                    </div>
                 </x-ui.card>
 
                 {{-- Step 1: assets, in groups --}}
@@ -296,7 +306,7 @@
                             </dt>
                             <dd class="tabular-nums text-end" x-text="nisab === null ? '—' : cur(nisab)">{{ $server && $server['nisab'] ? $money($server['nisab']) : '—' }}</dd>
                         </div>
-                        <p class="text-xs text-muted mt-1" x-show="gross > 0" x-text="ruleText()">{{ $server && (float) $server['gross'] > 0 ? __('zakat.rule_'.($server['rule'] === 'mixed' ? 'mixed_'.$server['basis'] : $server['rule'])) : '' }}</p>
+                        <p class="text-xs text-muted mt-1" x-show="gross > 0" x-text="ruleText()">{{ $server && (float) $server['gross'] > 0 ? __('zakat.rule_'.(in_array($server['rule'], ['mixed', 'chosen'], true) ? $server['rule'].'_'.$server['basis'] : $server['rule'])) : '' }}</p>
                         <p class="mt-2" x-show="ratesMissing()" x-cloak><span class="text-amber-700 dark:text-amber-400 text-xs" x-text="ratesMissingText()"></span></p>
                         <p class="mt-2 font-semibold" :class="reached() ? 'text-brand' : 'text-muted'" x-text="reached() ? @js(__('zakat.reached')) : @js(__('zakat.below'))">{{ $server ? ($server['nisab_reached'] ? __('zakat.reached') : __('zakat.below')) : __('zakat.below') }}</p>
                     </div>
@@ -341,6 +351,7 @@
                 w: { gold: blank(), silver: blank() },
                 k: { gold: boot.nisabKarat.gold, silver: boot.nisabKarat.silver },
                 year: boot.year === 'solar' ? 'solar' : 'lunar',
+                basisChoice: ['gold', 'silver'].includes(boot.basisChoice) ? boot.basisChoice : 'auto',
                 custom: { gold: boot.customGold, silver: boot.customSilver },
                 _b: boot,
 
@@ -350,8 +361,10 @@
                 get deductible() { return Math.min(this.sum(this._b.liabilityKeys), this.gross); },
                 get net() { return Math.max(0, this.gross - this.deductible); },
 
-                // Mirrors ZakatCalculatorService::basisFor — gold alone → gold, silver alone → silver, else the site's basis.
+                // Mirrors ZakatCalculatorService::basisFor — the visitor's own choice, else gold alone → gold,
+                // silver alone → silver, else the site's basis.
                 get rule() {
+                    if (this.basisChoice === 'gold' || this.basisChoice === 'silver') return 'chosen';
                     const g = this.num(this.v.gold_value) > 0, s = this.num(this.v.silver_value) > 0;
                     const others = this._b.assetKeys.some(k => k !== 'gold_value' && k !== 'silver_value' && this.num(this.v[k]) > 0);
                     if (!others && g && !s) return 'gold_only';
@@ -359,6 +372,7 @@
                     return 'mixed';
                 },
                 get basis() {
+                    if (this.rule === 'chosen') return this.basisChoice;
                     if (this.rule === 'gold_only') return 'gold';
                     if (this.rule === 'silver_only') return 'silver';
                     return this._b.siteBasis === 'gold' ? 'gold' : 'silver';
@@ -398,8 +412,8 @@
 
                 nisabLabel() { return this.basis === 'gold' ? @js(__('zakat.nisab_weight_gold')) : @js(__('zakat.nisab_weight_silver')); },
                 ruleText() {
-                    const t = { gold_only: @js(__('zakat.rule_gold_only')), silver_only: @js(__('zakat.rule_silver_only')), mixed_gold: @js(__('zakat.rule_mixed_gold')), mixed_silver: @js(__('zakat.rule_mixed_silver')) };
-                    return this.rule === 'mixed' ? t['mixed_' + this.basis] : t[this.rule];
+                    const t = { gold_only: @js(__('zakat.rule_gold_only')), silver_only: @js(__('zakat.rule_silver_only')), mixed_gold: @js(__('zakat.rule_mixed_gold')), mixed_silver: @js(__('zakat.rule_mixed_silver')), chosen_gold: @js(__('zakat.rule_chosen_gold')), chosen_silver: @js(__('zakat.rule_chosen_silver')) };
+                    return this.rule === 'mixed' || this.rule === 'chosen' ? t[this.rule + '_' + this.basis] : t[this.rule];
                 },
                 ratesMissingText() {
                     return @js(__('zakat.rates_missing', ['basis' => '__B__'])).replace('__B__', this.basis === 'gold' ? @js(__('zakat.basis_gold')) : @js(__('zakat.basis_silver')));
@@ -422,15 +436,32 @@
                     this.printedAt = new Date().toLocaleString(this._b.locale, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
                 },
                 // Measure the statement off-screen at A4 width; if it is taller than one page, zoom its body down to fit.
+                // Zooms the statement body so the page is filled: short content grows (≤125%), very long content
+                // shrinks (≥70%). Measured off-screen at A4 width; a few passes because the zoom changes line wrapping.
+                // The body then gets the page's remaining height, so the warning sits just above the footer.
                 fitSheet() {
                     const sheet = document.getElementById('zakat-sheet');
                     if (!sheet) return;
                     const body = sheet.querySelector('.zp-fit');
-                    body.style.setProperty('--zp-zoom', 1);
                     const prev = sheet.getAttribute('style');
-                    sheet.style.cssText = 'display:block;position:fixed;left:-10000px;top:0;visibility:hidden';
-                    const page = 296.5 * 96 / 25.4, over = sheet.scrollHeight - page;
-                    if (over > 2) body.style.setProperty('--zp-zoom', Math.max(0.7, (body.offsetHeight - over) / body.offsetHeight).toFixed(3));
+                    sheet.style.cssText = 'display:block;position:fixed;left:-10000px;top:0;visibility:hidden;min-height:0';
+                    body.style.minHeight = '';
+                    const page = 296.5 * 96 / 25.4 - 3;
+                    let z = 1;
+                    body.style.setProperty('--zp-zoom', z);
+                    for (let i = 0; i < 4; i++) {
+                        const bh = body.getBoundingClientRect().height;
+                        const room = page - (sheet.getBoundingClientRect().height - bh);
+                        const next = Math.min(1.25, Math.max(0.7, z * room / bh));
+                        if (Math.abs(next - z) < 0.004) break;
+                        z = next;
+                        body.style.setProperty('--zp-zoom', z.toFixed(3));
+                    }
+                    // Never overflow: step down until it fits.
+                    const fits = () => sheet.getBoundingClientRect().height <= page;
+                    for (let i = 0; i < 20 && !fits() && z > 0.7; i++) { z -= 0.01; body.style.setProperty('--zp-zoom', z.toFixed(3)); }
+                    const room = page - (sheet.getBoundingClientRect().height - body.getBoundingClientRect().height);
+                    body.style.minHeight = (room / z) + 'px';
                     prev === null ? sheet.removeAttribute('style') : sheet.setAttribute('style', prev);
                 },
                 // The saved PDF gets a tidy file name (browsers use the page title), then the title is put back.

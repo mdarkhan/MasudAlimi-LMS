@@ -34,6 +34,7 @@ class ZakatController extends Controller
             $request->liabilities(),
             $request->input('year'),
             $request->customRates(),
+            $request->input('basis'),
         );
 
         return view('public.zakat', array_merge($this->pageData(), [

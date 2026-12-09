@@ -81,13 +81,15 @@ class ZakatCalculatorService
      * @param  string|null  $year                                  'lunar' (default) | 'solar'
      * @param  array{gold?: mixed, silver?: mixed}  $customRates    the visitor's own per-gram selling price, used ONLY
      *                                                              for a metal the site has no price for (never stored)
+     * @param  string|null  $basisChoice                           the visitor's Nisab metal: 'gold' | 'silver', or
+     *                                                              null / 'auto' = the automatic rule (basisFor)
      * @return array{
      *     gross: string, deductible: string, net: string, basis: string, rule: string,
      *     nisab: ?string, nisab_reached: bool, rate: string, year: string, due: string,
      *     rates_missing: bool, currency: string
      * }
      */
-    public function calculate(array $assets, array $liabilities = [], ?string $year = null, array $customRates = []): array
+    public function calculate(array $assets, array $liabilities = [], ?string $year = null, array $customRates = [], ?string $basisChoice = null): array
     {
         $gross = '0';
         foreach (self::assetKeys() as $key) {
@@ -102,7 +104,7 @@ class ZakatCalculatorService
         $deductible = bccomp($liab, $gross, self::CALC_SCALE) > 0 ? $gross : $liab;
         $net = bcsub($gross, $deductible, self::CALC_SCALE);
 
-        [$basis, $rule] = $this->basisFor($assets);
+        [$basis, $rule] = $this->basisFor($assets, $basisChoice);
         $nisab = $this->nisabValue($basis, $customRates[$basis] ?? null);
         $ratesMissing = $nisab === null;
 
@@ -129,12 +131,17 @@ class ZakatCalculatorService
     }
 
     /**
-     * Which metal's Nisab applies: gold alone → gold, silver alone → silver, anything else → the site's basis.
+     * Which metal's Nisab applies. The visitor may choose gold or silver themselves (owner 2026-12-09); otherwise
+     * (null / 'auto') gold alone → gold, silver alone → silver, anything else → the site's basis.
      *
-     * @return array{0: string, 1: string} [basis, rule] — rule is 'gold_only' | 'silver_only' | 'mixed'
+     * @return array{0: string, 1: string} [basis, rule] — rule is 'chosen' | 'gold_only' | 'silver_only' | 'mixed'
      */
-    public function basisFor(array $assets): array
+    public function basisFor(array $assets, ?string $choice = null): array
     {
+        if ($choice === self::BASIS_GOLD || $choice === self::BASIS_SILVER) {
+            return [$choice, 'chosen'];
+        }
+
         $has = fn (string $k) => bccomp($this->decimal($assets[$k] ?? null), '0', self::CALC_SCALE) > 0;
         $others = array_filter(self::assetKeys(), fn ($k) => ! in_array($k, ['gold_value', 'silver_value'], true));
         $hasOthers = (bool) array_filter($others, $has);

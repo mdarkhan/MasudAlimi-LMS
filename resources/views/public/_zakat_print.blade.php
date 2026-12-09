@@ -37,8 +37,9 @@
         #zakat-sheet .zp-ayah-m { font-size: 8.2pt; opacity: .88; }
         #zakat-sheet .zp-art { margin-inline-start: auto; width: 38mm; height: 36mm; flex: none; }
         #zakat-sheet .zp-gild { height: 1.4mm; background: linear-gradient(90deg, #9A6B12, #E7BE4F 30%, #FFF0B8 50%, #E7BE4F 70%, #9A6B12); }
-        #zakat-sheet .zp-body { padding: 5mm 14mm 22mm; }
-        /* A very long statement shrinks to stay on one page (zoom set by fitSheet() in zakat.blade.php). */
+        #zakat-sheet .zp-body { padding: 5mm 14mm 19mm; box-sizing: border-box; display: flex; flex-direction: column; }
+        /* fitSheet() (zakat.blade.php) zooms the body so it fills the page: a short statement grows (up to 125%), a very
+           long one shrinks; any space left goes above the warning, which then sits just over the footer. */
         #zakat-sheet .zp-body.zp-fit { zoom: var(--zp-zoom, 1); width: calc(210mm / var(--zp-zoom, 1)); }
         #zakat-sheet .zp-meta { display: grid; grid-template-columns: 1.15fr 1fr 1fr 1.35fr; border: .25mm solid #DCE3DE; border-radius: 2.5mm; overflow: hidden; }
         #zakat-sheet .zp-meta > div { padding: 2.4mm 3mm; border-inline-start: .25mm solid #DCE3DE; }
@@ -70,7 +71,8 @@
         #zakat-sheet .zp-due .l { font-size: 9pt; font-weight: 700; color: #F6E3A8; }
         #zakat-sheet .zp-due .a { font-size: 20pt; font-weight: 900; line-height: 1.25; font-variant-numeric: tabular-nums; }
         #zakat-sheet .zp-due .s { font-size: 7.8pt; opacity: .9; }
-        #zakat-sheet .zp-warn { margin-top: 5mm; border: .3mm solid #F3A6B4; border-inline-start: 1.6mm solid #E11D48; background: #FFF1F3; border-radius: 2.5mm; padding: 2.6mm 3.4mm; }
+        #zakat-sheet .zp-tail { margin-top: auto; padding-top: 5mm; }
+        #zakat-sheet .zp-warn { border: .3mm solid #F3A6B4; border-inline-start: 1.6mm solid #E11D48; background: #FFF1F3; border-radius: 2.5mm; padding: 2.6mm 3.4mm; }
         #zakat-sheet .zp-warn b { color: #BE123C; font-size: 9.6pt; }
         #zakat-sheet .zp-warn p { margin: .6mm 0 0; font-size: 8pt; color: #4C0519; line-height: 1.5; }
         #zakat-sheet .zp-private { margin-top: 3mm; font-size: 7.6pt; color: #5B6B64; text-align: center; }
@@ -210,11 +212,13 @@
                 </section>
             </div>
 
-            <div class="zp-warn">
-                <b>⚠ {{ __('zakat.warning_title') }}</b>
-                <p>{{ __('zakat.warning_body') }}</p>
+            <div class="zp-tail">
+                <div class="zp-warn">
+                    <b>⚠ {{ __('zakat.warning_title') }}</b>
+                    <p>{{ __('zakat.warning_body') }}</p>
+                </div>
+                <p class="zp-private">{{ __('zakat.p_private') }}</p>
             </div>
-            <p class="zp-private">{{ __('zakat.p_private') }}</p>
         </div>
 
         <div class="zp-foot">
