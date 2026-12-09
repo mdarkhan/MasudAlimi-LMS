@@ -10,31 +10,21 @@
          bordered card in a column of identical bordered cards. --}}
     <section class="relative isolate overflow-hidden border-b border-line">
         {{-- Soft "aurora" ground: a vertical wash, three large blurred light pools (mint top-left, green right,
-             a warm gold glow low in the middle) and a faint circle-and-lattice pattern that only shows near the
-             top-left and fades out — calm behind the text, never busy. All colours are theme tokens. --}}
+             a warm gold glow low in the middle) and the girih pattern across the top that fades out — calm behind the text, never busy. All colours are theme tokens. --}}
         <div class="absolute inset-0 -z-10 bg-gradient-to-b from-surface via-brand-tint/60 to-surface" aria-hidden="true"></div>
         <div class="absolute -z-10 -top-40 -left-32 size-[480px] rounded-full bg-brand/15 blur-3xl" aria-hidden="true"></div>
         <div class="absolute -z-10 top-1/4 -right-40 size-[520px] rounded-full bg-brand-tint blur-3xl dark:bg-brand/10" aria-hidden="true"></div>
         <div class="absolute -z-10 -bottom-32 left-1/3 size-[420px] rounded-full bg-gold/15 blur-3xl dark:bg-gold/10" aria-hidden="true"></div>
-        <svg class="absolute inset-0 -z-10 w-full h-full text-brand opacity-[0.07] dark:opacity-[0.09] [mask-image:radial-gradient(80%_70%_at_30%_20%,#000,transparent)]" aria-hidden="true">
-            <defs>
-                <pattern id="hero-lattice" width="44" height="44" patternUnits="userSpaceOnUse">
-                    <path d="M0 22 22 0l22 22-22 22Z" fill="none" stroke="currentColor" stroke-width="1"/>
-                    <circle cx="22" cy="22" r="7" fill="none" stroke="currentColor" stroke-width="1"/>
-                    <circle cx="22" cy="22" r="2" fill="currentColor"/>
-                </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#hero-lattice)"/>
-        </svg>
+        {{-- Girih pattern (owner 2026-12-09, owner-supplied art): the raised star lattice across the top, fading out
+             downward. Multiply keeps only its soft shadows on the tinted ground; dark mode inverts it into faint light lines. --}}
+        <div class="hero-girih absolute inset-x-0 top-0 -z-10" style="background-image: url('{{ asset('images/home/girih-pattern.webp') }}')" aria-hidden="true"></div>
 
         <div class="relative max-w-6xl mx-auto px-4 sm:px-6 pt-10 sm:pt-16 pb-16 sm:pb-20">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
                 <div class="lg:col-span-7">
-                    {{-- Bismillah badge --}}
-                    <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-card border border-line w-fit mb-5 shadow-(--shadow-soft)">
-                        <span class="w-2 h-2 rounded-full bg-brand animate-pulse" aria-hidden="true"></span>
-                        <span class="font-arabic text-brand text-lg sm:text-xl font-bold" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</span>
-                    </div>
+                    {{-- Bismillah (owner 2026-12-09): no badge behind it; the calligraphic ﷽ (U+FDFD, Amiri) with the long
+                         stroke after the "ba". The glyph is in the Amiri subset (resources/fonts/amiri-bismillah.woff2). --}}
+                    <p class="hero-bismillah font-arabic text-brand mb-4" lang="ar" dir="rtl" role="img" aria-label="بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ">&#xFDFD;</p>
 
                     <h1 class="text-4xl sm:text-5xl font-black text-ink leading-[1.5] tracking-tight">
                         {{ $hero['pre'] }}<span class="text-brand relative inline-block">{{ $hero['emphasis'] }}
@@ -54,14 +44,12 @@
                         </div>
                     </form>
 
-                    {{-- Two calls to action (owner 2026-12-07): login (dashboard when signed in) and Al-Quran. --}}
-                    <div class="mt-7 flex flex-wrap items-center gap-3">
-                        <a href="{{ $dashboardUrl ?? route('login') }}" class="hero-cta hero-cta-primary press">
-                            <span class="hero-cta-icon"><x-ui.icon :name="$dashboardUrl ? 'dashboard' : 'login'" class="w-[18px] h-[18px]" /></span>
-                            <span>{{ $dashboardUrl ? __('nav.dashboard') : __('nav.login') }}</span>
-                            <x-ui.icon name="chevron" class="hero-cta-arrow w-4 h-4" />
-                        </a>
+                    {{-- Two calls to action (owner 2026-12-09): Al-Quran first, then Al-Hadith. The login button was taken
+                         out of the hero (login stays in the header). --}}
+                    {{-- Two equal halves spanning the search bar's width, on every screen size (owner 2026-12-09) --}}
+                    <div class="hero-cta-pair mt-5 grid w-full max-w-lg grid-cols-2 gap-3">
                         <x-quran.cta />
+                        <x-hadith.cta />
                     </div>
 
                     {{-- Open feedback forms, made hard to miss (owner 2026-12-06). Solid brand card, colours from the
