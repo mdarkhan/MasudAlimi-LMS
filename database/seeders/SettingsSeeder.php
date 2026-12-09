@@ -32,11 +32,13 @@ class SettingsSeeder extends Seeder
             ['key' => 'telegram_url', 'value' => 'https://t.me/seerat2026', 'type' => 'string', 'group' => 'general'],
         ];
 
+        // Runs after EVERY deploy (scripts/post-deploy.sh), so it only adds keys that are missing and
+        // never overwrites a stored value. Overwriting here wiped the live Zakat prices on each deploy
+        // (2026-12-08/09: the calculator showed "Nisab not set") and reset staff edits to these settings.
         foreach ($settings as $setting) {
-            DB::table('settings')->updateOrInsert(
-                ['key' => $setting['key']],
-                $setting + ['updated_at' => now()],
-            );
+            if (! DB::table('settings')->where('key', $setting['key'])->exists()) {
+                DB::table('settings')->insert($setting + ['updated_at' => now()]);
+            }
         }
     }
 }
