@@ -111,6 +111,11 @@ class MetalPriceService
 
         $fresh = $last !== null && $last->gte($this->latestSlot($now));
         $tooSoon = $attempted !== null && $attempted->gt($now->subMinutes(self::RETRY_MINUTES));
+        // The slot's table is already here but the Nisab prices are empty (e.g. something reset them):
+        // re-point them from the stored table — no BAJUS read needed.
+        if ($fresh && ($this->settings->get('gold_price_per_gram') === null || $this->settings->get('silver_price_per_gram') === null)) {
+            $this->applyNisabKarats();
+        }
         if ($fresh || $tooSoon) {
             $reason = 'not_due';
 

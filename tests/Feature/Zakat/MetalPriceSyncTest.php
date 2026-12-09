@@ -136,4 +136,28 @@ class MetalPriceSyncTest extends TestCase
         // The command takes the same path, and --force reads regardless.
         $this->artisan('zakat:sync-metal-prices')->expectsOutputToContain('up to date')->assertSuccessful();
     }
+    public function test_a_deploy_never_wipes_the_prices_and_an_emptied_price_is_restored_without_a_read(): void
+    {
+        Http::fake([MetalPriceService::SOURCE_URL => Http::response($this->page())]);
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-09 10:05', 'Asia/Dhaka'));
+        $svc = app(MetalPriceService::class);
+        $settings = app(SettingService::class);
+        $this->assertNotNull($svc->syncIfDue());
+        $settings->set(['site_title' => 'Staff title']);
+
+        // The post-deploy seed runs again: stored values stay.
+        $this->seed(\Database\Seeders\SettingsSeeder::class);
+        $settings->flush();
+        $this->assertSame('17955', $settings->get('gold_price_per_gram'));
+        $this->assertSame('Staff title', $settings->get('site_title'));
+
+        // If the Nisab prices are emptied anyway, the next scheduled tick restores them from the stored table.
+        $settings->set(['gold_price_per_gram' => null, 'silver_price_per_gram' => null]);
+        $this->travel(30)->minutes();
+        $this->assertNull($svc->syncIfDue($reason));
+        $this->assertSame('not_due', $reason);
+        $this->assertSame('17955', $settings->get('gold_price_per_gram'));
+        $this->assertNotNull($settings->get('silver_price_per_gram'));
+        Http::assertSentCount(1);
+    }
 }
