@@ -9,7 +9,7 @@ return [
     'howto_1' => 'Fill each box carefully. Leave empty any asset or debt you do not have.',
     'howto_2' => 'Use the figures of the day your Zakat year completes — what you hold that day is what counts.',
     'howto_3' => 'With gold alone (and nothing else zakatable) Zakat is due from 7.5 bhori; with silver alone from 52.5 bhori. If gold or silver is mixed with cash or other assets, the value of 52.5 bhori of silver is the Nisab.',
-    'howto_4' => 'If a box is unclear, do not guess — ask the Ustaz.',
+    'howto_4' => 'If you are unsure about any field, please consult the Ustaz before filling it in.',
     'ask_ustaz' => 'Ask the Ustaz',
 
     // Year
@@ -164,7 +164,7 @@ return [
     'note_scope' => 'This form should be enough for personal and small-business accounts, in sha Allah. With large or several businesses, calculate under a trusted scholar.',
     'note_print' => 'When done you can print or save it as a PDF, and it is good to show it to a scholar.',
     'warning_title' => 'Caution',
-    'warning_body' => 'Zakat is an obligatory act of worship and a trust (amanah) from Allah. Calculating it carefully with correct and complete information is the duty of every payer. This calculator only assists — it does not guarantee a final or error-free result, because the result depends entirely on what you enter. If wrong or incomplete information makes the calculation wrong, the responsibility lies with the user; this website does not accept it. Please confirm your preliminary figure with an experienced mufti or scholar.',
+    'warning_body' => 'Zakat is an obligatory act of worship and a trust (amanah) from Allah. Calculating it carefully with correct and complete information is the duty of every payer. This calculator only assists — it does not guarantee a final or error-free result, because the result depends entirely on what you enter. Any error arising from incorrect or incomplete information is not the responsibility of this website. We kindly ask you to have your preliminary figure verified by an experienced mufti or scholar.',
     'disclaimer' => 'This is an assisting calculation that depends on what you enter — confirm it with a scholar before you finalise it.',
 
     // Admin (Settings → Zakat)

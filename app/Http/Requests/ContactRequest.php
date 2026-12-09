@@ -34,7 +34,7 @@ class ContactRequest extends FormRequest
             'email.required' => 'ইমেইল ঠিকানা লিখুন।',
             'email.email' => 'সঠিক ইমেইল ঠিকানা লিখুন।',
             'message.required' => 'আপনার বার্তাটি লিখুন।',
-            'message.min' => 'বার্তাটি আরও একটু বিস্তারিত লিখুন।',
+            'message.min' => 'অনুগ্রহ করে বার্তাটি আরও বিস্তারিতভাবে লিখুন।',
         ];
     }
 }

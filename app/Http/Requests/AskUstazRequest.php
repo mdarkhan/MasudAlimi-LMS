@@ -34,7 +34,7 @@ class AskUstazRequest extends FormRequest
             'email.required' => 'ইমেইল ঠিকানা লিখুন।',
             'email.email' => 'সঠিক ইমেইল ঠিকানা লিখুন।',
             'question.required' => 'আপনার প্রশ্নটি লিখুন।',
-            'question.min' => 'প্রশ্নটি আরও একটু বিস্তারিত লিখুন।',
+            'question.min' => 'অনুগ্রহ করে প্রশ্নটি আরও বিস্তারিতভাবে লিখুন।',
         ];
     }
 }

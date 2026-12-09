@@ -74,5 +74,5 @@ return [
     'picker_none' => 'কাউকে পাওয়া যায়নি',
     'loading_signin' => 'প্রবেশ করানো হচ্ছে…',
     'loading_register' => 'অ্যাকাউন্ট তৈরি হচ্ছে…',
-    'loading_wait' => 'একটু অপেক্ষা করুন…',
+    'loading_wait' => 'অনুগ্রহ করে অপেক্ষা করুন…',
 ];

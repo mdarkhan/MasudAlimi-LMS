@@ -33,7 +33,7 @@ return [
     'video_url_hint' => 'YouTube ভিডিওর লিংক বা "Embed" কোড দিন — ক্লাস পেজে ভিডিও হয়ে দেখাবে',
     'video_not_youtube' => 'এটা YouTube ভিডিওর লিংক নয়। YouTube-এর "Share" বা "Embed" থেকে লিংকটা নিন।',
     'audio' => 'অডিও',
-    'drive_not_file' => 'এটা Google Drive-এর ফাইলের লিংক নয় (ফোল্ডারের লিংক চলবে না)। ফাইলটা খুলে "Share → Copy link" থেকে লিংক নিন, আর "Anyone with the link" চালু রাখুন। অন্য সাইটের লিংক হলে "এটা Google Drive-এর লিংক নয়" চিহ্ন দিন।',
+    'drive_not_file' => 'এটা Google Drive-এর ফাইলের লিংক নয় (ফোল্ডারের লিংক গ্রহণযোগ্য নয়)। ফাইলটি খুলে "Share → Copy link" থেকে লিংক নিন, আর "Anyone with the link" চালু রাখুন। অন্য সাইটের লিংক হলে "এটা Google Drive-এর লিংক নয়" চিহ্ন দিন।',
     'open_link' => 'লিংকে খুলুন',
     'open_in_drive' => 'ড্রাইভে খুলুন / ডাউনলোড',
     'previous_lesson' => 'আগের ক্লাস',
