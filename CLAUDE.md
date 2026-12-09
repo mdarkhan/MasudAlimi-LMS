@@ -683,6 +683,36 @@ tajweed colour legend dropdown, settings drawer, bottom player) in the site's ow
 - Arabic font: Amiri Quran from Google Fonts, linked only on these pages (`quran/_font`, `@stack('head')` in base layout).
 - The public header shows its full menu from `2xl` (eight items no longer fit at `xl`); below that the hamburger menu.
 
+## Hadith reader (owner request 2026-12-08)
+
+Public `/hadith` (eight collections), `/hadith/{book}` (chapters + search) and `/hadith/{book}/{chapter}` (`HadithController`,
+views `hadith/*`, logic `resources/js/hadith.js`, feature switch `hadith`). Collections: Bukhari, Muslim, Abu Dawud,
+Tirmidhi, Nasa'i, Ibn Majah, Muwatta Malik, Nawawi's Forty.
+
+- **Nothing is stored or proxied — same rule as the Quran reader.** The BROWSER fetches every hadith (Arabic + Bengali
+  `ben-{book}` editions) from the public-domain fawazahmed0/hadith-api on jsDelivr (`HadithMeta::CDN`). jsDelivr refuses
+  some files with 403 "Package size exceeded … 150 MB", so `fetchJson()` retries on raw.githubusercontent.com
+  (`HadithMeta::MIRROR`). Both hosts are in the CSP `connect-src`; keep them together. The server only knows names, chapter
+  titles and counts (`HadithMeta::BOOKS` / `SECTIONS`). The Bengali chapter titles were written for this site (the source has
+  English only), so have them reviewed before relying on the exact wording. Readers' display preferences live in their own
+  localStorage. Word search loads the whole Bengali book once in the browser (~2 MB); a number jumps straight to the hadith.
+- **Grades come only from the source.** Abu Dawud, Tirmidhi, Nasa'i, Ibn Majah and Malik carry per-hadith grades
+  (`gradeParts()` in hadith.js: grade, tone, and any "also in Sahih Bukhari (n) / Sahih Muslim (m)" note, which is a
+  cross-reference, not part of the grade). Bukhari and Muslim have no per-hadith grade, so they show one collection-level
+  "সহীহ" tag (not on Muslim's chapter 0, the introduction). Never invent a per-hadith grade.
+- **Bengali edition numbers**: Bukhari/Muslim hadiths end with a bracket listing the hadith's number in printed Bengali
+  editions (Adhunik, Islamic Foundation, Islamic Centre, Tawheed). `splitEditions()` removes it from the text and shows
+  labelled number chips. Volume markers and "নাই/নেই" are dropped. Checked against every Bukhari/Muslim hadith; re-check
+  if the source changes.
+- **Dome number badge**: collection, chapter and hadith numbers sit in a dome (`hadith/_dome`, an SVG `<symbol>`). The
+  super admin picks the design under ডিজাইন ও রং → হাদীসের গম্বুজ (`hadith_dome`: `classic` default = logo green |
+  `nabawi` = the Green Dome in its real colours). The page root carries `.hd-{design}`, which positions and sizes the
+  number per design. Numbers are white and sized for four digits. Presentation only.
+- **Header** = `x-hadith.hero`, with the owner-supplied night artwork of Masjid an-Nabawi
+  (`public/images/hadith/masjid-nabawi-night.webp`, cropped). Same height on every hadith page (`.hadith-hero`
+  min-height). The book page's "all collections" link sits below the hero, not in it.
+- Sitemap and `/llms.txt` list the collections and chapters while the switch is on.
+
 ## Lesson audio on Cloudflare R2 (owner decision 2026-12-07)
 
 Replaces Google Drive for NEW lesson audio (Drive was slow: its whole preview page loaded in an iframe). Drive/other
