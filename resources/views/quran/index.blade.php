@@ -6,19 +6,17 @@
     @include('quran._marks')
     <div x-data="quranIndex(@js($cfg))" class="pb-16 quran-accent-{{ $accent }}">
         {{-- Hero --}}
-        <section class="relative overflow-hidden border-b border-line/60 bg-surface-raised">
-            <div class="quran-hero-pattern absolute inset-0 opacity-60" aria-hidden="true"></div>
-            <div class="relative max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14 text-center">
-                <p class="quran-ar quran-gold text-brand text-4xl sm:text-5xl leading-[1.9] pb-2" lang="ar" dir="rtl">ٱلْقُرْءَانُ ٱلْكَرِيمُ</p>
-                <h1 class="mt-2 text-2xl sm:text-3xl font-black text-ink">{{ __('quran.title') }}</h1>
-                <p class="mt-2 text-sm sm:text-base text-muted max-w-xl mx-auto">{{ __('quran.intro') }}</p>
-                <div class="relative mt-6 max-w-lg mx-auto">
-                    <x-ui.icon name="search" class="w-5 h-5 absolute start-4 top-1/2 -translate-y-1/2 text-muted" />
-                    <input x-model="q" type="search" placeholder="{{ __('quran.search') }}" aria-label="{{ __('quran.search') }}"
-                           class="w-full rounded-full bg-card border border-line ps-12 pe-5 py-3.5 text-base text-ink shadow-(--shadow-soft) outline-none focus:border-brand focus:ring-4 focus:ring-brand/15">
-                </div>
+        {{-- Same night header as /hadith (owner 2026-12-09), with the open mushaf on a rehal (Pixabay, free licence) --}}
+        <x-hadith.hero image="images/quran/quran-rehal.webp" art="quran-night-art">
+            <p class="quran-ar hadith-night-ar text-4xl sm:text-5xl leading-[1.9] pb-1 lg:text-left" lang="ar" dir="rtl">ٱلْقُرْءَانُ ٱلْكَرِيمُ</p>
+            <h1 class="hadith-night-title mt-1 text-2xl sm:text-3xl font-black">{{ __('quran.title') }}</h1>
+            <p class="hadith-night-sub mt-2 text-sm sm:text-base max-w-xl mx-auto lg:mx-0">{{ __('quran.intro') }}</p>
+            <div class="relative mt-5 max-w-lg mx-auto lg:mx-0">
+                <x-ui.icon name="search" class="w-5 h-5 absolute start-4 top-1/2 -translate-y-1/2 text-muted" />
+                <input x-model="q" type="search" placeholder="{{ __('quran.search') }}" aria-label="{{ __('quran.search') }}"
+                       class="w-full rounded-full bg-card border border-line ps-12 pe-5 py-3.5 text-base text-ink shadow-(--shadow-soft) outline-none focus:border-brand focus:ring-4 focus:ring-brand/15">
             </div>
-        </section>
+        </x-hadith.hero>
 
         <div class="max-w-6xl mx-auto px-4 sm:px-6 mt-6">
             @if (auth()->check() && \App\Support\Features::on('quran_bookmarks'))
