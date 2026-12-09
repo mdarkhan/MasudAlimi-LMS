@@ -764,7 +764,10 @@ something must never reach live by itself — the owner approves, then it is dep
   at most 20 a day, to `admin_notify_emails` + one refreshed bell row for super admins. Carries the error type, a short
   message, file:line, page path (no query/form data) and account id — never form contents, cookies or passwords. Never throws.
 - **Uptime**: `/up` also checks the database (`DiagnosingHealth` listener in AppServiceProvider). `.github/workflows/uptime.yml`
-  hits `/up` + the home page every 10 min (3 tries); a failure emails the repo owner. The site cannot report its own outage.
+  checks `/up` + the home page every 10 min (3 tries); a failure emails the repo owner. The site cannot report its own outage.
+  It goes **through the Cloudflare Worker `masudalimi-uptime`** (workers.dev; source copy `ops/cloudflare/uptime-worker.js`):
+  the zone's Free-plan Bot Fight Mode challenges GitHub's data-centre runners with 403 and cannot be skipped by any rule,
+  so never point the workflow back at masudalimi.com directly, and keep Bot Fight Mode on.
 - **Announcements** (`AnnouncementService` = only writer of `announcements` / `announcement_recipients`; admin
   `admin.announcements.*` under `perm:notices.manage`; students `/announcements`): recipients are fixed at send time (active
   students, or a course's `course_user` students), every one gets a bell at once; emails (only with an address and

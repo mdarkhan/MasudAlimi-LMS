@@ -1,8 +1,14 @@
-# Uptime check (owner 2026-12-08): every 10 minutes GitHub opens https://masudalimi.com/up (PHP + database)
+# Uptime check (owner 2026-12-08): every 10 minutes GitHub checks https://masudalimi.com/up (PHP + database)
 # and the home page. If the site is down — checked 3 times, a minute apart, so a blip is not an alarm — the
 # run fails and GitHub emails the repository owner. The site cannot report its own outage, so this runs
 # outside it. Note: GitHub may delay scheduled runs by a few minutes, and pauses schedules in a repository
 # with no commits for 60 days (re-enable under Actions → Uptime if that ever happens).
+#
+# Why through a Worker (2026-12-10): the zone is on Cloudflare's Free plan with Bot Fight Mode on, which
+# challenges GitHub's data-centre runners (every run got 403 while the site was up) and cannot be skipped by
+# any rule. So GitHub asks the Cloudflare Worker `masudalimi-uptime` (source: ops/cloudflare/uptime-worker.js),
+# which fetches /up and / from inside Cloudflare and answers 200 only when both are 200. If the Worker cannot
+# be reached at all, that also fails the run.
 name: Uptime
 
 on:
@@ -20,12 +26,13 @@ jobs:
     steps:
       - name: Site and database respond
         run: |
+          probe=https://masudalimi-uptime.masudalimiofficial.workers.dev/
           for attempt in 1 2 3; do
-            up=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 https://masudalimi.com/up || echo 000)
-            home=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 https://masudalimi.com/ || echo 000)
-            echo "attempt $attempt: /up=$up home=$home"
-            if [ "$up" = "200" ] && [ "$home" = "200" ]; then exit 0; fi
+            body=$(curl -s --max-time 40 -w '\n%{http_code}' "$probe" || printf '\n000')
+            code=$(printf '%s' "$body" | tail -n1)
+            echo "attempt $attempt: probe=$code $(printf '%s' "$body" | sed '$d')"
+            if [ "$code" = "200" ]; then exit 0; fi
             sleep 60
           done
-          echo "::error::masudalimi.com is down (/up=$up, home=$home)"
+          echo "::error::masudalimi.com is down (probe answered $code — see the details above)"
           exit 1
