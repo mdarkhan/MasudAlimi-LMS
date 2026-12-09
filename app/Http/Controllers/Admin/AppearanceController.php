@@ -36,6 +36,8 @@ class AppearanceController extends Controller
             'quranAccents' => Appearance::QURAN_ACCENTS,
             'ayahMark' => $this->appearance->ayahMark(),
             'ayahMarks' => Appearance::AYAH_MARKS,
+            'hadithDome' => $this->appearance->hadithDome(),
+            'hadithDomes' => Appearance::HADITH_DOMES,
         ]);
     }
 
@@ -47,6 +49,7 @@ class AppearanceController extends Controller
             'ui_palette_public' => ['required', 'string', Rule::in(array_keys(Appearance::PALETTES))],
             'quran_accent' => ['sometimes', 'string', Rule::in(array_keys(Appearance::QURAN_ACCENTS))],
             'quran_ayah_mark' => ['sometimes', 'string', Rule::in(array_keys(Appearance::AYAH_MARKS))],
+            'hadith_dome' => ['sometimes', 'string', Rule::in(array_keys(Appearance::HADITH_DOMES))],
         ]);
 
         $before = [
@@ -55,6 +58,7 @@ class AppearanceController extends Controller
             'ui_palette_public' => $this->appearance->palette(Appearance::AREA_PUBLIC),
             'quran_accent' => $this->appearance->quranAccent(),
             'quran_ayah_mark' => $this->appearance->ayahMark(),
+            'hadith_dome' => $this->appearance->hadithDome(),
         ];
         $this->settings->set($data, $request->user());
         $this->audit->log('settings.appearance_updated', null, $before, $data, $request->user());

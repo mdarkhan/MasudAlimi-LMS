@@ -215,6 +215,37 @@
                     </div>
                 </div>
 
+                <div class="{{ $section }}">
+                    <div>
+                        <h2 class="font-bold text-ink">{{ __('appearance.hadith_dome_heading') }}</h2>
+                        <p class="text-sm text-muted mt-1">{{ __('appearance.hadith_dome_hint') }}</p>
+                    </div>
+                    @php $chosenDome = old('hadith_dome', $hadithDome); @endphp
+                    <div class="grid gap-3 grid-cols-2 sm:grid-cols-3">
+                        @foreach ($hadithDomes as $key => $d)
+                            @include('hadith._dome', ['dome' => $key, 'id' => 'hd-preview-'.$key])
+                            <label class="cursor-pointer rounded-2xl border-2 p-2.5 text-center transition-colors has-[:checked]:border-ink/70 border-line hover:border-ink/30">
+                                <input type="radio" name="hadith_dome" value="{{ $key }}" @checked($chosenDome === $key) class="sr-only">
+                                {{-- a collection number (light) and a hadith number (dark), as on the pages --}}
+                                <span class="grid grid-cols-2 overflow-hidden rounded-xl border border-line hd-{{ $key }}" aria-hidden="true">
+                                    <span class="grid place-items-center py-3 bg-white">
+                                        <span class="hadith-dome"><svg><use href="#hd-preview-{{ $key }}" width="100%" height="100%"/></svg><span>{{ bn(7) }}</span></span>
+                                    </span>
+                                    <span class="grid place-items-center py-3 bg-[#14181f]">
+                                        <span class="hadith-dome"><svg><use href="#hd-preview-{{ $key }}" width="100%" height="100%"/></svg><span class="is-4">{{ bn(1161) }}</span></span>
+                                    </span>
+                                </span>
+                                <span class="mt-2 block text-sm font-semibold text-ink">{{ $d[$locale] }}</span>
+                                @if ($key === $hadithDome)
+                                    <span class="mt-0.5 block text-[11px] font-semibold text-brand">{{ __('appearance.current') }}</span>
+                                @elseif ($loop->first)
+                                    <span class="mt-0.5 block text-[11px] text-muted">{{ __('appearance.default') }}</span>
+                                @endif
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+
                 <div class="pt-6 flex justify-end">
                     <x-ui.button type="submit">{{ __('appearance.save') }}</x-ui.button>
                 </div>

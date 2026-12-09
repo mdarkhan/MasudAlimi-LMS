@@ -58,6 +58,12 @@ class Appearance
         'cloud' => ['bn' => 'মেঘ-নকশা', 'en' => 'Cloud frame'],
     ];
 
+    /** Hadith pages' number badge — the Green Dome (owner 2026-12-09), drawn in resources/views/hadith/_dome. */
+    public const HADITH_DOMES = [
+        'classic' => ['bn' => 'সাধারণ গম্বুজ (লোগোর সবুজ)', 'en' => 'Simple dome (logo green)'],
+        'nabawi' => ['bn' => 'মসজিদে নববীর গম্বুজ (আসল রঙে)', 'en' => 'Masjid an-Nabawi dome (true colours)'],
+    ];
+
     public const DEFAULT_DESIGN = 'glass';
 
     public const DEFAULT_PALETTE = 'malachite';
@@ -93,6 +99,11 @@ class Appearance
     public function ayahMark(): string
     {
         return $this->pick('quran_ayah_mark', self::AYAH_MARKS, 'classic');
+    }
+
+    public function hadithDome(): string
+    {
+        return $this->pick('hadith_dome', self::HADITH_DOMES, 'classic');
     }
 
     /** Point the view finder at the current design's overrides (or none). Safe to call repeatedly. */

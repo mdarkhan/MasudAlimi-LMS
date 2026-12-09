@@ -2,6 +2,7 @@ import Alpine from 'alpinejs';
 import './audio';
 import './datepicker';
 import { quranIndex, quranReader } from './quran';
+import { hadithBook, hadithChapter } from './hadith';
 import { appPrompts, prayerReminders } from './pwa';
 import { faqAdmin, faqHelp } from './faq';
 
@@ -353,6 +354,8 @@ Alpine.data('appPrompts', appPrompts);
 Alpine.data('prayerReminders', prayerReminders);
 Alpine.data('quranIndex', quranIndex);
 Alpine.data('quranReader', quranReader);
+Alpine.data('hadithBook', hadithBook);
+Alpine.data('hadithChapter', hadithChapter);
 
 window.Alpine = Alpine;
 Alpine.start();

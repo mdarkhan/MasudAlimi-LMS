@@ -100,6 +100,7 @@ class SettingService
         'feature_certificates' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_review' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_quran_bookmarks' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
+        'feature_hadith' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_announcements' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_monthly_report' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_two_factor' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
@@ -132,6 +133,8 @@ class SettingService
         'quran_accent' => ['default' => 'gold_dark', 'type' => 'string', 'group' => 'appearance'],
         // Al-Quran pages: the verse-end marker design (Appearance::AYAH_MARKS).
         'quran_ayah_mark' => ['default' => 'classic', 'type' => 'string', 'group' => 'appearance'],
+        // Hadith pages: the Green Dome number badge (Appearance::HADITH_DOMES).
+        'hadith_dome' => ['default' => 'classic', 'type' => 'string', 'group' => 'appearance'],
 
         // Outgoing mail (super admin → "Email setup"). Defaults = the cPanel mailbox hello@masudalimi.com on its
         // server (use the server's own name: its TLS certificate does not cover mail.masudalimi.com), so the

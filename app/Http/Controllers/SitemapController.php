@@ -27,6 +27,16 @@ class SitemapController extends Controller
         foreach (range(1, \App\Support\QuranMeta::SURAHS) as $n) {
             $urls[] = ['loc' => route('quran.show', $n), 'priority' => '0.7'];
         }
+        // Hadith (owner 2026-12-08): the collections, each book and every chapter — only while the feature is on.
+        if (\App\Support\Features::on('hadith')) {
+            $urls[] = ['loc' => route('hadith.index'), 'priority' => '0.8'];
+            foreach (\App\Support\HadithMeta::SECTIONS as $book => $chapters) {
+                $urls[] = ['loc' => route('hadith.book', $book), 'priority' => '0.7'];
+                foreach (array_keys($chapters) as $chapter) {
+                    $urls[] = ['loc' => route('hadith.chapter', [$book, $chapter]), 'priority' => '0.5'];
+                }
+            }
+        }
         foreach (\App\Models\Book::query()->published()->orderBy('sort_order')->get(['slug', 'updated_at']) as $book) {
             $urls[] = ['loc' => route('books.show', $book), 'lastmod' => $book->updated_at?->toAtomString(), 'priority' => '0.6'];
         }
@@ -70,6 +80,7 @@ class SitemapController extends Controller
             '## Public sections',
             '- [Home]('.route('home').'): about the ustaz, notices, latest activity',
             '- [Al-Quran]('.route('quran.index').'): all 114 surahs — Arabic (Uthmani, IndoPak, Tajweed colours), Bengali translations (Muhiuddin Khan, Zohurul Hoque), English (Sahih International), verse-by-verse audio. One page per surah: '.route('quran.show', 1).' … '.route('quran.show', 114),
+            ...(\App\Support\Features::on('hadith') ? ['- [Hadith]('.route('hadith.index').'): eight collections (Sahih al-Bukhari, Sahih Muslim, Abu Dawud, Tirmidhi, Nasa\'i, Ibn Majah, Muwatta Malik, Forty Hadith of an-Nawawi) — Arabic text with Bengali translation and grades, chapter by chapter. Example: '.route('hadith.chapter', ['bukhari', 1])] : []),
             '- [Zakat calculator]('.route('zakat.index').'): Nisab by gold or silver using the day’s BAJUS (Bangladesh Jewellers Association) price; standard 2.5% rule',
             '- [Ask the ustaz]('.route('ask-ustaz.show').'): send a question by email (nothing is published or stored)',
             '- [Articles]('.route('blog.index').'): articles and fatwas',

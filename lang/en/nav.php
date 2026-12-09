@@ -35,6 +35,7 @@ return [
     'fatwa' => 'Fatwa & Q&A',
     'quran_stats' => 'Quran statistics',
     'quran' => 'Al-Quran',
+    'hadith' => 'Hadith',
     'zakat' => 'Zakat Calculator',
     'ask_ustaz' => 'Ask Ustaz',
     'contact' => 'Contact',

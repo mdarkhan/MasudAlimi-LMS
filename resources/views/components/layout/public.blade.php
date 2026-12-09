@@ -11,6 +11,7 @@
         ['label' => __('nav.courses'), 'href' => route('home').'#courses'],
         ['label' => __('nav.books'), 'href' => route('home').'#books'],
         ['label' => __('nav.quran'), 'href' => route('quran.index'), 'active' => request()->routeIs('quran.*')],
+        ...(\App\Support\Features::on('hadith') ? [['label' => __('nav.hadith'), 'href' => route('hadith.index'), 'active' => request()->routeIs('hadith.*')]] : []),
         ['label' => __('nav.fatwa'), 'href' => route('blog.index'), 'active' => request()->routeIs('blog.*')],
         ['label' => __('nav.zakat'), 'href' => route('zakat.index'), 'active' => request()->routeIs('zakat.*')],
         ['label' => __('nav.ask_ustaz'), 'href' => route('ask-ustaz.show'), 'active' => request()->routeIs('ask-ustaz.*')],

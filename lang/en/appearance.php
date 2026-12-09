@@ -22,4 +22,6 @@ return [
         'glass' => 'Like the latest iOS: frosted-glass header and tab bar, colourful icon tiles in the sidebar, capsule buttons, floating menus.',
         'manuscript' => 'The original design: calm flat cards, a deep-coloured phone tab bar, simple line icons.',
     ],
+    'hadith_dome_heading' => 'Hadith dome',
+    'hadith_dome_hint' => 'The dome badge that holds the collection, chapter and hadith numbers on the Hadith pages. Left: light mode, right: dark mode.',
 ];

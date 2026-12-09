@@ -13,6 +13,7 @@ return [
     'lesson_progress' => 'Lesson progress', 'lesson_progress_hint' => '“Done listening” tick, course percentage, next lesson.',
     'certificates' => 'Course certificates', 'certificates_hint' => 'Certificates verifiable online; students view and save them as PDF.',
     'review' => 'Wrong-question practice', 'review_hint' => 'Questions answered wrongly come back at spaced intervals.',
+    'hadith' => 'Hadith reader', 'hadith_hint' => 'Public hadith pages — eight collections in Arabic and Bengali (the browser fetches the text directly; nothing is stored on the site).',
     'quran_bookmarks' => 'Quran bookmarks & hifz', 'quran_bookmarks_hint' => 'Signed-in readers keep bookmarks and memorisation progress in their account.',
     'announcements' => 'Announcements', 'announcements_hint' => 'Students’ “Announcements” page and the admin announcement sender.',
     'monthly_report' => 'Monthly report email', 'monthly_report_hint' => 'On the 1st of each month, last month’s figures go to the staff address.',

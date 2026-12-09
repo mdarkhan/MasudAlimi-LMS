@@ -81,7 +81,7 @@ class AddSecurityHeaders
             "font-src 'self' data: https://fonts.gstatic.com",
             "img-src 'self' data: blob: https:",
             "media-src 'self' data: blob: https:",
-            "connect-src 'self' https://api.alquran.cloud https://cdn.jsdelivr.net ".implode(' ', $r2),
+            "connect-src 'self' https://api.alquran.cloud https://cdn.jsdelivr.net https://raw.githubusercontent.com ".implode(' ', $r2),
             'frame-src https://drive.google.com https://docs.google.com https://www.youtube-nocookie.com https://www.youtube.com',
             "worker-src 'self' blob:",
             "manifest-src 'self'",

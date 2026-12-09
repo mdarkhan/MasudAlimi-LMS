@@ -45,6 +45,13 @@ Route::get('search', [SearchController::class, 'index'])->name('search.index');
 Route::get('zakat-calculator', [ZakatController::class, 'index'])->name('zakat.index');
 // Anyone can check a certificate (stays on even if the certificates feature is hidden — issued ones must verify).
 Route::get('verify/{code?}', [\App\Http\Controllers\CertificateVerifyController::class, 'show'])->middleware('throttle:60,1')->name('certificates.verify');
+// Hadith (owner 2026-12-08): eight collections in Arabic + Bengali. Like the Quran reader, the browser fetches every
+// hadith from the public-domain fawazahmed0/hadith-api on jsDelivr; the server only knows names and counts (HadithMeta).
+Route::middleware('feature:hadith')->group(function () {
+    Route::get('hadith', [\App\Http\Controllers\HadithController::class, 'index'])->name('hadith.index');
+    Route::get('hadith/{book}', [\App\Http\Controllers\HadithController::class, 'book'])->where('book', '[a-z]+')->name('hadith.book');
+    Route::get('hadith/{book}/{chapter}', [\App\Http\Controllers\HadithController::class, 'chapter'])->where('book', '[a-z]+')->whereNumber('chapter')->name('hadith.chapter');
+});
 // Al-Quran: read and listen. Text, translation and audio stream straight from Al Quran Cloud to the browser —
 // nothing is stored or proxied here (owner 2026-12-07).
 Route::get('quran', [QuranController::class, 'index'])->name('quran.index');

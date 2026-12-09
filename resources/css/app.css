@@ -1356,3 +1356,66 @@ html:has(.quran-reader.has-player) body { padding-bottom: calc(6rem + env(safe-a
 
 /* FAQ search hits (student help page) */
 .faq-mark { background: color-mix(in srgb, #f59e0b 28%, transparent); color: inherit; border-radius: .25em; padding: 0 .12em; }
+
+/* ── Hadith reader (owner 2026-12-08) — theme tokens only, so every palette and dark mode follow. ───────────── */
+.hadith-ar { font-family: 'Amiri', 'Scheherazade New', 'Noto Naskh Arabic', serif; line-height: 2.15; }
+.hadith-card { scroll-margin-top: 8.5rem; }
+.hadith-card.hadith-target { border-color: var(--brand); box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 15%, transparent); }
+.hadith-grade { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .2rem .65rem; font-size: .75rem; font-weight: 700; border: 1px solid var(--line); color: var(--ink); background: var(--surface-raised); }
+.hadith-grade.is-sahih { background: var(--brand-tint); color: var(--brand-strong); border-color: transparent; }
+.hadith-grade.is-hasan { background: var(--lapis-tint); color: var(--lapis); border-color: transparent; }
+.hadith-grade { flex-wrap: wrap; row-gap: .1rem; }
+.hadith-grade .hadith-grader { font-weight: 500; }   /* the scholar's name: same size as the grade, not bold (owner) */
+.hadith-grade .hadith-grade-also { font-weight: 500; padding-inline-start: .45rem; border-inline-start: 1px solid currentColor; border-color: color-mix(in srgb, currentColor 35%, transparent); }
+.hadith-results mark { background: color-mix(in srgb, var(--brand) 22%, transparent); color: inherit; border-radius: .2em; padding-inline: .1em; }
+.hadith-size-1 { --hb: 1rem;    --ha: 1.35rem; }
+.hadith-size-2 { --hb: 1.06rem; --ha: 1.5rem; }
+.hadith-size-3 { --hb: 1.13rem; --ha: 1.7rem; }
+.hadith-size-4 { --hb: 1.25rem; --ha: 1.9rem; }
+.hadith-size-5 { --hb: 1.4rem;  --ha: 2.15rem; }
+.hadith-bn { font-size: var(--hb); line-height: 1.95; }
+.hadith-ar-text { font-size: calc(var(--ha) * .82); }   /* phones: a step smaller so a line holds more words */
+@media (min-width: 640px) { .hadith-ar-text { font-size: var(--ha); } }
+
+
+
+/* Hadith number badge: the Green Dome (hadith/_dome, owner 2026-12-09). Solid logo green with a white number across the
+   dome's belly, the same in light and dark mode. Long hadith numbers (up to 7563) step the size down to stay inside. */
+.hadith-dome { position: relative; flex: none; display: grid; place-items: center; width: 3.6rem; height: 3.6rem; transition: transform .25s ease-out; }
+.hadith-card .hadith-dome { width: 4.25rem; height: 4.25rem; }
+.quran-card:hover .hadith-dome, a.hadith-dome:hover { transform: scale(1.1); }
+.hadith-dome > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / .18)); }
+.hadith-dome > span { position: absolute; inset-inline: 0; top: 60%; transform: translateY(-50%); text-align: center;  /* 60% = the dome's widest line */ font-size: 1.05rem; font-weight: 800; line-height: 1; color: #fff; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.hadith-dome > span.is-3 { font-size: .98rem; }
+.hadith-dome > span.is-4 { font-size: .9rem; letter-spacing: -.03em; }
+/* Hadith chapter: back button in the toolbar (a clear pill, owner 2026-12-09) and the card footer's reference chips. */
+.hadith-back {
+    display: inline-flex; align-items: center; gap: .3rem; height: 2.25rem; padding-inline: .7rem .95rem; border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--brand) 35%, var(--line)); background: var(--brand-tint); color: var(--brand-strong);
+    font-size: .8125rem; font-weight: 700; transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s;
+}
+.hadith-back:hover { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); box-shadow: 0 4px 14px -6px color-mix(in srgb, var(--brand) 70%, transparent); }
+.hadith-back:hover svg { transform: translateX(-2px); }
+.hadith-back svg { transition: transform .15s; }
+.hadith-ref { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .25rem .7rem; font-size: .75rem; font-weight: 700; background: var(--brand-tint); color: var(--brand-strong); }
+.hadith-edition { display: inline-flex; align-items: baseline; gap: .3rem; border-radius: 999px; padding: .2rem .65rem; font-size: .75rem; border: 1px solid var(--line); color: var(--muted); background: var(--surface-raised); }
+.hadith-edition b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Hadith headers: ONE height for /hadith and every collection page, content centred in it (owner 2026-12-09). */
+.hadith-hero { display: flex; flex-direction: column; justify-content: center; min-height: 17rem; }
+/* Hadith header on the night artwork: fixed night colours in both themes, gold Arabic, white text. */
+.hadith-night { background: radial-gradient(120% 140% at 85% 30%, #12393a 0%, #0b2326 45%, #071618 100%); color: #fff; border-bottom: 1px solid #0f3133; }
+.hadith-night-art { object-position: 50% 72%; opacity: .32; }
+@media (min-width: 1024px) {
+    .hadith-night-art { opacity: 1; -webkit-mask-image: linear-gradient(to left, #000 45%, transparent 100%); mask-image: linear-gradient(to left, #000 45%, transparent 100%); }
+    [dir='rtl'] .hadith-night-art { -webkit-mask-image: linear-gradient(to right, #000 45%, transparent 100%); mask-image: linear-gradient(to right, #000 45%, transparent 100%); }
+}
+.hadith-night .hadith-night-ar { color: #e8c877; text-shadow: 0 2px 12px rgb(0 0 0 / .5); }
+.hadith-night .hadith-night-title { color: #fff; text-shadow: 0 2px 10px rgb(0 0 0 / .45); }
+.hadith-night .hadith-night-sub { color: rgb(255 255 255 / .78); }
+.hadith-night .hadith-night-sub strong { color: #fff; }
+/* "Masjid an-Nabawi" dome design: the number sits on the dome's body (its drum holds windows), with a soft shadow on the ribs. */
+/* The middle of the green (dome + drum, y 19.5–90 of 100) is y ≈ 57, where the dome is also at its widest. */
+.hd-nabawi .hadith-dome > span { top: 57%; font-size: 1.18rem; text-shadow: 0 1px 2px rgb(0 0 0 / .5); }
+.hd-nabawi .hadith-dome > span.is-3 { font-size: 1.08rem; }
+.hd-nabawi .hadith-dome > span.is-4 { font-size: .98rem; letter-spacing: -.035em; }
