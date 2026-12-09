@@ -8,7 +8,7 @@
         'email' => ['icon' => 'message', 'label' => __('settings.tab_email'), 'fields' => ['ustaz_email', 'contact_email']],
         'about' => ['icon' => 'profile', 'label' => __('settings.about_heading'), 'fields' => ['about_bio', 'about_photo']],
         'social' => ['icon' => 'share', 'label' => __('settings.tab_social'), 'fields' => ['telegram_url', 'whatsapp_url', 'facebook_page_url', 'facebook_group_url', 'dev_name_bn', 'dev_name_en', 'dev_whatsapp_url', 'dev_linkedin_url']],
-        'zakat' => ['icon' => 'points', 'label' => __('settings.tab_zakat'), 'fields' => ['gold_price_per_gram', 'silver_price_per_gram', 'nisab_basis', 'currency_label']],
+        'zakat' => ['icon' => 'points', 'label' => __('settings.tab_zakat'), 'fields' => ['gold_price_per_vori', 'silver_price_per_vori', 'zakat_sale_percent', 'nisab_basis', 'currency_label']],
         'search' => ['icon' => 'search', 'label' => __('settings.tab_search'), 'fields' => ['google_site_verification', 'bing_site_verification']],
         'calendar' => ['icon' => 'calendar', 'label' => __('settings.tab_calendar'), 'fields' => ['calendar_latitude', 'calendar_longitude', 'calendar_location_label', 'prayer_fajr_angle', 'prayer_isha_angle', 'prayer_asr_factor', 'calendar_timezone', 'hijri_offset_days']],
     ];
@@ -247,13 +247,21 @@
                     </div>
                     @php
                         // Reference weights come from the calculator itself so this preview can never disagree with it.
+                        // Prices are stored per gram (BAJUS publishes per gram) but staff see and type them per ভরি.
+                        $Z = \App\Services\Zakat\ZakatCalculatorService::class;
+                        $perVori = fn ($g) => ($g === null || $g === '') ? '' : (string) $Z::perVori($g);
+                        // Whole Taka with Bangladeshi grouping (২,০৯,৪২৭), matching the public calculator.
+                        $bdt = function (int $n) { $s = (string) $n; $l = substr($s, -3); $r = substr($s, 0, -3); return bn($r !== '' ? preg_replace('/\B(?=(\d{2})+(?!\d))/', ',', $r).','.$l : $l); };
                         $zk = [
-                            'goldGrams' => (float) \App\Services\Zakat\ZakatCalculatorService::NISAB_GOLD_GRAMS,
-                            'silverGrams' => (float) \App\Services\Zakat\ZakatCalculatorService::NISAB_SILVER_GRAMS,
-                            'vori' => (float) \App\Services\Zakat\ZakatCalculatorService::VORI_TO_GRAM,
+                            'goldGrams' => (float) $Z::NISAB_GOLD_GRAMS,
+                            'silverGrams' => (float) $Z::NISAB_SILVER_GRAMS,
+                            'vori' => (float) $Z::VORI_TO_GRAM,
                             'bn' => app()->getLocale() !== 'en',
-                            'gold' => (string) old('gold_price_per_gram', $zakat['gold_price_per_gram']),
-                            'silver' => (string) old('silver_price_per_gram', $zakat['silver_price_per_gram']),
+                            'gold' => (string) old('gold_price_per_vori', $perVori($zakat['gold_price_per_gram'])),
+                            'silver' => (string) old('silver_price_per_vori', $perVori($zakat['silver_price_per_gram'])),
+                            // Exact per-gram prices (automatic mode) so the preview matches the public calculator to the paisa.
+                            'gram' => ['gold' => (float) $zakat['gold_price_per_gram'], 'silver' => (float) $zakat['silver_price_per_gram']],
+                            'pct' => (string) old('zakat_sale_percent', $zakat['zakat_sale_percent']),
                             'cur' => (string) old('currency_label', $zakat['currency_label']),
                             'auto' => (bool) old('metal_prices_auto', $zakat['metal_prices_auto']),
                             'table' => $metalTable,
@@ -264,17 +272,22 @@
                     @endphp
                     <form method="POST" action="{{ route('admin.settings.zakat') }}"
                           x-data="{ z: @js($zk),
-                              fmt(n) { let s = (Math.round(n * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); if (this.z.bn) s = s.replace(/[0-9]/g, c => '০১২৩৪৫৬৭৮৯'[c]); return s; },
-                              line(label, grams, rate) {
-                                  const r = parseFloat(rate);
+                              fmt(n, dp = 0) { let s = (Math.round(n * 100) / 100).toLocaleString('en-IN', { minimumFractionDigits: dp, maximumFractionDigits: dp }); if (this.z.bn) s = s.replace(/[0-9]/g, c => '০১২৩৪৫৬৭৮৯'[c]); return s; },
+                              tableVori(metal, k) { return Math.round(parseFloat(this.z.table[metal][k]) * this.z.vori); },
+                              line(label, metal) {
+                                  const grams = metal === 'gold' ? this.z.goldGrams : this.z.silverGrams;
+                                  const perGram = this.z.auto ? this.z.gram[metal] : parseFloat(metal === 'gold' ? this.z.gold : this.z.silver) / this.z.vori;
+                                  const p = parseFloat(this.z.pct), f = (p >= 1 && p <= 100) ? p / 100 : 1;
                                   const vori = Math.round(grams / this.z.vori * 100) / 100;
-                                  const base = label + ': ' + this.fmt(grams) + ' ' + @js(__('settings.grams')) + ' (' + this.fmt(vori) + ' ' + @js(__('settings.vori')) + ')';
-                                  return (r > 0) ? base + ' × ' + this.z.cur + ' ' + this.fmt(r) + ' = ' + this.z.cur + ' ' + this.fmt(grams * r) : base + ' — ' + @js(__('settings.price_missing'));
+                                  if (!(perGram > 0)) return label + ': ' + this.fmt(vori, 1) + ' ' + @js(__('settings.vori')) + ' — ' + @js(__('settings.price_missing'));
+                                  return @js(__('zakat.nisab_preview_line', ['metal' => '__M__', 'vori' => '__V__', 'price' => '__P__', 'total' => '__T__']))
+                                      .replace('__M__', label).replace('__V__', this.fmt(vori, 1))
+                                      .replace('__P__', this.z.cur + ' ' + this.fmt(perGram * f * this.z.vori)).replace('__T__', this.z.cur + ' ' + this.fmt(perGram * f * grams, 2));
                               } }">
                         @csrf @method('PUT')
                         <div class="space-y-4">
-                            {{-- Daily prices from BAJUS (MetalPriceService). On: the per-gram prices below follow the chosen karat
-                                 and are read-only. Off: staff type the prices by hand. --}}
+                            {{-- Daily prices from BAJUS (MetalPriceService). On: the prices below follow the chosen karat and
+                                 are read-only. Off: staff type the prices by hand. Shown and typed per ভরি; stored per gram. --}}
                             <div class="rounded-xl border border-line p-4 space-y-3">
                                 <label class="flex items-start gap-3 cursor-pointer">
                                     <input type="hidden" name="metal_prices_auto" value="0">
@@ -284,20 +297,25 @@
                                         <span class="block text-xs text-muted mt-0.5">{{ __('zakat.auto_hint') }}</span>
                                     </span>
                                 </label>
-                                <p class="text-xs text-muted">
-                                    @if ($metalSyncedAt)
-                                        {{ __('zakat.synced_at', ['when' => $when($metalSyncedAt)]) }}@if ($metalChangedAt) · {{ __('zakat.changed_at', ['when' => $when($metalChangedAt)]) }}@endif
-                                    @else
-                                        {{ __('zakat.never_synced') }}
-                                    @endif
-                                </p>
+                                <div class="flex flex-wrap items-center justify-between gap-3">
+                                    <p class="text-xs text-muted">
+                                        @if ($metalSyncedAt)
+                                            {{ __('zakat.synced_at', ['when' => $when($metalSyncedAt)]) }}@if ($metalChangedAt) · {{ __('zakat.changed_at', ['when' => $when($metalChangedAt)]) }}@endif
+                                        @else
+                                            {{ __('zakat.never_synced') }}
+                                        @endif
+                                    </p>
+                                    <x-ui.button type="submit" form="metal-sync-form" variant="secondary" size="sm">
+                                        <x-ui.icon name="refresh" class="w-4 h-4" /> {{ __('zakat.sync_now') }}
+                                    </x-ui.button>
+                                </div>
                                 @if ($metalTable)
                                     <div class="overflow-x-auto">
                                         <table class="w-full text-sm tabular-nums">
-                                            <thead><tr class="text-xs text-muted"><th class="text-start font-semibold py-1">{{ __('zakat.karat') }}</th><th class="text-end font-semibold">{{ __('zakat.gold_per_gram') }}</th><th class="text-end font-semibold">{{ __('zakat.silver_per_gram') }}</th></tr></thead>
+                                            <thead><tr class="text-xs text-muted"><th class="text-start font-semibold py-1">{{ __('zakat.karat') }}</th><th class="text-end font-semibold">{{ __('zakat.gold_per_vori') }}</th><th class="text-end font-semibold">{{ __('zakat.silver_per_vori') }}</th></tr></thead>
                                             <tbody class="divide-y divide-line">
                                                 @foreach ($karats as $k)
-                                                    <tr><td class="py-1.5 text-ink">{{ __('zakat.karat_'.$k) }}</td><td class="text-end">{{ $zakat['currency_label'] }} {{ bn(number_format((float) $metalTable['gold'][$k])) }}</td><td class="text-end">{{ $zakat['currency_label'] }} {{ bn(number_format((float) $metalTable['silver'][$k])) }}</td></tr>
+                                                    <tr><td class="py-1.5 text-ink">{{ __('zakat.karat_'.$k) }}</td><td class="text-end">{{ $zakat['currency_label'] }} {{ $bdt($Z::perVori($metalTable['gold'][$k])) }}</td><td class="text-end">{{ $zakat['currency_label'] }} {{ $bdt($Z::perVori($metalTable['silver'][$k])) }}</td></tr>
                                                 @endforeach
                                             </tbody>
                                         </table>
@@ -305,26 +323,26 @@
                                 @endif
                                 <div class="grid sm:grid-cols-2 gap-3">
                                     <x-ui.field :label="__('zakat.nisab_gold_karat')" name="nisab_gold_karat">
-                                        <x-ui.select name="nisab_gold_karat" x-model="z.goldKarat" @change="if (z.auto && z.table) z.gold = z.table.gold[z.goldKarat]">
+                                        <x-ui.select name="nisab_gold_karat" x-model="z.goldKarat" @change="if (z.auto && z.table) { z.gold = tableVori('gold', z.goldKarat); z.gram.gold = parseFloat(z.table.gold[z.goldKarat]); }">
                                             @foreach ($karats as $k)<option value="{{ $k }}" @selected($zk['goldKarat'] === $k)>{{ __('zakat.karat_'.$k) }}</option>@endforeach
                                         </x-ui.select>
                                     </x-ui.field>
                                     <x-ui.field :label="__('zakat.nisab_silver_karat')" name="nisab_silver_karat">
-                                        <x-ui.select name="nisab_silver_karat" x-model="z.silverKarat" @change="if (z.auto && z.table) z.silver = z.table.silver[z.silverKarat]">
+                                        <x-ui.select name="nisab_silver_karat" x-model="z.silverKarat" @change="if (z.auto && z.table) { z.silver = tableVori('silver', z.silverKarat); z.gram.silver = parseFloat(z.table.silver[z.silverKarat]); }">
                                             @foreach ($karats as $k)<option value="{{ $k }}" @selected($zk['silverKarat'] === $k)>{{ __('zakat.karat_'.$k) }}</option>@endforeach
                                         </x-ui.select>
                                     </x-ui.field>
                                 </div>
-                                <button type="submit" form="metal-sync-form" class="text-sm font-semibold text-brand inline-flex items-center gap-1.5">
-                                    <x-ui.icon name="download" class="w-4 h-4" /> {{ __('zakat.sync_now') }}
-                                </button>
                             </div>
                             <div class="grid sm:grid-cols-2 gap-4">
-                                <x-ui.field :label="__('settings.gold_price')" name="gold_price_per_gram">
-                                    <x-ui.input type="number" step="0.01" min="0" name="gold_price_per_gram" x-model="z.gold" ::readonly="z.auto" ::class="z.auto && 'opacity-70'" value="{{ old('gold_price_per_gram', $zakat['gold_price_per_gram']) }}" />
+                                <x-ui.field :label="__('zakat.gold_price_vori')" name="gold_price_per_vori">
+                                    <x-ui.input type="number" step="1" min="0" name="gold_price_per_vori" x-model="z.gold" ::readonly="z.auto" ::class="z.auto && 'opacity-70'" value="{{ $zk['gold'] }}" />
                                 </x-ui.field>
-                                <x-ui.field :label="__('settings.silver_price')" name="silver_price_per_gram">
-                                    <x-ui.input type="number" step="0.01" min="0" name="silver_price_per_gram" x-model="z.silver" ::readonly="z.auto" ::class="z.auto && 'opacity-70'" value="{{ old('silver_price_per_gram', $zakat['silver_price_per_gram']) }}" />
+                                <x-ui.field :label="__('zakat.silver_price_vori')" name="silver_price_per_vori">
+                                    <x-ui.input type="number" step="1" min="0" name="silver_price_per_vori" x-model="z.silver" ::readonly="z.auto" ::class="z.auto && 'opacity-70'" value="{{ $zk['silver'] }}" />
+                                </x-ui.field>
+                                <x-ui.field :label="__('zakat.sale_percent')" name="zakat_sale_percent" :hint="__('zakat.sale_percent_hint')" class="sm:col-span-2">
+                                    <x-ui.input type="number" step="0.01" min="1" max="100" name="zakat_sale_percent" x-model="z.pct" value="{{ $zk['pct'] }}" required />
                                 </x-ui.field>
                                 <x-ui.field :label="__('settings.nisab_basis')" name="nisab_basis">
                                     <x-ui.select name="nisab_basis">
@@ -339,8 +357,8 @@
                             {{-- Live preview: what the public calculator will use as the Nisab, so a typo in a price is obvious before saving. --}}
                             <div class="rounded-xl bg-brand-tint/50 border border-line p-3 text-sm space-y-1.5" aria-live="polite">
                                 <p class="text-xs font-semibold text-muted">{{ __('settings.nisab_preview') }}</p>
-                                <p class="text-ink tabular-nums" x-text="line(@js(__('settings.basis_silver')), z.silverGrams, z.silver)"></p>
-                                <p class="text-ink tabular-nums" x-text="line(@js(__('settings.basis_gold')), z.goldGrams, z.gold)"></p>
+                                <p class="text-ink tabular-nums" x-text="line(@js(__('settings.basis_silver')), 'silver')"></p>
+                                <p class="text-ink tabular-nums" x-text="line(@js(__('settings.basis_gold')), 'gold')"></p>
                             </div>
                         </div>
                         <div class="{{ $footer }}"><x-ui.button type="submit">{{ __('settings.save') }}</x-ui.button></div>

@@ -1,143 +1,273 @@
 @php
+    use App\Services\Zakat\ZakatCalculatorService as Z;
+
     $en = app()->getLocale() === 'en';
     $old = $old ?? [];
     $result = $result ?? null;
     $val = fn ($k) => old($k, $old[$k] ?? '');
     // Money with Bangladeshi grouping (১২,৩৪,৫৬৭.০০) — the server fallback matches the live preview.
-    $money = function ($n) use ($currency) {
+    $money = function ($n, int $dp = 2) use ($currency) {
         $n = (float) $n;
-        [$int, $dec] = explode('.', number_format($n, 2, '.', ''));
+        $parts = explode('.', number_format($n, $dp, '.', ''));
+        $int = $parts[0];
         $last3 = substr($int, -3);
         $rest = substr($int, 0, -3);
         $grouped = $rest !== '' ? preg_replace('/\B(?=(\d{2})+(?!\d))/', ',', $rest).','.$last3 : $last3;
 
-        return $currency.' '.bn($grouped.'.'.$dec);
+        return $currency.' '.bn($grouped.($dp ? '.'.$parts[1] : ''));
     };
+    $vori = (float) $constants['vori_to_gram'];
+    $factor = (float) $saleFactor;
+    $percent = bn(rtrim(rtrim(number_format($factor * 100, 2, '.', ''), '0'), '.'));
+
+    // Price per gram for the Nisab karat of each metal (BAJUS table, else the hand-typed price).
+    $marketPerGram = [
+        'gold' => $metalTable ? (float) $metalTable['gold'][$nisabKarat['gold']] : (float) $goldRate,
+        'silver' => $metalTable ? (float) $metalTable['silver'][$nisabKarat['silver']] : (float) $silverRate,
+    ];
+    $assetKeys = array_merge(...array_values($assetGroups));
+    $values = [];
+    foreach ([...$assetKeys, ...$liabilityKeys] as $k) {
+        $values[$k] = (float) $val($k) ?: 0;
+    }
+
     $boot = [
         'currency' => $currency,
-        'rate' => (float) $constants['rate'],
-        'goldNisab' => $goldNisab,       // server-computed strings (or null)
+        'rates' => ['lunar' => (float) $constants['rate'], 'solar' => (float) $constants['rate_solar']],
+        'year' => old('year', $old['year'] ?? 'lunar'),
+        'goldNisab' => $goldNisab,       // server-computed (selling price) strings, or null
         'silverNisab' => $silverNisab,
-        'goldRate' => $goldRate,
+        'goldRate' => $goldRate,         // market price per gram (Nisab karat)
         'silverRate' => $silverRate,
-        'table' => $metalTable,          // per-karat per-gram prices (BAJUS) or null
+        'factor' => $factor,
+        'table' => $metalTable,          // per-karat per-gram market prices (BAJUS) or null
         'nisabKarat' => $nisabKarat,
-        'vori' => (float) $constants['vori_to_gram'],
+        'vori' => $vori,
         'bnDigits' => ! $en,
-        'basis' => old('basis', $old['basis'] ?? $basis),
+        'siteBasis' => $siteBasis,
         'goldGrams' => (float) $constants['gold_nisab_grams'],
         'silverGrams' => (float) $constants['silver_nisab_grams'],
         'customGold' => (string) old('custom_gold_rate', $old['custom_gold_rate'] ?? ''),
         'customSilver' => (string) old('custom_silver_rate', $old['custom_silver_rate'] ?? ''),
+        'assetKeys' => $assetKeys,
+        'liabilityKeys' => $liabilityKeys,
+        'groups' => $assetGroups,
+        'values' => $values,
     ];
-    $server = $result ?? null;
+    $server = $result;
     $metalName = ['gold' => __('zakat.basis_gold'), 'silver' => __('zakat.basis_silver')];
+    $groupIcons = ['metals' => 'sparkles', 'cash' => 'points', 'dues' => 'document', 'business' => 'trend-up', 'investments' => 'group', 'other' => 'more'];
+    $openGroups = ['metals', 'cash'];
+    $inputClass = 'w-full rounded-lg border border-line bg-surface-raised px-3 py-2 text-base sm:text-sm tabular-nums';
 @endphp
 
 <x-layout.public :title="__('zakat.heading')" :description="__('zakat.intro')" :canonical="route('zakat.index')">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12"
-         x-data="zakatCalc(@js($boot))">
-        <header class="mb-6">
-            <h1 class="text-2xl sm:text-3xl font-black text-ink">{{ __('zakat.heading') }}</h1>
-            <p class="text-muted mt-1">{{ __('zakat.intro') }}</p>
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12" x-data="zakatCalc(@js($boot))">
+        {{-- Page-only artwork: the calculator badge and the gold / silver coins (gold here by owner request, 2026-12-09) --}}
+        <svg width="0" height="0" class="absolute" aria-hidden="true" focusable="false">
+            <defs>
+                <radialGradient id="zc-gold" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#FFF4C2"/><stop offset=".45" stop-color="#E7BE4F"/><stop offset="1" stop-color="#9A6B12"/></radialGradient>
+                <linearGradient id="zc-gold-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B8871E"/><stop offset="1" stop-color="#6E4A08"/></linearGradient>
+                <radialGradient id="zc-silver" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#C9D0D7"/><stop offset="1" stop-color="#7C8791"/></radialGradient>
+                <linearGradient id="zc-silver-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A3ADB6"/><stop offset="1" stop-color="#5B6670"/></linearGradient>
+            </defs>
+            <symbol id="zc-coin-gold" viewBox="0 0 40 40">
+                <circle cx="20" cy="20" r="19" fill="url(#zc-gold-rim)"/><circle cx="20" cy="20" r="16.5" fill="url(#zc-gold)"/>
+                <circle cx="20" cy="20" r="13.5" fill="none" stroke="#9A6B12" stroke-opacity=".45" stroke-dasharray="1.2 1.6"/>
+                <text x="20" y="24.6" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="12.5" fill="#6E4A08">Au</text>
+            </symbol>
+            <symbol id="zc-coin-silver" viewBox="0 0 40 40">
+                <circle cx="20" cy="20" r="19" fill="url(#zc-silver-rim)"/><circle cx="20" cy="20" r="16.5" fill="url(#zc-silver)"/>
+                <circle cx="20" cy="20" r="13.5" fill="none" stroke="#5B6670" stroke-opacity=".45" stroke-dasharray="1.2 1.6"/>
+                <text x="20" y="24.6" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="12.5" fill="#46515B">Ag</text>
+            </symbol>
+        </svg>
+
+        <header class="mb-7 flex items-start gap-4">
+            <span class="relative shrink-0 grid place-items-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-brand to-brand-strong text-white shadow-lg shadow-brand/25 ring-1 ring-white/20" aria-hidden="true">
+                <svg viewBox="0 0 24 24" class="w-8 h-8 sm:w-9 sm:h-9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4.5" y="2.5" width="15" height="19" rx="2.6"/>
+                    <rect x="7.3" y="5.3" width="9.4" height="4" rx="1" fill="currentColor" fill-opacity=".22"/>
+                    <g fill="currentColor" stroke="none">
+                        <circle cx="8.6" cy="12.9" r="1"/><circle cx="12" cy="12.9" r="1"/><circle cx="15.4" cy="12.9" r="1"/>
+                        <circle cx="8.6" cy="16.1" r="1"/><circle cx="12" cy="16.1" r="1"/>
+                        <circle cx="8.6" cy="19.1" r=".95"/><circle cx="12" cy="19.1" r=".95"/>
+                        <rect x="14.45" y="15.1" width="1.9" height="5" rx=".95"/>
+                    </g>
+                </svg>
+                <svg viewBox="0 0 40 40" class="absolute -right-1.5 -bottom-1.5 w-6 h-6 drop-shadow"><use href="#zc-coin-gold"/></svg>
+            </span>
+            <div class="min-w-0">
+                <h1 class="text-2xl sm:text-3xl font-black text-ink">{{ __('zakat.heading') }}</h1>
+                <p class="text-muted mt-1 max-w-3xl">{{ __('zakat.intro') }}</p>
+                <p class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-brand-tint px-3 py-1 text-xs font-semibold text-brand-strong">
+                    <x-ui.icon name="check" class="w-3.5 h-3.5" /> {{ __('zakat.hero_badge') }}
+                </p>
+            </div>
         </header>
 
-        {{-- Today's prices (BAJUS), the karat the Nisab uses --}}
-        @if ($metalTable)
-            <section class="mb-6 rounded-2xl border border-line bg-card p-4 sm:p-5">
-                <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
-                    <h2 class="font-bold text-ink">{{ __('zakat.today_prices') }}</h2>
-                    @if ($metalCheckedAt)
-                        <span class="text-xs text-muted">{{ __('zakat.price_as_of', ['when' => $en ? $metalCheckedAt->format('j M Y, g:i A') : bn($metalCheckedAt->format('d/m/Y'))]) }}</span>
-                    @endif
-                </div>
-                <div class="grid gap-3 sm:grid-cols-2">
-                    @foreach (['gold', 'silver'] as $metal)
-                        @php $k = $nisabKarat[$metal]; $g = (float) $metalTable[$metal][$k]; @endphp
-                        <div class="rounded-xl bg-brand-tint/40 border border-line p-3">
-                            <p class="text-xs font-semibold text-muted">{{ $metalName[$metal] }} · {{ __('zakat.karat_'.$k) }}</p>
-                            <p class="mt-1 text-lg font-black text-ink tabular-nums">{{ $money($g) }} <span class="text-xs font-normal text-muted">{{ __('zakat.per_gram') }}</span></p>
-                            <p class="text-sm text-ink tabular-nums">{{ $money(round($g * (float) $constants['vori_to_gram'])) }} <span class="text-xs text-muted">{{ __('zakat.per_vori') }}</span></p>
-                        </div>
-                    @endforeach
-                </div>
-                <p class="text-xs text-muted mt-3">{{ __('zakat.today_source') }}</p>
-            </section>
-        @endif
-
-        <form method="POST" action="{{ route('zakat.calculate') }}" class="grid gap-6 lg:grid-cols-[1.4fr_1fr] items-start">
-            @csrf
-            <div class="space-y-5">
-                {{-- Assets --}}
-                <x-ui.card>
-                    <h2 class="font-bold text-ink mb-3">{{ __('zakat.assets') }}</h2>
-                    <div class="grid sm:grid-cols-2 gap-3">
-                        @foreach (['cash','bank','gold_value','silver_value','inventory','investments','receivable','other'] as $key)
-                            <x-ui.field :label="__('zakat.'.$key)" name="{{ $key }}">
-                                <x-ui.input type="number" step="0.01" min="0" name="{{ $key }}" x-model.number="v.{{ $key }}" value="{{ $val($key) }}" placeholder="0" />
-                            </x-ui.field>
+        <div class="grid gap-4 lg:grid-cols-2 mb-6">
+            {{-- Today's prices, per ভরি: the BAJUS market rate and the selling price Zakat uses --}}
+            @if ($marketPerGram['gold'] > 0 || $marketPerGram['silver'] > 0)
+                <section class="rounded-2xl border border-line bg-card p-4 sm:p-5">
+                    <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+                        <h2 class="font-bold text-ink">{{ __('zakat.today_prices') }}</h2>
+                        @if ($pricesUpdatedAt)
+                            <span class="text-xs text-muted">{{ __('zakat.price_as_of', ['when' => $en ? $pricesUpdatedAt->format('j M Y, g:i A') : bn($pricesUpdatedAt->format('d/m/Y, h:i'))]) }}</span>
+                        @endif
+                    </div>
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        @foreach (['gold', 'silver'] as $metal)
+                            @continue($marketPerGram[$metal] <= 0)
+                            @php $tileNisab = $metal === 'gold' ? $goldNisab : $silverNisab; @endphp
+                            <div @class([
+                                'relative overflow-hidden rounded-xl border p-3.5',
+                                'border-amber-300/70 bg-gradient-to-br from-amber-50 to-yellow-50/40 dark:border-amber-700/40 dark:from-amber-950/40 dark:to-transparent' => $metal === 'gold',
+                                'border-slate-300/80 bg-gradient-to-br from-slate-50 to-white dark:border-slate-600/50 dark:from-slate-800/50 dark:to-transparent' => $metal === 'silver',
+                            ])>
+                                <div class="flex items-center gap-2.5">
+                                    <svg viewBox="0 0 40 40" class="w-9 h-9 shrink-0 drop-shadow-sm" aria-hidden="true"><use href="#zc-coin-{{ $metal }}"/></svg>
+                                    <p class="text-sm font-bold text-ink leading-tight">{{ $metalName[$metal] }}@if ($metalTable)<span class="block text-xs font-semibold text-muted">{{ __('zakat.karat_'.$nisabKarat[$metal]) }}</span>@endif</p>
+                                </div>
+                                <p class="mt-2.5 text-xl font-black text-ink tabular-nums">{{ $money(round($marketPerGram[$metal] * $factor * $vori), 0) }} <span class="text-xs font-normal text-muted">{{ __('zakat.per_vori') }}</span></p>
+                                <p class="text-xs text-brand-strong font-semibold">{{ __('zakat.sale_price', ['percent' => $percent]) }}</p>
+                                <p class="text-xs text-muted tabular-nums mt-0.5">{{ __('zakat.market_rate') }}: {{ $money(round($marketPerGram[$metal] * $vori), 0) }} / {{ __('zakat.per_vori') }}</p>
+                                @if ($tileNisab !== null)
+                                    <div class="mt-2.5 pt-2 border-t border-line/70 flex items-baseline justify-between gap-2">
+                                        <span class="text-xs font-semibold text-muted">{{ __('zakat.tile_nisab_'.$metal) }}</span>
+                                        <span class="text-sm font-bold text-ink tabular-nums">{{ $money(round((float) $tileNisab), 0) }}</span>
+                                    </div>
+                                @endif
+                            </div>
                         @endforeach
                     </div>
+                    <p class="text-xs text-muted mt-3 leading-relaxed">{{ __('zakat.today_source', ['percent' => $percent]) }}</p>
+                </section>
+            @endif
 
-                    {{-- Weight → value helper: grams and/or ভরি at the chosen karat's price --}}
-                    <details class="mt-4 rounded-xl border border-line p-3" open>
-                        <summary class="cursor-pointer text-sm font-semibold text-brand">{{ __('zakat.metal_helper') }}</summary>
-                        <div class="mt-3 grid sm:grid-cols-2 gap-4">
-                            @foreach (['gold' => 'gold_value', 'silver' => 'silver_value'] as $metal => $target)
-                                <div class="space-y-2">
-                                    <p class="text-xs font-semibold text-muted uppercase">{{ __('zakat.'.$target) }}</p>
-                                    @if ($metalTable)
-                                        <select x-model="k.{{ $metal }}" aria-label="{{ __('zakat.karat') }}" class="w-full rounded-lg border border-line bg-surface-raised px-3 py-2 text-base sm:text-sm">
-                                            @foreach ($karats as $karat)
-                                                <option value="{{ $karat }}">{{ __('zakat.karat_'.$karat) }}</option>
+            {{-- How to fill --}}
+            <section class="rounded-2xl border border-line bg-card p-4 sm:p-5 @if (! ($marketPerGram['gold'] > 0 || $marketPerGram['silver'] > 0)) lg:col-span-2 @endif">
+                <h2 class="font-bold text-ink mb-2">{{ __('zakat.howto_title') }}</h2>
+                <ul class="space-y-1.5 text-sm text-ink list-disc ps-5 marker:text-brand">
+                    <li>{{ __('zakat.howto_1') }}</li>
+                    <li>{{ __('zakat.howto_2') }}</li>
+                    <li>{{ __('zakat.howto_3') }}</li>
+                    <li>{{ __('zakat.howto_4') }} <a href="{{ route('ask-ustaz.show') }}" class="text-brand font-semibold underline underline-offset-2">{{ __('zakat.ask_ustaz') }}</a></li>
+                </ul>
+            </section>
+        </div>
+
+        <form method="POST" action="{{ route('zakat.calculate') }}" class="grid gap-6 lg:grid-cols-[1.5fr_1fr] items-start">
+            @csrf
+            <div class="space-y-5 min-w-0">
+                {{-- Zakat year --}}
+                <x-ui.card>
+                    <x-ui.field :label="__('zakat.year')" name="year" :hint="__('zakat.year_hint')">
+                        <x-ui.select name="year" x-model="year">
+                            <option value="lunar">{{ __('zakat.year_lunar') }}</option>
+                            <option value="solar" @selected($boot['year'] === 'solar')>{{ __('zakat.year_solar') }}</option>
+                        </x-ui.select>
+                    </x-ui.field>
+                </x-ui.card>
+
+                {{-- Step 1: assets, in groups --}}
+                <div class="space-y-3">
+                    <h2 class="font-bold text-ink text-lg">{{ __('zakat.step_assets') }}</h2>
+                    @foreach ($assetGroups as $group => $keys)
+                        <details class="group/zk rounded-(--radius-card) border border-line bg-card shadow-(--shadow-soft)" @if (in_array($group, $openGroups, true)) open @endif>
+                            <summary class="flex items-center gap-3 cursor-pointer list-none p-4 sm:px-5 select-none">
+                                @if ($group === 'metals')
+                                    <span class="relative w-8 h-8 shrink-0" aria-hidden="true"><svg viewBox="0 0 40 40" class="absolute left-0 top-0 w-6 h-6 drop-shadow-sm"><use href="#zc-coin-silver"/></svg><svg viewBox="0 0 40 40" class="absolute right-0 bottom-0 w-6 h-6 drop-shadow-sm"><use href="#zc-coin-gold"/></svg></span>
+                                @else
+                                    <span class="grid place-items-center w-8 h-8 rounded-lg bg-brand-tint text-brand shrink-0"><x-ui.icon :name="$groupIcons[$group]" class="w-4 h-4" /></span>
+                                @endif
+                                <span class="font-semibold text-ink flex-1">{{ __('zakat.group_'.$group) }}</span>
+                                <span class="text-xs text-muted tabular-nums" x-show="filled('{{ $group }}') > 0" x-text="filledText('{{ $group }}')" x-cloak></span>
+                                <x-ui.icon name="chevron-down" class="w-4 h-4 text-muted transition-transform group-open/zk:rotate-180" />
+                            </summary>
+                            <div class="px-4 sm:px-5 pb-5 space-y-4 border-t border-line pt-4">
+                                @foreach ($keys as $key)
+                                    <x-ui.field :label="__('zakat.a_'.$key)" name="{{ $key }}" :hint="\Illuminate\Support\Facades\Lang::has('zakat.a_'.$key.'_hint') ? __('zakat.a_'.$key.'_hint') : null">
+                                        <x-ui.input type="number" step="0.01" min="0" name="{{ $key }}" x-model.number="v.{{ $key }}" value="{{ $val($key) }}" placeholder="0" inputmode="decimal" />
+                                    </x-ui.field>
+                                @endforeach
+
+                                @if ($group === 'metals')
+                                    {{-- Weight → selling value: ভরি-আনা-রতি and/or grams at the chosen karat --}}
+                                    <div class="rounded-xl border border-dashed border-line bg-surface p-3 sm:p-4 print:hidden">
+                                        <p class="text-sm font-semibold text-brand">{{ __('zakat.metal_helper') }}</p>
+                                        <p class="text-xs text-muted mt-0.5">{{ __('zakat.metal_helper_hint') }}</p>
+                                        <div class="mt-3 grid sm:grid-cols-2 gap-4">
+                                            @foreach (['gold' => 'gold_value', 'silver' => 'silver_value'] as $metal => $target)
+                                                <div class="space-y-2 min-w-0">
+                                                    <p class="text-xs font-semibold text-ink">{{ $metalName[$metal] }}</p>
+                                                    @if ($metalTable)
+                                                        <select x-model="k.{{ $metal }}" aria-label="{{ __('zakat.karat') }}" class="{{ $inputClass }}">
+                                                            @foreach ($karats as $karat)
+                                                                <option value="{{ $karat }}">{{ __('zakat.karat_'.$karat) }}</option>
+                                                            @endforeach
+                                                        </select>
+                                                    @endif
+                                                    <div class="grid grid-cols-4 gap-1.5">
+                                                        @foreach (['v' => 'weight_vori', 'a' => 'weight_ana', 'r' => 'weight_roti', 'g' => 'weight_grams'] as $u => $label)
+                                                            <label class="min-w-0">
+                                                                <span class="block text-[11px] text-muted mb-0.5">{{ __('zakat.'.$label) }}</span>
+                                                                <input type="number" step="any" min="0" x-model.number="w.{{ $metal }}.{{ $u }}" placeholder="0" class="{{ $inputClass }} px-2" />
+                                                            </label>
+                                                        @endforeach
+                                                    </div>
+                                                    <p class="text-xs text-muted tabular-nums" x-text="perGram('{{ $metal }}') > 0 ? @js(__('zakat.helper_rate', ['rate' => '__R__'])).replace('__R__', cur(perGram('{{ $metal }}') * _b.vori, 0)) : @js(__('zakat.helper_no_rate'))"></p>
+                                                    <div class="flex items-center justify-between gap-2">
+                                                        <span class="text-sm text-ink font-bold tabular-nums" x-text="cur(metalValue('{{ $metal }}'))"></span>
+                                                        <x-ui.button size="sm" variant="subtle" x-bind:disabled="metalValue('{{ $metal }}') <= 0" x-on:click="v.{{ $target }} = metalValue('{{ $metal }}')">{{ __('zakat.apply_value') }}</x-ui.button>
+                                                    </div>
+                                                </div>
                                             @endforeach
-                                        </select>
-                                    @endif
-                                    <div class="flex gap-2">
-                                        <input type="number" step="0.001" min="0" x-model.number="w.{{ $metal }}_g" placeholder="{{ __('zakat.weight_grams') }}" aria-label="{{ __('zakat.weight_grams') }}" class="w-full rounded-lg border border-line bg-surface-raised px-3 py-2 text-base sm:text-sm" />
-                                        <input type="number" step="0.001" min="0" x-model.number="w.{{ $metal }}_v" placeholder="{{ __('zakat.weight_vori') }}" aria-label="{{ __('zakat.weight_vori') }}" class="w-full rounded-lg border border-line bg-surface-raised px-3 py-2 text-base sm:text-sm" />
+                                        </div>
+                                        <p class="text-xs text-muted mt-3">{{ __('zakat.vori_note') }}</p>
                                     </div>
-                                    <p class="text-xs text-muted tabular-nums" x-text="perGram('{{ $metal }}') > 0 ? @js(__('zakat.helper_rate', ['rate' => '__R__'])).replace('__R__', cur(perGram('{{ $metal }}'))) : @js(__('zakat.helper_no_rate'))"></p>
-                                    <div class="flex items-center justify-between text-xs">
-                                        <span class="text-ink font-semibold tabular-nums" x-text="cur(metalValue('{{ $metal }}'))"></span>
-                                        <button type="button" class="text-brand font-semibold disabled:opacity-40" :disabled="metalValue('{{ $metal }}') <= 0" @click="v.{{ $target }} = metalValue('{{ $metal }}')">{{ __('zakat.apply_value') }}</button>
-                                    </div>
-                                </div>
+                                @endif
+                            </div>
+                        </details>
+                    @endforeach
+                </div>
+
+                {{-- Step 2: deductible debts --}}
+                <div class="space-y-3">
+                    <h2 class="font-bold text-ink text-lg">{{ __('zakat.step_debts') }}</h2>
+                    <x-ui.card>
+                        <p class="text-sm text-ink rounded-lg bg-brand-tint/50 border border-line px-3 py-2 mb-4">{{ __('zakat.debts_note') }}</p>
+                        <div class="space-y-4">
+                            @foreach ($liabilityKeys as $key)
+                                <x-ui.field :label="__('zakat.l_'.$key)" name="{{ $key }}">
+                                    <x-ui.input type="number" step="0.01" min="0" name="{{ $key }}" x-model.number="v.{{ $key }}" value="{{ $val($key) }}" placeholder="0" inputmode="decimal" />
+                                </x-ui.field>
                             @endforeach
                         </div>
-                        <p class="text-xs text-muted mt-2">{{ __('zakat.vori_note') }}</p>
-                    </details>
-                </x-ui.card>
+                    </x-ui.card>
+                </div>
 
-                {{-- Liabilities + basis --}}
-                <x-ui.card>
-                    <div class="grid sm:grid-cols-2 gap-3">
-                        <x-ui.field :label="__('zakat.liabilities')" name="liabilities" :hint="__('zakat.liabilities_hint')">
-                            <x-ui.input type="number" step="0.01" min="0" name="liabilities" x-model.number="v.liabilities" value="{{ $val('liabilities') }}" placeholder="0" />
-                        </x-ui.field>
-                        <x-ui.field :label="__('zakat.basis')" name="basis">
-                            <x-ui.select name="basis" x-model="basis">
-                                <option value="silver">{{ __('zakat.basis_silver') }}</option>
-                                <option value="gold">{{ __('zakat.basis_gold') }}</option>
-                            </x-ui.select>
-                        </x-ui.field>
-                    </div>
-                    @if ($metalTable)
-                        <p class="text-xs text-muted mt-2" x-text="basis === 'gold' ? @js(__('zakat.nisab_uses', ['karat' => __('zakat.karat_'.$nisabKarat['gold'])])) : @js(__('zakat.nisab_uses', ['karat' => __('zakat.karat_'.$nisabKarat['silver'])]))"></p>
-                    @endif
-                    {{-- Only for a metal with no price: the visitor's own price, for THIS calculation only (never stored).
-                         One box per metal, so a gold price can never be used as the silver Nisab. --}}
-                    @foreach (['gold' => $goldNisab, 'silver' => $silverNisab] as $metal => $nisabValue)
-                        @if ($nisabValue === null)
-                            <div x-show="basis === '{{ $metal }}'" x-cloak class="mt-3">
-                                <x-ui.field :label="__('zakat.custom_rate', ['metal' => $metalName[$metal]])" name="custom_{{ $metal }}_rate" :hint="__('zakat.custom_rate_hint')">
-                                    <x-ui.input type="number" step="0.01" min="0" name="custom_{{ $metal }}_rate" x-model="custom.{{ $metal }}" value="{{ $val('custom_'.$metal.'_rate') }}" placeholder="0" />
-                                </x-ui.field>
-                            </div>
-                        @endif
-                    @endforeach
-                    <x-ui.button type="submit" class="mt-4 w-full sm:w-auto">{{ __('zakat.calculate') }}</x-ui.button>
-                </x-ui.card>
+                {{-- Only for a metal with no price: the visitor's own selling price, for THIS calculation only (never
+                     stored). One box per metal, so a gold price can never be used as the silver Nisab. --}}
+                @if ($goldNisab === null || $silverNisab === null)
+                    <x-ui.card>
+                        <div class="grid sm:grid-cols-2 gap-3">
+                            @foreach (['gold' => $goldNisab, 'silver' => $silverNisab] as $metal => $nisabValue)
+                                @if ($nisabValue === null)
+                                    <x-ui.field :label="__('zakat.custom_rate', ['metal' => $metalName[$metal]])" name="custom_{{ $metal }}_rate" :hint="__('zakat.custom_rate_hint')">
+                                        <x-ui.input type="number" step="0.01" min="0" name="custom_{{ $metal }}_rate" x-model="custom.{{ $metal }}" value="{{ $val('custom_'.$metal.'_rate') }}" placeholder="0" />
+                                    </x-ui.field>
+                                @endif
+                            @endforeach
+                        </div>
+                    </x-ui.card>
+                @endif
+
+                <div class="flex flex-wrap gap-2 print:hidden">
+                    <x-ui.button type="submit">{{ __('zakat.calculate') }}</x-ui.button>
+                    <x-ui.button variant="secondary" x-on:click="window.print()">{{ __('zakat.print') }}</x-ui.button>
+                    <x-ui.button variant="ghost" x-on:click="clearAll()">{{ __('zakat.reset') }}</x-ui.button>
+                </div>
             </div>
 
             {{-- Result (Alpine live; falls back to the server result without JS) --}}
@@ -145,86 +275,136 @@
                 <x-ui.card class="bg-brand-tint/30">
                     <h2 class="font-bold text-ink mb-3">{{ __('zakat.result') }}</h2>
                     <dl class="space-y-1.5 text-sm">
-                        <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('zakat.total_assets') }}</dt><dd class="tabular-nums font-semibold" x-text="cur(gross)">{{ $money($server['gross'] ?? 0) }}</dd></div>
-                        <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('zakat.deductible') }}</dt><dd class="tabular-nums" x-text="'− ' + cur(deductible)">− {{ $money($server['deductible'] ?? 0) }}</dd></div>
-                        <div class="flex justify-between gap-3 border-t border-line pt-1.5"><dt class="text-ink font-semibold">{{ __('zakat.net') }}</dt><dd class="tabular-nums font-bold" x-text="cur(net)">{{ $money($server['net'] ?? 0) }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('zakat.total_assets') }}</dt><dd class="tabular-nums font-semibold text-end" x-text="cur(gross)">{{ $money($server['gross'] ?? 0) }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('zakat.deductible') }}</dt><dd class="tabular-nums text-end" x-text="'− ' + cur(deductible)">− {{ $money($server['deductible'] ?? 0) }}</dd></div>
+                        <div class="flex justify-between gap-3 border-t border-line pt-1.5"><dt class="text-ink font-semibold">{{ __('zakat.net') }}</dt><dd class="tabular-nums font-bold text-end" x-text="cur(net)">{{ $money($server['net'] ?? 0) }}</dd></div>
                     </dl>
 
                     <div class="mt-3 pt-3 border-t border-line text-sm">
-                        <div class="flex justify-between gap-3"><dt class="text-muted" x-text="nisabLabel()">{{ __('zakat.nisab_value', ['basis' => $server ? __('zakat.basis_'.$server['basis']) : __('zakat.basis_silver')]) }}</dt><dd class="tabular-nums" x-text="nisab === null ? '—' : cur(nisab)">{{ $server && $server['nisab'] ? $money($server['nisab']) : '—' }}</dd></div>
-                        <p class="mt-2" x-show="ratesMissing()" x-cloak><span class="text-amber-600 dark:text-amber-400 text-xs" x-text="ratesMissingText()"></span></p>
+                        <div class="flex justify-between gap-3">
+                            @php $b0 = $server['basis'] ?? $siteBasis; @endphp
+                            <dt class="text-muted flex items-center gap-1.5">
+                                <svg viewBox="0 0 40 40" class="w-4 h-4 shrink-0" aria-hidden="true" x-show="basis === 'gold'" @if ($b0 !== 'gold') x-cloak @endif><use href="#zc-coin-gold"/></svg>
+                                <svg viewBox="0 0 40 40" class="w-4 h-4 shrink-0" aria-hidden="true" x-show="basis === 'silver'" @if ($b0 !== 'silver') x-cloak @endif><use href="#zc-coin-silver"/></svg>
+                                <span x-text="nisabLabel()">{{ __('zakat.nisab_weight_'.$b0) }}</span>
+                            </dt>
+                            <dd class="tabular-nums text-end" x-text="nisab === null ? '—' : cur(nisab)">{{ $server && $server['nisab'] ? $money($server['nisab']) : '—' }}</dd>
+                        </div>
+                        <p class="text-xs text-muted mt-1" x-show="gross > 0" x-text="ruleText()">{{ $server && (float) $server['gross'] > 0 ? __('zakat.rule_'.($server['rule'] === 'mixed' ? 'mixed_'.$server['basis'] : $server['rule'])) : '' }}</p>
+                        <p class="mt-2" x-show="ratesMissing()" x-cloak><span class="text-amber-700 dark:text-amber-400 text-xs" x-text="ratesMissingText()"></span></p>
                         <p class="mt-2 font-semibold" :class="reached() ? 'text-brand' : 'text-muted'" x-text="reached() ? @js(__('zakat.reached')) : @js(__('zakat.below'))">{{ $server ? ($server['nisab_reached'] ? __('zakat.reached') : __('zakat.below')) : __('zakat.below') }}</p>
                     </div>
 
                     <div class="mt-4 rounded-xl bg-card border border-line p-4 text-center">
                         <p class="text-xs text-muted">{{ __('zakat.due') }}</p>
                         <p class="text-3xl font-black text-brand tabular-nums break-all" x-text="cur(due)">{{ $money($server['due'] ?? 0) }}</p>
-                        <p class="text-xs text-muted mt-1">{{ __('zakat.rate_line') }}</p>
+                        <p class="text-xs text-muted mt-1" x-text="rateLine()">{{ __('zakat.rate_line', ['rate' => ($server['year'] ?? 'lunar') === 'solar' ? bn('2.577%') : bn('2.5%')]) }}</p>
                     </div>
-
-                    @php $rateWhen = $metalTable ? null : ($goldUpdatedAt ?? $silverUpdatedAt); @endphp
-                    @if ($rateWhen)
-                        <p class="text-xs text-muted mt-3">{{ __('zakat.rates_updated', ['when' => $en ? $rateWhen->format('j M Y') : bn($rateWhen->format('d/m/Y'))]) }}</p>
-                    @endif
                 </x-ui.card>
 
                 <p class="text-xs text-muted leading-relaxed px-1">{{ __('zakat.disclaimer') }}</p>
             </div>
         </form>
+
+        {{-- Notes + the caution: Zakat is an amanah, and the figures are the user's responsibility --}}
+        <div class="mt-8 grid gap-4">
+            <section class="rounded-2xl border border-line bg-card p-4 sm:p-5">
+                <h2 class="font-bold text-ink mb-2">{{ __('zakat.notes_title') }}</h2>
+                <ul class="space-y-1.5 text-sm text-ink list-disc ps-5 marker:text-brand">
+                    <li>{{ __('zakat.note_private') }}</li>
+                    <li>{{ __('zakat.note_scope') }}</li>
+                    <li>{{ __('zakat.note_print') }}</li>
+                </ul>
+            </section>
+            <section role="note" aria-labelledby="zakat-warning" class="relative overflow-hidden rounded-2xl border border-rose-300 bg-rose-50 dark:border-rose-500/40 dark:bg-rose-950/35 p-4 sm:p-5 ps-5 sm:ps-6">
+                <span class="absolute inset-y-0 start-0 w-1.5 bg-rose-600 dark:bg-rose-500" aria-hidden="true"></span>
+                <h2 id="zakat-warning" class="font-black text-rose-700 dark:text-rose-300 flex items-center gap-2 mb-2 text-lg">
+                    <svg viewBox="0 0 24 24" class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" fill="currentColor" fill-opacity=".12"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                    {{ __('zakat.warning_title') }}
+                </h2>
+                <p class="text-sm sm:text-[0.95rem] leading-relaxed text-rose-950 dark:text-rose-100">{{ __('zakat.warning_body') }}</p>
+            </section>
+        </div>
     </div>
 
     <script>
         window.zakatCalc = function (boot) {
+            const blank = () => ({ v: 0, a: 0, r: 0, g: 0 });
             return {
-                v: { cash: {{ (float) $val('cash') ?: 0 }}, bank: {{ (float) $val('bank') ?: 0 }}, gold_value: {{ (float) $val('gold_value') ?: 0 }}, silver_value: {{ (float) $val('silver_value') ?: 0 }}, inventory: {{ (float) $val('inventory') ?: 0 }}, investments: {{ (float) $val('investments') ?: 0 }}, receivable: {{ (float) $val('receivable') ?: 0 }}, other: {{ (float) $val('other') ?: 0 }}, liabilities: {{ (float) $val('liabilities') ?: 0 }} },
-                w: { gold_g: 0, gold_v: 0, silver_g: 0, silver_v: 0 },
+                v: Object.assign({}, boot.values),
+                w: { gold: blank(), silver: blank() },
                 k: { gold: boot.nisabKarat.gold, silver: boot.nisabKarat.silver },
-                basis: boot.basis,
+                year: boot.year === 'solar' ? 'solar' : 'lunar',
                 custom: { gold: boot.customGold, silver: boot.customSilver },
                 _b: boot,
 
                 num(x) { const n = parseFloat(x); return isNaN(n) || n < 0 ? 0 : n; },
-                get gross() { return ['cash','bank','gold_value','silver_value','inventory','investments','receivable','other'].reduce((s,k)=>s+this.num(this.v[k]),0); },
-                get deductible() { return Math.min(this.num(this.v.liabilities), this.gross); },
+                sum(keys) { return keys.reduce((s, k) => s + this.num(this.v[k]), 0); },
+                get gross() { return this.sum(this._b.assetKeys); },
+                get deductible() { return Math.min(this.sum(this._b.liabilityKeys), this.gross); },
                 get net() { return Math.max(0, this.gross - this.deductible); },
-                get serverNisab() { const n = this.basis === 'gold' ? this._b.goldNisab : this._b.silverNisab; return n === null ? null : parseFloat(n); },
-                // The site's price always wins; the visitor's own price (for the chosen metal) is a fallback for this calculation only.
+
+                // Mirrors ZakatCalculatorService::basisFor — gold alone → gold, silver alone → silver, else the site's basis.
+                get rule() {
+                    const g = this.num(this.v.gold_value) > 0, s = this.num(this.v.silver_value) > 0;
+                    const others = this._b.assetKeys.some(k => k !== 'gold_value' && k !== 'silver_value' && this.num(this.v[k]) > 0);
+                    if (!others && g && !s) return 'gold_only';
+                    if (!others && s && !g) return 'silver_only';
+                    return 'mixed';
+                },
+                get basis() {
+                    if (this.rule === 'gold_only') return 'gold';
+                    if (this.rule === 'silver_only') return 'silver';
+                    return this._b.siteBasis === 'gold' ? 'gold' : 'silver';
+                },
+                // The site's price always wins; the visitor's own selling price (for that metal) is a fallback for this calculation only.
                 get nisab() {
-                    if (this.serverNisab !== null) return this.serverNisab;
+                    const n = this.basis === 'gold' ? this._b.goldNisab : this._b.silverNisab;
+                    if (n !== null) return parseFloat(n);
                     const r = this.num(this.custom[this.basis]);
                     return r > 0 ? (this.basis === 'gold' ? this._b.goldGrams : this._b.silverGrams) * r : null;
                 },
+                get rate() { return this._b.rates[this.year] ?? this._b.rates.lunar; },
                 reached() { return this.nisab !== null && this.net > 0 && this.net >= this.nisab; },
-                get due() { return this.reached() ? this.net * this._b.rate : 0; },
+                get due() { return this.reached() ? this.net * this.rate : 0; },
                 ratesMissing() { return this.nisab === null; },
 
-                // Per-gram price for the weight helper: the chosen karat from today's table, else the site's
-                // per-gram price, else the visitor's own price for that metal.
+                filled(group) { return (this._b.groups[group] || []).filter(k => this.num(this.v[k]) > 0).length; },
+                filledText(group) { return @js(__('zakat.group_filled', ['n' => '__N__'])).replace('__N__', this.digits(String(this.filled(group)))); },
+                clearAll() {
+                    Object.keys(this.v).forEach(k => this.v[k] = 0);
+                    this.w = { gold: blank(), silver: blank() };
+                },
+
+                // Selling price per gram for the weight helper: the chosen karat from today's table, else the site's
+                // price (both × the selling-price factor), else the visitor's own selling price for that metal.
                 perGram(metal) {
                     const t = this._b.table;
-                    if (t && t[metal] && t[metal][this.k[metal]]) return this.num(t[metal][this.k[metal]]);
+                    if (t && t[metal] && t[metal][this.k[metal]]) return this.num(t[metal][this.k[metal]]) * this._b.factor;
                     const site = this.num(metal === 'gold' ? this._b.goldRate : this._b.silverRate);
-                    return site > 0 ? site : this.num(this.custom[metal]);
+                    return site > 0 ? site * this._b.factor : this.num(this.custom[metal]);
                 },
-                metalValue(metal) {
-                    const grams = this.num(this.w[metal + '_g']) + this.num(this.w[metal + '_v']) * this._b.vori;
-                    return Math.round(grams * this.perGram(metal) * 100) / 100;
+                grams(metal) {
+                    const w = this.w[metal], b = this._b.vori;
+                    return this.num(w.v) * b + this.num(w.a) * b / 16 + this.num(w.r) * b / 96 + this.num(w.g);
                 },
+                metalValue(metal) { return Math.round(this.grams(metal) * this.perGram(metal) * 100) / 100; },
 
-                nisabLabel() {
-                    const basisTxt = this.basis === 'gold' ? @js(__('zakat.basis_gold')) : @js(__('zakat.basis_silver'));
-                    return @js(__('zakat.nisab_value', ['basis' => '__B__'])).replace('__B__', basisTxt);
+                nisabLabel() { return this.basis === 'gold' ? @js(__('zakat.nisab_weight_gold')) : @js(__('zakat.nisab_weight_silver')); },
+                ruleText() {
+                    const t = { gold_only: @js(__('zakat.rule_gold_only')), silver_only: @js(__('zakat.rule_silver_only')), mixed_gold: @js(__('zakat.rule_mixed_gold')), mixed_silver: @js(__('zakat.rule_mixed_silver')) };
+                    return this.rule === 'mixed' ? t['mixed_' + this.basis] : t[this.rule];
                 },
                 ratesMissingText() {
-                    const basisTxt = this.basis === 'gold' ? @js(__('zakat.basis_gold')) : @js(__('zakat.basis_silver'));
-                    return @js(__('zakat.rates_missing', ['basis' => '__B__'])).replace('__B__', basisTxt);
+                    return @js(__('zakat.rates_missing', ['basis' => '__B__'])).replace('__B__', this.basis === 'gold' ? @js(__('zakat.basis_gold')) : @js(__('zakat.basis_silver')));
                 },
+                rateLine() { return @js(__('zakat.rate_line', ['rate' => '__R__'])).replace('__R__', this.digits(this.year === 'solar' ? '2.577%' : '2.5%')); },
 
+                digits(s) { return this._b.bnDigits ? s.replace(/[0-9]/g, c => '০১২৩৪৫৬৭৮৯'[c]) : s; },
                 // Bangladeshi grouping (12,34,567.00), Bengali digits in the Bengali UI.
-                cur(n) {
-                    let s = (Math.round(n * 100) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-                    if (this._b.bnDigits) s = s.replace(/[0-9]/g, c => '০১২৩৪৫৬৭৮৯'[c]);
-                    return this._b.currency + ' ' + s;
+                cur(n, dp = 2) {
+                    const s = (Math.round(n * 100) / 100).toLocaleString('en-IN', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+                    return this._b.currency + ' ' + this.digits(s);
                 },
             };
         };
