@@ -1406,7 +1406,26 @@ html.dark .hero-cta-quran .hero-cta-icon { color: #0b5640; }
 .hadith-ar-text { font-size: calc(var(--ha) * .82); }   /* phones: a step smaller so a line holds more words */
 @media (min-width: 640px) { .hadith-ar-text { font-size: var(--ha); } }
 
-
+/* Footer column headings (owner 2026-12-09): one style for every column — small bold caption with a short
+   brand bar before it — so "quick links" and "other ways to reach us" line up and read as a set. */
+.footer-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem; /* = the logo's height, so on a laptop every heading is centred on the logo's line */
+    margin-bottom: 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.25rem;
+    color: var(--ink);
+}
+.footer-heading::before {
+    content: '';
+    width: 0.875rem;
+    height: 3px;
+    border-radius: 9999px;
+    background-color: var(--brand);
+}
 
 /* Hadith number badge: the Green Dome (hadith/_dome, owner 2026-12-09). Solid logo green with a white number across the
    dome's belly, the same in light and dark mode. Long hadith numbers (up to 7563) step the size down to stay inside. */

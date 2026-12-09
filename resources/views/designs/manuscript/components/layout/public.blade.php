@@ -101,40 +101,49 @@
 
         <footer class="border-t border-line bg-surface-raised">
             <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-12">
-                <div class="grid gap-8 sm:grid-cols-[1.4fr_1fr_1fr]">
-                    <div>
+                {{-- Three columns on a laptop (brand · quick links in two columns · contact), two below that with the
+                     brand across the top, one on a phone. Every column heading sits on the same line, with the same
+                     small brand bar, so the footer reads as one tidy row instead of three ragged stacks. --}}
+                <div class="grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-[1.15fr_1.5fr_1fr]">
+                    <div class="sm:col-span-2 lg:col-span-1">
                         <x-ui.brand />
-                        <p class="text-sm text-muted mt-3 max-w-xs leading-relaxed">{{ __('public.hero_subtitle') }}</p>
+                        <p class="text-sm text-muted mt-4 max-w-sm leading-relaxed">{{ __('public.hero_subtitle') }}</p>
                     </div>
 
                     <div>
-                        <p class="text-xs font-bold text-ink uppercase tracking-wider mb-3">{{ __('public.quick_links_heading') }}</p>
-                        {{-- py-1.5 on each link (instead of a gap) gives every row a finger-sized tap area. --}}
-                        <nav class="flex flex-col text-sm text-muted -my-1.5">
+                        <p class="footer-heading">{{ __('public.quick_links_heading') }}</p>
+                        {{-- Two columns so nine links take five rows, not nine; py-1.5 keeps a finger-sized tap area. --}}
+                        <nav class="grid grid-cols-2 gap-x-6 text-sm text-muted -my-1.5">
                             @foreach ($nav as $item)
-                                <a href="{{ $item['href'] }}" class="py-1.5 hover:text-brand transition-colors w-fit">{{ $item['label'] }}</a>
+                                <a href="{{ $item['href'] }}" class="group flex items-center gap-2 py-1.5 hover:text-brand-strong transition-colors w-fit">
+                                    <span class="size-1 rounded-full bg-line group-hover:bg-brand transition-colors shrink-0" aria-hidden="true"></span>
+                                    <span>{{ $item['label'] }}</span>
+                                </a>
                             @endforeach
                         </nav>
                     </div>
 
-                    <div>
-                        @if ($socialLinks->isNotEmpty())
-                            <p class="text-xs font-bold text-ink uppercase tracking-wider mb-3">{{ __('public.social_heading') }}</p>
-                            {{-- Equal-width rows: the icon sits on its own soft tile with room to breathe, so it never
-                                 crowds the edge, and every label starts on the same line. --}}
-                            <div class="flex flex-col gap-2 max-w-64">
+                    @if ($socialLinks->isNotEmpty())
+                        @php($socialTint = ['whatsapp' => '#25D366', 'facebook' => '#1877F2', 'telegram' => '#26A5E4'])
+                        <div>
+                            <p class="footer-heading">{{ __('public.social_heading') }}</p>
+                            {{-- Equal rows: icon on a tile in its own brand colour, the label centred on the same line,
+                                 and a chevron at the far end. --}}
+                            <div class="flex flex-col gap-2.5 max-w-72">
                                 @foreach ($socialLinks as $link)
                                     <a href="{{ $link['url'] }}" target="_blank" rel="noopener"
-                                       class="group flex items-center gap-3 rounded-xl border border-line bg-card p-1.5 pe-4 text-sm font-semibold text-ink hover:border-brand/40 hover:bg-surface-raised transition-colors">
-                                        <span class="grid place-items-center size-8 shrink-0 rounded-lg bg-surface-raised group-hover:bg-card transition-colors">
+                                       class="press group flex items-center gap-3 h-12 rounded-(--radius-card) border border-line bg-card ps-2 pe-3.5 text-sm font-semibold text-ink hover:border-brand/40 hover:-translate-y-px hover:shadow-(--shadow-soft) transition">
+                                        <span class="grid place-items-center size-8 shrink-0 rounded-lg"
+                                              style="background-color: color-mix(in srgb, {{ $socialTint[$link['icon']] ?? '#1877F2' }} 14%, transparent)">
                                             <x-ui.social-icon :name="$link['icon']" class="w-[18px] h-[18px]" />
                                         </span>
-                                        <span class="leading-tight">{{ $link['label'] }}</span>
+                                        <span class="flex-1 min-w-0 truncate leading-none">{{ $link['label'] }}</span>
+                                        <x-ui.icon name="chevron" class="w-4 h-4 text-muted group-hover:text-brand group-hover:translate-x-0.5 rtl:rotate-180 transition" />
                                     </a>
                                 @endforeach
                             </div>
-                        @endif
-                    </div>
+                        </div>
+                    @endif
                 </div>
 
                 <div class="mt-10 pt-6 border-t border-line text-center text-sm text-muted">
