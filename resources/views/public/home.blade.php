@@ -365,14 +365,17 @@
             </section>
         @endif
 
-        {{-- Student CTA --}}
-        <section data-reveal class="relative overflow-hidden rounded-3xl border border-brand/30 bg-brand-tint/50 p-8 sm:p-10 text-center">
-            <div class="absolute inset-0 geo-accent opacity-40" aria-hidden="true"></div>
-            <div class="relative">
-                <h2 class="text-2xl font-black text-ink">{{ __('public.student_cta_title') }}</h2>
-                <p class="text-muted mt-2">{{ __('public.student_cta_sub') }}</p>
-                <div class="mt-5"><x-ui.button :href="$dashboardUrl ?? route('login')" size="lg">{{ $dashboardUrl ? __('nav.dashboard') : __('public.student_cta_button') }}</x-ui.button></div>
-            </div>
-        </section>
+        {{-- Student CTA — guests only (owner 2026-12-09): a signed-in visitor already has the dashboard button in the header,
+             and "log in to take exams" makes no sense to someone who is logged in. --}}
+        @guest
+            <section data-reveal class="relative overflow-hidden rounded-3xl border border-brand/30 bg-brand-tint/50 p-8 sm:p-10 text-center">
+                <div class="absolute inset-0 geo-accent opacity-40" aria-hidden="true"></div>
+                <div class="relative">
+                    <h2 class="text-2xl font-black text-ink">{{ __('public.student_cta_title') }}</h2>
+                    <p class="text-muted mt-2">{{ __('public.student_cta_sub') }}</p>
+                    <div class="mt-5"><x-ui.button :href="route('login')" size="lg">{{ __('public.student_cta_button') }}</x-ui.button></div>
+                </div>
+            </section>
+        @endguest
     </div>
 </x-layout.public>

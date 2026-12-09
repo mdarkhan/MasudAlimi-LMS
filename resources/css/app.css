@@ -1299,6 +1299,13 @@ html.dark .hero-girih { filter: invert(1); mix-blend-mode: screen; opacity: .5; 
 html.dark .hero-cta-quran .hero-cta-icon { color: #0b5640; }
 .hero-cta-pair > .hero-cta { width: 100%; min-width: 0; padding-inline-end: .9rem; }
 .hero-cta-pair .hero-cta-arrow { margin-inline-start: auto; }
+/* Owner 2026-12-09: in the homepage pair the label sits in the middle of the WHOLE button, not just of the space after the
+   icon — the label takes the free width and an end margin mirrors what stands before it (.45rem pad + 2.35rem icon + .6rem
+   gap = 3.4rem, minus the .9rem end padding = 2.5rem). */
+.hero-cta-pair .hero-cta-label { flex: 1; min-width: 0; text-align: center; white-space: nowrap; }
+/* Phones: a half-width button has no room for the mirror margin (the label would break onto two lines), so there the
+   label is centred in the space after the icon instead. */
+@media (min-width: 480px) { .hero-cta-pair .hero-cta-label { margin-inline-end: 2.5rem; } }
 /* Al-Hadith (owner 2026-12-09): the login button's look (.hero-cta-primary) with the hadith-number dome on a light tile;
    the dome rises gently and a light passes over the tile. */
 .hero-cta-hadith .hero-cta-icon { position: relative; overflow: hidden; background: rgb(255 255 255 / .92); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .6); }

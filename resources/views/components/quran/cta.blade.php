@@ -10,5 +10,5 @@
             <path d="M6.8 21.6 17.2 18.6M17.2 21.6 6.8 18.6"/>
         </svg>
     </span>
-    <span>{{ __('nav.quran') }}</span>
+    <span class="hero-cta-label">{{ __('nav.quran') }}</span>
 </a>
