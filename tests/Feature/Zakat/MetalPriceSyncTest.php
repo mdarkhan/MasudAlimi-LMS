@@ -41,14 +41,16 @@ class MetalPriceSyncTest extends TestCase
         // Staff switch the silver Nisab to the traditional price → applied at once from the saved table.
         $this->actingAs($this->makeAdmin())->put(route('admin.settings.zakat'), [
             'metal_prices_auto' => '1', 'nisab_gold_karat' => '22k', 'nisab_silver_karat' => 'traditional',
-            'gold_price_per_gram' => '1', 'silver_price_per_gram' => '1',   // ignored while automatic
+            'gold_price_per_vori' => '1', 'silver_price_per_vori' => '1',   // ignored while automatic
             'nisab_basis' => 'silver', 'currency_label' => '৳',
         ])->assertRedirect();
         $this->assertSame('180', app(SettingService::class)->get('silver_price_per_gram'));
         $this->assertSame('17955', app(SettingService::class)->get('gold_price_per_gram'));
 
-        // The public page shows today's prices.
-        $this->get(route('zakat.index'))->assertOk()->assertSee(__('zakat.today_prices'))->assertSee('১৭,৯৫৫.০০');
+        // The public page shows today's prices per ভরি: market 17,955 × 11.664 = 2,09,427; selling (83%) = 1,73,825.
+        $this->get(route('zakat.index'))->assertOk()->assertSee(__('zakat.today_prices'))->assertSee('২,০৯,৪২৭')->assertSee('১,৭৩,৮২৫');
+        // Staff see per-ভরি prices too.
+        $this->actingAs($this->makeAdmin())->get(route('admin.settings.edit'))->assertSee('২,০৯,৪২৭');
     }
 
     public function test_a_changed_page_or_a_wild_jump_keeps_the_previous_prices(): void
@@ -97,5 +99,41 @@ class MetalPriceSyncTest extends TestCase
             ->assertRedirect()->assertSessionHas('success');
         $this->assertSame('17955', app(SettingService::class)->get('gold_price_per_gram'));
         $this->actingAs($this->makeStudent())->post(route('admin.settings.zakat.sync'))->assertForbidden();
+    }
+
+    public function test_the_schedule_reads_once_per_slot_and_retries_a_failed_read_after_an_hour(): void
+    {
+        Http::fake([MetalPriceService::SOURCE_URL => Http::sequence()
+            ->push('down', 503)
+            ->push('down', 503)   // the client retries once
+            ->push($this->page())
+            ->push($this->page())]);
+        $svc = app(MetalPriceService::class);
+
+        // 18:05 Dhaka, never read: due. The read fails…
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-08 18:05', 'Asia/Dhaka'));
+        $this->assertNull($svc->syncIfDue($reason));
+        $this->assertSame('fetch', $reason);
+
+        // …30 minutes later it waits (no hammering)…
+        $this->travel(30)->minutes();
+        $this->assertNull($svc->syncIfDue($reason));
+        $this->assertSame('not_due', $reason);
+
+        // …an hour after the failure it tries again and succeeds.
+        $this->travel(30)->minutes();
+        $this->assertNotNull($svc->syncIfDue($reason));
+        $this->assertSame('17955', app(SettingService::class)->get('gold_price_per_gram'));
+
+        // The rest of the evening and the night: nothing to do. 10:00 next morning: a fresh read.
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-09 09:30', 'Asia/Dhaka'));
+        $this->assertNull($svc->syncIfDue($reason));
+        $this->assertSame('not_due', $reason);
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-09 10:00', 'Asia/Dhaka'));
+        $this->assertNotNull($svc->syncIfDue());
+        Http::assertSentCount(4);
+
+        // The command takes the same path, and --force reads regardless.
+        $this->artisan('zakat:sync-metal-prices')->expectsOutputToContain('up to date')->assertSuccessful();
     }
 }

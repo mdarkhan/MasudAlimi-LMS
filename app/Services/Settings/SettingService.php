@@ -80,6 +80,12 @@ class SettingService
         'metal_prices_synced_at' => ['default' => '', 'type' => 'string', 'group' => 'zakat'],
         'metal_prices_changed_at' => ['default' => '', 'type' => 'string', 'group' => 'zakat'],
         'metal_prices_alerted' => ['default' => false, 'type' => 'boolean', 'group' => 'zakat'],
+        // Last time the page was READ (good or bad) — spaces out retries after a failed read (MetalPriceService::syncIfDue).
+        'metal_prices_attempted_at' => ['default' => '', 'type' => 'string', 'group' => 'zakat'],
+        // Owner 2026-12-09: Zakat is valued at the SELLING price — what the owner would get for the metal today. BAJUS
+        // publishes the jewellers' rate; selling old jewellery back usually loses about 17%, so the calculator values
+        // gold/silver (and the Nisab, for consistency) at this % of the BAJUS rate. 100 = use the BAJUS rate as is.
+        'zakat_sale_percent' => ['default' => '83', 'type' => 'decimal', 'group' => 'zakat'],
         'nisab_gold_karat' => ['default' => '22k', 'type' => 'string', 'group' => 'zakat'],
         'nisab_silver_karat' => ['default' => '22k', 'type' => 'string', 'group' => 'zakat'],
         // Web Push identity (PushService). The private key is a secret: encrypted, never shown.

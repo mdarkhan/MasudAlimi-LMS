@@ -7,17 +7,29 @@ use App\Services\Settings\SettingService;
 /**
  * The authoritative Zakat calculation. Money arithmetic is done with BCMath on decimal
  * STRINGS — never binary floats — so totals are exact to the currency's minor unit.
- * The browser may mirror these formulas for a live preview, but this class is the truth
- * and the thing the tests exercise (brief §27, §31).
+ * The browser mirrors these formulas for a live preview, but this class is the truth
+ * and the thing the tests exercise.
  *
- * Standard rule only: 2.5% of net zakatable wealth once it reaches Nisab. It does not
- * pretend to resolve fiqh edge cases — that is what the disclaimer is for.
+ * The model (owner 2026-12-09, after studying the detailed Bangladeshi calculators):
+ *
+ *   net   = Σ zakatable assets (ASSET_KEYS) − Σ deductible debts (LIABILITY_KEYS, only what falls due within
+ *           the coming year), never below zero
+ *   Nisab = the weight standard × today's SELLING price of that metal:
+ *           - only gold and nothing else zakatable  → gold standard  (87.48 g = 7.5 ভরি)
+ *           - only silver and nothing else          → silver standard (612.36 g = 52.5 ভরি)
+ *           - anything mixed (cash, trade goods, …)  → the site's `nisab_basis` (silver by default — the standard
+ *             most Bangladeshi scholars use, and the one that favours the poor)
+ *   due   = net × rate once net ≥ Nisab; rate 2.5% for a lunar (Hijri) Zakat year, 2.577% when the person keeps a
+ *           solar (English) year — the same 2.5% stretched over the 11 extra days (365.2425 / 354.367).
+ *
+ * "Selling price" = what the metal would fetch today: the BAJUS rate × `zakat_sale_percent` (default 83 %,
+ * because selling old jewellery back usually loses about 17 %). The same factor values the Nisab, so for a
+ * gold-only owner the comparison is exactly "7.5 ভরি or more".
  *
  * Documented constants (kept here, never scattered through Blade/JS):
- *   - Nisab of gold  = 20 mithqāl ≈ 87.48 g
- *   - Nisab of silver = 200 dirham ≈ 612.36 g
- *   - 1 ভরি (bhori/tola) = 11.664 g  (16 ana), the value used in Bangladesh
- *   - Zakat rate = 2.5% = 0.025
+ *   - Nisab of gold  = 20 mithqāl ≈ 87.48 g  = 7.5 ভরি
+ *   - Nisab of silver = 200 dirham ≈ 612.36 g = 52.5 ভরি
+ *   - 1 ভরি (bhori/tola) = 11.664 g = 16 আনা = 96 রতি, the value used in Bangladesh
  */
 class ZakatCalculatorService
 {
@@ -25,15 +37,31 @@ class ZakatCalculatorService
     public const NISAB_SILVER_GRAMS = '612.36';
     public const VORI_TO_GRAM = '11.664';
     public const RATE = '0.025';
+    public const RATE_SOLAR = '0.02577';
+
+    public const YEAR_LUNAR = 'lunar';
+    public const YEAR_SOLAR = 'solar';
 
     /** Working precision; results are rounded to money scale for presentation. */
     private const CALC_SCALE = 6;
     private const MONEY_SCALE = 2;
 
-    /** The asset fields the calculator sums, in display order. */
-    public const ASSET_KEYS = [
-        'cash', 'bank', 'gold_value', 'silver_value',
-        'inventory', 'investments', 'receivable', 'other',
+    /**
+     * Zakatable assets, grouped for display. Every value is in money (the weight helper turns grams/ভরি into money
+     * in the browser). Labels live in lang/{bn,en}/zakat.php as `a_{key}` (+ `a_{key}_hint`).
+     */
+    public const ASSET_GROUPS = [
+        'metals' => ['gold_value', 'silver_value'],
+        'cash' => ['cash', 'foreign_currency', 'bank', 'savings_certificates', 'insurance', 'provident_fund'],
+        'dues' => ['loans_given', 'amanah', 'rent_deposit', 'other_deposits'],
+        'business' => ['business_cash', 'receivables', 'inventory', 'trade_assets'],
+        'investments' => ['partnership', 'shares_trading', 'shares_dividend'],
+        'other' => ['other'],
+    ];
+
+    /** Debts that may be subtracted — only the part due within the coming year. Labels: `l_{key}`. */
+    public const LIABILITY_KEYS = [
+        'debt_personal', 'debt_business', 'debt_installments', 'mahr', 'wages', 'bills', 'past_zakat',
     ];
 
     public const BASIS_GOLD = 'gold';
@@ -41,88 +69,130 @@ class ZakatCalculatorService
 
     public function __construct(private readonly SettingService $settings) {}
 
+    /** @return list<string> */
+    public static function assetKeys(): array
+    {
+        return array_merge(...array_values(self::ASSET_GROUPS));
+    }
+
     /**
-     * @param  array<string, string|float|int|null>  $assets   keyed by ASSET_KEYS (currency values)
-     * @param  string|float|int|null  $liabilities             eligible short-term liabilities
-     * @param  string|null  $basis                             'gold'|'silver'; defaults to the configured basis
-     * @param  string|float|int|null  $customRate              the visitor's own per-gram price, used ONLY when the admin has not set one (never stored)
+     * @param  array<string, string|float|int|null>  $assets       keyed by assetKeys() (money)
+     * @param  array<string, string|float|int|null>  $liabilities  keyed by LIABILITY_KEYS (money)
+     * @param  string|null  $year                                  'lunar' (default) | 'solar'
+     * @param  array{gold?: mixed, silver?: mixed}  $customRates    the visitor's own per-gram selling price, used ONLY
+     *                                                              for a metal the site has no price for (never stored)
      * @return array{
-     *     gross: string, deductible: string, net: string, basis: string,
-     *     nisab: ?string, nisab_reached: bool, rate: string, due: string,
-     *     rates_missing: bool, currency: string, updated_at: ?string
+     *     gross: string, deductible: string, net: string, basis: string, rule: string,
+     *     nisab: ?string, nisab_reached: bool, rate: string, year: string, due: string,
+     *     rates_missing: bool, currency: string
      * }
      */
-    public function calculate(array $assets, string|float|int|null $liabilities, ?string $basis = null, string|float|int|null $customRate = null): array
+    public function calculate(array $assets, array $liabilities = [], ?string $year = null, array $customRates = []): array
     {
-        $basis = in_array($basis, [self::BASIS_GOLD, self::BASIS_SILVER], true)
-            ? $basis
-            : (string) $this->settings->get('nisab_basis', self::BASIS_SILVER);
-
         $gross = '0';
-        foreach (self::ASSET_KEYS as $key) {
+        foreach (self::assetKeys() as $key) {
             $gross = bcadd($gross, $this->decimal($assets[$key] ?? null), self::CALC_SCALE);
         }
 
-        $liab = $this->decimal($liabilities);
-        // Liabilities never make net negative — deductible is capped at the gross.
+        $liab = '0';
+        foreach (self::LIABILITY_KEYS as $key) {
+            $liab = bcadd($liab, $this->decimal($liabilities[$key] ?? null), self::CALC_SCALE);
+        }
+        // Debts never make net negative — the deductible part is capped at the gross.
         $deductible = bccomp($liab, $gross, self::CALC_SCALE) > 0 ? $gross : $liab;
         $net = bcsub($gross, $deductible, self::CALC_SCALE);
 
-        $nisab = $this->nisabValue($basis, $customRate);
+        [$basis, $rule] = $this->basisFor($assets);
+        $nisab = $this->nisabValue($basis, $customRates[$basis] ?? null);
         $ratesMissing = $nisab === null;
 
-        $reached = ! $ratesMissing && bccomp($net, $nisab, self::CALC_SCALE) >= 0;
-        $due = $reached ? bcmul($net, self::RATE, self::CALC_SCALE) : '0';
+        $year = $year === self::YEAR_SOLAR ? self::YEAR_SOLAR : self::YEAR_LUNAR;
+        $rate = $year === self::YEAR_SOLAR ? self::RATE_SOLAR : self::RATE;
+
+        $reached = ! $ratesMissing && bccomp($net, '0', self::CALC_SCALE) > 0 && bccomp($net, $nisab, self::CALC_SCALE) >= 0;
+        $due = $reached ? bcmul($net, $rate, self::CALC_SCALE) : '0';
 
         return [
             'gross' => $this->money($gross),
             'deductible' => $this->money($deductible),
             'net' => $this->money($net),
             'basis' => $basis,
+            'rule' => $rule,
             'nisab' => $nisab === null ? null : $this->money($nisab),
             'nisab_reached' => $reached,
-            'rate' => self::RATE,
+            'rate' => $rate,
+            'year' => $year,
             'due' => $this->money($due),
             'rates_missing' => $ratesMissing,
             'currency' => (string) $this->settings->get('currency_label', '৳'),
-            'updated_at' => $this->settings->updatedAt($basis === self::BASIS_GOLD ? 'gold_price_per_gram' : 'silver_price_per_gram')?->toIso8601String(),
         ];
     }
 
     /**
-     * Nisab value in currency for the given basis, or null when the relevant metal rate
-     * is not configured (or zero) — the calculator then fails safe with a warning rather
-     * than inventing a threshold.
+     * Which metal's Nisab applies: gold alone → gold, silver alone → silver, anything else → the site's basis.
+     *
+     * @return array{0: string, 1: string} [basis, rule] — rule is 'gold_only' | 'silver_only' | 'mixed'
+     */
+    public function basisFor(array $assets): array
+    {
+        $has = fn (string $k) => bccomp($this->decimal($assets[$k] ?? null), '0', self::CALC_SCALE) > 0;
+        $others = array_filter(self::assetKeys(), fn ($k) => ! in_array($k, ['gold_value', 'silver_value'], true));
+        $hasOthers = (bool) array_filter($others, $has);
+
+        if (! $hasOthers && $has('gold_value') && ! $has('silver_value')) {
+            return [self::BASIS_GOLD, 'gold_only'];
+        }
+        if (! $hasOthers && $has('silver_value') && ! $has('gold_value')) {
+            return [self::BASIS_SILVER, 'silver_only'];
+        }
+
+        $site = (string) $this->settings->get('nisab_basis', self::BASIS_SILVER);
+
+        return [$site === self::BASIS_GOLD ? self::BASIS_GOLD : self::BASIS_SILVER, 'mixed'];
+    }
+
+    /** The selling-price factor (e.g. '0.83'), from `zakat_sale_percent` clamped to 1–100. */
+    public function saleFactor(): string
+    {
+        $p = $this->decimal($this->settings->get('zakat_sale_percent', '83'));
+        if (bccomp($p, '1', self::CALC_SCALE) < 0 || bccomp($p, '100', self::CALC_SCALE) > 0) {
+            $p = '100';
+        }
+
+        return bcdiv($p, '100', self::CALC_SCALE);
+    }
+
+    /**
+     * Today's SELLING price per gram for a metal (the site's price × saleFactor), or null when none is set.
+     */
+    public function salePricePerGram(string $basis): ?string
+    {
+        $rate = $this->settings->get($basis === self::BASIS_GOLD ? 'gold_price_per_gram' : 'silver_price_per_gram');
+        if ($rate === null || $rate === '' || bccomp($this->decimal($rate), '0', self::CALC_SCALE) <= 0) {
+            return null;
+        }
+
+        return bcmul($this->decimal($rate), $this->saleFactor(), self::CALC_SCALE);
+    }
+
+    /**
+     * Nisab value in currency for the given metal, or null when that metal has no price (or zero) — the calculator
+     * then fails safe with a warning rather than inventing a threshold. A visitor's own figure is already a selling
+     * price per gram and is used only when the site has none for that metal.
      */
     public function nisabValue(string $basis, string|float|int|null $customRate = null): ?string
     {
-        [$grams, $rateKey] = $basis === self::BASIS_GOLD
-            ? [self::NISAB_GOLD_GRAMS, 'gold_price_per_gram']
-            : [self::NISAB_SILVER_GRAMS, 'silver_price_per_gram'];
+        $grams = $basis === self::BASIS_GOLD ? self::NISAB_GOLD_GRAMS : self::NISAB_SILVER_GRAMS;
 
-        $rate = $this->settings->get($rateKey);
-        if ($rate === null || $rate === '' || bccomp($this->decimal($rate), '0', self::CALC_SCALE) <= 0) {
-            // No admin-set price. Fall back to the visitor's own figure for THIS calculation only — the
-            // admin's price always wins when it exists, and nothing the visitor types is persisted.
-            $rate = $customRate;
-            if ($rate === null || $rate === '' || bccomp($this->decimal($rate), '0', self::CALC_SCALE) <= 0) {
+        $rate = $this->salePricePerGram($basis);
+        if ($rate === null) {
+            if ($customRate === null || $customRate === '' || bccomp($this->decimal($customRate), '0', self::CALC_SCALE) <= 0) {
                 return null;
             }
+            $rate = $this->decimal($customRate);
         }
 
-        return bcmul($grams, $this->decimal($rate), self::CALC_SCALE);
-    }
-
-    /** Value of a metal weight at a per-gram rate (for the "weight × rate" input mode). */
-    public function metalValueFromGrams(string|float|int|null $grams, string $basis): string
-    {
-        $rate = $this->settings->get($basis === self::BASIS_GOLD ? 'gold_price_per_gram' : 'silver_price_per_gram');
-
-        if ($rate === null) {
-            return '0.00';
-        }
-
-        return $this->money(bcmul($this->decimal($grams), $this->decimal($rate), self::CALC_SCALE));
+        return bcmul($grams, $rate, self::CALC_SCALE);
     }
 
     /** Convert ভরি to grams using the documented Bangladesh constant. */
@@ -131,10 +201,26 @@ class ZakatCalculatorService
         return bcmul($this->decimal($vori), self::VORI_TO_GRAM, 4);
     }
 
+    /** Per-gram → per-ভরি, rounded to whole Taka (the way BAJUS announces it). */
+    public static function perVori(string|float|int|null $perGram): int
+    {
+        return (int) round((float) $perGram * (float) self::VORI_TO_GRAM);
+    }
+
+    /** Per-ভরি → per-gram (for prices staff type per ভরি). */
+    public static function perGramFromVori(string|float|int|null $perVori): ?string
+    {
+        if ($perVori === null || $perVori === '' || ! is_numeric($perVori)) {
+            return null;
+        }
+
+        return rtrim(rtrim(bcdiv((string) $perVori, self::VORI_TO_GRAM, 4), '0'), '.');
+    }
+
     /**
      * Normalise any input to a safe, non-negative decimal string. Commas and spaces are
      * stripped; non-numeric or negative values become '0' so a crafted input can never
-     * corrupt the arithmetic (brief §56).
+     * corrupt the arithmetic.
      */
     private function decimal(string|float|int|null $value): string
     {

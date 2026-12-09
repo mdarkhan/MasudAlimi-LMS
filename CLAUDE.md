@@ -576,16 +576,31 @@ Ustaz, Zakat calculator and the calendar. Conventions, all centralised:
   never written to a table, an audit log, the session (only name/email/mobile/subject flash back),
   or the app log. There is no submission table — do not add one.
 - **Zakat: `ZakatCalculatorService` is the authority** (BCMath decimal strings, never float money).
-  Constants live there (Nisab 87.48 g gold / 612.36 g silver, 1 ভরি = 11.664 g, rate 0.025). The
-  browser preview must mirror the same formula/constants. Financial inputs are NEVER persisted.
+  Constants live there (Nisab 87.48 g = 7.5 ভরি gold / 612.36 g = 52.5 ভরি silver, 1 ভরি = 11.664 g = 16 আনা = 96 রতি,
+  rate 0.025 lunar / 0.02577 solar). The browser preview must mirror the same formula/constants. Financial inputs are NEVER
+  persisted. **Model (owner 2026-12-09, after studying the detailed Bangladeshi calculators):** 20 itemised asset lines in
+  `ASSET_GROUPS` (metals, cash/bank/savings, dues & deposits, business, partnerships & shares, other) minus 7 debt lines
+  (`LIABILITY_KEYS`, only the part due within the coming year), capped at zero. The Nisab metal is AUTOMATIC, not a visitor
+  choice: gold alone → gold, silver alone → silver, anything mixed → the site's `nisab_basis` (silver default). The visitor
+  picks only the Zakat year (Hijri 2.5% | English 2.577%). **Everything is valued at the SELLING price** (owner): BAJUS rate ×
+  `zakat_sale_percent` (default 83 — old jewellery sells back ~17% under the rate; 100 = the BAJUS rate as is), applied to the
+  weight helper AND the Nisab so a gold-only owner's test is exactly "7.5 ভরি or more". The page carries the "সতর্কবাণী"
+  (Zakat is an amanah; wrong input is the user's responsibility; confirm with a scholar) in a RED card, like As-Sunnah's (owner
+  2026-12-09) — keep it. The page's gold/silver coin artwork (`#zc-coin-gold` / `#zc-coin-silver`, in the view) and calculator badge
+  are by owner request — another decorative exception to "gold = achievements only".
 - **Zakat prices come from BAJUS daily (owner 2026-12-08), `MetalPriceService` = only writer of `metal_prices_*`.**
-  `zakat:sync-metal-prices` (twice daily 10:00/18:00) reads bajus.org/gold-price (the official source jewellers quote), parses
-  the per-gram 22K/21K/18K/traditional gold + silver table, sanity-checks it (bounds, karat order, no ±40% jump) and writes
-  `gold/silver_price_per_gram` from the karat chosen for the Nisab (`nisab_*_karat`, default 22K — the owner computes with
-  22K hallmarked). A failed read keeps yesterday's prices; 2 days without a good read → ONE super-admin bell. Settings →
-  Zakat: on/off switch (off = staff type prices), karat choice, "update now". The calculator shows today's prices, a karat
-  choice in the weight helper, and the visitor's own price per METAL (`custom_gold_rate` / `custom_silver_rate` — a gold
-  price must never become the silver Nisab). Money is shown with Bangladeshi grouping (১২,৩৪,৫৬৭.০০).
+  `zakat:sync-metal-prices` runs every 30 min but reads bajus.org/gold-price only when the latest 10:00 / 18:00 (Dhaka) slot
+  has no good read yet, at most once an hour (`syncIfDue`, `metal_prices_attempted_at`; `--force` reads regardless). **Never go
+  back to an exact-minute `twiceDaily()`** — on 2026-12-09 that single minute was missed and the calculator showed "Nisab not
+  set" until staff pressed "update now". It parses the per-gram 22K/21K/18K/traditional gold + silver table, sanity-checks it
+  (bounds, karat order, no ±40% jump) and writes `gold/silver_price_per_gram` from the karat chosen for the Nisab
+  (`nisab_*_karat`, default 22K — the owner computes with 22K hallmarked). A failed read keeps the previous prices; 2 days
+  without a good read → ONE super-admin bell. **Prices are stored per gram (as BAJUS publishes) but SHOWN and TYPED per ভরি**
+  everywhere (owner 2026-12-09): `ZakatCalculatorService::perVori()` / `perGramFromVori()`. Settings → Zakat: on/off switch
+  (off = staff type per-ভরি prices), karat choice, selling %, a real "update now" button. The calculator shows today's market
+  and selling price per ভরি, a ভরি-আনা-রতি-গ্রাম weight helper with a karat choice, and the visitor's own price per METAL
+  (`custom_gold_rate` / `custom_silver_rate` — a gold price must never become the silver Nisab). Money is shown with
+  Bangladeshi grouping (১২,৩৪,৫৬৭.০০).
 - **Calendar: `CalendarService` owns all date logic.** Gregorian (Dhaka), the *revised Bangladesh*
   Bangla calendar (Pohela Boishakh = 14 April; Choitro is 31 days when Feb of the epoch-year+1 is
   leap — NOT the West Bengal system), and the *tabular Islamic (civil)* Hijri calendar. The Hijri
