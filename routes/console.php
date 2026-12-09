@@ -46,9 +46,11 @@ Schedule::call(fn () => app(AudioStorageService::class)->sweepAbandoned())->name
 // Reports only — never updates or deploys anything.
 Schedule::command('security:check-advisories')->dailyAt('09:00')->withoutOverlapping();
 
-// Zakat calculator prices (owner 2026-12-08): gold and silver per gram from the official BAJUS rate page, twice a
-// day. Sanity-checked; a failed read keeps the previous prices. Off when staff switch to hand-typed prices.
-Schedule::command('zakat:sync-metal-prices')->twiceDaily(10, 18)->withoutOverlapping();
+// Zakat calculator prices (owner 2026-12-08): gold and silver from the official BAJUS rate page, wanted twice a day
+// (after 10:00 and after 18:00). Checked every 30 minutes but the page is read only when the current slot has no good
+// read yet, at most once an hour — an exact-minute twiceDaily() run could be missed and leave a whole half-day stale
+// (2026-12-09). Sanity-checked; a failed read keeps the previous prices. Off when staff switch to hand-typed prices.
+Schedule::command('zakat:sync-metal-prices')->everyThirtyMinutes()->withoutOverlapping();
 
 // Announcements (owner 2026-12-08): waiting emails go out a small batch per minute — no queue worker,
 // gentle on the mail server. Each email is attempted once.

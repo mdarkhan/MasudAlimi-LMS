@@ -15,7 +15,11 @@ use Illuminate\Support\Facades\Log;
  * (Bangladesh Jewellers Association — the source jewellers' own price pages quote). Owner decision
  * 2026-12-08: the owner computes with 22-karat hallmarked prices.
  *
- * - One small page read, twice a day (`zakat:sync-metal-prices`). Prices are per gram, in Taka.
+ * - Twice a day: once after 10:00 and once after 18:00 (Dhaka). The command runs every 30 minutes and only reads
+ *   the page when the latest slot has no good read yet (`syncIfDue`), at most one try an hour — so a missed scheduler
+ *   minute or a slow BAJUS page no longer costs half a day (2026-12-09: the old exact-minute `twiceDaily` run was
+ *   missed and the calculator showed "Nisab not set" until staff pressed "update now").
+ * - BAJUS publishes per-gram prices (Taka); they are stored per gram and SHOWN per ভরি (× 11.664).
  * - Every figure is sanity-checked (sensible range, karats in falling order, no sudden ±40% jump) before
  *   anything is saved; a page that changed shape or a glitch leaves yesterday's prices in place.
  * - Only while `metal_prices_auto` is on. Turning it off in Settings → Zakat lets staff type prices by hand.
@@ -35,6 +39,12 @@ class MetalPriceService
     private const MAX_JUMP = 0.40;
     private const ALERT_AFTER_HOURS = 48;
 
+    /** Dhaka hours after which a fresh read is wanted. */
+    public const SLOTS = [10, 18];
+
+    /** A failed read is retried no sooner than this. */
+    private const RETRY_MINUTES = 55;
+
     public function __construct(
         private readonly SettingService $settings,
         private readonly NotificationService $notifications,
@@ -53,6 +63,8 @@ class MetalPriceService
 
             return null;
         }
+
+        $this->settings->set(['metal_prices_attempted_at' => CarbonImmutable::now()->toIso8601String()]);
 
         try {
             $response = Http::timeout(20)->retry(2, 2000, throw: false)->get(self::SOURCE_URL);
@@ -76,6 +88,55 @@ class MetalPriceService
         $this->save($prices, $previous);
 
         return $prices;
+    }
+
+    /**
+     * The scheduled path: read only when the latest 10:00 / 18:00 slot has no good read yet (or there has never
+     * been one), and not more than once per RETRY_MINUTES. Returns null with $reason = 'not_due' when nothing to do.
+     *
+     * @return array{gold: array<string, string>, silver: array<string, string>}|null
+     */
+    public function syncIfDue(?string &$reason = null): ?array
+    {
+        if (! $this->settings->get('metal_prices_auto')) {
+            $reason = 'off';
+
+            return null;
+        }
+
+        $now = CarbonImmutable::now();
+        $last = $this->syncedAt();
+        $attempted = (string) $this->settings->get('metal_prices_attempted_at');
+        $attempted = $attempted === '' ? null : CarbonImmutable::parse($attempted);
+
+        $fresh = $last !== null && $last->gte($this->latestSlot($now));
+        $tooSoon = $attempted !== null && $attempted->gt($now->subMinutes(self::RETRY_MINUTES));
+        // The slot's table is already here but the Nisab prices are empty (e.g. something reset them):
+        // re-point them from the stored table — no BAJUS read needed.
+        if ($fresh && ($this->settings->get('gold_price_per_gram') === null || $this->settings->get('silver_price_per_gram') === null)) {
+            $this->applyNisabKarats();
+        }
+        if ($fresh || $tooSoon) {
+            $reason = 'not_due';
+
+            return null;
+        }
+
+        return $this->sync($reason);
+    }
+
+    /** The most recent 10:00 / 18:00 (Dhaka) at or before $now. */
+    public function latestSlot(CarbonImmutable $now): CarbonImmutable
+    {
+        $local = $now->setTimezone(config('app.timezone'));
+        foreach (array_reverse(self::SLOTS) as $hour) {
+            $slot = $local->setTime($hour, 0);
+            if ($slot->lte($local)) {
+                return $slot;
+            }
+        }
+
+        return $local->subDay()->setTime(max(self::SLOTS), 0);
     }
 
     /**

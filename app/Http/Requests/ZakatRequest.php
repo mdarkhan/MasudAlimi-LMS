@@ -9,7 +9,7 @@ use Illuminate\Validation\Rule;
 /**
  * Validates Zakat calculator input. Values are optional (blank = 0) and must be
  * non-negative numbers. Nothing here is persisted — the request exists only to feed the
- * calculation (brief §64).
+ * calculation.
  */
 class ZakatRequest extends FormRequest
 {
@@ -22,26 +22,34 @@ class ZakatRequest extends FormRequest
     {
         $money = ['nullable', 'numeric', 'min:0', 'max:999999999999'];
 
-        return [
-            'cash' => $money,
-            'bank' => $money,
-            'gold_value' => $money,
-            'silver_value' => $money,
-            'inventory' => $money,
-            'investments' => $money,
-            'receivable' => $money,
-            'other' => $money,
-            'liabilities' => $money,
-            // The visitor's own per-gram price per metal — used only when no price is available for that metal; never stored.
+        $rules = [
+            'year' => ['nullable', Rule::in([ZakatCalculatorService::YEAR_LUNAR, ZakatCalculatorService::YEAR_SOLAR])],
+            // The visitor's own per-gram selling price per metal — used only when the site has no price for it; never stored.
             'custom_gold_rate' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'custom_silver_rate' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
-            'basis' => ['required', Rule::in([ZakatCalculatorService::BASIS_GOLD, ZakatCalculatorService::BASIS_SILVER])],
         ];
+        foreach ([...ZakatCalculatorService::assetKeys(), ...ZakatCalculatorService::LIABILITY_KEYS] as $key) {
+            $rules[$key] = $money;
+        }
+
+        return $rules;
     }
 
     /** @return array<string, mixed> */
     public function assets(): array
     {
-        return $this->only(ZakatCalculatorService::ASSET_KEYS);
+        return $this->only(ZakatCalculatorService::assetKeys());
+    }
+
+    /** @return array<string, mixed> */
+    public function liabilities(): array
+    {
+        return $this->only(ZakatCalculatorService::LIABILITY_KEYS);
+    }
+
+    /** @return array{gold: mixed, silver: mixed} */
+    public function customRates(): array
+    {
+        return ['gold' => $this->input('custom_gold_rate'), 'silver' => $this->input('custom_silver_rate')];
     }
 }

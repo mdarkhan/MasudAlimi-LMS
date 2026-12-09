@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Audit\AuditLogger;
 use App\Services\Settings\SettingService;
 use App\Services\Zakat\MetalPriceService;
+use App\Services\Zakat\ZakatCalculatorService;
 use App\Support\RichText;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -116,15 +117,20 @@ class SettingController extends Controller
             'metal_prices_auto' => ['sometimes', 'boolean'],
             'nisab_gold_karat' => ['sometimes', 'in:'.implode(',', MetalPriceService::KARATS)],
             'nisab_silver_karat' => ['sometimes', 'in:'.implode(',', MetalPriceService::KARATS)],
-            'gold_price_per_gram' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
-            'silver_price_per_gram' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
+            // Staff type prices per ভরি (the way prices are quoted in Bangladesh); they are stored per gram.
+            'gold_price_per_vori' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
+            'silver_price_per_vori' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
+            'zakat_sale_percent' => ['sometimes', 'numeric', 'min:1', 'max:100'],
             'nisab_basis' => ['required', 'in:gold,silver'],
             'currency_label' => ['required', 'string', 'max:10'],
         ]);
         $data['metal_prices_auto'] = $request->boolean('metal_prices_auto');
-        if ($data['metal_prices_auto']) {
-            // Automatic prices: the per-gram figures come from the BAJUS table, never from the (read-only) form fields.
-            unset($data['gold_price_per_gram'], $data['silver_price_per_gram']);
+        $vori = ['gold' => $data['gold_price_per_vori'] ?? null, 'silver' => $data['silver_price_per_vori'] ?? null];
+        unset($data['gold_price_per_vori'], $data['silver_price_per_vori']);
+        if (! $data['metal_prices_auto']) {
+            // Hand-typed prices. Automatic: the per-gram figures come from the BAJUS table, never from the (read-only) fields.
+            $data['gold_price_per_gram'] = ZakatCalculatorService::perGramFromVori($vori['gold']);
+            $data['silver_price_per_gram'] = ZakatCalculatorService::perGramFromVori($vori['silver']);
         }
 
         $this->settings->set($data, $request->user());
@@ -136,6 +142,7 @@ class SettingController extends Controller
             'metal_prices_auto' => $data['metal_prices_auto'],
             'nisab_gold_karat' => $data['nisab_gold_karat'] ?? null,
             'nisab_silver_karat' => $data['nisab_silver_karat'] ?? null,
+            'zakat_sale_percent' => $data['zakat_sale_percent'] ?? null,
             'rates_set' => filled($data['gold_price_per_gram'] ?? null) || filled($data['silver_price_per_gram'] ?? null),
         ]);
 
