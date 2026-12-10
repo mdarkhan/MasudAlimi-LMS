@@ -99,6 +99,7 @@ class SettingService
         // Feature switches (owner 2026-12-08, App\Support\Features): super admin → ফিচার চালু/বন্ধ. Off = hidden everywhere.
         'feature_pwa' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_help' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
+        'feature_games' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_push' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_prayer_reminders' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_email_prompt' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],

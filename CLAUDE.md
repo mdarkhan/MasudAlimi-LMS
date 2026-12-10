@@ -866,6 +866,32 @@ something must never reach live by itself — the owner approves, then it is dep
   deep links `#faq-{id}`, and "was this helpful?" — one changeable vote per student (`unique(faq_id, user_id)`). Admin sees
   the counts; ≥2 votes with more "no" than "yes" = "needs work". FAQ text is plain, always escaped.
 
+## খেলাঘর — daily games (owner 2026-12-11)
+
+Public `/games` (hub) and `/games/{game}`; students see them inside their panel (sidebar → খেলাঘর), others in the public
+layout. Feature switch `games`. Admin → খেলাঘর (`admin.games.index`, any admin) shows today's puzzles WITH their keys and
+14 days of play (students and guests counted apart; staff plays not counted).
+
+- **`GameService` is the only writer** of `game_puzzles` / `game_plays`. Each game is a `GameType` class
+  (`app/Services/Games`, listed in `GameRegistry::GAMES`) that builds a day's puzzle (`generate`, deterministic for the
+  date — so no cron and a race just meets `unique(game, puzzle_date)`), says what the browser may see (`present`) and
+  checks ONE round (`check`). A new game = a new class + its registry entry + its partial in `resources/views/games/`.
+- **Round by round, server-checked, once.** A round's key reaches the browser only in the reply to that round's answer;
+  answers must come in order, a round is never re-answered, only TODAY's puzzle is accepted (a stale page gets 409).
+  A malformed or foreign answer fails closed (422). `game_puzzles.answer` is `#[Hidden]`.
+- **Practice only**: no points, no `final_score`, no ranking. Streak = consecutive days with any finished game (an
+  unfinished today does not break it), derived from `game_plays`, never stored.
+- **Players**: a signed-in user, or a guest identified only by the random `game_guest` cookie (40 hex; no IP/name).
+  A game sets `guestsMayPlay()`; a guest on a students-only game sees a sign-in card and NO puzzle data.
+- **দৈনিক ৫ প্রশ্ন** (`DailyFiveGame`, students only): questions of quizzes that are closed AND released
+  (`ReviewService::eligibleQuizIds`) — re-checked on every view and answer, so a live exam's key can never leak (rule 2).
+  Avoids questions used in the last 120 days while the bank allows. Exact-set scoring like the exams; key read live.
+- **আয়াত চেনো** (`AyahGame`, guests too): stores only verse numbers; the browser fetches text, recitation and meaning
+  from Al Quran Cloud (no storage, no proxy — the Quran reader's rule). The verse number must reach the browser, so a
+  determined player can look the answer up — accepted, since the game gives nothing. Never picks verse 1, 42:2 or 83:10
+  (could belong to several surahs). The answer choices are surah NAMES — never altered Quran text.
+- Planned, not built: সীরাত টাইমলাইন and কে আমি? need a content bank the ustaz checks with sources first.
+
 ## Student ↔ ustaz messaging
 
 A chat-style thread between a logged-in student and the ustaz side. **Distinct from the public

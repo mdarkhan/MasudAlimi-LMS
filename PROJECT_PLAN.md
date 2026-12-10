@@ -494,6 +494,14 @@ Zakat live preview matching the server, dark mode.
   MailSettingsTest, BilingualNamesTest (full suite green on MySQL); browser-checked locally
   (sign-up → code from the log mailer → dashboard → apply → admin approve; English UI names).
 
+**খেলাঘর — daily games, phase 1 (2026-12-11, built and tested locally; NOT yet deployed)**
+- Engine (`GameService`, `game_puzzles` / `game_plays`): one puzzle per game per Dhaka day, built on first visit,
+  answered round by round with a server check per round, streaks derived from finished plays, shareable 🟩🟥 result.
+- দৈনিক ৫ প্রশ্ন (students): five questions from closed + released exams only. আয়াত চেনো (anyone, guests too):
+  pick the surah of a verse fetched from Al Quran Cloud. Admin → খেলাঘর shows today's puzzles and 14 days of play.
+- Feature switch `games`. Feature tests: `tests/Feature/Games/GamesTest.php`.
+- Not built yet: সীরাত টাইমলাইন and কে আমি? (need a source-checked content bank), weekly leagues, push reminders.
+
 ### Not executed in production
 
 Phase 10 student/result tooling, exact quiz reconciliation, provenance, preflight and integrity
