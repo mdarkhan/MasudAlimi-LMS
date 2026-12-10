@@ -107,6 +107,7 @@ class SettingService
         'feature_review' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_quran_bookmarks' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_hadith' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
+        'feature_zakat_reminders' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_announcements' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_monthly_report' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_two_factor' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],

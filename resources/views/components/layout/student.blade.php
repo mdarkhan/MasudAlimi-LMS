@@ -35,6 +35,9 @@
         // Bookmarks + hifz progress (the page itself sits beside the public reader, /quran/mine).
         $nav[] = ['label' => __('nav.my_quran'), 'group' => 'learning', 'href' => route('quran.mine'), 'icon' => 'quran', 'active' => request()->routeIs('quran.mine')];
     }
+    if (\App\Support\Features::on('zakat_reminders')) {
+        $nav[] = ['label' => __('nav.zakat_day'), 'group' => 'account', 'href' => route('student.zakat-day'), 'icon' => 'calendar', 'active' => request()->routeIs('student.zakat-day')];
+    }
     if (\App\Support\Features::on('help')) {
         $nav[] = ['label' => __('nav.help'), 'group' => 'account', 'href' => route('student.help.index'), 'icon' => 'sparkles', 'active' => request()->routeIs('student.help.*')];
     }

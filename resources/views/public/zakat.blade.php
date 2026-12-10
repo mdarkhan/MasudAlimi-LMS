@@ -322,6 +322,10 @@
             </div>
         </form>
 
+        @if (\App\Support\Features::on('zakat_reminders'))
+            <div class="mt-8">@include('public._zakat_day')</div>
+        @endif
+
         {{-- Notes + the caution: Zakat is an amanah, and the figures are the user's responsibility --}}
         <div class="mt-8 grid gap-4">
             <section class="rounded-2xl border border-line bg-card p-4 sm:p-5">
