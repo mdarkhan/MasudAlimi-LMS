@@ -22,6 +22,7 @@ final class Features
         'review' => 'practice',
         'quran_bookmarks' => 'quran',
         'hadith' => 'book',
+        'zakat_reminders' => 'calendar',
         'announcements' => 'megaphone',
         'help' => 'sparkles',
         'monthly_report' => 'document',

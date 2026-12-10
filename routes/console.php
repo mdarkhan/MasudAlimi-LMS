@@ -50,6 +50,8 @@ Schedule::command('security:check-advisories')->dailyAt('09:00')->withoutOverlap
 // (after 10:00 and after 18:00). Checked every 30 minutes but the page is read only when the current slot has no good
 // read yet, at most once an hour — an exact-minute twiceDaily() run could be missed and leave a whole half-day stale
 // (2026-12-09). Sanity-checked; a failed read keeps the previous prices. Off when staff switch to hand-typed prices.
+// Zakat day reminders (owner 2026-12-10): hourly, sends from 08:00 Dhaka, once per reminder per year.
+Schedule::command('zakat:send-day-reminders')->hourly()->withoutOverlapping();
 Schedule::command('zakat:sync-metal-prices')->everyThirtyMinutes()->withoutOverlapping();
 
 // Announcements (owner 2026-12-08): waiting emails go out a small batch per minute — no queue worker,

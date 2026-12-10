@@ -173,6 +173,48 @@ class CalendarService
         ];
     }
 
+    /**
+     * The Hijri date of a whole Gregorian DAY (its daytime — no sunset rollover), with the admin's
+     * `hijri_offset_days` applied, like {@see self::hijri()} at noon. Used for anniversaries such as the
+     * Zakat day, where a picked calendar date stands for that day.
+     *
+     * @return array{day: int, month: int, year: int, month_name: string, month_name_en: string}
+     */
+    public function hijriOfDate(CarbonImmutable $date): array
+    {
+        $h = $this->jdnToIslamic($this->dayJdn($date) + (int) $this->settings->get('hijri_offset_days', 0));
+
+        return $h + ['month_name' => self::HIJRI_MONTHS_BN[$h['month']], 'month_name_en' => self::HIJRI_MONTHS_EN[$h['month']]];
+    }
+
+    /**
+     * The first Gregorian day on or after $from whose Hijri date (see {@see self::hijriOfDate()}) is
+     * $month/$day. A 30th falls on the 29th in a year where that month has only 29 days, so the
+     * anniversary never skips a year. Pure arithmetic over at most ~400 days.
+     */
+    public function nextHijriDate(int $month, int $day, CarbonImmutable $from): CarbonImmutable
+    {
+        $from = $from->startOfDay();
+        $base = $this->dayJdn($from) + (int) $this->settings->get('hijri_offset_days', 0);
+
+        for ($i = 0; $i <= 400; $i++) {
+            $h = $this->jdnToIslamic($base + $i);
+            if ($h['month'] !== $month) {
+                continue;
+            }
+            if ($h['day'] === $day || ($day === 30 && $h['day'] === 29 && $this->jdnToIslamic($base + $i + 1)['month'] !== $month)) {
+                return $from->addDays($i);
+            }
+        }
+
+        return $from;   // unreachable: every Hijri month recurs within one civil year
+    }
+
+    private function dayJdn(CarbonImmutable $date): int
+    {
+        return $this->gregorianToJdn((int) $date->format('Y'), (int) $date->format('n'), (int) $date->format('j'));
+    }
+
     // ── Sunset ───────────────────────────────────────────────────────────────────
 
     /** Local sunset for the calendar date of $moment at the configured location. */

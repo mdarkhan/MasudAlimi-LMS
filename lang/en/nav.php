@@ -36,6 +36,7 @@ return [
     'quran_stats' => 'Quran statistics',
     'quran' => 'Al-Quran',
     'hadith' => 'Hadith',
+    'zakat_day' => 'Zakat day',
     'al_hadith' => 'Al-Hadith',
     'zakat' => 'Zakat Calculator',
     'ask_ustaz' => 'Ask Ustaz',

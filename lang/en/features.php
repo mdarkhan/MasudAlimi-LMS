@@ -15,6 +15,7 @@ return [
     'review' => 'Wrong-question practice', 'review_hint' => 'Questions answered wrongly come back at spaced intervals.',
     'hadith' => 'Hadith reader', 'hadith_hint' => 'Public hadith pages — eight collections in Arabic and Bengali (the browser fetches the text directly; nothing is stored on the site).',
     'quran_bookmarks' => 'Quran bookmarks & hifz', 'quran_bookmarks_hint' => 'Signed-in readers keep bookmarks and memorisation progress in their account.',
+    'zakat_reminders' => 'Zakat day & reminders', 'zakat_reminders_hint' => 'Pick a Zakat day on the calculator (days left), and bell + email reminders before and on that day for signed-in users.',
     'announcements' => 'Announcements', 'announcements_hint' => 'Students’ “Announcements” page and the admin announcement sender.',
     'monthly_report' => 'Monthly report email', 'monthly_report_hint' => 'On the 1st of each month, last month’s figures go to the staff address.',
     'two_factor' => 'Two-step login (2FA)', 'two_factor_hint' => 'Staff may protect their login with an authenticator app.',

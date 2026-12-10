@@ -67,6 +67,12 @@ Route::middleware(['auth', 'feature:quran_bookmarks'])->group(function () {
 // Time-spent heartbeat (counters only) — two a minute per reader at most.
 Route::post('quran/usage', [QuranUsageController::class, 'store'])->middleware('throttle:12,1')->name('quran.usage');
 Route::post('zakat-calculator', [ZakatController::class, 'calculate'])->name('zakat.calculate');
+// Zakat day (owner 2026-12-10): anyone may look a date up; signed-in users keep it and get reminders.
+Route::get('zakat-calculator/day', [\App\Http\Controllers\ZakatDayController::class, 'info'])->middleware(['feature:zakat_reminders', 'throttle:60,1'])->name('zakat.day.info');
+Route::middleware(['auth', 'account.active', 'feature:zakat_reminders'])->group(function () {
+    Route::post('zakat-day', [\App\Http\Controllers\ZakatDayController::class, 'save'])->middleware('throttle:20,1')->name('zakat.day.save');
+    Route::delete('zakat-day', [\App\Http\Controllers\ZakatDayController::class, 'destroy'])->name('zakat.day.destroy');
+});
 
 Route::get('ask-ustaz', [AskUstazController::class, 'show'])->name('ask-ustaz.show');
 // Email-only; rate-limited per IP. The question is never persisted.
@@ -167,6 +173,7 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'role:student']
     Route::get('review', [Student\ReviewController::class, 'index'])->middleware('feature:review')->name('student.review.index');
     Route::post('review/answer', [Student\ReviewController::class, 'answer'])->middleware(['feature:review', 'throttle:120,1'])->name('student.review.answer');
     // Help & FAQ (owner 2026-12-08): the student-facing answers, grouped by section, with search and "was this helpful?".
+    Route::get('zakat-day', [\App\Http\Controllers\ZakatDayController::class, 'student'])->middleware('feature:zakat_reminders')->name('student.zakat-day');
     Route::get('help', [Student\HelpController::class, 'index'])->middleware('feature:help')->name('student.help.index');
     Route::post('help/{faq}/vote', [Student\HelpController::class, 'vote'])->middleware(['feature:help', 'throttle:60,1'])->name('student.help.vote');
     Route::get('certificates', [Student\CertificateController::class, 'index'])->middleware('feature:certificates')->name('student.certificates.index');

@@ -607,6 +607,15 @@ Ustaz, Zakat calculator and the calendar. Conventions, all centralised:
   and selling price per ভরি, a ভরি-আনা-রতি-গ্রাম weight helper with a karat choice, and the visitor's own price per METAL
   (`custom_gold_rate` / `custom_silver_rate` — a gold price must never become the silver Nisab). Money is shown with
   Bangladeshi grouping (১২,৩৪,৫৬৭.০০).
+- **Zakat day & reminders (owner 2026-12-10, feature switch `zakat_reminders`).** A person picks the date their Zakat
+  year began (the site's date picker); its HIJRI day/month (`CalendarService::hijriOfDate()`, offset applied, no sunset roll)
+  is their Zakat day every Hijri year (`nextHijriDate()`; a 30th falls on the 29th in a 29-day month). `ZakatDayService` is
+  the only writer of `zakat_days` (one per user: picked date, Hijri day/month, `remind_days` ⊂ [30,7,3,1,0], email on/off)
+  and `zakat_day_sends` (unique per Zakat day + year's date + days-before = the once-only guard). Card `public/_zakat_day`
+  on the calculator (anyone: `zakat.day.info` JSON shows days left / since; a guest's date stays in their localStorage
+  `zakat:day`, never sent to be stored) and on the student page `student.zakat-day`; signed-in users save it
+  (`zakat.day.save` / `.destroy`). `zakat:send-day-reminders` runs hourly, sends only from 08:00 Dhaka: bell (+ push) and
+  email. **No amount is ever stored** — the reminder only says Zakat is due on that day's wealth, with the calculator link.
 - **Calendar: `CalendarService` owns all date logic.** Gregorian (Dhaka), the *revised Bangladesh*
   Bangla calendar (Pohela Boishakh = 14 April; Choitro is 31 days when Feb of the epoch-year+1 is
   leap — NOT the West Bengal system), and the *tabular Islamic (civil)* Hijri calendar. The Hijri
