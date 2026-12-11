@@ -76,12 +76,14 @@ class AddSecurityHeaders
 
         $directives = [
             "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+            // Cloudflare Web Analytics (owner 2026-12-11): Cloudflare injects its beacon into every page; it loads from
+            // static.cloudflareinsights.com and reports to cloudflareinsights.com. The only outside script host.
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com",
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
             "font-src 'self' data: https://fonts.gstatic.com",
             "img-src 'self' data: blob: https:",
             "media-src 'self' data: blob: https:",
-            "connect-src 'self' https://api.alquran.cloud https://cdn.jsdelivr.net https://raw.githubusercontent.com ".implode(' ', $r2),
+            "connect-src 'self' https://api.alquran.cloud https://cdn.jsdelivr.net https://raw.githubusercontent.com https://cloudflareinsights.com ".implode(' ', $r2),
             'frame-src https://drive.google.com https://docs.google.com https://www.youtube-nocookie.com https://www.youtube.com',
             "worker-src 'self' blob:",
             "manifest-src 'self'",
