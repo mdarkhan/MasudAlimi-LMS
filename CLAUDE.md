@@ -804,7 +804,7 @@ something must never reach live by itself — the owner approves, then it is dep
   server does not (detected by `/etc/nginx/site-opts.d`; force with `SECURITY_HEADERS_BY_SERVER`). The app always sends
   `Permissions-Policy` and the **Content-Security-Policy**: scripts from this site only ('unsafe-inline' + 'unsafe-eval'
   stay — Alpine expressions, inline scripts, onchange handlers), `frame-ancestors 'none'`, `object-src 'none'`,
-  `base-uri`/`form-action 'self'`; outside hosts are an allow-list per feature (Google Fonts; Al Quran Cloud + jsDelivr;
+  `base-uri`/`form-action 'self'`; outside hosts are an allow-list per feature (Cloudflare Web Analytics — the beacon Cloudflare injects, script from `static.cloudflareinsights.com`, reports to `cloudflareinsights.com`, owner 2026-12-11; Google Fonts; Al Quran Cloud + jsDelivr;
   `*.r2.cloudflarestorage.com` + the `r2_public_url` host; Drive/Docs/YouTube frames); images and audio from any https.
   **A new outside script, font, frame or fetch host must be added to `policy()` or the browser blocks it.** Skipped
   while the Vite dev server runs.

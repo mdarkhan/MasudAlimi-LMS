@@ -46,6 +46,10 @@ class ProductionSecurityTest extends TestCase
         $this->assertStringContainsString("script-src 'self' 'unsafe-inline' 'unsafe-eval'", $csp);
         $this->assertStringContainsString("object-src 'none'", $csp);
         $this->assertStringContainsString('https://api.alquran.cloud', $csp);
+        // Cloudflare Web Analytics is the one outside script host, and may report back to its own endpoint.
+        preg_match("/script-src ([^;]+)/", $csp, $m);
+        $this->assertSame(["'self'", "'unsafe-inline'", "'unsafe-eval'", 'https://static.cloudflareinsights.com'], explode(' ', $m[1]));
+        $this->assertMatchesRegularExpression('/connect-src [^;]*https:\/\/cloudflareinsights\.com/', $csp);
     }
 
     public function test_csv_exports_neutralise_formula_injection_in_free_text_fields(): void
