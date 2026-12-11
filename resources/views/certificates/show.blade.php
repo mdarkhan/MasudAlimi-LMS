@@ -71,7 +71,7 @@
             @endforeach
 
             <div class="cert-body">
-                <img src="{{ asset('icons/icon-192.png') }}" alt="" class="cert-logo">
+                <img src="{{ logo_asset('icon-192.png') }}" alt="" class="cert-logo">
                 <p class="cert-bismillah font-arabic">بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>
                 <h1 class="cert-title">সনদপত্র</h1>
                 <p class="cert-title-en">Certificate of Completion</p>

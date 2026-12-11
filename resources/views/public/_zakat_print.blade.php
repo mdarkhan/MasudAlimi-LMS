@@ -81,6 +81,7 @@
         #zakat-sheet .zp-foot .row { display: flex; align-items: center; justify-content: space-between; gap: 4mm; font-size: 8pt; color: #5B6B64; }
         #zakat-sheet .zp-foot .brand { display: flex; align-items: center; gap: 2mm; color: #0B573F; font-weight: 800; font-size: 10.5pt; }
         #zakat-sheet .zp-foot .brand svg { width: 6.5mm; height: 6.5mm; }
+        #zakat-sheet .zp-foot .brand img { height: 7.5mm; width: auto; }
     </style>
 @endpush
 
@@ -224,7 +225,7 @@
         <div class="zp-foot">
             <div class="line"></div>
             <div class="row">
-                <span class="brand"><x-ui.logo-mark /> মাসউদ আলিমী</span>
+                <span class="brand"><x-ui.site-logo /> মাসউদ আলিমী</span>
                 <span>{{ preg_replace('#^https?://#', '', route('zakat.index')) }}</span>
                 <span>{{ __('zakat.p_printed') }}: <span x-text="printedAt"></span></span>
             </div>

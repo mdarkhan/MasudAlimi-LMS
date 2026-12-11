@@ -10,7 +10,7 @@
         {{-- Install --}}
         <div x-show="showInstall" x-cloak class="rounded-2xl border border-brand/25 bg-gradient-to-br from-brand-tint/70 to-card p-4">
             <div class="flex items-center gap-3">
-                <img src="{{ asset('icons/icon-192.png') }}" alt="" class="w-12 h-12 rounded-xl shadow-sm shrink-0" width="48" height="48">
+                <img src="{{ logo_asset('icon-192.png') }}" alt="" class="w-12 h-12 rounded-xl shadow-sm shrink-0" width="48" height="48">
                 <div class="flex-1 min-w-0">
                     <p class="font-bold text-ink">{{ __('pwa.install_title') }}</p>
                     <p class="text-xs text-muted mt-0.5">{{ __('pwa.install_body') }}</p>

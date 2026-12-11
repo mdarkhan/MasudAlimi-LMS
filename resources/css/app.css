@@ -833,6 +833,21 @@ html[data-design='manuscript'] .menu-sep { margin: 0.25rem 0; }
     75%, 100% { transform: rotate(360deg) scale(1); }
 }
 @keyframes loader-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+/* The full-colour emblem (Appearance::LOGOS, owner 2026-12-10) sits on a white tile and turns like a coin — a flat spin
+   would tip the arch and book upside down. */
+.loading-logo.is-image {
+    width: 5.5rem; height: 5.5rem; background: #fff;
+    box-shadow: 0 14px 34px -12px rgb(0 0 0 / .35), inset 0 0 0 1px rgb(0 0 0 / .04);
+    animation-name: logo-coin;
+}
+@keyframes logo-coin {
+    0% { transform: perspective(400px) rotateY(0) scale(1); }
+    55% { transform: perspective(400px) rotateY(360deg) scale(.94); }
+    75%, 100% { transform: perspective(400px) rotateY(360deg) scale(1); }
+}
+/* The emblem in headers/footers: a soft lift so its gold edges don't melt into a light page, a faint glow on dark. */
+.site-logo-mark { filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / .14)); }
+.dark .site-logo-mark { filter: drop-shadow(0 0 6px rgb(255 255 255 / .08)); }
 
 /* Welcome entrance — once, on the first panel page after signing in (base.blade.php sets html.enter-anim).
    Sections and the cards inside them rise into place in a quick cascade. */

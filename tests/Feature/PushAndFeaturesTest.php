@@ -61,8 +61,13 @@ class PushAndFeaturesTest extends TestCase
         $this->assertStringContainsString('manifest.webmanifest', $html);
         $this->assertStringContainsString('apple-touch-icon.png', $html);
         $this->assertFileExists(public_path('icons/maskable-512.png'));
-        $manifest = json_decode((string) file_get_contents(public_path('manifest.webmanifest')), true);
+        $manifest = $this->get(route('manifest'))->assertOk()->json();
         $this->assertSame('standalone', $manifest['display']);
+        // the icons follow the chosen logo (owner 2026-12-10), and every listed file exists
+        foreach ($manifest['icons'] as $icon) {
+            $this->assertStringContainsString('/images/logos/emblem/', $icon['src']);
+            $this->assertFileExists(public_path(parse_url($icon['src'], PHP_URL_PATH)));
+        }
     }
 
     public function test_switching_a_feature_off_hides_it_everywhere(): void

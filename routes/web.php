@@ -17,6 +17,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\PublicFeedbackController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\Student;
 use App\Http\Controllers\QuranController;
@@ -97,6 +98,7 @@ Route::get('form/{slug}', fn (string $slug) => redirect()->route('feedback.share
 Route::get('sitemap.xml', [SitemapController::class, 'sitemap'])->name('sitemap');
 Route::get('robots.txt', [SitemapController::class, 'robots'])->name('robots');
 Route::get('llms.txt', [SitemapController::class, 'llms'])->name('llms');
+Route::get('manifest.webmanifest', ManifestController::class)->name('manifest'); // app icons follow the chosen logo
 
 /*
  * Authentication

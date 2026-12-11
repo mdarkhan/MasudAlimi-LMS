@@ -4,7 +4,7 @@
 {{-- Header: the site mark (PNG — SVG is blocked by most mail clients) and the name --}}
 <x-slot:header>
 <x-mail::header :url="$site">
-<img src="{{ $site }}/images/mail/logo.png" width="56" height="56" alt="" style="display:block;margin:0 auto 10px;border-radius:14px;width:56px;height:56px;">
+<img src="{{ $site }}/images/logos/{{ app(\App\Services\Settings\Appearance::class)->logo() }}/mail.png" width="56" height="56" alt="" style="display:block;margin:0 auto 10px;border-radius:14px;width:56px;height:56px;">
 <span class="brand-name" style="display:block;">মাসউদ আলিমী</span>
 @if (filled($tagline))
 <span class="brand-tag" style="display:block;margin-top:4px;">{{ $tagline }}</span>

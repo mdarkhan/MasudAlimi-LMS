@@ -246,6 +246,16 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
   `overflow: clip; overflow-clip-margin: .25em` — same ellipsis, no sliced first letter. Don't put it back to hidden.
 - **The desktop sidebar keeps its scroll position** across page loads (`data-sidebar-scroll`, sessionStorage `sidebar-scroll`,
   restored by an inline script right after the nav so it never jumps; both designs' app layouts).
+- **Site logo collection (owner 2026-12-10)**: super admin → ডিজাইন ও রং → ওয়েবসাইটের লোগো (top section) picks `ui_logo` from
+  `Appearance::LOGOS` — `emblem` (default, the owner's calligraphic mihrab/pen/book) and `classic` (the original line drawing,
+  `x-ui.logo-mark`, kept in the collection). Each logo's files live in `public/images/logos/{key}/` with fixed names: `mark.webp`
+  (transparent, for pages; classic uses the inline SVG + `favicon.svg` instead), `icon-192/512`, `maskable-192/512`,
+  `apple-touch-icon`, `badge-96`, `favicon-32/64.png`, `favicon.ico`, `mail.png`, `og.jpg`. Render the mark with `x-ui.site-logo`
+  (or `x-ui.brand` for mark + name) and a file with `logo_asset('icon-192.png')` — never a hard-coded `/icons/...` path. The
+  manifest is served by `ManifestController` (`/manifest.webmanifest`) so app icons follow the choice; `public/icons/*` and
+  `favicon.ico` are only the defaults for the service worker and browsers that ask for `/favicon.ico`. **A new logo** = a new
+  folder with the same file names (the emblem set was made from the owner's PNG: white background removed, trimmed, white tiles
+  for icons) + an entry in `LOGOS` + both a light and dark check. Presentation only.
 - **Never put `@disabled` / `@checked` / `@selected` directives inside an `<x-...>`
   component tag** — it generates a dangling `endif`. Use a bound attribute
   (`:disabled="$expr"`) instead. Plain HTML elements are fine.

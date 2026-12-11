@@ -3,6 +3,10 @@
 return [
     'heading' => 'Design & colours',
     'intro' => 'Change the look of the whole site here — student, admin and public pages together. Only the look changes; every feature keeps working exactly the same.',
+    'logo_heading' => 'Website logo',
+    'logo_hint' => 'Shown in the header, footer, login page, loading screen, browser tab, phone app icon, e-mails, certificates and verse images. Left: light mode, right: dark mode; the small picture below is the app icon.',
+    'logo_count' => ':count logos in the collection',
+    'logo_app_icon' => 'App icon',
     'design_heading' => 'Design',
     'design_hint' => 'The style of menus, sidebar, buttons, icons and panels.',
     'palette_heading' => 'Panel colours',

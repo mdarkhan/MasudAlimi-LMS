@@ -1,9 +1,14 @@
 @props(['sub' => true, 'compact' => false])
-{{-- compact: the mark only (the phone app header) --}}
-{{-- The mark itself is x-ui.logo-mark (also the favicon's drawing). --}}
+{{-- compact: the mark only (the phone app header, the collapsed sidebar rail) --}}
+{{-- The mark follows the super admin's logo choice (Appearance::LOGOS): the full-colour emblem stands on its own;
+     the original line drawing (x-ui.logo-mark) sits on its green tile as before. --}}
 <a href="{{ url('/') }}" {{ $attributes->merge(['class' => 'flex items-center gap-2.5']) }} aria-label="মাসউদ আলিমী">
-    <span class="grid place-items-center w-10 h-10 rounded-xl bg-gradient-to-br from-panel-2 to-panel text-white shadow-sm shrink-0" aria-hidden="true">
-        <x-ui.logo-mark class="w-7 h-7" />
-    </span>
+    @if (app(\App\Services\Settings\Appearance::class)->logoIsSvg())
+        <span class="grid place-items-center w-10 h-10 rounded-xl bg-gradient-to-br from-panel-2 to-panel text-white shadow-sm shrink-0" aria-hidden="true">
+            <x-ui.logo-mark class="w-7 h-7" />
+        </span>
+    @else
+        <x-ui.site-logo class="site-logo-mark h-11 w-auto shrink-0" />
+    @endif
     @unless ($compact)<span class="font-black text-ink text-lg leading-none whitespace-nowrap">মাসউদ আলিমী</span>@endunless
 </a>

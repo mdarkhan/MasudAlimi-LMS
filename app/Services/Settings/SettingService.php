@@ -142,6 +142,7 @@ class SettingService
         'quran_ayah_mark' => ['default' => 'classic', 'type' => 'string', 'group' => 'appearance'],
         // Hadith pages: the Green Dome number badge (Appearance::HADITH_DOMES).
         'hadith_dome' => ['default' => 'classic', 'type' => 'string', 'group' => 'appearance'],
+        'ui_logo' => ['default' => 'emblem', 'type' => 'string', 'group' => 'appearance'],
 
         // Outgoing mail (super admin → "Email setup"). Defaults = the cPanel mailbox hello@masudalimi.com on its
         // server (use the server's own name: its TLS certificate does not cover mail.masudalimi.com), so the

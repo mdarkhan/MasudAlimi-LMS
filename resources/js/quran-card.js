@@ -11,13 +11,18 @@ const SIZES = { square: [1080, 1080], story: [1080, 1920] };
 const BN_FONT = `kalpurush, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Bengali', sans-serif`;
 const AR_FONT = `'Amiri Quran', 'Amiri', 'Scheherazade New', serif`;
 
+// The site logo the super admin chose (Appearance::LOGOS): base.blade.php puts its app icon on <html>. The original line
+// drawing (data-logo-svg="1") is drawn colour-swapped; the full-colour emblem's icon already is a white tile.
+const LOGO_ICON = document.documentElement.dataset.logoIcon || '/icons/icon-192.png';
+const LOGO_IS_DRAWING = document.documentElement.dataset.logoSvg === '1';
+
 let logoPromise = null;
 function logo() {
     logoPromise ??= new Promise((resolve) => {
         const img = new Image();
         img.onload = () => resolve(img);
         img.onerror = () => resolve(null);
-        img.src = '/icons/icon-192.png';
+        img.src = LOGO_ICON;
     });
     return logoPromise;
 }
@@ -240,7 +245,7 @@ export async function drawVerseCard(d) {
         roundRect(ctx, 80, top - 34, 68, 68, 18);
         ctx.fill();
         ctx.restore();
-        ctx.drawImage(invertedLogo(img), 80, top - 34, 68, 68);
+        ctx.drawImage(LOGO_IS_DRAWING ? invertedLogo(img) : img, 80, top - 34, 68, 68);
     }
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'left';

@@ -13,18 +13,23 @@
     $look = app(\App\Services\Settings\Appearance::class);
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth" data-design="{{ $look->design() }}" data-palette="{{ $look->palette($area) }}" data-area="{{ $area }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth" data-design="{{ $look->design() }}" data-palette="{{ $look->palette($area) }}" data-area="{{ $area }}" data-logo-icon="{{ logo_asset('icon-192.png') }}" data-logo-svg="{{ $look->logoIsSvg() ? 1 : 0 }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $fullTitle }}</title>
-    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    {{-- Browser-tab icon = the super admin's logo choice (Appearance::LOGOS). --}}
+    @if ($look->logoIsSvg())
+        <link rel="icon" href="{{ logo_asset('favicon.svg') }}" type="image/svg+xml">
+    @endif
+    <link rel="icon" href="{{ logo_asset('favicon-32.png') }}" type="image/png" sizes="32x32">
+    <link rel="icon" href="{{ logo_asset('favicon-64.png') }}" type="image/png" sizes="64x64">
     @php $pwaOn = \App\Support\Features::on('pwa'); $pushOn = \App\Support\Features::on('push'); @endphp
     @if ($pwaOn)
         {{-- Installable as a phone app (owner 2026-12-08): the logo as the home-screen icon. --}}
-        <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
-        <link rel="apple-touch-icon" href="{{ asset('icons/apple-touch-icon.png') }}">
+        <link rel="manifest" href="{{ route('manifest') }}">
+        <link rel="apple-touch-icon" href="{{ logo_asset('apple-touch-icon.png') }}">
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-title" content="মাসউদ আলিমী">
@@ -45,7 +50,7 @@
     <meta property="og:title" content="{{ $title ?: 'মাসউদ আলিমী' }}">
     @if ($description)<meta property="og:description" content="{{ $description }}">@endif
     @if ($canonical)<meta property="og:url" content="{{ $canonical }}">@endif
-    @php $shareImage = $ogImage ?: asset('images/og-default.jpg'); @endphp
+    @php $shareImage = $ogImage ?: logo_asset('og.jpg'); @endphp
     <meta property="og:image" content="{{ $shareImage }}">
     @unless ($ogImage)<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">@endunless
     <meta property="og:locale" content="{{ app()->getLocale() === 'en' ? 'en_US' : 'bn_BD' }}">
@@ -61,7 +66,7 @@
         <script type="application/ld+json">{!! json_encode([
             '@context' => 'https://schema.org',
             '@graph' => [
-                ['@type' => 'Organization', '@id' => url('/').'#org', 'name' => 'মাসউদ আলিমী', 'alternateName' => 'Masud Alimi', 'url' => url('/'), 'logo' => asset('icons/icon-512.png'),
+                ['@type' => 'Organization', '@id' => url('/').'#org', 'name' => 'মাসউদ আলিমী', 'alternateName' => 'Masud Alimi', 'url' => url('/'), 'logo' => logo_asset('icon-512.png'),
                  'description' => 'কুরআন, তাফসির ও সীরাত শিক্ষার একটি নির্ভরযোগ্য মাধ্যম', 'inLanguage' => 'bn'],
                 ['@type' => 'WebSite', '@id' => url('/').'#site', 'name' => 'মাসউদ আলিমী', 'url' => url('/'), 'inLanguage' => 'bn', 'publisher' => ['@id' => url('/').'#org'],
                  'potentialAction' => ['@type' => 'SearchAction', 'target' => route('search.index').'?q={search_term_string}', 'query-input' => 'required name=search_term_string']],

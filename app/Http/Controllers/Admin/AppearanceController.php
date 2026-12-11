@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Super admin → Design & colours: the site-wide design (Glass / Manuscript) and two colour palettes —
+ * Super admin → Design & colours: the site logo (from a collection), the site-wide design (Glass / Manuscript) and two colour palettes —
  * one for the logged-in panels, one for the public pages.
  * Presentation only — both are read by App\Services\Settings\Appearance; no feature depends on them.
  */
@@ -38,6 +38,8 @@ class AppearanceController extends Controller
             'ayahMarks' => Appearance::AYAH_MARKS,
             'hadithDome' => $this->appearance->hadithDome(),
             'hadithDomes' => Appearance::HADITH_DOMES,
+            'logo' => $this->appearance->logo(),
+            'logos' => Appearance::LOGOS,
         ]);
     }
 
@@ -50,6 +52,7 @@ class AppearanceController extends Controller
             'quran_accent' => ['sometimes', 'string', Rule::in(array_keys(Appearance::QURAN_ACCENTS))],
             'quran_ayah_mark' => ['sometimes', 'string', Rule::in(array_keys(Appearance::AYAH_MARKS))],
             'hadith_dome' => ['sometimes', 'string', Rule::in(array_keys(Appearance::HADITH_DOMES))],
+            'ui_logo' => ['sometimes', 'string', Rule::in(array_keys(Appearance::LOGOS))],
         ]);
 
         $before = [
@@ -59,6 +62,7 @@ class AppearanceController extends Controller
             'quran_accent' => $this->appearance->quranAccent(),
             'quran_ayah_mark' => $this->appearance->ayahMark(),
             'hadith_dome' => $this->appearance->hadithDome(),
+            'ui_logo' => $this->appearance->logo(),
         ];
         $this->settings->set($data, $request->user());
         $this->audit->log('settings.appearance_updated', null, $before, $data, $request->user());
