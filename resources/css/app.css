@@ -1093,7 +1093,30 @@ html.dp-open { overflow: hidden; }
     transition: background-color .12s, color .12s;
 }
 .quran-tool:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
-.quran-ayah.is-playing .quran-tool:first-of-type { background: var(--brand); color: var(--brand-ink); }
+.quran-ayah.is-playing .quran-play { background: var(--brand); color: var(--brand-ink); }
+/* Hifz (owner 2026-12-11): a memorised verse is plainly marked — green bar at its start edge, a "memorised" tag, and the
+   brain button filled green — and a short confirmation appears after each tap. */
+.quran-ayah.is-memorized { box-shadow: inset 3px 0 0 #10b981; }
+[dir='rtl'] .quran-ayah.is-memorized { box-shadow: inset -3px 0 0 #10b981; }
+.quran-hifz.is-on { background: #059669; color: #fff; }
+.quran-hifz.is-on:hover { background: #047857; color: #fff; }
+.quran-hifz-tag { display: inline-flex; align-items: center; gap: .25rem; margin-bottom: .5rem; padding: .1rem .6rem .1rem .45rem;
+    border-radius: 999px; font-size: .75rem; font-weight: 700; color: #047857; background: color-mix(in srgb, #10b981 14%, transparent); }
+html.dark .quran-hifz-tag { color: #6ee7b7; background: color-mix(in srgb, #10b981 18%, transparent); }
+.quran-hifz-bar { margin: .85rem auto 0; max-width: 26rem; }
+.quran-chip { display: inline-flex; align-items: center; gap: .35rem; height: 2rem; padding: 0 .8rem; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--card); color: var(--muted); font-size: .78rem; font-weight: 700;
+    transition: background-color .15s, color .15s, border-color .15s; }
+.quran-chip:hover { color: var(--ink); border-color: color-mix(in srgb, #10b981 45%, var(--line)); }
+.quran-chip.is-on { background: #059669; border-color: #059669; color: #fff; }
+/* Revision mode: the verse's Arabic and meaning stay blurred until tapped */
+.quran-veiled { cursor: pointer; }
+.quran-veiled .quran-text, .quran-veiled [lang='bn'], .quran-veiled [lang='en'] { filter: blur(9px); user-select: none; transition: filter .2s; }
+.quran-veil-hint { display: inline-flex; margin-bottom: .4rem; font-size: .72rem; font-weight: 700; color: var(--muted); }
+.quran-hifz-toast { position: fixed; z-index: 40; inset-inline: 0; margin-inline: auto; bottom: calc(1.25rem + env(safe-area-inset-bottom));
+    width: max-content; max-width: calc(100vw - 2rem); display: flex; align-items: center; gap: .5rem; padding: .7rem 1.1rem;
+    border-radius: 999px; background: #065f46; color: #fff; font-size: .875rem; font-weight: 700; box-shadow: 0 10px 30px rgb(0 0 0 / .25); }
+.quran-hifz-toast.with-player { bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
 .quran-text { line-height: 2.1; color: var(--ink); text-align: right; word-spacing: .05em; }
 /* Verse-end marker (owner 2026-12-07): the Amiri Quran ayah ornament (U+06DD) in gold, a deep green oval behind
    its open middle, and the number in cream Arabic digits on top. The oval's size/centre are tuned to that glyph —
