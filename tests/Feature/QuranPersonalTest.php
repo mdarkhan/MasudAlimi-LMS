@@ -64,5 +64,18 @@ class QuranPersonalTest extends TestCase
     {
         $this->get(route('quran.show', 36))->assertOk()->assertSee('\\u0022me\\u0022:null', false);
         $this->postJson(route('quran.bookmark'), ['surah' => 36, 'ayah' => 1])->assertUnauthorized();
+        $this->postJson(route('quran.hifz.surah'), ['surah' => 1, 'memorised' => true])->assertUnauthorized();
+        $this->assertSame(0, DB::table('quran_hifz_ayahs')->count());
+    }
+
+    public function test_every_personal_route_is_hidden_when_the_feature_is_off(): void
+    {
+        $s = $this->makeStudent();
+        app(\App\Services\Settings\SettingService::class)->set(['feature_quran_bookmarks' => false]);
+
+        $this->actingAs($s)->postJson(route('quran.bookmark'), ['surah' => 36, 'ayah' => 1])->assertNotFound();
+        $this->actingAs($s)->postJson(route('quran.hifz'), ['surah' => 1, 'ayah' => 1])->assertNotFound();
+        $this->actingAs($s)->postJson(route('quran.hifz.surah'), ['surah' => 1, 'memorised' => true])->assertNotFound();
+        $this->assertSame(0, DB::table('quran_hifz_ayahs')->count());
     }
 }

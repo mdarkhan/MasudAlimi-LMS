@@ -64,8 +64,8 @@ Route::middleware(['auth', 'feature:quran_bookmarks'])->group(function () {
     Route::get('quran/mine', [\App\Http\Controllers\QuranPersonalController::class, 'index'])->name('quran.mine');
     Route::post('quran/bookmarks', [\App\Http\Controllers\QuranPersonalController::class, 'bookmark'])->middleware('throttle:60,1')->name('quran.bookmark');
     Route::post('quran/hifz', [\App\Http\Controllers\QuranPersonalController::class, 'hifz'])->middleware('throttle:60,1')->name('quran.hifz');
-});
     Route::post('quran/hifz/surah', [\App\Http\Controllers\QuranPersonalController::class, 'hifzSurah'])->middleware('throttle:30,1')->name('quran.hifz.surah');
+});
 // Time-spent heartbeat (counters only) — two a minute per reader at most.
 Route::post('quran/usage', [QuranUsageController::class, 'store'])->middleware('throttle:12,1')->name('quran.usage');
 
