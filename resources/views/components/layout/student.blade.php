@@ -38,6 +38,9 @@
     if (\App\Support\Features::on('zakat_reminders')) {
         $nav[] = ['label' => __('nav.zakat_day'), 'group' => 'account', 'href' => route('student.zakat-day'), 'icon' => 'calendar', 'active' => request()->routeIs('student.zakat-day')];
     }
+    if (\App\Support\Features::on('games')) {
+        $nav[] = ['label' => __('nav.games'), 'group' => 'learning', 'href' => route('games.index'), 'icon' => 'game', 'active' => request()->routeIs('games.*')];
+    }
     if (\App\Support\Features::on('help')) {
         $nav[] = ['label' => __('nav.help'), 'group' => 'account', 'href' => route('student.help.index'), 'icon' => 'sparkles', 'active' => request()->routeIs('student.help.*')];
     }

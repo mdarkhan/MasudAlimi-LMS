@@ -68,6 +68,13 @@ Route::middleware(['auth', 'feature:quran_bookmarks'])->group(function () {
     Route::post('quran/hifz/surah', [\App\Http\Controllers\QuranPersonalController::class, 'hifzSurah'])->middleware('throttle:30,1')->name('quran.hifz.surah');
 // Time-spent heartbeat (counters only) — two a minute per reader at most.
 Route::post('quran/usage', [QuranUsageController::class, 'store'])->middleware('throttle:12,1')->name('quran.usage');
+
+// খেলাঘর — daily games (owner 2026-12-11). Open to all; a game that needs an identity asks guests to sign in.
+Route::middleware('feature:games')->group(function () {
+    Route::get('games', [\App\Http\Controllers\GameController::class, 'index'])->name('games.index');
+    Route::get('games/{game}', [\App\Http\Controllers\GameController::class, 'show'])->where('game', '[a-z_]+')->name('games.show');
+    Route::post('games/{game}/answer', [\App\Http\Controllers\GameController::class, 'answer'])->where('game', '[a-z_]+')->middleware('throttle:60,1')->name('games.answer');
+});
 Route::post('zakat-calculator', [ZakatController::class, 'calculate'])->name('zakat.calculate');
 // Zakat day (owner 2026-12-10): anyone may look a date up; signed-in users keep it and get reminders.
 Route::get('zakat-calculator/day', [\App\Http\Controllers\ZakatDayController::class, 'info'])->middleware(['feature:zakat_reminders', 'throttle:60,1'])->name('zakat.day.info');
@@ -430,6 +437,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
     // Al-Quran page usage (time read / listened) — counters only, any admin may look.
     Route::get('quran-stats', [Admin\QuranStatsController::class, 'index'])->name('quran-stats.index');
     Route::get('stats', [Admin\SiteStatsController::class, 'index'])->name('stats.index');
+    Route::get('games', [Admin\GameStatsController::class, 'index'])->middleware('feature:games')->name('games.index');
 
     // Daily amol tracker — read-only checklists plus a per-day comment.
     Route::middleware('perm:amol.view')->group(function () {

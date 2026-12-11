@@ -25,6 +25,7 @@ final class Features
         'zakat_reminders' => 'calendar',
         'announcements' => 'megaphone',
         'help' => 'sparkles',
+        'games' => 'game',
         'monthly_report' => 'document',
         'two_factor' => 'shield',
         'backups' => 'archive',
