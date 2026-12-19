@@ -88,4 +88,75 @@ class NoticeTest extends TestCase
             'ends_at' => now()->format('Y-m-d\TH:i'),
         ])->assertSessionHasErrors('ends_at');
     }
+
+    // ── Display options (owner 2026-12-20) ──────────────────────────────────────────
+
+    public function test_a_ticker_notice_scrolls_under_the_header_on_public_pages_and_a_card_only_notice_does_not(): void
+    {
+        $this->notice(['title' => 'নতুন কোর্স: সূরা নূর', 'body' => 'বিস্তারিত', 'show_ticker' => true, 'show_card' => false,
+            'link_url' => '/course/nur', 'link_label' => 'রেজিস্ট্রেশন করুন']);
+        $this->notice(['title' => 'শুধু কার্ড', 'body' => 'কার্ডের লেখা']);
+
+        $html = $this->get(route('quran.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('notice-ticker', $html);
+        $this->assertStringContainsString('নতুন কোর্স: সূরা নূর', $html);
+        $this->assertStringContainsString('href="/course/nur"', $html);
+        $this->assertStringNotContainsString('শুধু কার্ড', $html);
+
+        // On the homepage the ticker-only notice has no card; the card-only one has no ticker line.
+        $this->get(route('home'))->assertOk()->assertSee('কার্ডের লেখা')->assertDontSee('বিস্তারিত');
+    }
+
+    public function test_no_ticker_markup_when_no_notice_asks_for_it(): void
+    {
+        $this->notice(['body' => 'সাধারণ নোটিশ']);
+        $this->assertStringNotContainsString('notice-ticker', $this->get(route('home'))->getContent());
+    }
+
+    public function test_an_inline_numbered_notice_renders_as_a_list_with_labels(): void
+    {
+        $this->notice(['tone' => 'announcement', 'title' => 'নতুন কোর্স',
+            'body' => 'ভূমিকা কথা। ১. পরিচালক: উস্তায। ২. পদ্ধতি: অফলাইন। ৩. দিন: শনিবার। শুরু: ২ জানুয়ারি']);
+
+        $this->get(route('home'))->assertOk()
+            ->assertSee('ভূমিকা কথা।')
+            ->assertSeeInOrder(['<ol', 'পরিচালক:', 'উস্তায।', 'পদ্ধতি:', 'দিন:', '</ol>', 'শুরু: ২ জানুয়ারি'], false)
+            ->assertSee(__('notices.tone_announcement'));
+    }
+
+    public function test_a_stray_number_in_a_sentence_is_not_a_list(): void
+    {
+        $blocks = \App\Support\PointList::parse('ফি ৭০০ টাকা। ক্লাস ৫. তারিখে নয়, ১ ঘণ্টা।');
+        $this->assertSame([], $blocks['items']);
+        $this->assertCount(1, $blocks['intro']);
+
+        $lines = \App\Support\PointList::parse("শিরোনাম\n1. এক\n2. দুই\nশেষ");
+        $this->assertSame(['এক', 'দুই'], array_column($lines['items'], 'text'));
+        $this->assertSame(['শিরোনাম'], $lines['intro']);
+        $this->assertSame(['শেষ'], $lines['outro']);
+    }
+
+    public function test_admin_saves_title_tone_places_and_button(): void
+    {
+        $this->actingAs($this->makeAdmin())->post(route('admin.notices.store'), [
+            'title' => 'নতুন কোর্স', 'body' => 'লেখা', 'tone' => 'announcement', 'priority' => 0, 'audience' => 'all',
+            'show_ticker' => '1', 'link_url' => '/course/nur', 'link_label' => 'রেজিস্ট্রেশন', 'is_active' => '1',
+        ])->assertSessionHasNoErrors();
+
+        $n = Notice::query()->sole();
+        $this->assertSame(['নতুন কোর্স', 'announcement', false, true, '/course/nur'], [$n->title, $n->tone, $n->show_card, $n->show_ticker, $n->link_url]);
+    }
+
+    public function test_a_notice_must_show_somewhere_and_links_must_be_safe(): void
+    {
+        $admin = $this->makeAdmin();
+        $base = ['body' => 'লেখা', 'tone' => 'info', 'priority' => 0, 'audience' => 'all'];
+
+        $this->actingAs($admin)->post(route('admin.notices.store'), $base)->assertSessionHasErrors('show_card');
+        foreach (['javascript:alert(1)', '//evil.example', 'data:text/html,x'] as $bad) {
+            $this->actingAs($admin)->post(route('admin.notices.store'), $base + ['show_card' => '1', 'link_url' => $bad])
+                ->assertSessionHasErrors('link_url');
+        }
+        $this->assertSame(0, Notice::query()->count());
+    }
 }

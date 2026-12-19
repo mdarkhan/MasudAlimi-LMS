@@ -96,6 +96,7 @@
                 </nav>
             </div>
         </header>
+        <x-ui.notice-ticker />
 
         <main id="main" tabindex="-1" class="flex-1">
             {{ $slot }}

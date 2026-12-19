@@ -64,6 +64,7 @@ class PublicController extends Controller
             'notices' => Notice::query()
                 ->activeAt()
                 ->forAudience(Notice::AUDIENCE_PUBLIC)
+                ->where('show_card', true)
                 ->orderByDesc('priority')
                 ->limit(3)
                 ->get(),

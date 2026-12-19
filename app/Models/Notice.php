@@ -7,12 +7,15 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['body', 'is_active', 'starts_at', 'ends_at', 'priority', 'audience', 'created_by'])]
+#[Fillable(['title', 'body', 'tone', 'show_card', 'show_ticker', 'link_url', 'link_label', 'is_active', 'starts_at', 'ends_at', 'priority', 'audience', 'created_by'])]
 class Notice extends Model
 {
     public const AUDIENCE_PUBLIC = 'public';
     public const AUDIENCE_STUDENTS = 'students';
     public const AUDIENCE_ALL = 'all';
+
+    /** Look of a notice (owner 2026-12-20): announcement = brand green + megaphone, info = blue, urgent = red + warning. */
+    public const TONES = ['announcement', 'info', 'urgent'];
 
     protected function casts(): array
     {
@@ -21,6 +24,8 @@ class Notice extends Model
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'priority' => 'integer',
+            'show_card' => 'boolean',
+            'show_ticker' => 'boolean',
         ];
     }
 
@@ -47,5 +52,30 @@ class Notice extends Model
     public function scopeForAudience(Builder $query, string $audience): void
     {
         $query->whereIn('audience', array_unique([$audience, self::AUDIENCE_ALL]));
+    }
+
+    /** Live public notices that asked for the scrolling line under the header, highest priority first. */
+    public static function ticker(): \Illuminate\Support\Collection
+    {
+        return static::query()->activeAt()->forAudience(self::AUDIENCE_PUBLIC)
+            ->where('show_ticker', true)
+            ->orderByDesc('priority')->orderByDesc('id')
+            ->get();
+    }
+
+    /** The one short line the ticker shows: the title, else the start of the body. */
+    public function tickerText(): string
+    {
+        return $this->title ?: \Illuminate\Support\Str::limit(preg_replace('/\s+/u', ' ', $this->body), 160);
+    }
+
+    /**
+     * The body split for display: paragraphs, a numbered list and paragraphs after it (App\Support\PointList).
+     *
+     * @return array{intro: list<string>, items: list<array{label: ?string, text: string}>, outro: list<string>}
+     */
+    public function contentBlocks(): array
+    {
+        return \App\Support\PointList::parse($this->body);
     }
 }

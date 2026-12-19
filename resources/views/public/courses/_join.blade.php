@@ -6,9 +6,43 @@
     <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-panel to-panel-2 p-5 sm:p-6 text-white shadow-(--shadow-soft)">
         <div class="absolute inset-0 geo-accent opacity-60" aria-hidden="true"></div>
         <div class="relative">
-            @if ($access === 'student')
+            @if ($course->requiresEnrollment() && $access !== 'student')
+                {{-- A course that takes registrations (owner 2026-12-20) --}}
+                @php $left = $course->seatsLeft(); $open = $course->registrationOpenAt(); @endphp
+                <span class="w-11 h-11 rounded-2xl bg-white/15 ring-1 ring-white/25 grid place-items-center mb-4"><x-ui.icon name="user-plus" class="w-6 h-6" /></span>
+                <h3 class="text-lg font-black">{{ $open ? __('registration.join_title') : __('registration.closed_title') }}</h3>
+                @if ($course->hasFee())
+                    <p class="mt-3 text-3xl font-black tabular-nums">{{ __('registration.fee_amount', ['amount' => bn(number_format($course->fee))]) }}</p>
+                    <p class="text-xs text-white/75">{{ __('registration.scholarship_available') }}</p>
+                @endif
+                @if ($open && $course->seats)
+                    <div class="mt-4">
+                        <div class="flex justify-between text-xs text-white/80 mb-1">
+                            <span>{{ $left > 0 ? __('registration.seats_left', ['left' => bn($left), 'total' => bn($course->seats)]) : __('registration.seats_full') }}</span>
+                        </div>
+                        <div class="h-2 rounded-full bg-white/20 overflow-hidden"><div class="h-full rounded-full bg-amber-300" style="width: {{ min(100, round(($course->seats - (int) $left) / $course->seats * 100)) }}%"></div></div>
+                    </div>
+                @endif
+                @if ($open && $course->registration_closes_at)
+                    <p class="mt-3 text-sm text-white/85 flex items-center gap-1.5"><x-ui.icon name="flag" class="w-4 h-4" /> {{ __('registration.closes_on', ['date' => dt_label($course->registration_closes_at)]) }}</p>
+                @endif
+                @if ($open || auth()->check())
+                    <a href="{{ route('courses.register', $course) }}"
+                       class="press mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 font-bold text-emerald-900 hover:bg-white/90">
+                        {{ $open ? ($left === 0 ? __('registration.cta_waitlist') : __('registration.cta')) : __('registration.my_status') }} <x-ui.icon name="chevron" class="w-4 h-4" />
+                    </a>
+                @else
+                    <p class="mt-3 text-sm text-white/80">{{ __('registration.closed') }}</p>
+                @endif
+            @elseif ($access === 'student')
                 <span class="w-11 h-11 rounded-2xl bg-white/15 ring-1 ring-white/25 grid place-items-center mb-4"><x-ui.icon name="check" class="w-6 h-6" /></span>
                 <h3 class="text-lg font-black">{{ __('public.course_open_title') }}</h3>
+                @if ($course->group_link)
+                    <a href="{{ $course->group_link }}" target="_blank" rel="noopener"
+                       class="press mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-white/15 ring-1 ring-white/30 px-4 py-2.5 font-bold text-white hover:bg-white/25">
+                        <x-ui.icon name="group" class="w-4 h-4" /> {{ __('registration.join_group') }}
+                    </a>
+                @endif
                 <a href="{{ route('student.courses.index', ['course' => $course->slug]) }}"
                    class="press mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 font-bold text-emerald-900 hover:bg-white/90">
                     {{ __('public.course_open_cta') }} <x-ui.icon name="chevron" class="w-4 h-4" />

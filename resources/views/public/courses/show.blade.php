@@ -38,7 +38,16 @@
                         <x-ui.icon name="volume" class="w-4 h-4" /> {{ __('public.course_free_summary', ['count' => bn($free)]) }}
                     </span>
                 @endif
+                @if ($course->registrationOpenAt())
+                    <a href="{{ route('courses.register', $course) }}" class="rounded-full bg-amber-300 px-3.5 py-1.5 font-bold text-amber-950 flex items-center gap-1.5 hover:bg-amber-200">
+                        <span class="relative flex w-2 h-2"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-700 opacity-60"></span><span class="relative inline-flex w-2 h-2 rounded-full bg-amber-800"></span></span>
+                        {{ __('registration.open_badge') }}
+                    </a>
+                @endif
             </div>
+            @if ($course->requiresEnrollment())
+                <div class="mt-5">@include('public.courses._facts', ['course' => $course, 'variant' => 'hero'])</div>
+            @endif
         </div>
     </section>
 
@@ -48,13 +57,31 @@
         @endif
 
         <div class="grid gap-6 lg:grid-cols-[1fr_20rem] items-start">
-            {{-- Class list --}}
+            {{-- Class list (and, for a course that takes registrations, its details first) --}}
             <section>
+                @php $blocks = $course->requiresEnrollment() ? $course->detailBlocks() : null; @endphp
+                @if ($blocks && ($blocks['items'] !== [] || $blocks['intro'] !== []))
+                    <h2 class="text-xl font-black text-ink mb-4 flex items-center gap-2">
+                        <span class="w-1.5 h-6 rounded-full bg-brand" aria-hidden="true"></span>{{ __('registration.details') }}
+                    </h2>
+                    <div class="mb-8 rounded-2xl border border-line bg-card p-5 sm:p-6">
+                        @foreach ($blocks['intro'] as $p)<p class="text-ink leading-relaxed mb-4">{{ $p }}</p>@endforeach
+                        <ol class="grid gap-x-8 gap-y-3 md:grid-cols-2">
+                            @foreach ($blocks['items'] as $i => $item)
+                                <li class="flex items-start gap-3">
+                                    <span class="mt-0.5 grid place-items-center w-6 h-6 shrink-0 rounded-full bg-brand-tint text-brand-strong text-xs font-bold tabular-nums">{{ bn($i + 1) }}</span>
+                                    <span class="min-w-0 leading-relaxed text-sm">@if ($item['label'])<strong class="text-ink">{{ $item['label'] }}:</strong> @endif<span class="text-muted">{{ $item['text'] }}</span></span>
+                                </li>
+                            @endforeach
+                        </ol>
+                        @foreach ($blocks['outro'] as $p)<p class="text-ink leading-relaxed mt-4">{{ $p }}</p>@endforeach
+                    </div>
+                @endif
                 <h2 class="text-xl font-black text-ink mb-4 flex items-center gap-2">
                     <span class="w-1.5 h-6 rounded-full bg-brand" aria-hidden="true"></span>{{ __('public.course_classes') }}
                 </h2>
                 @if ($lessons->isEmpty())
-                    <x-ui.empty :title="__('public.course_no_lessons')" />
+                    <x-ui.empty :title="$course->requiresEnrollment() ? __('registration.no_lessons_yet') : __('public.course_no_lessons')" />
                 @else
                     <ol class="rounded-2xl border border-line bg-card divide-y divide-line overflow-hidden">
                         @foreach ($lessons as $i => $lesson)

@@ -108,7 +108,12 @@ class User extends Authenticatable
     /** Whether this student may open the lessons and official exams of the given course. */
     public function canAccessCourse(?int $courseId): bool
     {
-        if ($courseId === null || $this->course_access !== self::ACCESS_ENROLLMENT) {
+        if ($courseId === null) {
+            return true;
+        }
+
+        // Self sign-ups need enrolment for every course; everyone needs it for a course that uses registration.
+        if ($this->course_access !== self::ACCESS_ENROLLMENT && ! in_array($courseId, Course::gatedIds(), true)) {
             return true;
         }
 
@@ -118,11 +123,20 @@ class User extends Authenticatable
     /** Ids of the courses this student may open, or null when every course is open. @return list<int>|null */
     public function accessibleCourseIds(): ?array
     {
-        if ($this->course_access !== self::ACCESS_ENROLLMENT) {
+        $enrolled = fn () => $this->enrolledCourses()->pluck('courses.id')->map(fn ($id) => (int) $id)->all();
+
+        if ($this->course_access === self::ACCESS_ENROLLMENT) {
+            return $enrolled();
+        }
+
+        $gated = Course::gatedIds();
+        if ($gated === []) {
             return null;
         }
 
-        return $this->enrolledCourses()->pluck('courses.id')->map(fn ($id) => (int) $id)->all();
+        $blocked = array_diff($gated, $enrolled());
+
+        return Course::query()->whereNotIn('id', $blocked)->pluck('id')->map(fn ($id) => (int) $id)->all();
     }
 
     public function isActive(): bool

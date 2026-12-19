@@ -23,18 +23,15 @@ class NoticeController extends Controller
 
     public function store(NoticeRequest $request): RedirectResponse
     {
-        $notice = Notice::query()->create($request->validated() + [
-            'is_active' => $request->boolean('is_active'),
-            'created_by' => $request->user()->getKey(),
-        ]);
-        $this->audit->log('notice.created', $notice, after: ['audience' => $notice->audience, 'priority' => $notice->priority]);
+        $notice = Notice::query()->create($request->noticeData() + ['created_by' => $request->user()->getKey()]);
+        $this->audit->log('notice.created', $notice, after: ['audience' => $notice->audience, 'priority' => $notice->priority, 'show_ticker' => $notice->show_ticker]);
 
         return back()->with('success', __('notices.saved'));
     }
 
     public function update(NoticeRequest $request, Notice $notice): RedirectResponse
     {
-        $notice->update($request->validated() + ['is_active' => $request->boolean('is_active')]);
+        $notice->update($request->noticeData());
         $this->audit->log('notice.updated', $notice, after: ['audience' => $notice->audience, 'is_active' => $notice->is_active]);
 
         return back()->with('success', __('notices.saved'));

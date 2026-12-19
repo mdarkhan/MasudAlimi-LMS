@@ -9,11 +9,11 @@
     </div>
 
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        @foreach ($allCourses as $course)
+        @foreach ($panelCourses as $course)
             @php
                 $enrolled = in_array($course->id, $allowed, true);
                 $req = $requests->get($course->id);
-                $pending = ! $enrolled && $req?->status === \App\Models\CourseEnrollmentRequest::PENDING;
+                $pending = ! $enrolled && $req?->isOpen();
                 $rejected = ! $enrolled && $req?->status === \App\Models\CourseEnrollmentRequest::REJECTED;
             @endphp
             <div id="course-{{ $course->id }}" @class([
@@ -26,7 +26,7 @@
                     @if ($enrolled)
                         <x-ui.badge color="brand"><x-ui.icon name="check" class="w-3 h-3" /> {{ __('enrollment.enrolled') }}</x-ui.badge>
                     @elseif ($pending)
-                        <x-ui.badge color="warning">{{ __('enrollment.pending') }}</x-ui.badge>
+                        <x-ui.badge color="warning">{{ __('enrollment.status_'.$req->status) }}</x-ui.badge>
                     @elseif ($rejected)
                         <x-ui.badge color="danger">{{ __('enrollment.rejected') }}</x-ui.badge>
                     @else
@@ -46,6 +46,13 @@
                         @if ($rejected && $req->decision_note)
                             <p class="text-xs text-muted mb-2">{{ __('enrollment.note') }}: {{ $req->decision_note }}</p>
                         @endif
+                        @if ($course->requiresEnrollment())
+                            @if ($course->registrationOpenAt())
+                                <x-ui.button :href="route('courses.register', $course)" size="sm" class="w-full">{{ __('registration.cta') }}</x-ui.button>
+                            @else
+                                <p class="text-xs text-muted">{{ __('registration.closed_short') }}</p>
+                            @endif
+                        @else
                         <form method="POST" action="{{ route('student.courses.apply', $course) }}" class="space-y-2" x-data="{ open: {{ $focusCourse === $course->id ? 'true' : 'false' }} }">
                             @csrf
                             <div x-show="open" x-cloak>
@@ -55,6 +62,7 @@
                             <x-ui.button type="button" size="sm" class="w-full" x-show="! open" x-on:click="open = true">{{ $rejected ? __('enrollment.apply_again') : __('enrollment.apply') }}</x-ui.button>
                             <x-ui.button type="submit" size="sm" class="w-full" x-show="open" x-cloak>{{ __('enrollment.send') }}</x-ui.button>
                         </form>
+                        @endif
                     @endif
                 </div>
             </div>

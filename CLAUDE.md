@@ -750,6 +750,30 @@ rule** — the course page, the free-class page, the sitemap all use it. A stude
 readable white text; without an upload it falls back to the site's own drawing `public/images/courses/{slug}.webp` (drawn by `scripts/course-covers.py`, rendered by `scripts/course-covers-render.sh`; no living beings), else the palette's panel colours + pattern. A new course's drawing = a new function in that script. The lesson player is the shared
 `courses/_lesson-media` partial (student and public pages) — change it there once.
 
+## Course registration & notice display (owner 2026-12-20)
+
+- **Notices** have a title, a `tone` (announcement = palette panel green + megaphone · info · urgent), an optional button
+  (`link_url` = a site path or http(s) only, `link_label`) and WHERE they show: `show_card` (homepage / student dashboard card,
+  `x-ui.notice-banner`) and/or `show_ticker` (the scrolling line under the public header, `x-ui.notice-ticker`, in BOTH designs'
+  public layout; pauses on hover, still under reduced motion, × hides it per browser until the notice is edited). At least one
+  place is required. The body is plain text split by `App\Support\PointList` (paragraphs + a numbered list: one "১. …" per line,
+  or an inline run numbered 1, 2, 3… — at least three, so a stray "৫." is never a list; "label: text" shows the label bold) —
+  always escaped, never HTML.
+- **A course may take registrations** (`courses.registration` = none | open | closed, admin course form → রেজিস্ট্রেশন): class
+  start, schedule, mode, fee, seats, deadline (`registration_closes_at`, server clock), eligibility (the student ticks to confirm),
+  how to pay (`payment_info`), details (PointList) and a group link (`group_link`, https only — shown ONLY to enrolled students and
+  in the approval mail). **Any value other than none makes the course open only to its enrolled students — every student, not
+  only self sign-ups** (`User::canAccessCourse` / `accessibleCourseIds` via `Course::gatedIds()`; exam notices and site stats
+  follow the same rule). "closed" stops new registrations but keeps the gate.
+- `/course/{slug}/register` (`CourseRegistrationController`): guest → sign up / sign in, and back here afterwards (`url.intended`;
+  sign-up and Google sign-up now `redirect()->intended`); student → one form: phone, then the fee paid (bKash/Nagad/Rocket/other +
+  sender number + transaction id) OR a scholarship request with a reason. `CourseEnrollmentService::register()` is the only writer:
+  refuses when not open, already enrolled or already waiting, and a transaction id already given for that course; when every
+  seat is taken (enrolled + pending) the row is `waitlisted`. Staff approve/reject in admin → ভর্তির আবেদন (course + status
+  filters, fee details, CSV); rejecting a pending one moves the oldest waiting-list rows up to pending and tells them. No payment
+  gateway: staff check the transaction id by hand. The old one-line "apply" stays for ordinary courses and is refused for
+  registration courses.
+
 ## Lesson audio on Cloudflare R2 (owner decision 2026-12-07)
 
 Replaces Google Drive for NEW lesson audio (Drive was slow: its whole preview page loaded in an iframe). Drive/other

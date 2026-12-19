@@ -11,7 +11,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['slug', 'title', 'description', 'sort_order', 'is_published', 'free_lessons', 'cover_path', 'topper_rewards'])]
+#[Fillable(['slug', 'title', 'description', 'sort_order', 'is_published', 'free_lessons', 'cover_path', 'topper_rewards',
+    'registration', 'class_starts_on', 'class_schedule', 'class_mode', 'fee', 'seats', 'registration_closes_at', 'eligibility',
+    'payment_info', 'details', 'group_link'])]
 class Course extends Model
 {
     /** @use HasFactory<CourseFactory> */
@@ -24,7 +26,73 @@ class Course extends Model
             'sort_order' => 'integer',
             'free_lessons' => 'integer',
             'topper_rewards' => 'array',
+            'class_starts_on' => 'date',
+            'registration_closes_at' => 'datetime',
+            'fee' => 'integer',
+            'seats' => 'integer',
         ];
+    }
+
+    /** Registration (owner 2026-12-20): none = an ordinary course; open = taking registrations; closed = not any more. */
+    public const REGISTRATION_NONE = 'none';
+
+    public const REGISTRATION_OPEN = 'open';
+
+    public const REGISTRATION_CLOSED = 'closed';
+
+    public const REGISTRATIONS = [self::REGISTRATION_NONE, self::REGISTRATION_OPEN, self::REGISTRATION_CLOSED];
+
+    /**
+     * A course that uses registration is open only to the students enrolled in it — every student, not only
+     * self sign-ups (User::canAccessCourse). Staying "closed" keeps it that way after registration ends.
+     */
+    public function requiresEnrollment(): bool
+    {
+        return ($this->registration ?? self::REGISTRATION_NONE) !== self::REGISTRATION_NONE;
+    }
+
+    /** Ids of every course that uses registration (see requiresEnrollment). @return list<int> */
+    public static function gatedIds(): array
+    {
+        return static::query()->where('registration', '!=', self::REGISTRATION_NONE)->pluck('id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    /** Taking registrations right now: published, switched to open and before the deadline (server clock). */
+    public function registrationOpenAt(?\Carbon\CarbonInterface $now = null): bool
+    {
+        $now ??= now();
+
+        return $this->is_published
+            && $this->registration === self::REGISTRATION_OPEN
+            && ($this->registration_closes_at === null || $now->lte($this->registration_closes_at));
+    }
+
+    /** Seats in use: enrolled students + registrations waiting for a decision (not the waiting list). */
+    public function seatsTaken(): int
+    {
+        return $this->students()->count()
+            + CourseEnrollmentRequest::query()->where('course_id', $this->getKey())
+                ->where('status', CourseEnrollmentRequest::PENDING)
+                ->whereNotIn('user_id', $this->students()->select('users.id'))
+                ->count();
+    }
+
+    /** Free seats, or null when the course has no seat limit. */
+    public function seatsLeft(): ?int
+    {
+        return $this->seats ? max(0, $this->seats - $this->seatsTaken()) : null;
+    }
+
+    /** True when the fee must be paid (a fee is set). */
+    public function hasFee(): bool
+    {
+        return (int) $this->fee > 0;
+    }
+
+    /** The registration details text as paragraphs + a numbered list (App\Support\PointList). */
+    public function detailBlocks(): array
+    {
+        return \App\Support\PointList::parse($this->details);
     }
 
     /** Highest number of free classes staff may set (the admin form's limit). */

@@ -144,7 +144,10 @@ class SiteStatsService
         return $quizzes->map(function (Quiz $q) use (&$eligible) {
             $key = $q->course_id ?? 0;
             $eligible[$key] ??= User::query()->students()->where('status', User::STATUS_ACTIVE)
-                ->when($q->course_id, fn ($u) => $u->where(fn ($w) => $w->where('course_access', '!=', User::ACCESS_ENROLLMENT)
+                ->when($q->course_id, fn ($u) => $u->where(fn ($w) => $w
+                    ->when(! in_array((int) $q->course_id, \App\Models\Course::gatedIds(), true),
+                        fn ($open) => $open->where('course_access', '!=', User::ACCESS_ENROLLMENT),
+                        fn ($none) => $none->whereRaw('0 = 1'))
                     ->orWhereHas('enrolledCourses', fn ($c) => $c->whereKey($q->course_id))))
                 ->count();
             $base = max($eligible[$key], (int) $q->participants);

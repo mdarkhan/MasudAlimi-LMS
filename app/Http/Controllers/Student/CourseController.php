@@ -60,6 +60,9 @@ class CourseController extends Controller
             'courseFilter' => $courseFilter,
             'enrollmentMode' => $allowed !== null,
             'allCourses' => $allCourses,
+            // Self sign-ups see every course here; others only the courses that use registration.
+            'panelCourses' => $user->course_access === \App\Models\User::ACCESS_ENROLLMENT
+                ? $allCourses : $allCourses->filter->requiresEnrollment()->values(),
             'allowed' => $allowed ?? [],
             'requests' => $allowed !== null ? $this->enrollment->requestsFor($user) : collect(),
             'focusCourse' => (int) $request->query('enroll'),

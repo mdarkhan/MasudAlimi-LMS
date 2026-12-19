@@ -44,7 +44,7 @@ class CourseController extends Controller
             'free_lessons' => (int) ($data['free_lessons'] ?? 2),
             'cover_path' => $request->file('cover')?->store('courses', config('filesystems.uploads_disk')),
             'sort_order' => (int) Course::query()->max('sort_order') + 1,
-        ]);
+        ] + $request->registrationData());
 
         $this->audit->log('course.created', $course, after: $course->only(['slug', 'title', 'is_published', 'free_lessons', 'cover_path']));
 
@@ -58,7 +58,7 @@ class CourseController extends Controller
 
     public function update(CourseRequest $request, Course $course): RedirectResponse
     {
-        $before = $course->only(['slug', 'title', 'description', 'is_published', 'sort_order', 'free_lessons', 'cover_path']);
+        $before = $course->only(['slug', 'title', 'description', 'is_published', 'sort_order', 'free_lessons', 'cover_path', 'registration', 'fee', 'seats']);
         $oldCover = $course->cover_path;
 
         // Slug is editable; an empty value regenerates it from the title. Either way it is
@@ -73,7 +73,7 @@ class CourseController extends Controller
             'free_lessons' => (int) ($request->validated()['free_lessons'] ?? $course->free_lessons),
             // sort_order is managed by the up/down arrows, never edited here.
             'topper_rewards' => $this->cleanTopperRewards($request->input('topper_rewards')),
-        ]);
+        ] + $request->registrationData());
 
         // Background image: a new upload replaces it, "remove" clears it. The old file is deleted only
         // once the row points elsewhere.
@@ -91,7 +91,7 @@ class CourseController extends Controller
 
         $this->audit->log('course.updated', $course,
             before: $before,
-            after: $course->only(['slug', 'title', 'description', 'is_published', 'sort_order', 'free_lessons', 'cover_path']),
+            after: $course->only(['slug', 'title', 'description', 'is_published', 'sort_order', 'free_lessons', 'cover_path', 'registration', 'fee', 'seats']),
         );
 
         return redirect()->route('admin.courses.index')->with('success', 'কোর্স হালনাগাদ করা হয়েছে।');

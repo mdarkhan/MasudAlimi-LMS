@@ -44,6 +44,8 @@ Route::get('books/{book:slug}', [BookController::class, 'show'])->name('books.sh
 // Public course pages (owner 2026-12-19): the first `free_lessons` classes of each course are open to anyone;
 // the rest ask the visitor to register. Students who may take the course are sent to their full lesson page.
 Route::get('course/{course:slug}', [\App\Http\Controllers\CourseController::class, 'show'])->name('courses.show');
+// Course registration (owner 2026-12-20): declared before the lesson route so "register" is never read as a lesson.
+Route::get('course/{course:slug}/register', [\App\Http\Controllers\CourseRegistrationController::class, 'show'])->name('courses.register');
 Route::get('course/{course:slug}/{lesson:slug}', [\App\Http\Controllers\CourseController::class, 'lesson'])->scopeBindings()->name('courses.lesson');
 
 Route::get('search', [SearchController::class, 'index'])->name('search.index');
@@ -184,6 +186,7 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'role:student']
 
     Route::get('courses', [Student\CourseController::class, 'index'])->name('student.courses.index');
     Route::get('courses/{lesson:slug}', [Student\CourseController::class, 'show'])->name('student.courses.show');
+    Route::post('courses/{course}/register', [\App\Http\Controllers\CourseRegistrationController::class, 'store'])->middleware('throttle:10,10')->name('student.courses.register');
     Route::post('courses/{course}/apply', [Student\CourseController::class, 'apply'])->middleware('throttle:10,10')->name('student.courses.apply');
     Route::get('review', [Student\ReviewController::class, 'index'])->middleware('feature:review')->name('student.review.index');
     Route::post('review/answer', [Student\ReviewController::class, 'answer'])->middleware(['feature:review', 'throttle:120,1'])->name('student.review.answer');
@@ -272,6 +275,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
     // Students — literal routes are declared before the {student} wildcard so
     // /students/create and /students/import are never captured as an id.
     Route::get('enrollment-requests', [Admin\EnrollmentRequestController::class, 'index'])->name('enrollment-requests.index')->middleware('perm:courses.manage');
+    Route::get('enrollment-requests/export', [Admin\EnrollmentRequestController::class, 'export'])->name('enrollment-requests.export')->middleware('perm:courses.manage');
     Route::post('enrollment-requests/{enrollmentRequest}/approve', [Admin\EnrollmentRequestController::class, 'approve'])->name('enrollment-requests.approve')->middleware('perm:courses.manage');
     Route::post('enrollment-requests/{enrollmentRequest}/reject', [Admin\EnrollmentRequestController::class, 'reject'])->name('enrollment-requests.reject')->middleware('perm:courses.manage');
     Route::get('profile-requests', [Admin\ProfileRequestController::class, 'index'])->name('profile-requests.index')->middleware('perm:students.update');

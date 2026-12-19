@@ -113,7 +113,7 @@ class GoogleAuthController extends Controller
         $request->session()->regenerate();
         $student->forceFill(['last_login_at' => now()])->save();
 
-        return redirect()->route('student.dashboard')->with('signup_welcome', $student->roll);
+        return redirect()->intended(route('student.dashboard'))->with('signup_welcome', $student->roll);
     }
 
     private function signIn(Request $request, User $user, string $googleId): RedirectResponse

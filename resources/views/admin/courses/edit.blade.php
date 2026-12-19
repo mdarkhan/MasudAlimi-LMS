@@ -18,6 +18,7 @@
             </label>
             <p class="text-xs text-muted">{{ __('courses.order_hint') }}</p>
             @include('admin.courses._public', ['course' => $course])
+            @include('admin.courses._registration', ['course' => $course])
             {{-- Course-topper rewards: position → points --}}
             <div class="border-t border-line pt-5 space-y-2"
                  x-data="{ rows: @js(old('topper_rewards', $course->topperRewardRows() ?: [['position' => 1, 'points' => '']])) }">

@@ -17,6 +17,7 @@
                 {{ __('admin.publish_now') }}
             </label>
             @include('admin.courses._public', ['course' => null])
+            @include('admin.courses._registration', ['course' => null])
             <div class="flex justify-end gap-3 border-t border-line pt-5">
                 <x-ui.button :href="route('admin.courses.index')" variant="ghost">{{ __('ui.cancel') }}</x-ui.button>
                 <x-ui.button type="submit">{{ __('ui.create') }}</x-ui.button>

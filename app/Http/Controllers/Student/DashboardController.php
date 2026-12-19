@@ -80,6 +80,7 @@ class DashboardController extends Controller
             'notices' => Notice::query()
                 ->activeAt()
                 ->forAudience(Notice::AUDIENCE_STUDENTS)
+                ->where('show_card', true)
                 ->orderByDesc('priority')
                 ->limit(3)
                 ->get(),

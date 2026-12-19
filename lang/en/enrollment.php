@@ -25,7 +25,7 @@ return [
 
     // Admin
     'admin_title' => 'Enrolment requests',
-    'admin_hint' => 'Students who signed up themselves apply here to join a course. Approving enrols them in that course.',
+    'admin_hint' => 'Course applications and registrations arrive here. Check the fee and approve to enrol the student.',
     'tab_pending' => 'Pending',
     'tab_decided' => 'Decided',
     'student' => 'Student',
@@ -42,4 +42,11 @@ return [
     'status_approved' => 'Approved',
     'status_rejected' => 'Rejected',
     'decided_by' => ':name, :date',
+    'status_pending' => 'To check',
+    'status_waitlisted' => 'Waiting list',
+    'all_courses' => 'All courses',
+    'export_csv' => 'Download CSV',
+    'seats_enrolled' => 'Enrolled',
+    'seats_free' => 'Free seats',
+    'approve_scholarship' => 'Approve with scholarship',
 ];

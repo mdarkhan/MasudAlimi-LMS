@@ -104,7 +104,7 @@ class RegisterController extends Controller
         $request->session()->regenerate();
         $student->forceFill(['last_login_at' => now()])->save();
 
-        return redirect()->route('student.dashboard')->with('signup_welcome', $student->roll);
+        return redirect()->intended(route('student.dashboard'))->with('signup_welcome', $student->roll);
     }
 
     public function resend(Request $request): RedirectResponse
