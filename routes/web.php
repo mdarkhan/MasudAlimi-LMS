@@ -30,7 +30,7 @@ Route::get('/', [PublicController::class, 'home'])->name('home');
 Route::get('cron/{token}', CronController::class)->name('cron.run')->middleware('throttle:120,1');
 
 // Interface language toggle (available to everyone, including guests).
-Route::post('locale', [LocaleController::class, 'update'])->name('locale.update');
+Route::post('locale', [LocaleController::class, 'update'])->middleware('throttle:60,1')->name('locale.update');
 
 /*
  * Public knowledge platform (Phase 9) — no login required.
@@ -66,7 +66,7 @@ Route::middleware(['auth', 'feature:quran_bookmarks'])->group(function () {
 });
 // Time-spent heartbeat (counters only) — two a minute per reader at most.
 Route::post('quran/usage', [QuranUsageController::class, 'store'])->middleware('throttle:12,1')->name('quran.usage');
-Route::post('zakat-calculator', [ZakatController::class, 'calculate'])->name('zakat.calculate');
+Route::post('zakat-calculator', [ZakatController::class, 'calculate'])->middleware('throttle:60,1')->name('zakat.calculate');
 
 Route::get('ask-ustaz', [AskUstazController::class, 'show'])->name('ask-ustaz.show');
 // Email-only; rate-limited per IP. The question is never persisted.

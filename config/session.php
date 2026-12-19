@@ -169,7 +169,9 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    // Secure by default in production, so a missing .env line can never ship cookies without the Secure flag.
+    // An explicit SESSION_SECURE_COOKIE=false (local http) is still honoured.
+    'secure' => env('SESSION_SECURE_COOKIE', env('APP_ENV') === 'production'),
 
     /*
     |--------------------------------------------------------------------------
