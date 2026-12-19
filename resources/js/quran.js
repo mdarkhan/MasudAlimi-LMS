@@ -1,6 +1,7 @@
 // Al-Quran reader and surah list (resources/views/quran/*). Everything streams from Al Quran Cloud
 // (api.alquran.cloud, free, no key, CORS open) straight into the browser — the site stores and proxies
 // nothing. Preferences are kept in the reader's own browser (localStorage), like the lesson audio player.
+import { JUZS, PAGES, SURAHS } from './quran-meta';
 
 const API = 'https://api.alquran.cloud/v1';
 // IndoPak script: Al Quran Cloud has none, so it comes from the public-domain fawazahmed0/quran-api on jsDelivr
@@ -8,7 +9,6 @@ const API = 'https://api.alquran.cloud/v1';
 const INDOPAK = (n) => `https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/ara-quranindopak/${n}.json`;
 export const SCRIPTS = ['uthmani', 'indopak', 'tajweed'];
 const PREFS_KEY = 'quran:prefs';
-const META_KEY = 'quran:meta:v2';   // v2 adds where each of the 604 mushaf pages starts
 const LAST_KEY = 'quran:last';   // where this browser stopped reading — {s, a, at}; this browser only
 
 import { drawVerseCard, canvasBlob } from './quran-card.js';
@@ -103,21 +103,10 @@ async function getJson(url, raw = false) {
     return json.data;
 }
 
-/** The 114 surahs' metadata, cached in this browser for a week (the site itself stores nothing). */
+/** The 114 surahs' metadata — fixed data shipped with the site (quran-meta.js), so no API call and no wait. */
 export async function surahMeta() {
-    try {
-        const cached = JSON.parse(localStorage.getItem(META_KEY) || 'null');
-        if (cached && Date.now() - cached.at < 7 * 864e5 && cached.surahs?.length === 114 && cached.pages?.length === 604) return cached;
-    } catch { /* ignore */ }
-    const [surahs, meta] = await Promise.all([getJson(`${API}/surah`), getJson(`${API}/meta`)]);
-    const data = {
-        at: Date.now(),
-        surahs: surahs.map((s) => ({ n: s.number, ar: s.name, en: s.englishName, meaning: s.englishNameTranslation, ayahs: s.numberOfAyahs, type: s.revelationType })),
-        juzs: meta.juzs.references.map((r) => ({ surah: r.surah, ayah: r.ayah })),
-        pages: meta.pages.references.map((r) => ({ surah: r.surah, ayah: r.ayah })),
-    };
-    try { localStorage.setItem(META_KEY, JSON.stringify(data)); } catch { /* full or private mode */ }
-    return data;
+    try { localStorage.removeItem('quran:meta:v2'); } catch { /* the old one-week browser copy is no longer needed */ }
+    return { surahs: SURAHS, juzs: JUZS, pages: PAGES };
 }
 
 function loadPrefs() {

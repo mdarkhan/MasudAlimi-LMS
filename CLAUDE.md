@@ -648,8 +648,8 @@ tajweed colour legend dropdown, settings drawer, bottom player) in the site's ow
 - **Nothing is stored or proxied.** The BROWSER fetches text (`quran-tajweed` edition), translations (`bn.bengali`,
   `bn.hoque`, `en.sahih`) and verse-by-verse audio (`ar.*`, files on cdn.islamic.network) straight from Al Quran Cloud
   (`api.alquran.cloud/v1`, free, no key, CORS open). The server only knows the Bengali surah names (`QuranMeta`). Do not add a
-  server-side fetch, cache table or copied audio — the owner asked for no storage. Readers' preferences + a 7-day copy of the
-  surah list live in their own localStorage only.
+  server-side fetch, cache table or copied audio — the owner asked for no storage. Readers' preferences live in their own localStorage only;
+  the surah list is fixed data bundled with the site (`quran-meta.js`, see below).
 - Al Quran Cloud terms: free; streaming/embedding allowed for personal and educational use; credit the source, translators by
   name and reciters — the reader's footer line does this (`quran.source`). Quran.com's own API was rejected (keys, 7-day
   Content-Sync rule for websites).
@@ -663,7 +663,8 @@ tajweed colour legend dropdown, settings drawer, bottom player) in the site's ow
 - Also gold in DARK mode only: the big Arabic headings (`.quran-gold`, quran.com-style, owner 2026-12-07).
 - Makki/Madani carry a Kaaba / Masjid an-Nabawi icon (`#ic-kaaba`, `#ic-madina` in `quran/_symbols`, shared by both pages).
 - Sidebar tabs: সূরা · আয়াত (surah list + verse numbers, jumps in place or to `?startingVerse=`) · পারা · পৃষ্ঠা (the 604
-  mushaf pages; where each starts comes from Al Quran Cloud `/meta`, cached with the surah list as `quran:meta:v2`).
+  mushaf pages). The surah list, juz and page starts are fixed data shipped in `resources/js/quran-meta.js` (generated once
+  from Al Quran Cloud `/surah` + `/meta`, names/counts only, no text) so the list shows instantly with no API call (2026-12-20).
 - **Usage statistics (owner 2026-12-07)** — the ONE thing the Quran pages store, and only counters: `trackUsage()` in
   quran.js counts seconds the page is visible (read) and the recitation plays (listen) and POSTs the deltas to
   `quran.usage` every 30 s and on leaving (sendBeacon, throttle 12/min, ≤90 s per beat). `QuranUsageService` (only writer)
