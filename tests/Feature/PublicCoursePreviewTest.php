@@ -131,6 +131,19 @@ class PublicCoursePreviewTest extends TestCase
         ])->assertSessionHasErrors('free_lessons');
     }
 
+    public function test_cover_falls_back_to_the_sites_own_drawing(): void
+    {
+        $seerat = Course::factory()->create(['slug' => 'seerat']);
+        $other = Course::factory()->create(['slug' => 'no-drawing-here']);
+
+        $this->assertSame(asset('images/courses/seerat.webp'), $seerat->coverUrl());
+        $this->assertNull($other->coverUrl());
+
+        Storage::fake(config('filesystems.uploads_disk'));
+        $seerat->update(['cover_path' => 'courses/own.webp']);
+        $this->assertStringContainsString('courses/own.webp', $seerat->fresh()->coverUrl());
+    }
+
     public function test_sitemap_lists_course_pages_and_only_free_classes(): void
     {
         [$course, $lessons] = $this->courseWithLessons(free: 1);

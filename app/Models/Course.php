@@ -36,10 +36,17 @@ class Course extends Model
         return ['seerat' => 'courses', 'tafsir' => 'document', 'jummah' => 'microphone', 'halakah' => 'group'][$this->slug] ?? 'courses';
     }
 
-    /** Background image of the homepage card and the public course page, or null. */
+    /**
+     * Background image of the homepage card and the public course page: the staff upload, else the site's own
+     * drawing for this course (public/images/courses/{slug}.webp, from scripts/course-covers.py), else null.
+     */
     public function coverUrl(): ?string
     {
-        return $this->cover_path ? Storage::disk(config('filesystems.uploads_disk'))->url($this->cover_path) : null;
+        if ($this->cover_path) {
+            return Storage::disk(config('filesystems.uploads_disk'))->url($this->cover_path);
+        }
+
+        return is_file(public_path("images/courses/{$this->slug}.webp")) ? asset("images/courses/{$this->slug}.webp") : null;
     }
 
     /**
