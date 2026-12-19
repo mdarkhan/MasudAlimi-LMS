@@ -131,3 +131,11 @@ if (! function_exists('field_error_id')) {
         return trim(preg_replace('/[^A-Za-z0-9_-]+/', '-', $name), '-').'-error';
     }
 }
+
+if (! function_exists('logo_asset')) {
+    /** URL of a file of the site logo the super admin chose (App\Services\Settings\Appearance::LOGOS), e.g. logo_asset('icon-192.png'). */
+    function logo_asset(string $file): string
+    {
+        return app(\App\Services\Settings\Appearance::class)->logoAsset($file);
+    }
+}

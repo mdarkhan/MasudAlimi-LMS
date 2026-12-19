@@ -25,6 +25,12 @@
                     {{ __('quran.open_mine') }}
                 </a>
             @endif
+            @if (\App\Support\Features::on('games'))
+                <a href="{{ route('games.show', 'ayah') }}" class="mb-4 ms-1 inline-flex items-center gap-2 rounded-full border border-line bg-card px-4 py-2 text-sm font-semibold text-ink hover:border-brand/40 transition-colors">
+                    <x-ui.icon name="game" class="w-4 h-4 text-brand" />
+                    {{ __('games.ayah') }} — {{ __('games.play') }}
+                </a>
+            @endif
             {{-- Continue reading: where this browser stopped last time (kept in the reader's own browser only) --}}
             <template x-if="last && surahs.length">
                 <div class="mb-6">

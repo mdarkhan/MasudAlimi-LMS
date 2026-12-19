@@ -99,6 +99,7 @@ class SettingService
         // Feature switches (owner 2026-12-08, App\Support\Features): super admin → ফিচার চালু/বন্ধ. Off = hidden everywhere.
         'feature_pwa' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_help' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
+        'feature_games' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_push' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_prayer_reminders' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_email_prompt' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
@@ -107,6 +108,7 @@ class SettingService
         'feature_review' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_quran_bookmarks' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_hadith' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
+        'feature_zakat_reminders' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_announcements' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_monthly_report' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_two_factor' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
@@ -141,6 +143,7 @@ class SettingService
         'quran_ayah_mark' => ['default' => 'classic', 'type' => 'string', 'group' => 'appearance'],
         // Hadith pages: the Green Dome number badge (Appearance::HADITH_DOMES).
         'hadith_dome' => ['default' => 'classic', 'type' => 'string', 'group' => 'appearance'],
+        'ui_logo' => ['default' => 'emblem', 'type' => 'string', 'group' => 'appearance'],
 
         // Outgoing mail (super admin → "Email setup"). Defaults = the cPanel mailbox hello@masudalimi.com on its
         // server (use the server's own name: its TLS certificate does not cover mail.masudalimi.com), so the

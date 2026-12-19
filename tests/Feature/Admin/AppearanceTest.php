@@ -47,6 +47,47 @@ class AppearanceTest extends TestCase
         $this->actingAs($super)->get(route('admin.dashboard'))->assertSee('data-palette="amethyst"', false);
     }
 
+    public function test_the_site_logo_comes_from_the_collection_and_follows_the_super_admins_choice(): void
+    {
+        // every logo in the collection has its full set of files
+        foreach (array_keys(Appearance::LOGOS) as $key) {
+            $files = ['icon-192.png', 'icon-512.png', 'maskable-192.png', 'maskable-512.png', 'apple-touch-icon.png',
+                'badge-96.png', 'favicon-32.png', 'favicon-64.png', 'favicon.ico', 'mail.png', 'og.jpg'];
+            $files[] = Appearance::LOGOS[$key]['svg'] ? 'favicon.svg' : 'mark.webp';
+            foreach ($files as $file) {
+                $this->assertFileExists(public_path("images/logos/$key/$file"), "$key/$file");
+            }
+        }
+
+        // default = the emblem: header image, favicon, app icon, manifest
+        $this->assertSame('emblem', app(Appearance::class)->logo());
+        $this->get(route('home'))->assertOk()
+            ->assertSee('images/logos/emblem/mark.webp', false)
+            ->assertSee('images/logos/emblem/favicon-32.png', false)
+            ->assertSee('images/logos/emblem/apple-touch-icon.png', false);
+        $this->assertStringContainsString('/images/logos/emblem/icon-192.png', $this->get(route('manifest'))->getContent());
+
+        $super = $this->makeSuperAdmin();
+        $this->actingAs($super)->get(route('admin.appearance.edit'))->assertOk()
+            ->assertSee(__('appearance.logo_heading'))->assertSee('images/logos/classic/icon-192.png', false);
+
+        // switching back to the original line drawing changes every place, and is audited with the rest
+        $this->actingAs($super)->put(route('admin.appearance.update'), ['ui_design' => 'glass', 'ui_palette' => 'malachite', 'ui_palette_public' => 'malachite', 'ui_logo' => 'classic'])
+            ->assertSessionHas('success');
+        $this->assertSame('classic', app(Appearance::class)->logo());
+        auth()->logout();
+        $this->get(route('login'))->assertOk()
+            ->assertDontSee('images/logos/emblem/mark.webp', false)
+            ->assertSee('images/logos/classic/favicon.svg', false);
+        $this->assertStringContainsString('/images/logos/classic/icon-512.png', $this->get(route('manifest'))->getContent());
+
+        // an unknown logo is refused, a bad stored value falls back to the default
+        $this->actingAs($super)->put(route('admin.appearance.update'), ['ui_design' => 'glass', 'ui_palette' => 'malachite', 'ui_palette_public' => 'malachite', 'ui_logo' => 'nope'])
+            ->assertSessionHasErrors('ui_logo');
+        app(SettingService::class)->set(['ui_logo' => 'nope']);
+        $this->assertSame(Appearance::DEFAULT_LOGO, app(Appearance::class)->logo());
+    }
+
     public function test_unknown_values_are_refused_and_a_bad_stored_value_falls_back_to_the_default(): void
     {
         $super = $this->makeSuperAdmin();

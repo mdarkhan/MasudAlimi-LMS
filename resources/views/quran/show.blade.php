@@ -12,10 +12,11 @@
         // Signed-in readers: their bookmarks in this surah and how many verses they have memorised.
         'me' => auth()->check() && \App\Support\Features::on('quran_bookmarks') ? [
             'bookmarks' => app(\App\Services\Quran\QuranPersonalService::class)->bookmarkedAyahs(auth()->user(), $surah),
-            'memorized' => app(\App\Services\Quran\QuranPersonalService::class)->memorized(auth()->user(), $surah),
+            'memorized' => app(\App\Services\Quran\QuranPersonalService::class)->memorizedAyahs(auth()->user(), $surah),
             'total' => \App\Support\QuranMeta::AYAHS[$surah],
             'bookmarkUrl' => route('quran.bookmark'),
             'hifzUrl' => route('quran.hifz'),
+            'hifzSurahUrl' => route('quran.hifz.surah'),
             'mineUrl' => route('quran.mine'),
         ] : null,
     ];
@@ -196,11 +197,29 @@
                         <span x-text="surah?.type === 'Meccan' ? @js(__('quran.meccan')) : @js(__('quran.medinan'))"></span> ·
                         <span x-text="@js(__('quran.ayahs')).replace(':n', bnNum(surah?.ayahs ?? 0))"></span>
                     </p>
+                    {{-- Hifz (owner 2026-12-11): progress, whole-surah mark, "only memorised" and revision mode --}}
                     <template x-if="me">
-                        <a :href="me.mineUrl" class="mt-3 mx-auto flex max-w-xs items-center gap-2 text-xs text-muted hover:text-brand" :title="@js(__('quran.my_quran'))">
-                            <span class="shrink-0" x-text="@js(__('quran.hifz_short', ['n' => '__N__', 't' => '__T__'])).replace('__N__', bnNum(memorized)).replace('__T__', bnNum(me.total))"></span>
-                            <span class="h-1.5 flex-1 rounded-full bg-line/70 overflow-hidden"><span class="block h-full rounded-full bg-emerald-500 transition-all" :style="'width:' + hifzPercent + '%'"></span></span>
-                        </a>
+                        <div class="quran-hifz-bar">
+                            <a :href="me.mineUrl" class="flex items-center gap-2 text-xs text-muted hover:text-brand" :title="@js(__('quran.my_quran'))">
+                                <span class="shrink-0" x-text="@js(__('quran.hifz_short', ['n' => '__N__', 't' => '__T__'])).replace('__N__', bnNum(hifz.size)).replace('__T__', bnNum(me.total))"></span>
+                                <span class="h-1.5 flex-1 rounded-full bg-line/70 overflow-hidden"><span class="block h-full rounded-full bg-emerald-500 transition-all" :style="'width:' + hifzPercent + '%'"></span></span>
+                            </a>
+                            <div class="mt-2.5 flex flex-wrap items-center justify-center gap-2">
+                                <button type="button" @click="wholeSurah(!allMemorized)" class="quran-chip" :class="allMemorized && 'is-on'" :aria-pressed="allMemorized">
+                                    <x-ui.icon name="check" class="w-3.5 h-3.5" />
+                                    <span x-text="allMemorized ? @js(__('quran.hifz_clear_all')) : @js(__('quran.hifz_whole_surah'))"></span>
+                                </button>
+                                <button type="button" x-show="hifz.size" x-cloak @click="setOnlyHifz(!onlyHifz)" class="quran-chip" :class="onlyHifz && 'is-on'" :aria-pressed="onlyHifz">
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M6 12h12M10 19h4"/></svg>
+                                    {{ __('quran.hifz_only') }}
+                                </button>
+                                <button type="button" x-show="hifz.size" x-cloak @click="setRevise(!revise)" class="quran-chip" :class="revise && 'is-on'" :aria-pressed="revise">
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><path d="m3 3 18 18"/></svg>
+                                    {{ __('quran.hifz_revise') }}
+                                </button>
+                            </div>
+                            <p x-show="revise" x-cloak class="mt-2 text-xs text-muted">{{ __('quran.hifz_revise_hint') }}</p>
+                        </div>
                     </template>
                     <button type="button" @click="current === null ? playAt(0) : toggle()" :disabled="loading || failed"
                             class="press mt-4 inline-flex items-center gap-2 rounded-full bg-brand text-brand-ink px-5 py-2.5 text-sm font-bold shadow-sm disabled:opacity-50">
@@ -254,10 +273,10 @@
             <template x-if="!loading && !failed && prefs.mode === 'translation'">
                 <div>
                     <template x-for="(a, i) in ayahs" :key="a.n">
-                        <article :id="`ayah-${a.n}`" data-ayah :data-i="i" class="quran-ayah" :class="current === i && 'is-playing'">
+                        <article :id="`ayah-${a.n}`" data-ayah :data-i="i" class="quran-ayah" :class="{ 'is-playing': current === i, 'is-memorized': me && isMemorized(a) }" x-show="showAyah(a)">
                             <div class="quran-ayah-tools">
                                 <span class="quran-key tabular-nums" x-text="bnNum(n) + ':' + bnNum(a.n)"></span>
-                                <button type="button" @click="toggleAyah(i)" class="quran-tool" :aria-label="current === i && playing ? @js(__('quran.pause')) : @js(__('quran.play'))" :title="current === i && playing ? @js(__('quran.pause')) : @js(__('quran.play'))">
+                                <button type="button" @click="toggleAyah(i)" class="quran-tool quran-play" :aria-label="current === i && playing ? @js(__('quran.pause')) : @js(__('quran.play'))" :title="current === i && playing ? @js(__('quran.pause')) : @js(__('quran.play'))">
                                     <span class="size-4" x-show="!(current === i && playing)">{!! $playSvg !!}</span>
                                     <span class="size-4" x-show="current === i && playing" x-cloak>{!! $pauseSvg !!}</span>
                                 </button>
@@ -271,8 +290,8 @@
                                                 :aria-label="isBookmarked(a) ? @js(__('quran.unbookmark')) : @js(__('quran.bookmark'))" :title="isBookmarked(a) ? @js(__('quran.unbookmark')) : @js(__('quran.bookmark'))">
                                             <svg class="w-4 h-4" viewBox="0 0 24 24" :fill="isBookmarked(a) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4-6.5 4v-16a1 1 0 0 1 1-1Z"/></svg>
                                         </button>
-                                        <button type="button" @click="markMemorized(a)" class="quran-tool" :class="a.n <= memorized && 'text-emerald-600 dark:text-emerald-400'"
-                                                :aria-label="@js(__('quran.memorized_upto'))" :title="@js(__('quran.memorized_upto'))">
+                                        <button type="button" @click="toggleMemorized(a)" class="quran-tool quran-hifz" :class="isMemorized(a) && 'is-on'" :aria-pressed="isMemorized(a)"
+                                                :aria-label="isMemorized(a) ? @js(__('quran.unmark_memorized')) : @js(__('quran.mark_memorized'))" :title="isMemorized(a) ? @js(__('quran.unmark_memorized')) : @js(__('quran.mark_memorized'))">
                                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/><path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/><path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/><path d="M3.477 10.896a4 4 0 0 1 .585-.396"/><path d="M19.938 10.5a4 4 0 0 1 .585.396"/><path d="M6 18a4 4 0 0 1-1.967-.516"/><path d="M19.967 17.484A4 4 0 0 1 18 18"/></svg>
                                         </button>
                                     </span>
@@ -282,7 +301,10 @@
                                     <x-ui.icon name="check" class="w-4 h-4 text-brand" x-show="copiedKey === `s${a.n}`" x-cloak />
                                 </button>
                             </div>
-                            <div class="min-w-0 flex-1">
+                            <div class="min-w-0 flex-1" :class="isHiddenForRevision(a) && 'quran-veiled'" @click="revise && reveal(a)">
+                                {{-- Memorised verse (owner 2026-12-11): a clear "memorised" tag, not just the counter above --}}
+                                <p x-show="me && isMemorized(a)" x-cloak class="quran-hifz-tag"><x-ui.icon name="check" class="w-3.5 h-3.5" />{{ __('quran.memorized_badge') }}</p>
+                                <p x-show="isHiddenForRevision(a)" x-cloak class="quran-veil-hint">{{ __('quran.hifz_tap_to_show') }}</p>
                                 <p x-show="prefs.verseShow !== 'translation' || !prefs.translations.length" class="quran-ar quran-text" :class="scriptClass" lang="ar" dir="rtl" :style="`font-size:${arabicPx}px`"
                                    x-html="arabic(a) + ' ' + marker(a)"></p>
                                 <template x-for="id in (prefs.verseShow === 'arabic' ? [] : prefs.translations)" :key="id">
@@ -429,6 +451,12 @@
             <button type="button" @click="resetPrefs()" class="w-full rounded-xl border border-line px-4 py-2.5 text-sm font-semibold text-muted hover:text-ink hover:border-brand/40">{{ __('quran.reset') }}</button>
         </div>
     </aside>
+
+    {{-- Hifz confirmation (owner 2026-12-11): says plainly what the brain button just saved --}}
+    <div x-show="hifzNote" x-cloak x-transition.opacity.duration.200ms role="status" aria-live="polite" class="quran-hifz-toast" :class="playerShown && 'with-player'">
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        <span x-text="hifzNote"></span>
+    </div>
 
     {{-- ── Player ────────────────────────────────────────────────────────────────────────────────── --}}
     <div x-show="playerShown" x-cloak x-transition:enter="transition duration-300 ease-out" x-transition:enter-start="translate-y-full opacity-0" x-transition:enter-end="translate-y-0 opacity-100"

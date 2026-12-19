@@ -17,6 +17,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\PublicFeedbackController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\Student;
 use App\Http\Controllers\QuranController;
@@ -63,10 +64,24 @@ Route::middleware(['auth', 'feature:quran_bookmarks'])->group(function () {
     Route::get('quran/mine', [\App\Http\Controllers\QuranPersonalController::class, 'index'])->name('quran.mine');
     Route::post('quran/bookmarks', [\App\Http\Controllers\QuranPersonalController::class, 'bookmark'])->middleware('throttle:60,1')->name('quran.bookmark');
     Route::post('quran/hifz', [\App\Http\Controllers\QuranPersonalController::class, 'hifz'])->middleware('throttle:60,1')->name('quran.hifz');
+    Route::post('quran/hifz/surah', [\App\Http\Controllers\QuranPersonalController::class, 'hifzSurah'])->middleware('throttle:30,1')->name('quran.hifz.surah');
 });
 // Time-spent heartbeat (counters only) — two a minute per reader at most.
 Route::post('quran/usage', [QuranUsageController::class, 'store'])->middleware('throttle:12,1')->name('quran.usage');
+
+// খেলাঘর — daily games (owner 2026-12-11). Open to all; a game that needs an identity asks guests to sign in.
+Route::middleware('feature:games')->group(function () {
+    Route::get('games', [\App\Http\Controllers\GameController::class, 'index'])->name('games.index');
+    Route::get('games/{game}', [\App\Http\Controllers\GameController::class, 'show'])->where('game', '[a-z_]+')->name('games.show');
+    Route::post('games/{game}/answer', [\App\Http\Controllers\GameController::class, 'answer'])->where('game', '[a-z_]+')->middleware('throttle:60,1')->name('games.answer');
+});
 Route::post('zakat-calculator', [ZakatController::class, 'calculate'])->middleware('throttle:60,1')->name('zakat.calculate');
+// Zakat day (owner 2026-12-10): anyone may look a date up; signed-in users keep it and get reminders.
+Route::get('zakat-calculator/day', [\App\Http\Controllers\ZakatDayController::class, 'info'])->middleware(['feature:zakat_reminders', 'throttle:60,1'])->name('zakat.day.info');
+Route::middleware(['auth', 'account.active', 'feature:zakat_reminders'])->group(function () {
+    Route::post('zakat-day', [\App\Http\Controllers\ZakatDayController::class, 'save'])->middleware('throttle:20,1')->name('zakat.day.save');
+    Route::delete('zakat-day', [\App\Http\Controllers\ZakatDayController::class, 'destroy'])->name('zakat.day.destroy');
+});
 
 Route::get('ask-ustaz', [AskUstazController::class, 'show'])->name('ask-ustaz.show');
 // Email-only; rate-limited per IP. The question is never persisted.
@@ -90,6 +105,7 @@ Route::get('form/{slug}', fn (string $slug) => redirect()->route('feedback.share
 Route::get('sitemap.xml', [SitemapController::class, 'sitemap'])->name('sitemap');
 Route::get('robots.txt', [SitemapController::class, 'robots'])->name('robots');
 Route::get('llms.txt', [SitemapController::class, 'llms'])->name('llms');
+Route::get('manifest.webmanifest', ManifestController::class)->name('manifest'); // app icons follow the chosen logo
 
 /*
  * Authentication
@@ -167,6 +183,7 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'role:student']
     Route::get('review', [Student\ReviewController::class, 'index'])->middleware('feature:review')->name('student.review.index');
     Route::post('review/answer', [Student\ReviewController::class, 'answer'])->middleware(['feature:review', 'throttle:120,1'])->name('student.review.answer');
     // Help & FAQ (owner 2026-12-08): the student-facing answers, grouped by section, with search and "was this helpful?".
+    Route::get('zakat-day', [\App\Http\Controllers\ZakatDayController::class, 'student'])->middleware('feature:zakat_reminders')->name('student.zakat-day');
     Route::get('help', [Student\HelpController::class, 'index'])->middleware('feature:help')->name('student.help.index');
     Route::post('help/{faq}/vote', [Student\HelpController::class, 'vote'])->middleware(['feature:help', 'throttle:60,1'])->name('student.help.vote');
     Route::get('certificates', [Student\CertificateController::class, 'index'])->middleware('feature:certificates')->name('student.certificates.index');
@@ -420,6 +437,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
     // Al-Quran page usage (time read / listened) — counters only, any admin may look.
     Route::get('quran-stats', [Admin\QuranStatsController::class, 'index'])->name('quran-stats.index');
     Route::get('stats', [Admin\SiteStatsController::class, 'index'])->name('stats.index');
+    Route::get('games', [Admin\GameStatsController::class, 'index'])->middleware('feature:games')->name('games.index');
 
     // Daily amol tracker — read-only checklists plus a per-day comment.
     Route::middleware('perm:amol.view')->group(function () {

@@ -29,18 +29,22 @@ class HomeHeroTest extends TestCase
         Carbon::setTestNow();
     }
 
-    public function test_the_hero_has_no_second_login_button_and_the_bottom_cta_becomes_dashboard(): void
+    public function test_the_hero_has_no_second_login_button_and_the_bottom_cta_is_for_guests_only(): void
     {
         // login / dashboard already sits in the header — the hero no longer repeats it (owner 2026-12-06)
         $this->get(route('home'))->assertOk()
             ->assertDontSee(__('public.hero_login'))
+            ->assertSee(__('public.student_cta_title'))
             ->assertSee(__('public.student_cta_button'));
 
+        // signed in: the "registered student? log in" card is hidden (owner 2026-12-09); the header keeps the dashboard link
         $this->actingAs($this->makeStudent())->get(route('home'))->assertOk()
+            ->assertDontSee(__('public.student_cta_title'))
             ->assertDontSee(__('public.student_cta_button'))
             ->assertSee('href="'.route('student.dashboard').'"', false);
 
         $this->actingAs($this->makeAdmin())->get(route('home'))->assertOk()
+            ->assertDontSee(__('public.student_cta_title'))
             ->assertSee('href="'.route('admin.dashboard').'"', false);
     }
 

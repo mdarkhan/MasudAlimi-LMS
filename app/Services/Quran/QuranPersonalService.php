@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Bookmarks and hifz progress for signed-in readers (owner 2026-12-08) — the only writer of quran_bookmarks /
- * quran_hifz. Surah/verse numbers are checked against QuranMeta::AYAHS; memorised counts are clamped to the surah.
+ * quran_hifz_ayahs. Surah/verse numbers are checked against QuranMeta::AYAHS.
  */
 class QuranPersonalService
 {
@@ -42,26 +42,49 @@ class QuranPersonalService
         return DB::table('quran_bookmarks')->where('user_id', $user->id)->orderByDesc('created_at')->orderByDesc('id')->get(['surah', 'ayah', 'created_at']);
     }
 
-    public function setMemorized(User $user, int $surah, int $count): int
+    /** @return bool memorised after the toggle (owner 2026-12-11: each verse on its own) */
+    public function toggleMemorized(User $user, int $surah, int $ayah): bool
     {
-        $count = max(0, min($count, QuranMeta::AYAHS[$surah]));
-        if ($count === 0) {
-            DB::table('quran_hifz')->where('user_id', $user->id)->where('surah', $surah)->delete();
-        } else {
-            DB::table('quran_hifz')->upsert([['user_id' => $user->id, 'surah' => $surah, 'memorized' => $count, 'updated_at' => now()]], ['user_id', 'surah'], ['memorized', 'updated_at']);
-        }
+        $q = DB::table('quran_hifz_ayahs')->where('user_id', $user->id)->where('surah', $surah)->where('ayah', $ayah);
+        if ($q->exists()) {
+            $q->delete();
 
-        return $count;
+            return false;
+        }
+        DB::table('quran_hifz_ayahs')->insertOrIgnore(['user_id' => $user->id, 'surah' => $surah, 'ayah' => $ayah, 'created_at' => now()]);
+
+        return true;
     }
 
-    public function memorized(User $user, int $surah): int
+    /** Mark every verse of a surah memorised, or clear them all. @return list<int> memorised verses afterwards */
+    public function setWholeSurah(User $user, int $surah, bool $memorized): array
     {
-        return (int) DB::table('quran_hifz')->where('user_id', $user->id)->where('surah', $surah)->value('memorized');
+        DB::transaction(function () use ($user, $surah, $memorized) {
+            if (! $memorized) {
+                DB::table('quran_hifz_ayahs')->where('user_id', $user->id)->where('surah', $surah)->delete();
+
+                return;
+            }
+            $now = now();
+            $rows = array_map(fn ($a) => ['user_id' => $user->id, 'surah' => $surah, 'ayah' => $a, 'created_at' => $now], range(1, QuranMeta::AYAHS[$surah]));
+            foreach (array_chunk($rows, 500) as $chunk) {
+                DB::table('quran_hifz_ayahs')->insertOrIgnore($chunk);
+            }
+        });
+
+        return $this->memorizedAyahs($user, $surah);
+    }
+
+    /** @return list<int> memorised verses of one surah */
+    public function memorizedAyahs(User $user, int $surah): array
+    {
+        return DB::table('quran_hifz_ayahs')->where('user_id', $user->id)->where('surah', $surah)->orderBy('ayah')->pluck('ayah')->map(fn ($a) => (int) $a)->all();
     }
 
     /** @return array<int, int> surah => verses memorised */
     public function hifz(User $user): array
     {
-        return DB::table('quran_hifz')->where('user_id', $user->id)->pluck('memorized', 'surah')->map(fn ($n) => (int) $n)->all();
+        return DB::table('quran_hifz_ayahs')->where('user_id', $user->id)->groupBy('surah')->selectRaw('surah, COUNT(*) AS n')
+            ->pluck('n', 'surah')->map(fn ($n) => (int) $n)->all();
     }
 }

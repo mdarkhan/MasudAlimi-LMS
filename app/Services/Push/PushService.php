@@ -105,7 +105,7 @@ class PushService
         foreach ($rows as $row) {
             $payload = (string) json_encode([
                 'title' => $row->title, 'body' => $row->body, 'url' => $row->url, 'tag' => $row->tag,
-                'icon' => asset('icons/icon-192.png'), 'badge' => asset('icons/badge-96.png'),
+                'icon' => logo_asset('icon-192.png'), 'badge' => logo_asset('badge-96.png'),
             ], JSON_UNESCAPED_UNICODE);
             foreach ($subs->get($row->user_id, collect()) as $s) {
                 $push->queueNotification(Subscription::create([

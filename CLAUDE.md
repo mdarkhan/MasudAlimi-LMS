@@ -246,6 +246,16 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
   `overflow: clip; overflow-clip-margin: .25em` — same ellipsis, no sliced first letter. Don't put it back to hidden.
 - **The desktop sidebar keeps its scroll position** across page loads (`data-sidebar-scroll`, sessionStorage `sidebar-scroll`,
   restored by an inline script right after the nav so it never jumps; both designs' app layouts).
+- **Site logo collection (owner 2026-12-10)**: super admin → ডিজাইন ও রং → ওয়েবসাইটের লোগো (top section) picks `ui_logo` from
+  `Appearance::LOGOS` — `emblem` (default, the owner's calligraphic mihrab/pen/book) and `classic` (the original line drawing,
+  `x-ui.logo-mark`, kept in the collection). Each logo's files live in `public/images/logos/{key}/` with fixed names: `mark.webp`
+  (transparent, for pages; classic uses the inline SVG + `favicon.svg` instead), `icon-192/512`, `maskable-192/512`,
+  `apple-touch-icon`, `badge-96`, `favicon-32/64.png`, `favicon.ico`, `mail.png`, `og.jpg`. Render the mark with `x-ui.site-logo`
+  (or `x-ui.brand` for mark + name) and a file with `logo_asset('icon-192.png')` — never a hard-coded `/icons/...` path. The
+  manifest is served by `ManifestController` (`/manifest.webmanifest`) so app icons follow the choice; `public/icons/*` and
+  `favicon.ico` are only the defaults for the service worker and browsers that ask for `/favicon.ico`. **A new logo** = a new
+  folder with the same file names (the emblem set was made from the owner's PNG: white background removed, trimmed, white tiles
+  for icons) + an entry in `LOGOS` + both a light and dark check. Presentation only.
 - **Never put `@disabled` / `@checked` / `@selected` directives inside an `<x-...>`
   component tag** — it generates a dangling `endif`. Use a bound attribute
   (`:disabled="$expr"`) instead. Plain HTML elements are fine.
@@ -607,6 +617,15 @@ Ustaz, Zakat calculator and the calendar. Conventions, all centralised:
   and selling price per ভরি, a ভরি-আনা-রতি-গ্রাম weight helper with a karat choice, and the visitor's own price per METAL
   (`custom_gold_rate` / `custom_silver_rate` — a gold price must never become the silver Nisab). Money is shown with
   Bangladeshi grouping (১২,৩৪,৫৬৭.০০).
+- **Zakat day & reminders (owner 2026-12-10, feature switch `zakat_reminders`).** A person picks the date their Zakat
+  year began (the site's date picker); its HIJRI day/month (`CalendarService::hijriOfDate()`, offset applied, no sunset roll)
+  is their Zakat day every Hijri year (`nextHijriDate()`; a 30th falls on the 29th in a 29-day month). `ZakatDayService` is
+  the only writer of `zakat_days` (one per user: picked date, Hijri day/month, `remind_days` ⊂ [30,7,3,1,0], email on/off)
+  and `zakat_day_sends` (unique per Zakat day + year's date + days-before = the once-only guard). Card `public/_zakat_day`
+  on the calculator (anyone: `zakat.day.info` JSON shows days left / since; a guest's date stays in their localStorage
+  `zakat:day`, never sent to be stored) and on the student page `student.zakat-day`; signed-in users save it
+  (`zakat.day.save` / `.destroy`). `zakat:send-day-reminders` runs hourly, sends only from 08:00 Dhaka: bell (+ push) and
+  email. **No amount is ever stored** — the reminder only says Zakat is due on that day's wealth, with the calculator link.
 - **Calendar: `CalendarService` owns all date logic.** Gregorian (Dhaka), the *revised Bangladesh*
   Bangla calendar (Pohela Boishakh = 14 April; Choitro is 31 days when Feb of the epoch-year+1 is
   leap — NOT the West Bengal system), and the *tabular Islamic (civil)* Hijri calendar. The Hijri
@@ -764,7 +783,10 @@ something must never reach live by itself — the owner approves, then it is dep
   at most 20 a day, to `admin_notify_emails` + one refreshed bell row for super admins. Carries the error type, a short
   message, file:line, page path (no query/form data) and account id — never form contents, cookies or passwords. Never throws.
 - **Uptime**: `/up` also checks the database (`DiagnosingHealth` listener in AppServiceProvider). `.github/workflows/uptime.yml`
-  hits `/up` + the home page every 10 min (3 tries); a failure emails the repo owner. The site cannot report its own outage.
+  checks `/up` + the home page every 10 min (3 tries); a failure emails the repo owner. The site cannot report its own outage.
+  It goes **through the Cloudflare Worker `masudalimi-uptime`** (workers.dev; source copy `ops/cloudflare/uptime-worker.js`):
+  the zone's Free-plan Bot Fight Mode challenges GitHub's data-centre runners with 403 and cannot be skipped by any rule,
+  so never point the workflow back at masudalimi.com directly, and keep Bot Fight Mode on.
 - **Announcements** (`AnnouncementService` = only writer of `announcements` / `announcement_recipients`; admin
   `admin.announcements.*` under `perm:notices.manage`; students `/announcements`): recipients are fixed at send time (active
   students, or a course's `course_user` students), every one gets a bell at once; emails (only with an address and
@@ -782,7 +804,7 @@ something must never reach live by itself — the owner approves, then it is dep
   server does not (detected by `/etc/nginx/site-opts.d`; force with `SECURITY_HEADERS_BY_SERVER`). The app always sends
   `Permissions-Policy` and the **Content-Security-Policy**: scripts from this site only ('unsafe-inline' + 'unsafe-eval'
   stay — Alpine expressions, inline scripts, onchange handlers), `frame-ancestors 'none'`, `object-src 'none'`,
-  `base-uri`/`form-action 'self'`; outside hosts are an allow-list per feature (Google Fonts; Al Quran Cloud + jsDelivr;
+  `base-uri`/`form-action 'self'`; outside hosts are an allow-list per feature (Cloudflare Web Analytics — the beacon Cloudflare injects, script from `static.cloudflareinsights.com`, reports to `cloudflareinsights.com`, owner 2026-12-11; Google Fonts; Al Quran Cloud + jsDelivr;
   `*.r2.cloudflarestorage.com` + the `r2_public_url` host; Drive/Docs/YouTube frames); images and audio from any https.
   **A new outside script, font, frame or fetch host must be added to `policy()` or the browser blocks it.** Skipped
   while the Vite dev server runs.
@@ -832,6 +854,10 @@ something must never reach live by itself — the owner approves, then it is dep
 
 - `FaqService` is the only writer of `faqs` / `faq_sections` / `faq_votes`. Each answer has a section (nullable → "অন্যান্য")
   and an `audience`: `public` (homepage only), `students` (the student panel's `/help` page only) or `both`. The two read
+  **Hifz is per verse (owner 2026-12-11)**: `quran_hifz_ayahs` (one row per memorised verse; the old "up to N" `quran_hifz`
+  counts were converted to verses 1..N and the table dropped). The brain button toggles only that verse; "পুরো সূরা মুখস্থ"
+  marks/clears all. The surah page has "শুধু মুখস্থ আয়াত" (hides the rest; recitation skips them) and "রিভিশন মোড" (Arabic +
+  meaning blurred until the verse is tapped); `?revise=1` (the "রিভিশন" link on /quran/mine) turns both on.
   scopes are `Faq::forPublic()` and `Faq::forStudents()` (both require `is_published`). Deleting a section keeps its answers.
 - The suggested set lives in code (`App\Support\FaqStarter`); admin → FAQ → "add as drafts" copies in only the questions
   not already present, **always unpublished**. Never publish from code.
@@ -839,6 +865,32 @@ something must never reach live by itself — the owner approves, then it is dep
   Bengali = Latin digits, every word must match, question hits rank first, hits highlighted), section chips, "most helpful",
   deep links `#faq-{id}`, and "was this helpful?" — one changeable vote per student (`unique(faq_id, user_id)`). Admin sees
   the counts; ≥2 votes with more "no" than "yes" = "needs work". FAQ text is plain, always escaped.
+
+## খেলাঘর — daily games (owner 2026-12-11)
+
+Public `/games` (hub) and `/games/{game}`; students see them inside their panel (sidebar → খেলাঘর), others in the public
+layout. Feature switch `games`. Admin → খেলাঘর (`admin.games.index`, any admin) shows today's puzzles WITH their keys and
+14 days of play (students and guests counted apart; staff plays not counted).
+
+- **`GameService` is the only writer** of `game_puzzles` / `game_plays`. Each game is a `GameType` class
+  (`app/Services/Games`, listed in `GameRegistry::GAMES`) that builds a day's puzzle (`generate`, deterministic for the
+  date — so no cron and a race just meets `unique(game, puzzle_date)`), says what the browser may see (`present`) and
+  checks ONE round (`check`). A new game = a new class + its registry entry + its partial in `resources/views/games/`.
+- **Round by round, server-checked, once.** A round's key reaches the browser only in the reply to that round's answer;
+  answers must come in order, a round is never re-answered, only TODAY's puzzle is accepted (a stale page gets 409).
+  A malformed or foreign answer fails closed (422). `game_puzzles.answer` is `#[Hidden]`.
+- **Practice only**: no points, no `final_score`, no ranking. Streak = consecutive days with any finished game (an
+  unfinished today does not break it), derived from `game_plays`, never stored.
+- **Players**: a signed-in user, or a guest identified only by the random `game_guest` cookie (40 hex; no IP/name).
+  A game sets `guestsMayPlay()`; a guest on a students-only game sees a sign-in card and NO puzzle data.
+- **দৈনিক ৫ প্রশ্ন** (`DailyFiveGame`, students only): questions of quizzes that are closed AND released
+  (`ReviewService::eligibleQuizIds`) — re-checked on every view and answer, so a live exam's key can never leak (rule 2).
+  Avoids questions used in the last 120 days while the bank allows. Exact-set scoring like the exams; key read live.
+- **আয়াত চেনো** (`AyahGame`, guests too): stores only verse numbers; the browser fetches text, recitation and meaning
+  from Al Quran Cloud (no storage, no proxy — the Quran reader's rule). The verse number must reach the browser, so a
+  determined player can look the answer up — accepted, since the game gives nothing. Never picks verse 1, 42:2 or 83:10
+  (could belong to several surahs). The answer choices are surah NAMES — never altered Quran text.
+- Planned, not built: সীরাত টাইমলাইন and কে আমি? need a content bank the ustaz checks with sources first.
 
 ## Student ↔ ustaz messaging
 

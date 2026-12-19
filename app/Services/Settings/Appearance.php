@@ -64,6 +64,20 @@ class Appearance
         'nabawi' => ['bn' => 'মসজিদে নববীর গম্বুজ (আসল রঙে)', 'en' => 'Masjid an-Nabawi dome (true colours)'],
     ];
 
+    /**
+     * The site logo collection (owner 2026-12-10): super admin → ডিজাইন ও রং → ওয়েবসাইটের লোগো. The first entry is the
+     * default. Each logo's files live in public/images/logos/{key}/ — mark.webp (transparent, for pages), the app icons
+     * (icon-192/512, maskable-192/512, apple-touch-icon, badge-96), favicon-32/64 + favicon.ico, mail.png (white tile,
+     * for e-mails) and og.jpg (the 1200×630 share image). `svg` = drawn inline by x-ui.logo-mark instead of mark.webp (the original line drawing).
+     * A NEW logo = a folder with the same file names + an entry here (see CLAUDE.md "Site logo").
+     */
+    public const LOGOS = [
+        'emblem' => ['bn' => 'মিহরাব, কলম ও কিতাব (ক্যালিগ্রাফি)', 'en' => 'Mihrab, pen and book (calligraphy)', 'svg' => false],
+        'classic' => ['bn' => 'আগের লোগো — মিহরাব ও খোলা কিতাব', 'en' => 'Previous logo — mihrab and open book', 'svg' => true],
+    ];
+
+    public const DEFAULT_LOGO = 'emblem';
+
     public const DEFAULT_DESIGN = 'glass';
 
     public const DEFAULT_PALETTE = 'malachite';
@@ -104,6 +118,23 @@ class Appearance
     public function hadithDome(): string
     {
         return $this->pick('hadith_dome', self::HADITH_DOMES, 'classic');
+    }
+
+    public function logo(): string
+    {
+        return $this->pick('ui_logo', self::LOGOS, self::DEFAULT_LOGO);
+    }
+
+    /** Is the chosen logo the inline line drawing (x-ui.logo-mark) rather than an image? */
+    public function logoIsSvg(?string $logo = null): bool
+    {
+        return (bool) self::LOGOS[$logo ?? $this->logo()]['svg'];
+    }
+
+    /** Public URL of one of the chosen logo's files, e.g. logoAsset('icon-192.png'). */
+    public function logoAsset(string $file, ?string $logo = null): string
+    {
+        return asset('images/logos/'.($logo ?? $this->logo()).'/'.$file);
     }
 
     /** Point the view finder at the current design's overrides (or none). Safe to call repeatedly. */

@@ -331,10 +331,11 @@ function enhance(input) {
     input.type = 'hidden';
     input.after(trigger);
     trigger.addEventListener('click', () => open(input, trigger));
-    // Keep the label in sync if something else sets the value (e.g. a form reset).
-    input.closest('form')?.addEventListener('reset', () => setTimeout(() => {
-        trigger.querySelector('.dp-trigger-text').textContent = label(input.value, type === 'datetime-local') || input.dataset.dpPlaceholder;
-    }));
+    // Keep the label in sync if something else sets the value (a form reset, or a script that sets
+    // input.value and then dispatches 'dp:sync' on the input — e.g. the Zakat day card restoring a date).
+    const sync = () => { trigger.querySelector('.dp-trigger-text').textContent = label(input.value, type === 'datetime-local') || input.dataset.dpPlaceholder; };
+    input.closest('form')?.addEventListener('reset', () => setTimeout(sync));
+    input.addEventListener('dp:sync', sync);
 }
 
 function scan(root = document) {

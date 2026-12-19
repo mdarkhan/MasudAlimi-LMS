@@ -12,14 +12,16 @@
             <ul class="mt-4 grid gap-2 sm:grid-cols-2">
                 @foreach (collect($hifz)->sortKeys() as $s => $n)
                     @php $p = round($n / $ayahs[$s] * 100); @endphp
-                    <li>
-                        <a href="{{ route('quran.show', $s) }}" class="block rounded-xl border border-line px-3 py-2.5 hover:border-brand/40 transition-colors">
+                    <li class="flex items-stretch rounded-xl border border-line hover:border-brand/40 transition-colors">
+                        <a href="{{ route('quran.show', $s) }}" class="block min-w-0 flex-1 px-3 py-2.5">
                             <div class="flex items-center justify-between gap-2 text-sm">
                                 <span class="font-semibold text-ink truncate">{{ bn($s) }}. {{ $names[$s] }}</span>
                                 <span class="text-xs text-muted tabular-nums shrink-0">{{ bn($n) }}/{{ bn($ayahs[$s]) }} @if ($p >= 100)✓@endif</span>
                             </div>
-                            <div class="mt-1.5 h-1.5 rounded-full bg-line/60 overflow-hidden"><div class="h-full rounded-full {{ $p >= 100 ? 'bg-emerald-600' : 'bg-emerald-400' }}" style="width: {{ $p }}%"></div></div>
+                            <div class="mt-1.5 h-1.5 rounded-full bg-line/60 overflow-hidden"><div class="h-full rounded-full {{ $p >= 100 ? 'bg-emerald-600' : 'bg-emerald-400' }}" style="width: {{ max(2, $p) }}%"></div></div>
                         </a>
+                        {{-- Revision (owner 2026-12-11): opens the surah with only the memorised verses, hidden until tapped --}}
+                        <a href="{{ route('quran.show', $s) }}?revise=1" class="shrink-0 flex items-center px-3 border-s border-line text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 rounded-e-xl">{{ __('quran.hifz_revise_link') }}</a>
                     </li>
                 @endforeach
             </ul>

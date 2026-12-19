@@ -22,6 +22,49 @@
             <form method="POST" action="{{ route('admin.appearance.update') }}" class="divide-y divide-line">
                 @csrf @method('PUT')
 
+                {{-- Site logo collection (owner 2026-12-10): every logo in Appearance::LOGOS, each previewed as it stands in
+                     the header — light page on the left, dark on the right — plus its app icon. --}}
+                <div class="{{ $section }}">
+                    <div>
+                        <h2 class="font-bold text-ink">{{ __('appearance.logo_heading') }}</h2>
+                        <p class="text-sm text-muted mt-1">{{ __('appearance.logo_hint') }}</p>
+                        <p class="text-xs text-muted mt-2">{{ __('appearance.logo_count', ['count' => bn(count($logos))]) }}</p>
+                    </div>
+                    @php $chosenLogo = old('ui_logo', $logo); @endphp
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        @foreach ($logos as $key => $l)
+                            <label class="cursor-pointer rounded-2xl border-2 p-3 transition-colors has-[:checked]:border-brand has-[:checked]:bg-brand-tint/40 border-line hover:border-brand/40">
+                                <input type="radio" name="ui_logo" value="{{ $key }}" @checked($chosenLogo === $key) class="sr-only">
+                                <span class="grid grid-cols-2 overflow-hidden rounded-xl border border-line" aria-hidden="true">
+                                    @foreach (['bg-[#f5f7f4] text-[#1f2a26]', 'bg-[#14181f] text-white'] as $face)
+                                        <span class="flex flex-col items-center justify-center gap-2 py-4 {{ $face }}">
+                                            @if ($l['svg'])
+                                                <span class="grid place-items-center w-14 h-14 rounded-2xl bg-gradient-to-br from-[#14805f] to-[#0b3a2c] text-white shadow-sm">
+                                                    <x-ui.logo-mark class="w-10 h-10" />
+                                                </span>
+                                            @else
+                                                <img src="{{ asset('images/logos/'.$key.'/mark.webp') }}" alt="" class="h-14 w-auto">
+                                            @endif
+                                            <span class="text-sm font-black leading-none">মাসউদ আলিমী</span>
+                                        </span>
+                                    @endforeach
+                                </span>
+                                <span class="mt-3 flex items-center gap-3">
+                                    <img src="{{ asset('images/logos/'.$key.'/icon-192.png') }}" alt="" class="w-10 h-10 rounded-xl shadow-sm ring-1 ring-line shrink-0" title="{{ __('appearance.logo_app_icon') }}">
+                                    <span class="min-w-0">
+                                        <span class="block text-sm font-semibold text-ink">{{ $l[$locale] }}</span>
+                                        @if ($key === $logo)
+                                            <span class="block text-[11px] font-semibold text-brand">{{ __('appearance.current') }}</span>
+                                        @elseif ($loop->first)
+                                            <span class="block text-[11px] text-muted">{{ __('appearance.default') }}</span>
+                                        @endif
+                                    </span>
+                                </span>
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+
                 <div class="{{ $section }}">
                     <div>
                         <h2 class="font-bold text-ink">{{ __('appearance.design_heading') }}</h2>

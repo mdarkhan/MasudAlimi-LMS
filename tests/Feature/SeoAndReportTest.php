@@ -32,7 +32,7 @@ class SeoAndReportTest extends TestCase
         app(SettingService::class)->set(['google_site_verification' => 'abc-123_XYZ']);
         $html = $this->get(route('quran.show', 36))->assertOk()->getContent();
 
-        $this->assertStringContainsString('og-default.jpg', $html);
+        $this->assertStringContainsString('images/logos/emblem/og.jpg', $html); // the share image follows the chosen logo
         $this->assertStringContainsString('application/ld+json', $html);
         $this->assertStringContainsString('BreadcrumbList', $html);
         $this->assertStringContainsString('<meta name="google-site-verification" content="abc-123_XYZ">', $html);

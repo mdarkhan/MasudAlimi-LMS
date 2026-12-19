@@ -245,7 +245,11 @@ export function quranReader(cfg) {
         // Signed-in reader's bookmarks + hifz (null for guests / feature off) — owner 2026-12-08
         me: cfg.me || null,
         bookmarks: new Set((cfg.me && cfg.me.bookmarks) || []),
-        memorized: (cfg.me && cfg.me.memorized) || 0,
+        // Memorised verses of this surah, each on its own (owner 2026-12-11)
+        hifz: new Set((cfg.me && cfg.me.memorized) || []),
+        onlyHifz: false,     // show only the memorised verses
+        revise: false,       // revision: Arabic + meaning hidden until the reader taps the verse
+        revealed: new Set(),
         n: cfg.surah,
         names: cfg.names,
         t: cfg.t,
@@ -292,6 +296,7 @@ export function quranReader(cfg) {
         audioError: '',
         loadingAudio: false,
         copiedKey: null,
+        hifzNote: '', hifzTimer: null,
         shareAyah: null,      // the verse in the share dialog
         shareFormat: 'square',
         shareImg: '',         // object URL of the preview image
@@ -317,6 +322,7 @@ export function quranReader(cfg) {
             this.audio.addEventListener('ended', () => this.onEnded());
             this.audio.addEventListener('error', () => this.onAudioError());
 
+            this.startRevisionFromLink();
             surahMeta().then((m) => { this.surahs = m.surahs; this.juzs = m.juzs; this.pageStarts = m.pages || []; this.$nextTick(() => this.scrollListToCurrent()); }).catch(() => {});
             await this.load();
         },
@@ -483,9 +489,9 @@ export function quranReader(cfg) {
             });
             return out;
         },
-        setMode(m) { this.prefs.mode = m; this.$nextTick(() => this.observe()); },
+        setMode(m) { this.prefs.mode = m; if (m === 'reading') { this.onlyHifz = false; this.revise = false; } this.$nextTick(() => this.observe()); },
         setVerseShow(v) { this.prefs.mode = 'translation'; this.prefs.verseShow = v; this.$nextTick(() => this.observe()); },
-        setReadShow(v) { this.prefs.mode = 'reading'; this.prefs.readShow = v; this.$nextTick(() => this.observe()); },
+        setReadShow(v) { this.prefs.mode = 'reading'; this.onlyHifz = false; this.revise = false; this.prefs.readShow = v; this.$nextTick(() => this.observe()); },
 
         remember(ayah) {
             clearTimeout(this._rt);
@@ -554,7 +560,10 @@ export function quranReader(cfg) {
         next() { if (this.current !== null && this.current < this.ayahs.length - 1) this.playAt(this.current + 1); },
         onEnded() {
             if (this.prefs.repeat) { this.audio.currentTime = 0; this.audio.play(); return; }
-            if (this.current < this.ayahs.length - 1) this.playAt(this.current + 1);
+            // With "only memorised" on, the recitation moves to the next memorised verse
+            let next = this.current + 1;
+            while (next < this.ayahs.length && !this.showAyah(this.ayahs[next])) next++;
+            if (next < this.ayahs.length) this.playAt(next);
             else this.playing = false;
         },
         onAudioError() {
@@ -688,14 +697,59 @@ export function quranReader(cfg) {
             res.bookmarked ? next.add(a.n) : next.delete(a.n);
             this.bookmarks = next;
         },
-        // "Memorised up to here": tapping the last memorised verse again steps back one.
-        async markMemorized(a) {
-            if (!this.me) return;
-            const target = this.memorized === a.n ? a.n - 1 : a.n;
-            const res = await this.personal(this.me.hifzUrl, { surah: this.n, memorized: target });
-            if (res) this.memorized = res.memorized;
+        /* hifz, one verse at a time (owner 2026-12-11) */
+        isMemorized(a) { return this.hifz.has(a.n); },
+        showAyah(a) { return !this.onlyHifz || this.hifz.has(a.n); },
+        isHiddenForRevision(a) { return this.revise && !this.revealed.has(a.n); },
+        hifzToast(msg) {
+            this.hifzNote = msg;
+            clearTimeout(this.hifzTimer);
+            this.hifzTimer = setTimeout(() => { this.hifzNote = ''; }, 2800);
         },
-        get hifzPercent() { return this.me && this.me.total ? Math.round(this.memorized / this.me.total * 100) : 0; },
+        async toggleMemorized(a) {
+            if (!this.me) return;
+            const res = await this.personal(this.me.hifzUrl, { surah: this.n, ayah: a.n });
+            if (!res) return;
+            const next = new Set(this.hifz);
+            res.memorized ? next.add(a.n) : next.delete(a.n);
+            this.hifz = next;
+            this.hifzToast((res.memorized ? this.t.hifz_marked : this.t.hifz_unmarked).replace(':n', bnNum(a.n)));
+            if (!next.size) { this.onlyHifz = false; this.revise = false; }
+        },
+        async wholeSurah(all) {
+            if (!this.me) return;
+            if (!all && !window.confirm(this.t.hifz_clear_confirm)) return;
+            const res = await this.personal(this.me.hifzSurahUrl, { surah: this.n, all });
+            if (!res) return;
+            this.hifz = new Set(res.ayahs);
+            this.hifzToast(all ? this.t.hifz_all_marked : this.t.hifz_cleared);
+            if (!all) { this.onlyHifz = false; this.revise = false; }
+        },
+        get allMemorized() { return this.me && this.hifz.size >= this.me.total; },
+        get hifzPercent() { return this.me && this.me.total ? Math.round(this.hifz.size / this.me.total * 100) : 0; },
+        setOnlyHifz(on) {
+            this.onlyHifz = on;
+            if (on) this.prefs.mode = 'translation';
+            this.$nextTick(() => this.observe());
+        },
+        setRevise(on) {
+            this.revise = on;
+            this.revealed = new Set();
+            if (on) this.prefs.mode = 'translation';
+            this.$nextTick(() => this.observe());
+        },
+        reveal(a) {
+            const next = new Set(this.revealed);
+            next.has(a.n) ? next.delete(a.n) : next.add(a.n);
+            this.revealed = next;
+        },
+        startRevisionFromLink() {
+            // "/quran/112?revise=1" from My Quran: only the memorised verses, hidden until tapped
+            if (!this.me || !this.hifz.size || new URLSearchParams(location.search).get('revise') !== '1') return;
+            this.onlyHifz = true;
+            this.revise = true;
+            this.prefs.mode = 'translation';
+        },
 
         flashCopied(key) { this.copiedKey = key; setTimeout(() => { if (this.copiedKey === key) this.copiedKey = null; }, 1600); },
     };
