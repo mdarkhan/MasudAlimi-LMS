@@ -41,6 +41,14 @@ class SitemapController extends Controller
                 }
             }
         }
+        // Public course pages and their free classes (owner 2026-12-19) — never a class that needs an account.
+        foreach (\App\Models\Course::query()->where('is_published', true)->orderBy('sort_order')->get() as $course) {
+            $urls[] = ['loc' => route('courses.show', $course), 'lastmod' => $course->updated_at?->toAtomString(), 'priority' => '0.7'];
+            $free = $course->freeLessonIds();
+            foreach ($course->publishedLessons()->whereIn('id', $free) as $lesson) {
+                $urls[] = ['loc' => route('courses.lesson', [$course, $lesson]), 'priority' => '0.5'];
+            }
+        }
         foreach (\App\Models\Book::query()->published()->orderBy('sort_order')->get(['slug', 'updated_at']) as $book) {
             $urls[] = ['loc' => route('books.show', $book), 'lastmod' => $book->updated_at?->toAtomString(), 'priority' => '0.6'];
         }

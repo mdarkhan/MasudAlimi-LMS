@@ -41,6 +41,11 @@ Route::get('articles/{post:slug}', [BlogController::class, 'show'])->name('blog.
 
 Route::get('books/{book:slug}', [BookController::class, 'show'])->name('books.show');
 
+// Public course pages (owner 2026-12-19): the first `free_lessons` classes of each course are open to anyone;
+// the rest ask the visitor to register. Students who may take the course are sent to their full lesson page.
+Route::get('course/{course:slug}', [\App\Http\Controllers\CourseController::class, 'show'])->name('courses.show');
+Route::get('course/{course:slug}/{lesson:slug}', [\App\Http\Controllers\CourseController::class, 'lesson'])->scopeBindings()->name('courses.lesson');
+
 Route::get('search', [SearchController::class, 'index'])->name('search.index');
 
 Route::get('zakat-calculator', [ZakatController::class, 'index'])->name('zakat.index');

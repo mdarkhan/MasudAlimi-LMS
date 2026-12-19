@@ -738,6 +738,17 @@ Tirmidhi, Nasa'i, Ibn Majah, Muwatta Malik, Nawawi's Forty.
   min-height). The book page's "all collections" link sits below the hero, not in it.
 - Sitemap and `/llms.txt` list the collections and chapters while the switch is on.
 
+## Public course preview (owner 2026-12-19)
+
+The homepage course cards open `/course/{slug}` (`CourseController`, public). `courses.free_lessons` (admin course form,
+default 2, 0 = none) = how many of the course's FIRST published classes (sort_order, id) anyone may open at
+`/course/{slug}/{lesson}`; later classes show a lock and the "register / apply" card. **`Course::freeLessonIds()` is the one
+rule** — the course page, the free-class page, the sitemap all use it. A student who may take the course is redirected to
+`student.courses.show`; an enrolment-only student is sent to apply. Guests' views record nothing. `courses.cover_path`
+(uploads disk, `Course::coverUrl()`) is the card/hero background, drawn by `x-course.cover` with a dark gradient for
+readable white text; without one, the palette's panel colours + pattern. The lesson player is the shared
+`courses/_lesson-media` partial (student and public pages) — change it there once.
+
 ## Lesson audio on Cloudflare R2 (owner decision 2026-12-07)
 
 Replaces Google Drive for NEW lesson audio (Drive was slow: its whole preview page loaded in an iframe). Drive/other

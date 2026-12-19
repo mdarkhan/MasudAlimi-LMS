@@ -192,36 +192,54 @@
                     <p class="text-sm text-muted mt-0.5">{{ __('public.courses_intro') }}</p>
                 </div>
             </div>
-            {{-- Per-course icon, matched to the reference design's choice for each of the
-                 institution's actual courses (book / document / microphone / group) — keyed
-                 by slug since that's the stable identifier, not the Bengali title. A course
-                 outside this set (none exist today) just falls back to the book icon. --}}
-            @php $courseIcons = ['seerat' => 'courses', 'tafsir' => 'document', 'jummah' => 'microphone', 'halakah' => 'group']; @endphp
+            {{-- Each card opens the course's public page (owner 2026-12-19): its first `free_lessons` classes are open to
+                 anyone, the rest ask the visitor to register. The background is the staff-uploaded image (admin → course),
+                 or the palette's panel colours until one is set. A course with no class yet is not a link. --}}
             <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($courses as $course)
-                    <div class="group rounded-2xl border border-line bg-card p-5 sm:p-6 hover:border-brand/40 hover:shadow-(--shadow-soft) transition-all flex flex-col justify-between">
-                        <div>
-                            <div class="w-11 h-11 rounded-xl bg-brand-tint text-brand grid place-items-center mb-5 group-hover:bg-brand group-hover:text-brand-ink transition-colors">
-                                <x-ui.icon :name="$courseIcons[$course->slug] ?? 'courses'" class="w-6 h-6" />
+                    @php
+                        $hasLessons = $course->lessons_count > 0;
+                        $free = min($course->free_lessons, $course->lessons_count);
+                    @endphp
+                    <{{ $hasLessons ? 'a' : 'div' }} @if ($hasLessons) href="{{ route('courses.show', $course) }}" @endif
+                        class="group relative flex flex-col overflow-hidden rounded-3xl border border-line bg-card shadow-(--shadow-soft) transition-all duration-300 {{ $hasLessons ? 'hover:-translate-y-1 hover:shadow-xl hover:border-brand/40 focus-visible:outline-2 focus-visible:outline-brand' : '' }}">
+                        <div class="relative h-48 sm:h-52">
+                            <x-course.cover :course="$course" :zoom="$hasLessons" />
+                            <div class="relative h-full p-5 flex flex-col justify-between">
+                                <div class="flex items-start justify-between gap-2">
+                                    <span class="w-11 h-11 rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur-sm text-white grid place-items-center">
+                                        <x-ui.icon :name="$course->icon()" class="w-6 h-6" />
+                                    </span>
+                                    @if ($free > 0)
+                                        <span class="rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-emerald-800 shadow-sm flex items-center gap-1">
+                                            <x-ui.icon name="volume" class="w-3.5 h-3.5" /> {{ __('public.courses_free', ['count' => bn($free)]) }}
+                                        </span>
+                                    @elseif (! $hasLessons)
+                                        <span class="rounded-full bg-black/40 ring-1 ring-white/25 backdrop-blur-sm px-3 py-1 text-xs font-semibold text-white">{{ __('public.courses_coming_soon') }}</span>
+                                    @endif
+                                </div>
+                                <h3 class="text-white text-2xl font-black leading-snug drop-shadow-sm">{{ $course->title }}</h3>
                             </div>
-                            <h3 class="font-bold text-ink text-lg leading-snug group-hover:text-brand-strong transition-colors">{{ $course->title }}</h3>
+                        </div>
+                        <div class="flex-1 flex flex-col justify-between p-5 pt-4">
                             @if ($course->description)
-                                <p class="text-sm text-muted mt-1.5 leading-relaxed line-clamp-2">{{ $course->description }}</p>
+                                <p class="text-sm text-muted leading-relaxed line-clamp-2">{{ $course->description }}</p>
                             @endif
+                            <div class="mt-4 flex items-center justify-between gap-3">
+                                @if ($hasLessons)
+                                    <span class="flex items-center gap-1.5 text-xs font-medium text-muted">
+                                        <x-ui.icon name="lessons" class="w-4 h-4" /> {{ __('public.courses_lessons', ['count' => bn($course->lessons_count)]) }}
+                                    </span>
+                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-ink transition-transform group-hover:translate-x-0.5">
+                                        {{ $free > 0 ? __('public.courses_cta_free') : __('public.courses_cta') }}
+                                        <x-ui.icon name="chevron" class="w-4 h-4" />
+                                    </span>
+                                @else
+                                    <span class="text-xs text-muted">{{ __('public.courses_soon_note') }}</span>
+                                @endif
+                            </div>
                         </div>
-                        <div class="mt-6 pt-4 border-t border-line flex items-center justify-between gap-2 text-xs">
-                            @if ($course->lessons_count > 0)
-                                <span class="flex items-center gap-1.5 font-medium text-muted">
-                                    <x-ui.icon name="lessons" class="w-3.5 h-3.5" /> {{ __('public.courses_lessons', ['count' => bn($course->lessons_count)]) }}
-                                </span>
-                                <span class="text-brand font-semibold flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                                    {{ __('public.courses_cta') }} →
-                                </span>
-                            @else
-                                <x-ui.badge color="neutral">{{ __('public.courses_coming_soon') }}</x-ui.badge>
-                            @endif
-                        </div>
-                    </div>
+                    </{{ $hasLessons ? 'a' : 'div' }}>
                 @endforeach
             </div>
             <p class="text-xs text-muted mt-5 flex items-center gap-1.5">

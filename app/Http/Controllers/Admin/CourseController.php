@@ -10,6 +10,7 @@ use App\Services\Rewards\RewardService;
 use App\Support\Slug;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class CourseController extends Controller
@@ -40,10 +41,12 @@ class CourseController extends Controller
             'title' => $data['title'],
             'description' => $data['description'] ?? null,
             'is_published' => $request->boolean('is_published'),
+            'free_lessons' => (int) ($data['free_lessons'] ?? 2),
+            'cover_path' => $request->file('cover')?->store('courses', config('filesystems.uploads_disk')),
             'sort_order' => (int) Course::query()->max('sort_order') + 1,
         ]);
 
-        $this->audit->log('course.created', $course, after: $course->only(['slug', 'title', 'is_published']));
+        $this->audit->log('course.created', $course, after: $course->only(['slug', 'title', 'is_published', 'free_lessons', 'cover_path']));
 
         return redirect()->route('admin.courses.index')->with('success', 'কোর্স তৈরি করা হয়েছে।');
     }
@@ -55,7 +58,8 @@ class CourseController extends Controller
 
     public function update(CourseRequest $request, Course $course): RedirectResponse
     {
-        $before = $course->only(['slug', 'title', 'description', 'is_published', 'sort_order']);
+        $before = $course->only(['slug', 'title', 'description', 'is_published', 'sort_order', 'free_lessons', 'cover_path']);
+        $oldCover = $course->cover_path;
 
         // Slug is editable; an empty value regenerates it from the title. Either way it is
         // normalised and made unique (ignoring this course, so an unchanged slug stays put).
@@ -66,13 +70,28 @@ class CourseController extends Controller
             'title' => $request->validated()['title'],
             'description' => $request->validated()['description'] ?? null,
             'is_published' => $request->boolean('is_published'),
+            'free_lessons' => (int) ($request->validated()['free_lessons'] ?? $course->free_lessons),
             // sort_order is managed by the up/down arrows, never edited here.
             'topper_rewards' => $this->cleanTopperRewards($request->input('topper_rewards')),
-        ])->save();
+        ]);
+
+        // Background image: a new upload replaces it, "remove" clears it. The old file is deleted only
+        // once the row points elsewhere.
+        if ($request->hasFile('cover')) {
+            $course->cover_path = $request->file('cover')->store('courses', config('filesystems.uploads_disk'));
+        } elseif ($request->boolean('remove_cover')) {
+            $course->cover_path = null;
+        }
+
+        $course->save();
+
+        if ($oldCover !== null && $oldCover !== $course->cover_path) {
+            Storage::disk(config('filesystems.uploads_disk'))->delete($oldCover);
+        }
 
         $this->audit->log('course.updated', $course,
             before: $before,
-            after: $course->only(['slug', 'title', 'description', 'is_published', 'sort_order']),
+            after: $course->only(['slug', 'title', 'description', 'is_published', 'sort_order', 'free_lessons', 'cover_path']),
         );
 
         return redirect()->route('admin.courses.index')->with('success', 'কোর্স হালনাগাদ করা হয়েছে।');
@@ -87,6 +106,9 @@ class CourseController extends Controller
         }
 
         $this->audit->log('course.deleted', $course, before: $course->only(['slug', 'title']));
+        if ($course->cover_path !== null) {
+            Storage::disk(config('filesystems.uploads_disk'))->delete($course->cover_path);
+        }
         $course->delete();
         $this->resequence();   // close the gap so the order stays 1..N
 

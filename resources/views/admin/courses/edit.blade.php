@@ -1,7 +1,7 @@
 <x-layout.admin :title="$course->title" :heading="$course->title">
     <x-ui.breadcrumbs :items="[__('nav.courses') => route('admin.courses.index'), $course->title => null]" class="mb-5" />
     <x-ui.card class="max-w-2xl">
-        <form method="POST" action="{{ route('admin.courses.update', $course) }}" class="space-y-5">
+        <form method="POST" action="{{ route('admin.courses.update', $course) }}" enctype="multipart/form-data" class="space-y-5">
             @csrf @method('PUT')
             <x-ui.field :label="__('courses.title')" name="title" required>
                 <x-ui.input name="title" :value="old('title', $course->title)" />
@@ -17,6 +17,7 @@
                 {{ __('admin.published') }}
             </label>
             <p class="text-xs text-muted">{{ __('courses.order_hint') }}</p>
+            @include('admin.courses._public', ['course' => $course])
             {{-- Course-topper rewards: position → points --}}
             <div class="border-t border-line pt-5 space-y-2"
                  x-data="{ rows: @js(old('topper_rewards', $course->topperRewardRows() ?: [['position' => 1, 'points' => '']])) }">

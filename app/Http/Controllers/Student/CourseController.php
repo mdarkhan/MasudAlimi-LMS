@@ -7,7 +7,6 @@ use App\Support\PerPage;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Services\Courses\CourseEnrollmentService;
-use App\Services\Media\AudioStorageService;
 use App\Services\Progress\LessonProgressService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -102,17 +101,7 @@ class CourseController extends Controller
 
         $this->progress->recordView($request->user(), $lesson);
 
-        // Uploaded (R2) audio plays in the site's own player from a public or short-lived signed address.
-        $audioUrl = null;
-        if ($lesson->hasUploadedAudio()) {
-            try {
-                $audioUrl = app(AudioStorageService::class)->playUrl($lesson->audioFile);
-            } catch (\Throwable $e) {
-                report($e);
-            }
-        }
-        // A plain .mp3/.m4a link given as an "other" source plays in the same player (no iframe).
-        $audioUrl ??= $lesson->directAudioUrl();
+        $audioUrl = $lesson->playableAudioUrl();
 
         $progressOn = \App\Support\Features::on('lesson_progress');
 

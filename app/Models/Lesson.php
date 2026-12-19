@@ -37,6 +37,23 @@ class Lesson extends Model
         return $this->media_provider === 'r2' && $this->audioFile?->isReady();
     }
 
+    /**
+     * Address for the site's own audio player: uploaded (R2) audio from a public or short-lived
+     * signed address, else a plain .mp3/.m4a "other" link. Null when the lesson has neither.
+     */
+    public function playableAudioUrl(): ?string
+    {
+        if ($this->hasUploadedAudio()) {
+            try {
+                return app(\App\Services\Media\AudioStorageService::class)->playUrl($this->audioFile);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return $this->directAudioUrl();
+    }
+
     /** @return BelongsTo<MediaFile, $this> */
     public function audioFile(): BelongsTo
     {
