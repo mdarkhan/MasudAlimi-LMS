@@ -1,6 +1,6 @@
 @props(['title' => null, 'wide' => false])
 
-<x-layout.base :title="$title">
+<x-layout.base :title="$title" noindex>
     <div class="min-h-screen flex flex-col">
         <header class="p-5 flex items-center justify-between">
             <x-ui.brand :sub="false" />

@@ -14,9 +14,13 @@ class SitemapController extends Controller
 {
     public function sitemap(): Response
     {
+        // Index pages change when a post is published; the rest are evergreen, so no <lastmod> is claimed for them.
+        $latestPost = Post::query()->public()->max('updated_at');
+        $postsLastmod = $latestPost ? \Illuminate\Support\Carbon::parse($latestPost)->toAtomString() : null;
+
         $urls = [
-            ['loc' => route('home'), 'priority' => '1.0'],
-            ['loc' => route('blog.index'), 'priority' => '0.8'],
+            ['loc' => route('home'), 'lastmod' => $postsLastmod, 'priority' => '1.0'],
+            ['loc' => route('blog.index'), 'lastmod' => $postsLastmod, 'priority' => '0.8'],
             ['loc' => route('zakat.index'), 'priority' => '0.7'],
             ['loc' => route('ask-ustaz.show'), 'priority' => '0.6'],
             ['loc' => route('contact.show'), 'priority' => '0.4'],
@@ -117,6 +121,8 @@ class SitemapController extends Controller
             'Disallow: /profile',
             'Disallow: /certificates',
             'Disallow: /review',
+            // Login, sign-up, search and feedback-form pages are NOT listed here on purpose: a robots.txt block
+            // would stop crawlers from ever reading their <meta name="robots" content="noindex">.
             'Allow: /',
             '',
             // AI SEARCH assistants (they answer questions and link to the page) — explicitly welcome (owner 2026-12-08).
@@ -129,8 +135,19 @@ class SitemapController extends Controller
             'User-agent: PerplexityBot',
             'User-agent: Perplexity-User',
             'Allow: /',
+            // A named group replaces the `*` group for these bots, so the private areas are repeated here.
             'Disallow: /admin',
             'Disallow: /dashboard',
+            'Disallow: /exams',
+            'Disallow: /exam-attempts',
+            'Disallow: /results',
+            'Disallow: /practice',
+            'Disallow: /practice-attempts',
+            'Disallow: /leaderboards',
+            'Disallow: /points',
+            'Disallow: /profile',
+            'Disallow: /certificates',
+            'Disallow: /review',
             '',
             'Sitemap: '.route('sitemap'),
         ];

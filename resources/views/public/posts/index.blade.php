@@ -3,7 +3,17 @@
     $fmtDate = fn ($d) => $d === null ? '' : ($en ? $d->format('j M Y') : bn($d->format('d/m/Y')));
 @endphp
 
-<x-layout.public :title="__('posts.public_heading')" :description="__('posts.public_intro')" :canonical="route('blog.index')">
+@php
+    // Each listing page canonicalises to ITSELF (category/tag kept, page number when beyond 1); a free-text
+    // search result is a thin, endless URL space, so it is kept out of the index.
+    $listCanonical = route('blog.index', array_filter([
+        'category' => $activeCategory?->slug,
+        'tag' => $activeTag?->slug,
+        'page' => $posts->currentPage() > 1 ? $posts->currentPage() : null,
+    ]));
+@endphp
+
+<x-layout.public :title="__('posts.public_heading')" :description="__('posts.public_intro')" :canonical="$listCanonical" :noindex="$q !== ''">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
         <header class="mb-6">
             <h1 class="text-2xl sm:text-3xl font-black text-ink">{{ __('posts.public_heading') }}</h1>
