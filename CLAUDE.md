@@ -746,7 +746,7 @@ default 2, 0 = none) = how many of the course's FIRST published classes (sort_or
 rule** — the course page, the free-class page, the sitemap all use it. A student who may take the course is redirected to
 `student.courses.show`; an enrolment-only student is sent to apply. Guests' views record nothing. `courses.cover_path`
 (uploads disk, `Course::coverUrl()`) is the card/hero background, drawn by `x-course.cover` with a dark gradient for
-readable white text; without one, the palette's panel colours + pattern. The lesson player is the shared
+readable white text; without an upload it falls back to the site's own drawing `public/images/courses/{slug}.webp` (drawn by `scripts/course-covers.py`, rendered by `scripts/course-covers-render.sh`; no living beings), else the palette's panel colours + pattern. A new course's drawing = a new function in that script. The lesson player is the shared
 `courses/_lesson-media` partial (student and public pages) — change it there once.
 
 ## Lesson audio on Cloudflare R2 (owner decision 2026-12-07)

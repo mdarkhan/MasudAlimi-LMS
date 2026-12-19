@@ -22,7 +22,7 @@ return [
     'free_lessons' => 'Classes open to everyone',
     'free_lessons_hint' => 'This many of the course\'s first published classes can be heard without logging in; the rest ask the visitor to register. 0 = none open.',
     'cover' => 'Background image',
-    'cover_hint' => 'Shown on the homepage card and at the top of the course page. A wide image works best (e.g. 1600×900). JPG, PNG or WEBP, up to 4 MB.',
+    'cover_hint' => 'Shown on the homepage card and at the top of the course page. Without one, the site\'s own drawing (if any) is used. A wide image works best (e.g. 1600×900). JPG, PNG or WEBP, up to 4 MB.',
     'cover_none' => 'No image — a coloured pattern is shown',
     'cover_remove' => 'Remove this image',
     'move_up' => 'Move up',
