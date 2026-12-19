@@ -138,11 +138,22 @@ class PushService
     {
         $this->ensureKeys();
 
-        return new WebPush(['VAPID' => [
-            'subject' => rtrim((string) config('app.url'), '/') ?: 'https://masudalimi.com',
-            'publicKey' => (string) $this->settings->get('push_vapid_public'),
-            'privateKey' => (string) $this->settings->get('push_vapid_private'),
-        ]], ['TTL' => 86400, 'urgency' => 'normal'], 20);
+        // The library raises an E_USER_NOTICE when neither bcmath nor gmp is loaded ("highly recommended … to speed up
+        // calculations"). It works without them, but Laravel turns every notice into an exception, so on a host
+        // missing both extensions push:send failed on every run (error mail 2026-12-15). Only that one advisory
+        // notice is swallowed; any other notice or warning still reaches Laravel's handler.
+        set_error_handler(
+            fn (int $no, string $message): bool => $no === E_USER_NOTICE && str_contains($message, 'install the GMP or BCMath extension'),
+        );
+        try {
+            return new WebPush(['VAPID' => [
+                'subject' => rtrim((string) config('app.url'), '/') ?: 'https://masudalimi.com',
+                'publicKey' => (string) $this->settings->get('push_vapid_public'),
+                'privateKey' => (string) $this->settings->get('push_vapid_private'),
+            ]], ['TTL' => 86400, 'urgency' => 'normal'], 20);
+        } finally {
+            restore_error_handler();
+        }
     }
 
     private function ensureKeys(): void

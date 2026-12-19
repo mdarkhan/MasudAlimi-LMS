@@ -43,6 +43,17 @@ class AdminOperationsTest extends TestCase
         Mail::assertSent(AccountMail::class, 2);
     }
 
+    public function test_an_error_alert_names_the_route_pattern_never_a_secret_in_the_path(): void
+    {
+        $request = \Illuminate\Http\Request::create('/cron/super-secret-token-123');
+        $request->setRouteResolver(fn () => app('router')->getRoutes()->match($request));
+
+        $where = ErrorAlertService::pagePath($request);
+        $this->assertSame('GET /cron/{token}', $where);
+        $this->assertStringNotContainsString('super-secret-token-123', $where);
+        $this->assertSame('console / scheduler', ErrorAlertService::pagePath(null));
+    }
+
     public function test_the_health_check_reports_up(): void
     {
         $this->get('/up')->assertOk();
