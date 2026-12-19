@@ -4,6 +4,7 @@
     'canonical' => null,     // canonical + OG url
     'ogImage' => null,       // absolute image URL for OG
     'noindex' => false,      // protected areas set this true
+    'ogType' => 'website',   // 'article' for posts
     'area' => 'public',      // colour palette area: 'app' (logged-in panels) or 'public' (see Appearance)
 ])
 
@@ -46,7 +47,7 @@
 
     {{-- Open Graph — lets shared links render a title/description card. --}}
     <meta property="og:site_name" content="মাসউদ আলিমী">
-    <meta property="og:type" content="website">
+    <meta property="og:type" content="{{ $ogType }}">
     <meta property="og:title" content="{{ $title ?: 'মাসউদ আলিমী' }}">
     @if ($description)<meta property="og:description" content="{{ $description }}">@endif
     @if ($canonical)<meta property="og:url" content="{{ $canonical }}">@endif

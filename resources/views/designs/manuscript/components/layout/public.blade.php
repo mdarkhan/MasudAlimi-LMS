@@ -3,6 +3,8 @@
     'description' => null,
     'canonical' => null,
     'ogImage' => null,
+    'noindex' => false,
+    'ogType' => 'website',
 ])
 
 @php
@@ -29,7 +31,7 @@
     ])->filter(fn ($link) => filled($link['url']));
 @endphp
 
-<x-layout.base :title="$title" :description="$description" :canonical="$canonical" :og-image="$ogImage">
+<x-layout.base :title="$title" :description="$description" :canonical="$canonical" :og-image="$ogImage" :noindex="$noindex" :og-type="$ogType">
     <div x-data="{ open: false }" @keydown.escape.window="open = false" class="min-h-screen flex flex-col">
         <header class="sticky top-0 z-30 bg-surface/85 backdrop-blur border-b border-line">
             <div class="max-w-6xl 2xl:max-w-[88rem] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">

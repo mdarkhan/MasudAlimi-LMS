@@ -31,7 +31,7 @@ Route::get('/', [PublicController::class, 'home'])->name('home');
 Route::get('cron/{token}', CronController::class)->name('cron.run')->middleware('throttle:120,1');
 
 // Interface language toggle (available to everyone, including guests).
-Route::post('locale', [LocaleController::class, 'update'])->name('locale.update');
+Route::post('locale', [LocaleController::class, 'update'])->middleware('throttle:60,1')->name('locale.update');
 
 /*
  * Public knowledge platform (Phase 9) — no login required.
@@ -75,7 +75,7 @@ Route::middleware('feature:games')->group(function () {
     Route::get('games/{game}', [\App\Http\Controllers\GameController::class, 'show'])->where('game', '[a-z_]+')->name('games.show');
     Route::post('games/{game}/answer', [\App\Http\Controllers\GameController::class, 'answer'])->where('game', '[a-z_]+')->middleware('throttle:60,1')->name('games.answer');
 });
-Route::post('zakat-calculator', [ZakatController::class, 'calculate'])->name('zakat.calculate');
+Route::post('zakat-calculator', [ZakatController::class, 'calculate'])->middleware('throttle:60,1')->name('zakat.calculate');
 // Zakat day (owner 2026-12-10): anyone may look a date up; signed-in users keep it and get reminders.
 Route::get('zakat-calculator/day', [\App\Http\Controllers\ZakatDayController::class, 'info'])->middleware(['feature:zakat_reminders', 'throttle:60,1'])->name('zakat.day.info');
 Route::middleware(['auth', 'account.active', 'feature:zakat_reminders'])->group(function () {

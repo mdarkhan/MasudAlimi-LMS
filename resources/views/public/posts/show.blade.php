@@ -20,11 +20,30 @@
     ];
 @endphp
 
+@push('head')
+    {{-- Article structured data (headline, dates, author, publisher) for search and AI answers. --}}
+    <script type="application/ld+json">{!! json_encode(array_filter([
+        '@context' => 'https://schema.org',
+        '@type' => 'Article',
+        'mainEntityOfPage' => ['@type' => 'WebPage', '@id' => $canonical],
+        'headline' => \Illuminate\Support\Str::limit($post->metaTitle(), 110, ''),
+        'description' => $post->metaDescription(),
+        'image' => $post->featured_image ?: null,
+        'inLanguage' => 'bn',
+        'datePublished' => $post->published_at?->toAtomString(),
+        'dateModified' => ($post->updated_at ?? $post->published_at)?->toAtomString(),
+        'author' => ['@type' => 'Person', 'name' => $post->author?->name ?: 'মাসউদ আলিমী'],
+        'publisher' => ['@type' => 'Organization', 'name' => 'মাসউদ আলিমী', 'url' => url('/'), 'logo' => ['@type' => 'ImageObject', 'url' => asset('icons/icon-512.png')]],
+    ]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
+@endpush
+
 <x-layout.public
     :title="$post->metaTitle()"
     :description="$post->metaDescription()"
     :canonical="$canonical"
-    :og-image="$post->featured_image">
+    :og-image="$post->featured_image"
+    og-type="article"
+    :noindex="$preview">
 
     {{-- Clean print / PDF output: only the article, no chrome. --}}
     <style>

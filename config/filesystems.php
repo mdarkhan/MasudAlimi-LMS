@@ -37,7 +37,9 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // The app never hands out signed /storage links for private files (downloads go through controllers),
+            // so the framework's GET/PUT /storage/{path} routes for this disk stay off.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

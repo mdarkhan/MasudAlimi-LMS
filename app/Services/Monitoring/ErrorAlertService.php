@@ -21,7 +21,8 @@ use Throwable;
  * - One email per distinct error (class + file + line) per hour, and at most DAILY_CAP alerts a day in total, so a
  *   broken page hit by hundreds of visitors still sends one mail, not hundreds.
  * - Goes to the staff notice list (super admin → Email setup) plus one refreshed bell row for super admins.
- * - Holds what is needed to find the bug — error type, short message, file:line, the page path (no query string,
+ * - Holds what is needed to find the bug — error type, short message, file:line, the page's ROUTE PATTERN (e.g.
+ *   `cron/{token}`, never the real path, which can carry a secret like the cron token; no query string,
  *   no form data) and the signed-in account id — never passwords, form contents or cookies.
  * - Never throws: an alert that fails (mail down, database down) is logged and dropped.
  */
@@ -62,10 +63,25 @@ class ErrorAlertService
         }
     }
 
+    /**
+     * Where the error happened, safe to email: the matched route's pattern (`GET /cron/{token}`), never the real path —
+     * a path parameter can be a secret (the cron token, a feedback link token, a certificate code). An unmatched request
+     * gives only its method; the console gives "console / scheduler".
+     */
+    public static function pagePath(?\Illuminate\Http\Request $request): string
+    {
+        if ($request === null) {
+            return 'console / scheduler';
+        }
+        $uri = $request->route()?->uri();
+
+        return $request->method().' /'.($uri !== null ? ltrim($uri, '/') : '(no matching route)');
+    }
+
     private function send(Throwable $e, int $count): void
     {
         $request = app()->runningInConsole() ? null : request();
-        $where = $request ? $request->method().' /'.ltrim($request->path(), '/') : 'console / scheduler';
+        $where = self::pagePath($request);
         $file = Str::after($e->getFile(), base_path().DIRECTORY_SEPARATOR);
         $message = Str::limit(trim(preg_replace('/\s+/', ' ', $e->getMessage()) ?? ''), 300);
 
