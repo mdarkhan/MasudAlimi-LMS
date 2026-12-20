@@ -120,7 +120,7 @@ class AuditFixesTest extends TestCase
 
     public function test_the_zakat_settings_form_shows_a_live_nisab_preview(): void
     {
-        $html = $this->actingAs($this->makeSuperAdmin())->get(route('admin.settings.edit'))->assertOk()->getContent();
+        $html = $this->actingAs($this->makeSuperAdmin())->get(route('admin.zakat.edit'))->assertOk()->getContent();
 
         $this->assertStringContainsString(__('settings.nisab_preview'), $html);
         $this->assertStringContainsString('x-model="z.silver"', $html);

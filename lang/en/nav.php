@@ -39,6 +39,7 @@ return [
     'zakat_day' => 'Zakat day',
     'al_hadith' => 'Al-Hadith',
     'zakat' => 'Zakat Calculator',
+    'zakat_admin' => 'Zakat',
     'ask_ustaz' => 'Ask Ustaz',
     'contact' => 'Contact',
     'login' => 'Login',

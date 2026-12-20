@@ -24,7 +24,7 @@
             #zakat-sheet { display: block !important; }
         }
         #zakat-sheet { width: 210mm; min-height: 296.5mm; box-sizing: border-box; position: relative; color: #1F2A26; background: #fff;
-            font-size: 9.6pt; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            font-size: 10pt; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         #zakat-sheet .zp-band { position: relative; height: 40mm; overflow: hidden; color: #fff;
             background: linear-gradient(120deg, #0B573F 0%, #0F6B4F 55%, #13805E 100%); }
         #zakat-sheet .zp-band > svg.zp-pattern { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -37,48 +37,71 @@
         #zakat-sheet .zp-ayah-m { font-size: 8.2pt; opacity: .88; }
         #zakat-sheet .zp-art { margin-inline-start: auto; width: 38mm; height: 36mm; flex: none; }
         #zakat-sheet .zp-gild { height: 1.4mm; background: linear-gradient(90deg, #9A6B12, #E7BE4F 30%, #FFF0B8 50%, #E7BE4F 70%, #9A6B12); }
-        #zakat-sheet .zp-body { padding: 5mm 14mm 19mm; box-sizing: border-box; display: flex; flex-direction: column; }
+        #zakat-sheet .zp-body { padding: 5mm 14mm calc(19mm / var(--zp-zoom, 1)); box-sizing: border-box; display: flex; flex-direction: column; }
         /* fitSheet() (zakat.blade.php) zooms the body so it fills the page: a short statement grows (up to 125%), a very
            long one shrinks; any space left goes above the warning, which then sits just over the footer. */
         #zakat-sheet .zp-body.zp-fit { zoom: var(--zp-zoom, 1); width: calc(210mm / var(--zp-zoom, 1)); }
-        #zakat-sheet .zp-meta { display: grid; grid-template-columns: 1.15fr 1fr 1fr 1.35fr; border: .25mm solid #DCE3DE; border-radius: 2.5mm; overflow: hidden; }
-        #zakat-sheet .zp-meta > div { padding: 2.4mm 3mm; border-inline-start: .25mm solid #DCE3DE; }
+        #zakat-sheet .zp-name { display: flex; align-items: baseline; gap: 2.5mm; margin-bottom: 2.5mm; padding: 1.4mm 3mm;
+            border-radius: 2.5mm; background: #F4F8F5; border: .25mm solid #DCE3DE; border-inline-start: 1.4mm solid #B98B2E; }
+        #zakat-sheet .zp-name .k { font-size: 8.4pt; color: #3B4842; font-weight: 700; white-space: nowrap; }
+        #zakat-sheet .zp-name .n { font-size: 11.5pt; font-weight: 900; color: #0B573F; line-height: 1.25; overflow-wrap: anywhere; }
+        /* Four equal cells (owner): the text wraps inside its own cell, nothing sizes to its content. */
+        #zakat-sheet .zp-meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: .25mm solid #DCE3DE; border-radius: 2.5mm; overflow: hidden; }
+        #zakat-sheet .zp-meta { --zp-mx: calc(2mm / max(1, var(--zp-zoom, 1))); }
+        #zakat-sheet .zp-meta > div { padding: 2.4mm var(--zp-mx); border-inline-start: .25mm solid #DCE3DE; line-height: 1.32; }
         #zakat-sheet .zp-meta > div:first-child { border-inline-start: 0; }
-        #zakat-sheet .zp-k { display: block; font-size: 7.4pt; color: #5B6B64; font-weight: 600; }
-        #zakat-sheet .zp-v { display: block; font-weight: 700; font-size: 9.2pt; }
-        #zakat-sheet .zp-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin-top: 4.5mm; align-items: start; }
-        #zakat-sheet .zp-assets { margin-top: 4.5mm; }
+        /* Each cell's heading is a tinted strip, so the four headings read as headings. */
+        #zakat-sheet .zp-meta .zp-k { margin: -2.4mm calc(-1 * var(--zp-mx)) 1.6mm; padding: 1.2mm var(--zp-mx); background: #EEF5F1; color: #0B573F;
+            font-weight: 800; font-size: calc(9.2pt / max(1, var(--zp-zoom, 1))); border-bottom: .25mm solid #DCE3DE; white-space: nowrap; }
+        /* When the body is zoomed UP to fill the page, these stay at their own size, so the Nisab cell keeps to three lines. */
+        #zakat-sheet .zp-meta .zp-v { font-size: calc(11pt / max(1, var(--zp-zoom, 1))); }
+        #zakat-sheet .zp-meta .zp-s { font-size: calc(9.2pt / max(1, var(--zp-zoom, 1))); margin-top: .3mm; }
+        #zakat-sheet .zp-k { display: block; font-size: 8pt; color: #3B4842; font-weight: 600; }
+        #zakat-sheet .zp-v { display: block; font-weight: 800; font-size: 10pt; color: #1F2A26; }
+        /* Second lines under a value (Hijri date, rate, Nisab measure): dark ink so they print clearly. */
+        #zakat-sheet .zp-s { display: block; font-size: 8.4pt; color: #1F2A26; font-weight: 600; }
+        /* Debts | summary on the first row; signature box | payable box on the second, so those two always share one
+           height and line up top and bottom. Without the signature box the payable box spans the row. */
+        #zakat-sheet .zp-cols { display: grid; grid-template-columns: 1fr 1fr; column-gap: 6mm; row-gap: 4mm; margin-top: 5mm; align-items: stretch; }
+        #zakat-sheet .zp-wide { grid-column: 1 / -1; }
+        #zakat-sheet .zp-assets { margin-top: 5mm; }
         #zakat-sheet .zp-flow { column-count: 2; column-gap: 6mm; }
         #zakat-sheet .zp-g { break-inside: avoid; margin-bottom: 2mm; }
-        #zakat-sheet .zp-g .h { display: flex; justify-content: space-between; gap: 2mm; background: #EEF5F1; color: #0B573F; font-weight: 800; font-size: 8.4pt; padding: .9mm 2mm; border-radius: 1.2mm; }
-        #zakat-sheet .zp-g .i { display: flex; justify-content: space-between; align-items: baseline; gap: 3mm; padding: .75mm 2mm; border-bottom: .2mm solid #E6ECE8; font-size: 8.8pt; line-height: 1.35; }
+        #zakat-sheet .zp-g .h { display: flex; justify-content: space-between; gap: 2mm; background: #EEF5F1; color: #0B573F; font-weight: 800; font-size: 8.9pt; padding: 1mm 2mm; border-radius: 1.2mm; }
+        #zakat-sheet .zp-g .i { display: flex; justify-content: space-between; align-items: baseline; gap: 3mm; padding: .8mm 2mm; border-bottom: .2mm solid #E6ECE8; font-size: 9.3pt; line-height: 1.38; }
         #zakat-sheet .zp-g .i b, #zakat-sheet .zp-g .h span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
         #zakat-sheet .zp-g .i b { font-weight: 600; }
         #zakat-sheet .zp-grand { display: flex; justify-content: space-between; border-top: .45mm solid #0F6B4F; margin-top: 1mm; padding: 1.6mm 2mm 0; font-weight: 800; }
-        #zakat-sheet h3 { font-size: 10.5pt; font-weight: 800; color: #0B573F; margin: 0 0 1.8mm; display: flex; align-items: center; gap: 2mm; }
+        #zakat-sheet h3 { font-size: 11.2pt; font-weight: 800; color: #0B573F; margin: 0 0 1.8mm; display: flex; align-items: center; gap: 2mm; }
         #zakat-sheet h3 .zp-num { width: 5.4mm; height: 5.4mm; border-radius: 50%; background: #0F6B4F; color: #fff; display: grid; place-items: center; font-size: 8pt; flex: none; }
-        #zakat-sheet .zp-empty { color: #5B6B64; font-style: italic; padding: 2mm; border: .25mm dashed #DCE3DE; border-radius: 2mm; }
-        #zakat-sheet .zp-sum { margin-top: 5mm; border: .25mm solid #DCE3DE; border-radius: 2.5mm; padding: 2.5mm 3mm; }
+        #zakat-sheet .zp-empty { color: #3B4842; font-style: italic; padding: 2mm; border: .25mm dashed #DCE3DE; border-radius: 2mm; }
+        #zakat-sheet .zp-sum { border: .25mm solid #DCE3DE; border-radius: 2.5mm; padding: 2.5mm 3.2mm; }
         #zakat-sheet .zp-sum div.r { display: flex; justify-content: space-between; gap: 3mm; padding: .9mm 0; }
         #zakat-sheet .zp-sum div.r b { font-variant-numeric: tabular-nums; white-space: nowrap; }
         #zakat-sheet .zp-sum div.net { border-top: .3mm solid #DCE3DE; margin-top: .8mm; padding-top: 1.6mm; font-weight: 800; }
         #zakat-sheet .zp-ok { color: #0F6B4F; font-weight: 800; }
-        #zakat-sheet .zp-no { color: #5B6B64; font-weight: 800; }
-        #zakat-sheet .zp-rule { font-size: 7.8pt; color: #5B6B64; margin-top: .8mm; }
-        #zakat-sheet .zp-due { margin-top: 3mm; border-radius: 3mm; padding: 4mm 3mm; text-align: center; color: #fff;
+        #zakat-sheet .zp-no { color: #3B4842; font-weight: 800; }
+        #zakat-sheet .zp-rule { font-size: 8.4pt; color: #1F2A26; font-weight: 600; margin-top: .8mm; }
+        #zakat-sheet .zp-due { border-radius: 3mm; padding: 3.6mm 3mm; text-align: center; color: #fff; display: flex; flex-direction: column; justify-content: center;
             background: linear-gradient(135deg, #0B573F, #13805E); position: relative; overflow: hidden; }
         #zakat-sheet .zp-due::after { content: ''; position: absolute; inset: 1.2mm; border: .3mm solid rgba(246,227,168,.55); border-radius: 2.2mm; pointer-events: none; }
-        #zakat-sheet .zp-due .l { font-size: 9pt; font-weight: 700; color: #F6E3A8; }
-        #zakat-sheet .zp-due .a { font-size: 20pt; font-weight: 900; line-height: 1.25; font-variant-numeric: tabular-nums; }
-        #zakat-sheet .zp-due .s { font-size: 7.8pt; opacity: .9; }
+        #zakat-sheet .zp-due .l { font-size: 9.6pt; font-weight: 700; color: #F6E3A8; }
+        #zakat-sheet .zp-due .a { font-size: 22pt; font-weight: 900; line-height: 1.25; font-variant-numeric: tabular-nums; }
+        #zakat-sheet .zp-due .s { font-size: 8.4pt; font-weight: 600; }
+        /* The signature box (owner 2026-12-20; admin → যাকাত turns it on/off and sets its wording). It takes the payable
+           box's height — the signature space grows to fill it, so it never adds height of its own. */
+        #zakat-sheet .zp-sign { border: .3mm dashed #A9B8AF; border-radius: 3mm; padding: 2.4mm 3.6mm 2.6mm; display: flex; flex-direction: column; }
+        #zakat-sheet .zp-sign .t { font-size: 9pt; font-weight: 800; color: #0B573F; }
+        #zakat-sheet .zp-sign .space { flex: 1; min-height: 9mm; }
+        #zakat-sheet .zp-sign .lines { display: grid; grid-template-columns: 1.6fr 1fr; gap: 6mm; }
+        #zakat-sheet .zp-sign .lines span { display: block; border-top: .3mm solid #3B4842; padding-top: 1mm; font-size: 8.4pt; color: #1F2A26; font-weight: 600; }
         #zakat-sheet .zp-tail { margin-top: auto; padding-top: 5mm; }
         #zakat-sheet .zp-warn { border: .3mm solid #F3A6B4; border-inline-start: 1.6mm solid #E11D48; background: #FFF1F3; border-radius: 2.5mm; padding: 2.6mm 3.4mm; }
-        #zakat-sheet .zp-warn b { color: #BE123C; font-size: 9.6pt; }
-        #zakat-sheet .zp-warn p { margin: .6mm 0 0; font-size: 8pt; color: #4C0519; line-height: 1.5; }
-        #zakat-sheet .zp-private { margin-top: 3mm; font-size: 7.6pt; color: #5B6B64; text-align: center; }
+        #zakat-sheet .zp-warn b { color: #BE123C; font-size: 10pt; }
+        #zakat-sheet .zp-warn p { margin: .6mm 0 0; font-size: 8.6pt; color: #4C0519; line-height: 1.5; }
         #zakat-sheet .zp-foot { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 14mm 7mm; }
         #zakat-sheet .zp-foot .line { height: .5mm; background: linear-gradient(90deg, #0F6B4F, #E7BE4F 50%, #0F6B4F); margin-bottom: 2.6mm; }
-        #zakat-sheet .zp-foot .row { display: flex; align-items: center; justify-content: space-between; gap: 4mm; font-size: 8pt; color: #5B6B64; }
+        #zakat-sheet .zp-foot .row { display: flex; align-items: center; justify-content: space-between; gap: 4mm; font-size: 8.4pt; color: #3B4842; }
         #zakat-sheet .zp-foot .brand { display: flex; align-items: center; gap: 2mm; color: #0B573F; font-weight: 800; font-size: 10.5pt; }
         #zakat-sheet .zp-foot .brand svg { width: 6.5mm; height: 6.5mm; }
         #zakat-sheet .zp-foot .brand img { height: 7.5mm; width: auto; }
@@ -146,13 +169,22 @@
         <div class="zp-gild"></div>
 
         <div class="zp-body zp-fit">
+            @if ($printOpts['name'])
+            <template x-if="printName.trim() !== ''">
+                <div class="zp-name"><span class="k">{{ __('zakat.p_name') }}</span><span class="n" x-text="printName.trim()"></span></div>
+            </template>
+            @endif
             <div class="zp-meta">
-                <div><span class="zp-k">{{ __('zakat.p_date') }}</span><span class="zp-v">{{ $printDate }}</span><span class="zp-k" style="font-weight:500">{{ $printHijri }}</span></div>
-                <div><span class="zp-k">{{ __('zakat.p_year') }}</span><span class="zp-v" x-text="year === 'solar' ? @js(__('zakat.p_year_solar')) : @js(__('zakat.p_year_lunar'))">{{ __('zakat.p_year_lunar') }}</span></div>
-                <div><span class="zp-k">{{ __('zakat.p_nisab_basis') }}</span><span class="zp-v" x-text="basis === 'gold' ? @js(__('zakat.basis_gold')) : @js(__('zakat.basis_silver'))"></span></div>
+                <div><span class="zp-k">{{ __('zakat.p_date') }}</span><span class="zp-v">{{ $printDate }}</span><span class="zp-s">{{ $printHijri }}</span></div>
+                {{-- The Zakat day from the card on the page (Hijri day + month, every year); "Hijri year" when none is picked. --}}
+                <div><span class="zp-k" x-text="printDay ? @js(__('zakat.p_zakat_day')) : @js(__('zakat.p_year'))"></span>
+                    <span class="zp-v" x-text="printDay ? printDay.day : @js(__('zakat.p_year_hijri'))"></span>
+                    <span class="zp-s" x-show="printDay" x-text="printDay ? @js(__('zakat.p_zakat_day_next')) + ' ' + printDay.next.replace(/ (হিজরি|AH)$/, '') : ''"></span>
+                    <span class="zp-s">{{ __('zakat.p_rate') }}</span></div>
+                <div><span class="zp-k">{{ __('zakat.p_nisab_basis') }}</span><span class="zp-v" x-text="printOption()"></span><span class="zp-s" x-text="nisabLabel().replace(/^(নিসাব|Nisab):\s*/, '')"></span></div>
                 <div><span class="zp-k">{{ __('zakat.p_prices') }}</span>
                     @foreach (['gold', 'silver'] as $m)
-                        @if ($sellVori[$m])<span class="zp-v" style="font-size:8.6pt">{{ $metalName[$m] }}: {{ $sellVori[$m] }}</span>@endif
+                        @if ($sellVori[$m])<span class="zp-v">{{ $metalName[$m] }}: {{ $sellVori[$m] }}</span>@endif
                     @endforeach
                     @if (! $sellVori['gold'] && ! $sellVori['silver'])<span class="zp-v">—</span>@endif
                 </div>
@@ -194,23 +226,29 @@
                     </template>
                 </section>
 
-                <section>
-                    <div class="zp-sum" style="margin-top:0">
-                        <h3 style="margin-bottom:1mm"><span class="zp-num">{{ bn(3) }}</span>{{ __('zakat.p_summary') }}</h3>
-                        <div class="r"><span>{{ __('zakat.total_assets') }}</span><b x-text="cur(gross)"></b></div>
-                        <div class="r"><span>{{ __('zakat.deductible') }}</span><b x-text="'− ' + cur(deductible)"></b></div>
-                        <div class="r net"><span>{{ __('zakat.net') }}</span><b x-text="cur(net)"></b></div>
-                        <div class="r"><span x-text="nisabLabel()"></span><b x-text="nisab === null ? '—' : cur(nisab, 0)"></b></div>
-                        <div class="r"><span>{{ __('zakat.p_status') }}</span><span :class="reached() ? 'zp-ok' : 'zp-no'" x-text="reached() ? @js(__('zakat.reached')) : @js(__('zakat.below'))"></span></div>
-                        <div class="zp-rule" x-show="gross > 0" x-text="ruleText()"></div>
-                    </div>
+                <div class="zp-sum">
+                    <h3 style="margin-bottom:1mm"><span class="zp-num">{{ bn(3) }}</span>{{ __('zakat.p_summary') }}</h3>
+                    <div class="r"><span>{{ __('zakat.total_assets') }}</span><b x-text="cur(gross)"></b></div>
+                    <div class="r"><span>{{ __('zakat.deductible') }}</span><b x-text="'− ' + cur(deductible)"></b></div>
+                    <div class="r net"><span>{{ __('zakat.net') }}</span><b x-text="cur(net)"></b></div>
+                    <div class="r"><span x-text="nisabLabel()"></span><b x-text="nisab === null ? '—' : cur(nisab, 0)"></b></div>
+                    <div class="r"><span>{{ __('zakat.p_status') }}</span><span :class="reached() ? 'zp-ok' : 'zp-no'" x-text="reached() ? @js(__('zakat.reached')) : @js(__('zakat.below'))"></span></div>
+                    <div class="zp-rule" x-show="gross > 0" x-text="ruleText()"></div>
+                </div>
 
-                    <div class="zp-due">
-                        <div class="l">{{ __('zakat.p_due') }}</div>
-                        <div class="a" x-text="cur(due)"></div>
-                        <div class="s" x-text="rateLine()"></div>
+                @if ($printOpts['sign'])
+                    <div class="zp-sign">
+                        <div class="t">{{ $printOpts['signTitle'] }}</div>
+                        <div class="space"></div>
+                        <div class="lines"><span>{{ $printOpts['signLabel'] }}</span><span>{{ __('zakat.p_sign_date') }}</span></div>
                     </div>
-                </section>
+                @endif
+
+                <div class="zp-due{{ $printOpts['sign'] ? '' : ' zp-wide' }}">
+                    <div class="l">{{ __('zakat.p_due') }}</div>
+                    <div class="a" x-text="cur(due)"></div>
+                    <div class="s" x-text="rateLine()"></div>
+                </div>
             </div>
 
             <div class="zp-tail">
@@ -218,7 +256,6 @@
                     <b>⚠ {{ __('zakat.warning_title') }}</b>
                     <p>{{ __('zakat.warning_body') }}</p>
                 </div>
-                <p class="zp-private">{{ __('zakat.p_private') }}</p>
             </div>
         </div>
 

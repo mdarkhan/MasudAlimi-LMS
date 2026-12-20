@@ -587,14 +587,16 @@ Ustaz, Zakat calculator and the calendar. Conventions, all centralised:
   or the app log. There is no submission table — do not add one.
 - **Zakat: `ZakatCalculatorService` is the authority** (BCMath decimal strings, never float money).
   Constants live there (Nisab 87.48 g = 7.5 ভরি gold / 612.36 g = 52.5 ভরি silver, 1 ভরি = 11.664 g = 16 আনা = 96 রতি,
-  rate 0.025 lunar / 0.02577 solar). The browser preview must mirror the same formula/constants. Financial inputs are NEVER
+  rate 0.025 — Hijri year only). The browser preview must mirror the same formula/constants. Financial inputs are NEVER
   persisted. **Model (owner 2026-12-09, after studying the detailed Bangladeshi calculators):** 20 itemised asset lines in
   `ASSET_GROUPS` (metals, cash/bank/savings, dues & deposits, business, partnerships & shares, other) minus 7 debt lines
-  (`LIABILITY_KEYS`, only the part due within the coming year), capped at zero. The Nisab metal is AUTOMATIC by default
-  (gold alone → gold, silver alone → silver, anything mixed → the site's `nisab_basis`, silver default), but **the visitor may
-  choose silver or gold themselves** (owner 2026-12-09, `basis` = auto | silver | gold, rule `chosen`). The visitor also picks
-  the Zakat year (Hijri 2.5% | English 2.577%) — labelled just "হিজরি / ইংরেজি বছর": the owner's ustaz asked that "চান্দ্র" /
-  "সৌর" not be written. **Everything is valued at the SELLING price** (owner): BAJUS rate ×
+  (`LIABILITY_KEYS`, only the part due within the coming year), capped at zero. **Nisab = one of the ustaz's FOUR cases**
+  (owner 2026-12-20, `NISAB_OPTIONS`, posted as `basis`): 1 `gold_only` → 7.5 ভরি gold; 2 `silver_only`, 3 `metal_mixed` (gold +
+  silver, or gold/silver with cash or goods), 4 `cash_goods` → 52.5 ভরি silver. There is NO "automatic" option: the case matching
+  the entered assets (`matchingOption`) is selected automatically and FOLLOWS the assets whenever their kind changes (the visitor
+  may still pick another until then). Options carry no numbers (owner).
+  The admin `nisab_basis` setting is no longer used or shown. **The Zakat year is always Hijri, 2.5%** (owner 2026-12-20: the
+  English-year 2.577% option was removed; never write "চান্দ্র" / "সৌর"). **Everything is valued at the SELLING price** (owner): BAJUS rate ×
   `zakat_sale_percent` (default 83 — old jewellery sells back ~17% under the rate; 100 = the BAJUS rate as is), applied to the
   weight helper AND the Nisab so a gold-only owner's test is exactly "7.5 ভরি or more". The page carries the "সতর্কবাণী"
   (Zakat is an amanah; wrong input is the user's responsibility; confirm with a scholar) in a RED card, like As-Sunnah's (owner
@@ -602,8 +604,13 @@ Ustaz, Zakat calculator and the calendar. Conventions, all centralised:
   are by owner request — another decorative exception to "gold = achievements only".
   **Print / PDF (owner 2026-12-09)** prints `public/_zakat_print` — an A4 statement teleported to `<body>` and shown ONLY in
   print media (button or Ctrl/⌘+P): green header with the 2:43 ayah and coin art, filled lines only, summary, payable box,
-  the সতর্কবাণী, site name in the footer. It reads the live Alpine state (nothing sent/stored); `fitSheet()` zooms the body to fill the page (short
+  the সতর্কবাণী, site name in the footer, plus an optional name typed beside the Print button (`printName`, no `name` attribute — never sent) and, left of the payable box, a blank "যাচাই ও স্বাক্ষর" box for the ustaz's signature and date. It reads the live Alpine state (nothing sent/stored); `fitSheet()` zooms the body to fill the page (short
   content grows up to 125%, very long shrinks to stay on one page) and the warning sits just above the footer. Paper colours are fixed hex, not theme tokens.
+- **Admin → যাকাত (owner 2026-12-20, `Admin\ZakatSettingController`, `perm:settings.manage`)** is the one Zakat control panel:
+  prices/karat/selling % (moved out of Settings), the print options — `zakat_print_name` (show the name field), `zakat_print_sign`
+  (show the signature box), `zakat_sign_title` / `zakat_sign_label` (its wording, blank = default) — and the Zakat day status. In the
+  print, the signature box and the payable box share one grid row (same height, aligned); without the box the payable box spans the
+  row. The "nothing was stored" line was removed from the print by the owner; secondary print text is dark ink, not grey. The top info row (date · Zakat day · Nisab basis · prices) is four EQUAL cells with tinted heading strips (owner); its text does not grow with the zoom, so the Nisab cell stays within three lines; the Zakat day picked in the card is sent to the print by a `zakat-day` window event ("Hijri year" when none). The body's bottom padding is divided by the zoom so the warning never slides onto the footer.
 - **Zakat prices come from BAJUS daily (owner 2026-12-08), `MetalPriceService` = only writer of `metal_prices_*`.**
   `zakat:sync-metal-prices` runs every 30 min but reads bajus.org/gold-price only when the latest 10:00 / 18:00 (Dhaka) slot
   has no good read yet, at most once an hour (`syncIfDue`, `metal_prices_attempted_at`; `--force` reads regardless). **Never go
@@ -619,9 +626,9 @@ Ustaz, Zakat calculator and the calendar. Conventions, all centralised:
   Bangladeshi grouping (১২,৩৪,৫৬৭.০০).
 - **Zakat day & reminders (owner 2026-12-10, feature switch `zakat_reminders`).** A person picks the date their Zakat
   year began (the site's date picker); its HIJRI day/month (`CalendarService::hijriOfDate()`, offset applied, no sunset roll)
-  is their Zakat day every Hijri year (`nextHijriDate()`; a 30th falls on the 29th in a 29-day month). `ZakatDayService` is
+  is their Zakat day every Hijri year — the card and reminders show HIJRI dates only (owner 2026-12-20) (`nextHijriDate()`; a 30th falls on the 29th in a 29-day month). `ZakatDayService` is
   the only writer of `zakat_days` (one per user: picked date, Hijri day/month, `remind_days` ⊂ [30,7,3,1,0], email on/off)
-  and `zakat_day_sends` (unique per Zakat day + year's date + days-before = the once-only guard). Card `public/_zakat_day`
+  and `zakat_day_sends` (unique per Zakat day + year's date + days-before = the once-only guard). The date picker opens on HIJRI months (`data-calendar="hijri"` + `data-hijri-offset` in datepicker.js, same arithmetic as CalendarService; Gregorian day small under each, a header button switches calendars; the value stays Gregorian `Y-m-d`). Card `public/_zakat_day`
   on the calculator (anyone: `zakat.day.info` JSON shows days left / since; a guest's date stays in their localStorage
   `zakat:day`, never sent to be stored) and on the student page `student.zakat-day`; signed-in users save it
   (`zakat.day.save` / `.destroy`). `zakat:send-day-reminders` runs hourly, sends only from 08:00 Dhaka: bell (+ push) and

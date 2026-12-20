@@ -19,7 +19,6 @@ class SettingsPageTest extends TestCase
             ->assertSee(__('settings.tab_email'))
             ->assertSee(__('settings.about_heading'))
             ->assertSee(__('settings.tab_social'))
-            ->assertSee(__('settings.tab_zakat'))
             ->assertSee(__('settings.tab_calendar'))
             ->assertSee('contenteditable="true"', false)
             ->assertSee(__('ui.rt_heading_1'));

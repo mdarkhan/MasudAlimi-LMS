@@ -33,9 +33,10 @@
 
     $boot = [
         'currency' => $currency,
-        'rates' => ['lunar' => (float) $constants['rate'], 'solar' => (float) $constants['rate_solar']],
-        'year' => old('year', $old['year'] ?? 'lunar'),
-        'basisChoice' => old('basis', $old['basis'] ?? 'auto'),
+        'rate' => (float) $constants['rate'],
+        // The visitor's Nisab case after a server post (null = follow the entered assets until they pick one).
+        'option' => in_array($picked = old('basis', $old['basis'] ?? null), $nisabOptions, true) ? $picked : null,
+        'options' => $nisabOptions,
         'goldNisab' => $goldNisab,       // server-computed (selling price) strings, or null
         'silverNisab' => $silverNisab,
         'goldRate' => $goldRate,         // market price per gram (Nisab karat)
@@ -45,7 +46,6 @@
         'nisabKarat' => $nisabKarat,
         'vori' => $vori,
         'bnDigits' => ! $en,
-        'siteBasis' => $siteBasis,
         'goldGrams' => (float) $constants['gold_nisab_grams'],
         'silverGrams' => (float) $constants['silver_nisab_grams'],
         'customGold' => (string) old('custom_gold_rate', $old['custom_gold_rate'] ?? ''),
@@ -167,23 +167,39 @@
         <form method="POST" action="{{ route('zakat.calculate') }}" class="grid gap-6 lg:grid-cols-[1.5fr_1fr] items-start">
             @csrf
             <div class="space-y-5 min-w-0">
-                {{-- Zakat year + Nisab basis (the visitor may pick the metal; automatic by default) --}}
+                {{-- Zakat year (always Hijri) + the ustaz's four Nisab cases (owner 2026-12-20). The case matching the
+                     entered assets is selected automatically and follows the assets as they change; the visitor may still pick another. --}}
                 <x-ui.card>
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <x-ui.field :label="__('zakat.year')" name="year" :hint="__('zakat.year_hint')">
-                            <x-ui.select name="year" x-model="year">
-                                <option value="lunar">{{ __('zakat.year_lunar') }}</option>
-                                <option value="solar" @selected($boot['year'] === 'solar')>{{ __('zakat.year_solar') }}</option>
-                            </x-ui.select>
-                        </x-ui.field>
-                        <x-ui.field :label="__('zakat.basis')" name="basis" :hint="__('zakat.basis_hint', ['site' => __('zakat.basis_site_'.($siteBasis === 'gold' ? 'gold' : 'silver'))])">
-                            <x-ui.select name="basis" x-model="basisChoice">
-                                <option value="auto">{{ __('zakat.basis_auto') }}</option>
-                                <option value="silver" @selected($boot['basisChoice'] === 'silver')>{{ __('zakat.basis_opt_silver') }}</option>
-                                <option value="gold" @selected($boot['basisChoice'] === 'gold')>{{ __('zakat.basis_opt_gold') }}</option>
-                            </x-ui.select>
-                        </x-ui.field>
+                    <div class="flex items-center gap-3 rounded-xl bg-brand-tint/50 border border-brand/15 px-3.5 py-2.5">
+                        <span class="grid place-items-center w-9 h-9 rounded-lg bg-brand text-brand-ink shrink-0" aria-hidden="true"><x-ui.icon name="calendar" class="w-5 h-5" /></span>
+                        <p class="font-bold text-ink min-w-0">{{ __('zakat.year_hijri') }}</p>
+                        <span class="ms-auto rounded-full bg-card border border-line px-3 py-1 text-sm font-bold text-brand-strong tabular-nums">{{ __('zakat.year_rate') }}</span>
                     </div>
+
+                    <fieldset class="mt-5">
+                        <legend class="font-semibold text-ink">{{ __('zakat.basis') }}</legend>
+                        <p class="text-xs text-muted mt-0.5">{{ __('zakat.basis_hint') }}</p>
+                        @php $opt0 = $boot['option'] ?? ($server['rule'] ?? null); @endphp
+                        <div class="mt-3 grid gap-2.5 sm:grid-cols-2">
+                            @foreach ($nisabOptions as $i => $opt)
+                                <label class="flex gap-3 rounded-xl border p-3.5 cursor-pointer transition-colors border-line bg-surface hover:border-brand/50 has-[:checked]:border-brand has-[:checked]:bg-brand-tint/60 has-[:checked]:ring-1 has-[:checked]:ring-brand">
+                                    <input type="radio" name="basis" value="{{ $opt }}" class="sr-only peer" x-on:change="option = '{{ $opt }}'" :checked="selected === '{{ $opt }}'" @checked($opt0 === $opt)>
+                                    <span class="grid place-items-center w-5 h-5 mt-0.5 rounded-full shrink-0 border-2 border-line peer-checked:border-brand peer-checked:bg-brand peer-checked:shadow-[inset_0_0_0_3px_var(--color-card)]" aria-hidden="true"></span>
+                                    <span class="min-w-0">
+                                        <span class="flex items-center gap-1.5 font-bold text-ink leading-snug">
+                                            @if ($opt === 'gold_only')<svg viewBox="0 0 40 40" class="w-4 h-4 shrink-0" aria-hidden="true"><use href="#zc-coin-gold"/></svg>@else<svg viewBox="0 0 40 40" class="w-4 h-4 shrink-0" aria-hidden="true"><use href="#zc-coin-silver"/></svg>@endif
+                                            {{ __('zakat.opt_'.$opt) }}
+                                        </span>
+                                        <span class="block text-xs text-muted mt-1 leading-relaxed">{{ __('zakat.opt_'.$opt.'_desc') }}</span>
+                                        <span class="flex flex-wrap gap-1.5 mt-1.5">
+                                            <span class="rounded-full bg-card border border-line px-2 py-0.5 text-[0.7rem] font-semibold text-brand-strong">{{ __($opt === 'gold_only' ? 'zakat.opt_nisab_gold' : 'zakat.opt_nisab_silver') }}</span>
+                                            <span x-show="matched === '{{ $opt }}' && gross > 0" x-cloak class="inline-flex items-center gap-1 rounded-full bg-brand text-brand-ink px-2 py-0.5 text-[0.7rem] font-bold"><x-ui.icon name="check" class="w-3 h-3" />{{ __('zakat.opt_matches') }}</span>
+                                        </span>
+                                    </span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </fieldset>
                 </x-ui.card>
 
                 {{-- Step 1: assets, in groups --}}
@@ -279,10 +295,16 @@
                     </x-ui.card>
                 @endif
 
-                <div class="flex flex-wrap gap-2 print:hidden">
+                <div class="flex flex-wrap items-center gap-2 print:hidden">
                     <x-ui.button type="submit">{{ __('zakat.calculate') }}</x-ui.button>
                     <x-ui.button variant="secondary" x-on:click="printSheet()">{{ __('zakat.print') }}</x-ui.button>
                     <x-ui.button variant="ghost" x-on:click="clearAll()">{{ __('zakat.reset') }}</x-ui.button>
+                    {{-- A name for the printed statement only: no `name` attribute, so it is never sent or stored. Admin → যাকাত may hide it. --}}
+                    @if ($printOpts['name'])
+                        <input type="text" x-model="printName" maxlength="80" autocomplete="name" aria-label="{{ __('zakat.print_name') }}"
+                               placeholder="{{ __('zakat.print_name_ph') }}" title="{{ __('zakat.print_name_hint') }}"
+                               class="flex-1 min-w-[12rem] rounded-full border border-line bg-surface-raised px-4 py-2 text-base sm:text-sm">
+                    @endif
                 </div>
             </div>
 
@@ -298,7 +320,7 @@
 
                     <div class="mt-3 pt-3 border-t border-line text-sm">
                         <div class="flex justify-between gap-3">
-                            @php $b0 = $server['basis'] ?? $siteBasis; @endphp
+                            @php $b0 = $server['basis'] ?? 'silver'; @endphp
                             <dt class="text-muted flex items-center gap-1.5">
                                 <svg viewBox="0 0 40 40" class="w-4 h-4 shrink-0" aria-hidden="true" x-show="basis === 'gold'" @if ($b0 !== 'gold') x-cloak @endif><use href="#zc-coin-gold"/></svg>
                                 <svg viewBox="0 0 40 40" class="w-4 h-4 shrink-0" aria-hidden="true" x-show="basis === 'silver'" @if ($b0 !== 'silver') x-cloak @endif><use href="#zc-coin-silver"/></svg>
@@ -306,7 +328,7 @@
                             </dt>
                             <dd class="tabular-nums text-end" x-text="nisab === null ? '—' : cur(nisab)">{{ $server && $server['nisab'] ? $money($server['nisab']) : '—' }}</dd>
                         </div>
-                        <p class="text-xs text-muted mt-1" x-show="gross > 0" x-text="ruleText()">{{ $server && (float) $server['gross'] > 0 ? __('zakat.rule_'.(in_array($server['rule'], ['mixed', 'chosen'], true) ? $server['rule'].'_'.$server['basis'] : $server['rule'])) : '' }}</p>
+                        <p class="text-xs text-muted mt-1" x-show="gross > 0" x-text="ruleText()">{{ $server && (float) $server['gross'] > 0 ? __('zakat.rule_'.$server['rule']) : '' }}</p>
                         <p class="mt-2" x-show="ratesMissing()" x-cloak><span class="text-amber-700 dark:text-amber-400 text-xs" x-text="ratesMissingText()"></span></p>
                         <p class="mt-2 font-semibold" :class="reached() ? 'text-brand' : 'text-muted'" x-text="reached() ? @js(__('zakat.reached')) : @js(__('zakat.below'))">{{ $server ? ($server['nisab_reached'] ? __('zakat.reached') : __('zakat.below')) : __('zakat.below') }}</p>
                     </div>
@@ -314,7 +336,7 @@
                     <div class="mt-4 rounded-xl bg-card border border-line p-4 text-center">
                         <p class="text-xs text-muted">{{ __('zakat.due') }}</p>
                         <p class="text-3xl font-black text-brand tabular-nums break-all" x-text="cur(due)">{{ $money($server['due'] ?? 0) }}</p>
-                        <p class="text-xs text-muted mt-1" x-text="rateLine()">{{ __('zakat.rate_line', ['rate' => ($server['year'] ?? 'lunar') === 'solar' ? bn('2.577%') : bn('2.5%')]) }}</p>
+                        <p class="text-xs text-muted mt-1" x-text="rateLine()">{{ __('zakat.rate_line', ['rate' => bn('2.5%')]) }}</p>
                     </div>
                 </x-ui.card>
 
@@ -354,8 +376,14 @@
                 v: Object.assign({}, boot.values),
                 w: { gold: blank(), silver: blank() },
                 k: { gold: boot.nisabKarat.gold, silver: boot.nisabKarat.silver },
-                year: boot.year === 'solar' ? 'solar' : 'lunar',
-                basisChoice: ['gold', 'silver'].includes(boot.basisChoice) ? boot.basisChoice : 'auto',
+                option: boot.option,   // the visitor's own pick; null = follow the assets
+                // Whenever the kind of assets entered changes, the basis follows them again (owner 2026-12-20).
+                init() {
+                    this.$watch('matched', () => { this.option = null; });
+                    // The Zakat day picked in the card below (_zakat_day), shown on the printed statement.
+                    window.addEventListener('zakat-day', (e) => { this.printDay = e.detail; });
+                },
+                printDay: null,
                 custom: { gold: boot.customGold, silver: boot.customSilver },
                 _b: boot,
 
@@ -365,22 +393,19 @@
                 get deductible() { return Math.min(this.sum(this._b.liabilityKeys), this.gross); },
                 get net() { return Math.max(0, this.gross - this.deductible); },
 
-                // Mirrors ZakatCalculatorService::basisFor — the visitor's own choice, else gold alone → gold,
-                // silver alone → silver, else the site's basis.
-                get rule() {
-                    if (this.basisChoice === 'gold' || this.basisChoice === 'silver') return 'chosen';
+                // Mirrors ZakatCalculatorService::matchingOption / basisFor — the ustaz's four cases: only gold → gold
+                // Nisab; only silver, gold/silver mixed (or with cash/goods), only cash/goods → silver Nisab.
+                get matched() {
                     const g = this.num(this.v.gold_value) > 0, s = this.num(this.v.silver_value) > 0;
                     const others = this._b.assetKeys.some(k => k !== 'gold_value' && k !== 'silver_value' && this.num(this.v[k]) > 0);
-                    if (!others && g && !s) return 'gold_only';
-                    if (!others && s && !g) return 'silver_only';
-                    return 'mixed';
+                    if (g && !s && !others) return 'gold_only';
+                    if (s && !g && !others) return 'silver_only';
+                    if (g || s) return 'metal_mixed';
+                    return 'cash_goods';
                 },
-                get basis() {
-                    if (this.rule === 'chosen') return this.basisChoice;
-                    if (this.rule === 'gold_only') return 'gold';
-                    if (this.rule === 'silver_only') return 'silver';
-                    return this._b.siteBasis === 'gold' ? 'gold' : 'silver';
-                },
+                get selected() { return this.option || (this.gross > 0 ? this.matched : null); },
+                get rule() { return this.selected || this.matched; },
+                get basis() { return this.rule === 'gold_only' ? 'gold' : 'silver'; },
                 // The site's price always wins; the visitor's own selling price (for that metal) is a fallback for this calculation only.
                 get nisab() {
                     const n = this.basis === 'gold' ? this._b.goldNisab : this._b.silverNisab;
@@ -388,7 +413,7 @@
                     const r = this.num(this.custom[this.basis]);
                     return r > 0 ? (this.basis === 'gold' ? this._b.goldGrams : this._b.silverGrams) * r : null;
                 },
-                get rate() { return this._b.rates[this.year] ?? this._b.rates.lunar; },
+                get rate() { return this._b.rate; },
                 reached() { return this.nisab !== null && this.net > 0 && this.net >= this.nisab; },
                 get due() { return this.reached() ? this.net * this.rate : 0; },
                 ratesMissing() { return this.nisab === null; },
@@ -416,13 +441,13 @@
 
                 nisabLabel() { return this.basis === 'gold' ? @js(__('zakat.nisab_weight_gold')) : @js(__('zakat.nisab_weight_silver')); },
                 ruleText() {
-                    const t = { gold_only: @js(__('zakat.rule_gold_only')), silver_only: @js(__('zakat.rule_silver_only')), mixed_gold: @js(__('zakat.rule_mixed_gold')), mixed_silver: @js(__('zakat.rule_mixed_silver')), chosen_gold: @js(__('zakat.rule_chosen_gold')), chosen_silver: @js(__('zakat.rule_chosen_silver')) };
-                    return this.rule === 'mixed' || this.rule === 'chosen' ? t[this.rule + '_' + this.basis] : t[this.rule];
+                    const t = @js(collect($nisabOptions)->mapWithKeys(fn ($o) => [$o => __('zakat.rule_'.$o)])->all());
+                    return t[this.rule];
                 },
                 ratesMissingText() {
                     return @js(__('zakat.rates_missing', ['basis' => '__B__'])).replace('__B__', this.basis === 'gold' ? @js(__('zakat.basis_gold')) : @js(__('zakat.basis_silver')));
                 },
-                rateLine() { return @js(__('zakat.rate_line', ['rate' => '__R__'])).replace('__R__', this.digits(this.year === 'solar' ? '2.577%' : '2.5%')); },
+                rateLine() { return @js(__('zakat.rate_line', ['rate' => '__R__'])).replace('__R__', this.digits('2.5%')); },
 
                 // Printed statement: only the lines that were filled, grouped like the form.
                 printGroups() {
@@ -435,6 +460,11 @@
                     return this._b.liabilityKeys.filter(k => this.num(this.v[k]) > 0).map(k => ({ key: k, label: this._b.labels[k], amount: this.num(this.v[k]) }));
                 },
                 printedAt: '',
+                printName: '',
+                printOption() {
+                    const t = @js(collect($nisabOptions)->mapWithKeys(fn ($o) => [$o => __('zakat.opt_'.$o)])->all());
+                    return t[this.rule];
+                },
                 stampPrint() {
                     this.$nextTick(() => this.fitSheet());
                     this.printedAt = new Date().toLocaleString(this._b.locale, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -450,7 +480,7 @@
                     const prev = sheet.getAttribute('style');
                     sheet.style.cssText = 'display:block;position:fixed;left:-10000px;top:0;visibility:hidden;min-height:0';
                     body.style.minHeight = '';
-                    const page = 296.5 * 96 / 25.4 - 3;
+                    const page = 296.5 * 96 / 25.4 - 10;   // a little slack: zoomed print rounding can push an exact fit onto a 2nd page
                     let z = 1;
                     body.style.setProperty('--zp-zoom', z);
                     for (let i = 0; i < 4; i++) {

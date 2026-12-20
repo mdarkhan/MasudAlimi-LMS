@@ -279,7 +279,7 @@ class MetalPriceService
                     'metal_price_alert',
                     __('zakat.sync_alert_title'),
                     __('zakat.sync_alert_body'),
-                    route('admin.settings.edit').'#zakat',
+                    route('admin.zakat.edit'),
                     'metal_price_alert',
                     1,
                 );

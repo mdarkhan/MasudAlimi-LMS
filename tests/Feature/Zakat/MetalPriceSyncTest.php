@@ -39,10 +39,10 @@ class MetalPriceSyncTest extends TestCase
         $this->assertSame('180', app(MetalPriceService::class)->table()['silver']['traditional']);
 
         // Staff switch the silver Nisab to the traditional price → applied at once from the saved table.
-        $this->actingAs($this->makeAdmin())->put(route('admin.settings.zakat'), [
+        $this->actingAs($this->makeAdmin())->put(route('admin.zakat.prices'), [
             'metal_prices_auto' => '1', 'nisab_gold_karat' => '22k', 'nisab_silver_karat' => 'traditional',
             'gold_price_per_vori' => '1', 'silver_price_per_vori' => '1',   // ignored while automatic
-            'nisab_basis' => 'silver', 'currency_label' => '৳',
+            'currency_label' => '৳',
         ])->assertRedirect();
         $this->assertSame('180', app(SettingService::class)->get('silver_price_per_gram'));
         $this->assertSame('17955', app(SettingService::class)->get('gold_price_per_gram'));
@@ -50,7 +50,7 @@ class MetalPriceSyncTest extends TestCase
         // The public page shows today's prices per ভরি: market 17,955 × 11.664 = 2,09,427; selling (83%) = 1,73,825.
         $this->get(route('zakat.index'))->assertOk()->assertSee(__('zakat.today_prices'))->assertSee('২,০৯,৪২৭')->assertSee('১,৭৩,৮২৫');
         // Staff see per-ভরি prices too.
-        $this->actingAs($this->makeAdmin())->get(route('admin.settings.edit'))->assertSee('২,০৯,৪২৭');
+        $this->actingAs($this->makeAdmin())->get(route('admin.zakat.edit'))->assertSee('২,০৯,৪২৭');
     }
 
     public function test_a_changed_page_or_a_wild_jump_keeps_the_previous_prices(): void
@@ -95,10 +95,10 @@ class MetalPriceSyncTest extends TestCase
     {
         Http::fake([MetalPriceService::SOURCE_URL => Http::response($this->page())]);
 
-        $this->actingAs($this->makeAdmin())->post(route('admin.settings.zakat.sync'))
+        $this->actingAs($this->makeAdmin())->post(route('admin.zakat.sync'))
             ->assertRedirect()->assertSessionHas('success');
         $this->assertSame('17955', app(SettingService::class)->get('gold_price_per_gram'));
-        $this->actingAs($this->makeStudent())->post(route('admin.settings.zakat.sync'))->assertForbidden();
+        $this->actingAs($this->makeStudent())->post(route('admin.zakat.sync'))->assertForbidden();
     }
 
     public function test_the_schedule_reads_once_per_slot_and_retries_a_failed_read_after_an_hour(): void

@@ -22,43 +22,45 @@ class ZakatAndSettingsTest extends TestCase
             ->assertSee(__('zakat.warning_body'))
             ->assertSee('name="debt_personal"', false)
             ->assertSee('name="shares_trading"', false)
-            ->assertSee('name="year"', false);
+            ->assertSee('name="basis"', false)
+            ->assertDontSee('name="year"', false)
+            ->assertDontSee('২.৫৭৭');
     }
 
-    public function test_a_detailed_post_with_debts_and_a_solar_year_is_computed_on_the_server(): void
+    public function test_a_detailed_post_with_debts_is_computed_on_the_server_at_the_hijri_rate(): void
     {
-        app(SettingService::class)->set(['silver_price_per_gram' => '100', 'nisab_basis' => 'silver', 'zakat_sale_percent' => '100']);
+        app(SettingService::class)->set(['silver_price_per_gram' => '100', 'zakat_sale_percent' => '100']);
 
-        // 150,000 bank + 50,000 stock − 20,000 mahr = 180,000 net; solar year 2.577% → 4,638.60.
+        // 150,000 bank + 50,000 stock − 20,000 mahr = 180,000 net; always 2.5% → 4,500. An old 'year' field is ignored.
         $this->post(route('zakat.calculate'), ['bank' => '150000', 'inventory' => '50000', 'mahr' => '20000', 'year' => 'solar'])
             ->assertOk()
-            ->assertViewHas('result', fn ($r) => $r['net'] === '180000.00' && $r['due'] === '4638.60' && $r['year'] === 'solar')
-            ->assertSee('৪,৬৩৮.৬০');
+            ->assertViewHas('result', fn ($r) => $r['net'] === '180000.00' && $r['due'] === '4500.00' && $r['rule'] === 'cash_goods')
+            ->assertSee('৪,৫০০.০০');
     }
 
     public function test_posting_values_returns_a_server_computed_result(): void
     {
-        app(SettingService::class)->set(['silver_price_per_gram' => '100', 'nisab_basis' => 'silver', 'zakat_sale_percent' => '100']);
+        app(SettingService::class)->set(['silver_price_per_gram' => '100', 'zakat_sale_percent' => '100']);
 
         // 100,000 net, silver nisab 61,236 → due 2,500.
-        $this->post(route('zakat.calculate'), ['cash' => '100000', 'basis' => 'silver'])
+        $this->post(route('zakat.calculate'), ['cash' => '100000', 'basis' => 'cash_goods'])
             ->assertOk()
             ->assertSee('২,৫০০.০০');
     }
 
     public function test_without_an_admin_price_the_page_offers_a_price_field_and_uses_the_visitors_figure(): void
     {
-        app(SettingService::class)->set(['silver_price_per_gram' => '', 'gold_price_per_gram' => '', 'nisab_basis' => 'silver']);
+        app(SettingService::class)->set(['silver_price_per_gram' => '', 'gold_price_per_gram' => '']);
 
         // The empty-rates page offers the visitor's own price field.
         $this->get(route('zakat.index'))->assertOk()->assertSee('name="custom_silver_rate"', false)->assertSee('name="custom_gold_rate"', false);
 
         // 100,000 net with the visitor's own silver price 90 → nisab 55,112.40 → due 2,500.
-        $this->post(route('zakat.calculate'), ['cash' => '100000', 'basis' => 'silver', 'custom_silver_rate' => '90'])
+        $this->post(route('zakat.calculate'), ['cash' => '100000', 'basis' => 'cash_goods', 'custom_silver_rate' => '90'])
             ->assertOk()->assertSee('৫৫,১১২.৪০')->assertSee('২,৫০০.০০');
 
         // A gold price typed in the gold box is never used for the silver Nisab.
-        $this->post(route('zakat.calculate'), ['cash' => '100000', 'basis' => 'silver', 'custom_gold_rate' => '13000'])
+        $this->post(route('zakat.calculate'), ['cash' => '100000', 'basis' => 'cash_goods', 'custom_gold_rate' => '13000'])
             ->assertOk()->assertViewHas('result', fn ($r) => $r['nisab'] === null && $r['due'] === '0.00');
 
         // Once the admin sets a price the field is not offered any more.
@@ -68,7 +70,7 @@ class ZakatAndSettingsTest extends TestCase
 
     public function test_the_calculator_persists_nothing(): void
     {
-        $this->post(route('zakat.calculate'), ['cash' => '50000', 'basis' => 'silver'])->assertOk();
+        $this->post(route('zakat.calculate'), ['cash' => '50000', 'basis' => 'cash_goods'])->assertOk();
 
         $this->assertFalse(Schema::hasTable('zakat_calculations'));
     }
@@ -76,18 +78,18 @@ class ZakatAndSettingsTest extends TestCase
     public function test_admin_updates_zakat_rates_and_it_is_audited(): void
     {
         // Hand-typed prices are entered per ভরি and stored per gram.
-        $this->actingAs($this->makeAdmin())->put(route('admin.settings.zakat'), [
+        $this->actingAs($this->makeAdmin())->put(route('admin.zakat.prices'), [
             'metal_prices_auto' => '0',
             'gold_price_per_vori' => '209427', 'silver_price_per_vori' => '3383',
             'zakat_sale_percent' => '90',
-            'nisab_basis' => 'gold', 'currency_label' => '৳',
+            'currency_label' => '৳',
         ])->assertRedirect()->assertSessionHas('success');
 
         $s = app(SettingService::class);
         $this->assertSame('17954.9897', (string) $s->get('gold_price_per_gram'));
         $this->assertSame('90', (string) $s->get('zakat_sale_percent'));
         // …and shown back per ভরি.
-        $this->actingAs($this->makeAdmin())->get(route('admin.settings.edit'))->assertSee('value="209427"', false);
+        $this->actingAs($this->makeAdmin())->get(route('admin.zakat.edit'))->assertSee('value="209427"', false);
         $this->assertDatabaseHas('audit_logs', ['action' => 'settings.zakat_updated']);
     }
 
