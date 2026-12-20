@@ -69,10 +69,13 @@ class ZakatDayService
             'hijri' => $this->hijriLabel($h),
             'hijri_day' => $h['day'],
             'hijri_month' => $h['month'],
+            // The recurring Zakat day itself, e.g. "১০ রমজান" (owner 2026-12-20: show Hijri dates, not English ones).
+            'day_label' => $this->hijriDayMonth($h),
             'next' => $this->dateLabel($next),
             'next_hijri' => $this->hijriLabel($this->calendar->hijriOfDate($next)),
             'days_until' => (int) $today->diffInDays($next),
             'previous' => $previous ? $this->dateLabel($previous) : null,
+            'previous_hijri' => $previous ? $this->hijriLabel($this->calendar->hijriOfDate($previous)) : null,
             'days_since' => $previous ? (int) $previous->diffInDays($today) : null,
             'is_today' => $next->equalTo($today),
         ];
@@ -162,10 +165,10 @@ class ZakatDayService
     /** @return array{0: string, 1: string} [title, line] — Bengali, like every notification on this site. */
     private function copy(CarbonImmutable $next, int $daysLeft): array
     {
-        $when = $this->hijriLabel($this->calendar->hijriOfDate($next), 'bn').' ('.$this->dateLabel($next, 'bn').')';
+        $when = $this->hijriLabel($this->calendar->hijriOfDate($next), 'bn');
         $title = $daysLeft === 0 ? 'আজ আপনার যাকাত দিবস' : 'আপনার যাকাত দিবস '.BengaliText::toBengaliDigits((string) $daysLeft).' দিন পর';
         $line = ($daysLeft === 0 ? 'আজ, '.$when.', আপনার যাকাত দিবস।' : $when.' আপনার যাকাত দিবস।')
-            .' যাকাতের হিসাব হবে ওই দিন আপনার মালিকানায় থাকা সম্পদের ভিত্তিতে — সেদিনের সম্পদ ও দেনা লিখে ক্যালকুলেটরে যাকাত হিসাব করে নিন।';
+            .' সেদিন আপনার মালিকানায় থাকা সম্পদ ও দেনার ভিত্তিতে যাকাতের হিসাব হবে। অনুগ্রহ করে সেদিনের হিসাব লিখে যাকাত ক্যালকুলেটরে যাকাতের পরিমাণ নির্ণয় করে নিন।';
 
         return [$title, $line];
     }
@@ -179,6 +182,14 @@ class ZakatDayService
 
         return BengaliText::toBengaliDigits($date->format('j')).' '.CalendarService::GREGORIAN_MONTHS_BN[(int) $date->format('n')]
             .' '.BengaliText::toBengaliDigits($date->format('Y'));
+    }
+
+    /** "১০ রমজান" / "10 Ramadan" — the Hijri day and month without the year. */
+    public function hijriDayMonth(array $h, ?string $locale = null): string
+    {
+        return ($locale ?? app()->getLocale()) === 'en'
+            ? $h['day'].' '.$h['month_name_en']
+            : BengaliText::toBengaliDigits((string) $h['day']).' '.$h['month_name'];
     }
 
     /** @param array{day: int, month: int, year: int, month_name: string, month_name_en: string} $h */

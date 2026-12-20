@@ -479,8 +479,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
     Route::middleware('perm:settings.manage')->group(function () {
         Route::get('settings', [Admin\SettingController::class, 'edit'])->name('settings.edit');
         Route::put('settings/general', [Admin\SettingController::class, 'updateGeneral'])->name('settings.general');
-        Route::put('settings/zakat', [Admin\SettingController::class, 'updateZakat'])->name('settings.zakat');
-        Route::post('settings/zakat/sync', [Admin\SettingController::class, 'syncMetalPrices'])->middleware('throttle:6,1')->name('settings.zakat.sync');
+        // Zakat control panel (owner 2026-12-20): prices, Nisab karat, selling %, the printed statement.
+        Route::get('zakat', [Admin\ZakatSettingController::class, 'edit'])->name('zakat.edit');
+        Route::put('zakat/prices', [Admin\ZakatSettingController::class, 'updatePrices'])->name('zakat.prices');
+        Route::post('zakat/sync', [Admin\ZakatSettingController::class, 'sync'])->middleware('throttle:6,1')->name('zakat.sync');
+        Route::put('zakat/print', [Admin\ZakatSettingController::class, 'updatePrint'])->name('zakat.print');
         Route::put('settings/calendar', [Admin\SettingController::class, 'updateCalendar'])->name('settings.calendar');
         Route::put('settings/about', [Admin\SettingController::class, 'updateAbout'])->name('settings.about');
     });

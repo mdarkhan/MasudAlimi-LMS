@@ -32,7 +32,6 @@ class ZakatController extends Controller
         $result = $this->zakat->calculate(
             $request->assets(),
             $request->liabilities(),
-            $request->input('year'),
             $request->customRates(),
             $request->input('basis'),
         );
@@ -49,7 +48,6 @@ class ZakatController extends Controller
         $table = $this->settings->get('metal_prices_auto') ? $this->prices->table() : null;
 
         return [
-            'siteBasis' => (string) $this->settings->get('nisab_basis', ZakatCalculatorService::BASIS_SILVER),
             'currency' => (string) $this->settings->get('currency_label', '৳'),
             // BAJUS (or hand-typed) price per gram for the Nisab karat, and the selling-price factor applied to it.
             'goldRate' => $this->settings->get('gold_price_per_gram'),
@@ -64,12 +62,19 @@ class ZakatController extends Controller
             'karats' => MetalPriceService::KARATS,
             'assetGroups' => ZakatCalculatorService::ASSET_GROUPS,
             'liabilityKeys' => ZakatCalculatorService::LIABILITY_KEYS,
+            'nisabOptions' => ZakatCalculatorService::NISAB_OPTIONS,
+            // What the printed statement shows (admin → যাকাত). Empty wording = the default text.
+            'printOpts' => [
+                'name' => (bool) $this->settings->get('zakat_print_name', true),
+                'sign' => (bool) $this->settings->get('zakat_print_sign', true),
+                'signTitle' => filled($t = trim((string) $this->settings->get('zakat_sign_title', ''))) ? $t : __('zakat.p_sign_title'),
+                'signLabel' => filled($l = trim((string) $this->settings->get('zakat_sign_label', ''))) ? $l : __('zakat.p_sign'),
+            ],
             'constants' => [
                 'gold_nisab_grams' => ZakatCalculatorService::NISAB_GOLD_GRAMS,
                 'silver_nisab_grams' => ZakatCalculatorService::NISAB_SILVER_GRAMS,
                 'vori_to_gram' => ZakatCalculatorService::VORI_TO_GRAM,
                 'rate' => ZakatCalculatorService::RATE,
-                'rate_solar' => ZakatCalculatorService::RATE_SOLAR,
             ],
         ];
     }

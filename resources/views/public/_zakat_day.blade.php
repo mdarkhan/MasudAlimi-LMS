@@ -16,6 +16,9 @@
             'error' => __('zakat.day_error'),
         ],
     ];
+    // The picker opens on the Hijri calendar (owner 2026-12-20); the value it keeps is still the Gregorian date.
+    $zdHijriMonths = array_values(app()->getLocale() === 'en' ? \App\Services\Calendar\CalendarService::HIJRI_MONTHS_EN : \App\Services\Calendar\CalendarService::HIJRI_MONTHS_BN);
+    $zdOffset = (int) app(\App\Services\Settings\SettingService::class)->get('hijri_offset_days', 0);
     $zdRemind = $zd ? array_map('intval', $zd->remind_days ?? []) : \App\Services\Zakat\ZakatDayService::DEFAULT_REMIND;
 @endphp
 
@@ -40,7 +43,9 @@
             <label for="zakat-day-date" class="block text-sm font-semibold text-ink mb-1.5">{{ __('zakat.day_date') }}</label>
             <input id="zakat-day-date" type="date" x-ref="date" value="{{ $zd?->picked_date?->toDateString() }}"
                    max="{{ now()->addYear()->toDateString() }}" min="1950-01-01" x-on:change="pick($event.target.value)"
+                   data-calendar="hijri" data-hijri-offset="{{ $zdOffset }}" data-hijri-months="{{ json_encode($zdHijriMonths, JSON_UNESCAPED_UNICODE) }}"
                    class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink">
+            <p x-show="date" x-cloak class="text-xs text-muted mt-1.5">{{ __('zakat.day_greg_of') }} <span class="font-semibold text-ink" x-text="gregText()"></span></p>
             <p class="text-xs text-muted mt-1.5 leading-relaxed">{{ __('zakat.day_date_hint') }}</p>
         </div>
 
@@ -50,13 +55,11 @@
             <p x-show="error" x-cloak class="text-sm text-rose-700 dark:text-rose-300" x-text="error"></p>
             <template x-if="info && !loading">
                 <div>
-                    <p class="text-xs text-muted">{{ __('zakat.day_hijri_of') }} <span class="font-semibold text-ink" x-text="info.hijri"></span></p>
+                    <p class="text-xs text-muted">{{ __('zakat.day_your_day') }}</p>
+                    <p class="text-lg font-black text-ink leading-tight" x-text="info.day_label"></p>
                     <p class="mt-2 text-2xl font-black text-brand-strong leading-tight" x-text="info.is_today ? @js(__('zakat.day_today')) : leftText(info.days_until)"></p>
-                    <p class="text-sm text-ink mt-1">
-                        {{ __('zakat.day_next') }} <span class="font-semibold" x-text="info.next_hijri"></span>
-                        <span class="text-muted">(<span x-text="info.next"></span>)</span>
-                    </p>
-                    <p class="text-xs text-muted mt-1" x-show="info.previous && !info.is_today" x-text="sinceText(info.previous, info.days_since)"></p>
+                    <p class="text-sm text-ink mt-1">{{ __('zakat.day_next') }} <span class="font-semibold" x-text="info.next_hijri"></span></p>
+                    <p class="text-xs text-muted mt-1" x-show="info.previous_hijri && !info.is_today" x-text="sinceText(info.previous_hijri, info.days_since)"></p>
                     <p class="text-xs text-ink mt-3 rounded-lg bg-brand-tint/60 px-2.5 py-2 leading-relaxed">{{ __('zakat.day_wealth_note') }}</p>
                 </div>
             </template>
@@ -123,6 +126,8 @@
                 error: '',
                 _b: boot,
                 init() {
+                    // The printed statement (zakatCalc) shows the Zakat day too — tell it whenever it changes.
+                    this.$watch('info', (i) => window.dispatchEvent(new CustomEvent('zakat-day', { detail: i ? { day: i.day_label, next: i.next_hijri } : null })));
                     // A guest's date lives only in this browser; a signed-in user's comes from their account.
                     if (!this.date && boot.guest) {
                         try { this.date = localStorage.getItem('zakat:day') || ''; } catch (e) {}
@@ -145,6 +150,10 @@
                         this.info = null; this.error = boot.t.error;
                     }
                     this.loading = false;
+                },
+                gregText() {
+                    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(this.date || '');
+                    return m ? new Intl.DateTimeFormat(boot.en ? 'en-GB' : 'bn-BD', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(+m[1], +m[2] - 1, +m[3])) : '';
                 },
                 num(n) { return boot.en ? String(n) : String(n).replace(/[0-9]/g, c => '০১২৩৪৫৬৭৮৯'[c]); },
                 leftText(n) { return boot.t.left.replace('__N__', this.num(n)); },

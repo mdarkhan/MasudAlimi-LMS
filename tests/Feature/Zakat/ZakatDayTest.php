@@ -91,12 +91,17 @@ class ZakatDayTest extends TestCase
         $ahead = $this->days->describe(CarbonImmutable::parse('2027-01-10'), CarbonImmutable::parse('2027-01-01'));
         $this->assertSame(9, $ahead['days_until']);
         $this->assertNull($ahead['previous']);
+        $this->assertNull($ahead['previous_hijri']);
+
+        // The card shows Hijri dates: the recurring day (no year) and the last one.
+        $this->assertSame($this->days->hijriDayMonth($h), $after['day_label']);
+        $this->assertStringContainsString('হিজরি', (string) $after['previous_hijri']);
     }
 
     public function test_anyone_may_look_a_date_up_and_bad_dates_are_refused(): void
     {
         $this->getJson(route('zakat.day.info', ['date' => '2024-03-20']))->assertOk()
-            ->assertJsonStructure(['hijri', 'next', 'next_hijri', 'days_until', 'is_today']);
+            ->assertJsonStructure(['hijri', 'day_label', 'next_hijri', 'previous_hijri', 'days_until', 'is_today']);
         $this->getJson(route('zakat.day.info', ['date' => 'yesterday']))->assertStatus(422);
         $this->getJson(route('zakat.day.info', ['date' => '2099-01-01']))->assertStatus(422);
     }

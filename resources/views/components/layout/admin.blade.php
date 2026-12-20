@@ -71,6 +71,7 @@
 
     if ($user?->hasPermission('settings.manage')) {
         $nav[] = ['label' => __('nav.settings'), 'group' => 'system', 'href' => route('admin.settings.edit'), 'icon' => 'settings', 'active' => request()->routeIs('admin.settings.*')];
+        $nav[] = ['label' => __('nav.zakat_admin'), 'group' => 'content', 'href' => route('admin.zakat.edit'), 'icon' => 'points', 'active' => request()->routeIs('admin.zakat.*')];
     }
 
     $nav[] = ['label' => __('nav.audit'), 'group' => 'system', 'href' => route('admin.audit.index'), 'icon' => 'audit', 'active' => request()->routeIs('admin.audit.*')];

@@ -88,6 +88,12 @@ class SettingService
         'zakat_sale_percent' => ['default' => '83', 'type' => 'decimal', 'group' => 'zakat'],
         'nisab_gold_karat' => ['default' => '22k', 'type' => 'string', 'group' => 'zakat'],
         'nisab_silver_karat' => ['default' => '22k', 'type' => 'string', 'group' => 'zakat'],
+        // The printed statement (owner 2026-12-20, admin → যাকাত): the optional donor-name field, the signature box, and
+        // the box's wording (empty = the default text in lang/*/zakat.php).
+        'zakat_print_name' => ['default' => true, 'type' => 'boolean', 'group' => 'zakat'],
+        'zakat_print_sign' => ['default' => true, 'type' => 'boolean', 'group' => 'zakat'],
+        'zakat_sign_title' => ['default' => '', 'type' => 'string', 'group' => 'zakat'],
+        'zakat_sign_label' => ['default' => '', 'type' => 'string', 'group' => 'zakat'],
         // Web Push identity (PushService). The private key is a secret: encrypted, never shown.
         'push_vapid_public' => ['default' => '', 'type' => 'string', 'group' => 'push'],
         'push_vapid_private' => ['default' => '', 'type' => 'secret', 'group' => 'push'],

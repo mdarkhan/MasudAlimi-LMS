@@ -23,7 +23,6 @@ class ZakatCalculatorServiceTest extends TestCase
         $this->settings->set([
             'silver_price_per_gram' => '100',
             'gold_price_per_gram' => '8000',
-            'nisab_basis' => 'silver',
             'zakat_sale_percent' => '100',
         ]);
     }
@@ -72,62 +71,70 @@ class ZakatCalculatorServiceTest extends TestCase
         $this->assertSame('0.00', $r['due']);
     }
 
-    public function test_gold_alone_uses_the_gold_nisab_silver_alone_the_silver_one_and_mixed_the_site_basis(): void
+    public function test_the_case_matching_the_assets_is_used_when_none_is_chosen(): void
     {
-        // 6 ভরি of gold only (< 7.5 ভরি): not due, even though it is far above the silver Nisab.
+        // Case 1 — 6 ভরি of gold only (< 7.5 ভরি): not due, even though it is far above the silver Nisab.
         $gold = $this->zakat->calculate(['gold_value' => '559872']);   // 6 × 11.664 g × 8000
         $this->assertSame(['gold', 'gold_only'], [$gold['basis'], $gold['rule']]);
         $this->assertSame('699840.00', $gold['nisab']);
         $this->assertFalse($gold['nisab_reached']);
 
-        // The same gold plus a little cash: mixed → silver Nisab → due.
+        // Case 3 — the same gold plus a little cash: silver Nisab → due.
         $mixed = $this->zakat->calculate(['gold_value' => '559872', 'cash' => '1000']);
-        $this->assertSame(['silver', 'mixed'], [$mixed['basis'], $mixed['rule']]);
+        $this->assertSame(['silver', 'metal_mixed'], [$mixed['basis'], $mixed['rule']]);
         $this->assertTrue($mixed['nisab_reached']);
 
+        // Case 3 too — some gold and some silver, nothing else.
+        $both = $this->zakat->calculate(['gold_value' => '100', 'silver_value' => '100']);
+        $this->assertSame(['silver', 'metal_mixed'], [$both['basis'], $both['rule']]);
+
+        // Case 2 — silver only.
         $silver = $this->zakat->calculate(['silver_value' => '70000']);
         $this->assertSame(['silver', 'silver_only'], [$silver['basis'], $silver['rule']]);
         $this->assertTrue($silver['nisab_reached']);
 
-        // Gold and silver together (nothing else) is mixed; the site may choose the gold basis for mixed wealth.
-        $this->settings->set(['nisab_basis' => 'gold']);
-        $both = $this->zakat->calculate(['gold_value' => '100', 'silver_value' => '100']);
-        $this->assertSame(['gold', 'mixed'], [$both['basis'], $both['rule']]);
+        // Case 4 — cash and trade goods only (and the empty form).
+        $cash = $this->zakat->calculate(['cash' => '1', 'inventory' => '1']);
+        $this->assertSame(['silver', 'cash_goods'], [$cash['basis'], $cash['rule']]);
+        $this->assertSame('cash_goods', $this->zakat->calculate([])['rule']);
     }
 
-    public function test_the_visitor_may_choose_the_nisab_metal_themselves(): void
+    public function test_the_visitors_chosen_case_decides_the_nisab(): void
     {
-        // Gold alone would use the gold Nisab automatically; choosing silver applies the silver Nisab → due.
-        $r = $this->zakat->calculate(['gold_value' => '559872'], [], null, [], 'silver');
-        $this->assertSame(['silver', 'chosen'], [$r['basis'], $r['rule']]);
+        // Gold alone, but the visitor picks case 3: the silver Nisab applies → due.
+        $r = $this->zakat->calculate(['gold_value' => '559872'], [], [], 'metal_mixed');
+        $this->assertSame(['silver', 'metal_mixed'], [$r['basis'], $r['rule']]);
         $this->assertSame('61236.00', $r['nisab']);
         $this->assertTrue($r['nisab_reached']);
 
-        // Mixed wealth with the site on silver; choosing gold applies the gold Nisab → not due.
-        $g = $this->zakat->calculate(['cash' => '100000'], [], null, [], 'gold');
-        $this->assertSame(['gold', 'chosen'], [$g['basis'], $g['rule']]);
+        // Cash, but the visitor picks case 1: the gold Nisab applies → not due.
+        $g = $this->zakat->calculate(['cash' => '100000'], [], [], 'gold_only');
+        $this->assertSame(['gold', 'gold_only'], [$g['basis'], $g['rule']]);
         $this->assertFalse($g['nisab_reached']);
 
-        // 'auto' (or anything unknown) keeps the automatic rule.
-        $this->assertSame('gold_only', $this->zakat->calculate(['gold_value' => '559872'], [], null, [], 'auto')['rule']);
-        $this->assertSame('mixed', $this->zakat->calculate(['cash' => '1'], [], null, [], 'copper')['rule']);
+        // Anything unknown (the old 'auto' / 'gold' / 'silver' values) falls back to the matching case.
+        $this->assertSame('gold_only', $this->zakat->calculate(['gold_value' => '559872'], [], [], 'auto')['rule']);
+        $this->assertSame('cash_goods', $this->zakat->calculate(['cash' => '1'], [], [], 'gold')['rule']);
     }
 
-    public function test_the_form_posts_the_chosen_basis_and_rejects_an_unknown_one(): void
+    public function test_the_form_offers_the_four_cases_and_rejects_an_unknown_one(): void
     {
-        $this->post(route('zakat.calculate'), ['gold_value' => '559872', 'basis' => 'silver'])
-            ->assertOk()->assertSee(__('zakat.rule_chosen_silver'));
-        $this->post(route('zakat.calculate'), ['cash' => '1', 'basis' => 'copper'])->assertSessionHasErrors('basis');
-        $this->get(route('zakat.index'))->assertOk()->assertSee(__('zakat.basis_auto'))->assertDontSee('চান্দ্র');
+        $this->post(route('zakat.calculate'), ['gold_value' => '559872', 'basis' => 'silver_only'])
+            ->assertOk()->assertSee(__('zakat.rule_silver_only'));
+        $this->post(route('zakat.calculate'), ['cash' => '1', 'basis' => 'silver'])->assertSessionHasErrors('basis');
+        $page = $this->get(route('zakat.index'))->assertOk()->assertDontSee('চান্দ্র')->assertDontSee('স্বয়ংক্রিয় (সম্পদ অনুযায়ী)')->assertDontSee('নম্বর অপশন');
+        foreach (ZakatCalculatorService::NISAB_OPTIONS as $opt) {
+            $page->assertSee('value="'.$opt.'"', false)->assertSee(__('zakat.opt_'.$opt.'_desc'));
+        }
     }
 
-    public function test_a_solar_zakat_year_uses_the_adjusted_rate(): void
+    public function test_the_rate_is_always_the_hijri_two_and_a_half_percent(): void
     {
-        $r = $this->zakat->calculate(['cash' => '100000'], [], 'solar');
+        $r = $this->zakat->calculate(['cash' => '100000']);
 
-        $this->assertSame('solar', $r['year']);
-        $this->assertSame('2577.00', $r['due']);   // 100,000 × 2.577%
-        $this->assertSame('2500.00', $this->zakat->calculate(['cash' => '100000'], [], 'anything-else')['due']);
+        $this->assertSame('0.025', $r['rate']);
+        $this->assertSame('2500.00', $r['due']);
+        $this->assertArrayNotHasKey('year', $r);
     }
 
     public function test_the_nisab_is_valued_at_the_selling_price(): void
@@ -180,7 +187,7 @@ class ZakatCalculatorServiceTest extends TestCase
     public function test_a_visitors_own_price_is_used_only_when_the_site_has_none(): void
     {
         // Site price present: it wins, the visitor's figure is ignored.
-        $withSite = $this->zakat->calculate(['cash' => '70000'], [], null, ['silver' => '1']);
+        $withSite = $this->zakat->calculate(['cash' => '70000'], [], ['silver' => '1']);
         $this->assertSame('61236.00', $withSite['nisab']);
 
         // Site left the silver price empty: without a visitor price the calculator fails safe…
@@ -190,14 +197,14 @@ class ZakatCalculatorServiceTest extends TestCase
         $this->assertSame('0.00', $none['due']);
 
         // …and with one it computes (612.36 g × 90 = 55,112.40; 70,000 is above it; 2.5% = 1,750).
-        $own = $this->zakat->calculate(['cash' => '70000'], [], null, ['silver' => '90']);
+        $own = $this->zakat->calculate(['cash' => '70000'], [], ['silver' => '90']);
         $this->assertSame('55112.40', $own['nisab']);
         $this->assertSame('1750.00', $own['due']);
 
         // A gold price never becomes the silver Nisab; garbage never invents a threshold.
-        $this->assertTrue($this->zakat->calculate(['cash' => '70000'], [], null, ['gold' => '13000'])['rates_missing']);
+        $this->assertTrue($this->zakat->calculate(['cash' => '70000'], [], ['gold' => '13000'])['rates_missing']);
         foreach (['0', '-5', 'abc', ''] as $bad) {
-            $this->assertTrue($this->zakat->calculate(['cash' => '70000'], [], null, ['silver' => $bad])['rates_missing'], "price '$bad'");
+            $this->assertTrue($this->zakat->calculate(['cash' => '70000'], [], ['silver' => $bad])['rates_missing'], "price '$bad'");
         }
     }
 

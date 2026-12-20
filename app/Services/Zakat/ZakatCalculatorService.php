@@ -14,13 +14,15 @@ use App\Services\Settings\SettingService;
  *
  *   net   = Σ zakatable assets (ASSET_KEYS) − Σ deductible debts (LIABILITY_KEYS, only what falls due within
  *           the coming year), never below zero
- *   Nisab = the weight standard × today's SELLING price of that metal:
- *           - only gold and nothing else zakatable  → gold standard  (87.48 g = 7.5 ভরি)
- *           - only silver and nothing else          → silver standard (612.36 g = 52.5 ভরি)
- *           - anything mixed (cash, trade goods, …)  → the site's `nisab_basis` (silver by default — the standard
- *             most Bangladeshi scholars use, and the one that favours the poor)
- *   due   = net × rate once net ≥ Nisab; rate 2.5% for a lunar (Hijri) Zakat year, 2.577% when the person keeps a
- *           solar (English) year — the same 2.5% stretched over the 11 extra days (365.2425 / 354.367).
+ *   Nisab = the weight standard × today's SELLING price of that metal. The visitor picks one of the four cases the
+ *           owner's ustaz set out (owner 2026-12-20, `NISAB_OPTIONS`):
+ *           1. gold_only   — only gold                                    → 7.5 ভরি gold (87.48 g)
+ *           2. silver_only — only silver                                  → 52.5 ভরি silver (612.36 g)
+ *           3. metal_mixed — some gold and some silver, or gold/silver with cash or trade goods → 52.5 ভরি silver
+ *           4. cash_goods  — only cash and/or trade goods                 → 52.5 ভরি silver
+ *           With no (or an unknown) choice the case matching the entered assets is used (matchingOption).
+ *   due   = net × 2.5% once net ≥ Nisab. The Zakat year is always the Hijri year (owner 2026-12-20: the
+ *           English-year 2.577% option was removed).
  *
  * "Selling price" = what the metal would fetch today: the BAJUS rate × `zakat_sale_percent` (default 83 %,
  * because selling old jewellery back usually loses about 17 %). The same factor values the Nisab, so for a
@@ -37,10 +39,9 @@ class ZakatCalculatorService
     public const NISAB_SILVER_GRAMS = '612.36';
     public const VORI_TO_GRAM = '11.664';
     public const RATE = '0.025';
-    public const RATE_SOLAR = '0.02577';
 
-    public const YEAR_LUNAR = 'lunar';
-    public const YEAR_SOLAR = 'solar';
+    /** The four Nisab cases (owner's ustaz, 2026-12-20). Labels: `zakat.opt_{key}` / `zakat.opt_{key}_desc`. */
+    public const NISAB_OPTIONS = ['gold_only', 'silver_only', 'metal_mixed', 'cash_goods'];
 
     /** Working precision; results are rounded to money scale for presentation. */
     private const CALC_SCALE = 6;
@@ -78,18 +79,17 @@ class ZakatCalculatorService
     /**
      * @param  array<string, string|float|int|null>  $assets       keyed by assetKeys() (money)
      * @param  array<string, string|float|int|null>  $liabilities  keyed by LIABILITY_KEYS (money)
-     * @param  string|null  $year                                  'lunar' (default) | 'solar'
      * @param  array{gold?: mixed, silver?: mixed}  $customRates    the visitor's own per-gram selling price, used ONLY
      *                                                              for a metal the site has no price for (never stored)
-     * @param  string|null  $basisChoice                           the visitor's Nisab metal: 'gold' | 'silver', or
-     *                                                              null / 'auto' = the automatic rule (basisFor)
+     * @param  string|null  $option                                the visitor's Nisab case (NISAB_OPTIONS), or null =
+     *                                                              the case matching the assets (basisFor)
      * @return array{
      *     gross: string, deductible: string, net: string, basis: string, rule: string,
-     *     nisab: ?string, nisab_reached: bool, rate: string, year: string, due: string,
+     *     nisab: ?string, nisab_reached: bool, rate: string, due: string,
      *     rates_missing: bool, currency: string
      * }
      */
-    public function calculate(array $assets, array $liabilities = [], ?string $year = null, array $customRates = [], ?string $basisChoice = null): array
+    public function calculate(array $assets, array $liabilities = [], array $customRates = [], ?string $option = null): array
     {
         $gross = '0';
         foreach (self::assetKeys() as $key) {
@@ -104,12 +104,11 @@ class ZakatCalculatorService
         $deductible = bccomp($liab, $gross, self::CALC_SCALE) > 0 ? $gross : $liab;
         $net = bcsub($gross, $deductible, self::CALC_SCALE);
 
-        [$basis, $rule] = $this->basisFor($assets, $basisChoice);
+        [$basis, $rule] = $this->basisFor($assets, $option);
         $nisab = $this->nisabValue($basis, $customRates[$basis] ?? null);
         $ratesMissing = $nisab === null;
 
-        $year = $year === self::YEAR_SOLAR ? self::YEAR_SOLAR : self::YEAR_LUNAR;
-        $rate = $year === self::YEAR_SOLAR ? self::RATE_SOLAR : self::RATE;
+        $rate = self::RATE;
 
         $reached = ! $ratesMissing && bccomp($net, '0', self::CALC_SCALE) > 0 && bccomp($net, $nisab, self::CALC_SCALE) >= 0;
         $due = $reached ? bcmul($net, $rate, self::CALC_SCALE) : '0';
@@ -123,7 +122,6 @@ class ZakatCalculatorService
             'nisab' => $nisab === null ? null : $this->money($nisab),
             'nisab_reached' => $reached,
             'rate' => $rate,
-            'year' => $year,
             'due' => $this->money($due),
             'rates_missing' => $ratesMissing,
             'currency' => (string) $this->settings->get('currency_label', '৳'),
@@ -131,34 +129,35 @@ class ZakatCalculatorService
     }
 
     /**
-     * Which metal's Nisab applies. The visitor may choose gold or silver themselves (owner 2026-12-09); otherwise
-     * (null / 'auto') gold alone → gold, silver alone → silver, anything else → the site's basis.
+     * Which metal's Nisab applies: gold for case 1 (only gold), silver for the other three. The visitor's own case
+     * wins; with none (or an unknown one) the case matching the entered assets is used.
      *
-     * @return array{0: string, 1: string} [basis, rule] — rule is 'chosen' | 'gold_only' | 'silver_only' | 'mixed'
+     * @return array{0: string, 1: string} [basis, option]
      */
-    public function basisFor(array $assets, ?string $choice = null): array
+    public function basisFor(array $assets, ?string $option = null): array
     {
-        if ($choice === self::BASIS_GOLD || $choice === self::BASIS_SILVER) {
-            return [$choice, 'chosen'];
-        }
+        $option = in_array($option, self::NISAB_OPTIONS, true) ? $option : $this->matchingOption($assets);
 
+        return [$option === 'gold_only' ? self::BASIS_GOLD : self::BASIS_SILVER, $option];
+    }
+
+    /** The Nisab case that fits the entered assets (cash_goods when nothing is entered). */
+    public function matchingOption(array $assets): string
+    {
         $has = fn (string $k) => bccomp($this->decimal($assets[$k] ?? null), '0', self::CALC_SCALE) > 0;
         $others = array_filter(self::assetKeys(), fn ($k) => ! in_array($k, ['gold_value', 'silver_value'], true));
         $hasOthers = (bool) array_filter($others, $has);
+        $gold = $has('gold_value');
+        $silver = $has('silver_value');
 
-        if (! $hasOthers && $has('gold_value') && ! $has('silver_value')) {
-            return [self::BASIS_GOLD, 'gold_only'];
-        }
-        if (! $hasOthers && $has('silver_value') && ! $has('gold_value')) {
-            return [self::BASIS_SILVER, 'silver_only'];
-        }
-
-        $site = (string) $this->settings->get('nisab_basis', self::BASIS_SILVER);
-
-        return [$site === self::BASIS_GOLD ? self::BASIS_GOLD : self::BASIS_SILVER, 'mixed'];
+        return match (true) {
+            $gold && ! $silver && ! $hasOthers => 'gold_only',
+            $silver && ! $gold && ! $hasOthers => 'silver_only',
+            $gold || $silver => 'metal_mixed',
+            default => 'cash_goods',
+        };
     }
 
-    /** The selling-price factor (e.g. '0.83'), from `zakat_sale_percent` clamped to 1–100. */
     public function saleFactor(): string
     {
         $p = $this->decimal($this->settings->get('zakat_sale_percent', '83'));

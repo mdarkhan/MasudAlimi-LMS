@@ -1021,6 +1021,18 @@ html.dp-open { overflow: hidden; }
 .dp-ok:hover { background: var(--brand-strong); }
 .dp-clear { color: var(--muted); }
 @media (max-width: 380px) { .dp-day { width: 2.2rem; height: 2.2rem; } }
+/* Hijri mode (data-calendar="hijri"): Hijri day number with the Gregorian day small beneath; the month title carries
+   the Gregorian span; the header shows the other calendar's date; a footer button switches calendars. */
+.dp-day-h { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
+.dp-day-h small { font-size: .62rem; font-weight: 600; opacity: .62; margin-top: .05rem; }
+.dp-day-h.is-sel small { opacity: .9; }
+.dp-month-title-h { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.2; }
+.dp-month-title-h small { font-size: .7rem; font-weight: 600; color: var(--muted); }
+.dp-head-sub { flex-basis: 100%; font-size: .85rem; font-weight: 600; opacity: .85; }
+.dp-head { position: relative; }
+.dp-head .dp-cal { opacity: 1; position: absolute; top: .7rem; inset-inline-end: .7rem; font-size: .75rem; font-weight: 700; padding: .3rem .7rem; border-radius: 999px;
+    background: rgb(255 255 255 / .16); color: inherit; border: 1px solid rgb(255 255 255 / .3); }
+.dp-head .dp-cal:hover { background: rgb(255 255 255 / .26); }
 
 /* ---------------------------------------------------------------------------------------------
    Al-Quran pages (resources/views/quran/*, resources/js/quran.js). Arabic in Amiri Quran (loaded only on
