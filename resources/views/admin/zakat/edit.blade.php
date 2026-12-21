@@ -12,6 +12,11 @@
         'label' => (string) old('zakat_sign_label', $zakat['zakat_sign_label']),
         'titleDefault' => __('zakat.p_sign_title'),
         'labelDefault' => __('zakat.p_sign'),
+        'imageOn' => (bool) old('zakat_sign_image_on', $zakat['zakat_sign_image_on']),
+        'seal' => (bool) old('zakat_sign_seal', $zakat['zakat_sign_seal']),
+        'img' => $signUrl,
+        'custom' => $signCustom,
+        'reset' => false,
     ];
 @endphp
 
@@ -160,7 +165,7 @@
                     <h2 class="font-bold text-ink">{{ __('zakat.admin_print') }}</h2>
                     <p class="text-xs text-muted mt-1 leading-relaxed">{{ __('zakat.admin_print_hint') }}</p>
                 </div>
-                <form method="POST" action="{{ route('admin.zakat.print') }}" x-data="{ p: @js($print) }">
+                <form method="POST" action="{{ route('admin.zakat.print') }}" enctype="multipart/form-data" x-data="{ p: @js($print), pick(e) { const f = e.target.files[0]; if (f) { this.p.img = URL.createObjectURL(f); this.p.reset = false; } } }">
                     @csrf @method('PUT')
                     <div class="space-y-4">
                         <label class="flex items-start gap-3 cursor-pointer rounded-xl border border-line p-4 has-[:checked]:border-brand/60 has-[:checked]:bg-brand-tint/40">
@@ -189,13 +194,55 @@
                                     <x-ui.field :label="__('zakat.admin_sign_label')" name="zakat_sign_label" :hint="__('zakat.admin_sign_label_hint')">
                                         <x-ui.input name="zakat_sign_label" maxlength="60" x-model="p.label" value="{{ $print['label'] }}" placeholder="{{ $print['labelDefault'] }}" />
                                     </x-ui.field>
+
+                                    {{-- The ustaz's signature image (owner 2026-12-21) --}}
+                                    <div class="rounded-xl border border-line p-3.5 space-y-3">
+                                        <label class="flex items-start gap-3 cursor-pointer">
+                                            <input type="hidden" name="zakat_sign_image_on" value="0">
+                                            <input type="checkbox" name="zakat_sign_image_on" value="1" x-model="p.imageOn" class="mt-1 w-4 h-4 accent-[var(--color-brand)]" @checked($print['imageOn'])>
+                                            <span>
+                                                <span class="block font-semibold text-ink">{{ __('zakat.admin_sign_image') }}</span>
+                                                <span class="block text-xs text-muted mt-0.5">{{ __('zakat.admin_sign_image_hint') }}</span>
+                                            </span>
+                                        </label>
+                                        <div x-show="p.imageOn" x-cloak class="flex flex-wrap items-center gap-3">
+                                            <span class="grid place-items-center h-16 w-44 rounded-lg border border-line bg-white px-2">
+                                                <img :src="p.reset ? @js(asset(\App\Services\Zakat\ZakatSignature::DEFAULT)) : p.img" alt="" class="max-h-14 max-w-full object-contain">
+                                            </span>
+                                            <div class="space-y-1.5">
+                                                <input type="file" name="sign_image" accept="image/png,image/jpeg,image/webp" x-on:change="pick($event)"
+                                                       class="block text-sm text-muted file:me-3 file:rounded-lg file:border-0 file:bg-brand-tint file:px-3 file:py-1.5 file:font-semibold file:text-brand-strong">
+                                                @error('sign_image')<p class="text-xs text-danger">{{ $message }}</p>@enderror
+                                                <p class="text-xs text-muted">{{ __('zakat.admin_sign_upload_hint') }}</p>
+                                                @if ($signCustom)
+                                                    <label class="inline-flex items-center gap-2 text-xs text-ink cursor-pointer">
+                                                        <input type="hidden" name="sign_image_reset" value="0">
+                                                        <input type="checkbox" name="sign_image_reset" value="1" x-model="p.reset" class="w-4 h-4 accent-[var(--color-brand)]">
+                                                        {{ __('zakat.admin_sign_reset') }}
+                                                    </label>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <label class="flex items-start gap-3 cursor-pointer rounded-xl border border-line p-3.5 has-[:checked]:border-brand/60">
+                                        <input type="hidden" name="zakat_sign_seal" value="0">
+                                        <input type="checkbox" name="zakat_sign_seal" value="1" x-model="p.seal" class="mt-1 w-4 h-4 accent-[var(--color-brand)]" @checked($print['seal'])>
+                                        <span>
+                                            <span class="block font-semibold text-ink">{{ __('zakat.admin_sign_seal') }}</span>
+                                            <span class="block text-xs text-muted mt-0.5">{{ __('zakat.admin_sign_seal_hint') }}</span>
+                                        </span>
+                                    </label>
                                 </div>
                                 {{-- Live preview of the printed box --}}
                                 <div aria-hidden="true">
                                     <p class="text-xs font-semibold text-muted mb-1.5">{{ __('zakat.admin_preview') }}</p>
                                     <div class="rounded-lg border border-dashed border-line bg-white p-3 text-[#1F2A26]">
                                         <p class="text-xs font-extrabold text-[#0B573F]" x-text="p.title.trim() || p.titleDefault"></p>
-                                        <div class="h-8"></div>
+                                        <div class="grid grid-cols-[1.6fr_1fr] gap-4 items-end h-16">
+                                            <span class="flex justify-center"><img x-show="p.imageOn" :src="p.reset ? @js(asset(\App\Services\Zakat\ZakatSignature::DEFAULT)) : p.img" alt="" class="max-h-12 max-w-full object-contain -mb-1"></span>
+                                            <span class="flex justify-center"><span x-show="p.seal" class="-mb-2">@include('public._zakat_seal', ['sealClass' => 'w-14 h-14', 'sealDay' => bn(now()->day).' '.now()->locale(app()->getLocale())->isoFormat('MMMM'), 'sealYear' => bn(now()->year)])</span></span>
+                                        </div>
                                         <div class="grid grid-cols-[1.6fr_1fr] gap-4 text-[11px] font-semibold">
                                             <span class="border-t border-[#3B4842] pt-1" x-text="p.label.trim() || p.labelDefault"></span>
                                             <span class="border-t border-[#3B4842] pt-1">{{ __('zakat.p_sign_date') }}</span>

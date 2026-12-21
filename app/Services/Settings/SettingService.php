@@ -94,6 +94,12 @@ class SettingService
         'zakat_print_sign' => ['default' => true, 'type' => 'boolean', 'group' => 'zakat'],
         'zakat_sign_title' => ['default' => '', 'type' => 'string', 'group' => 'zakat'],
         'zakat_sign_label' => ['default' => '', 'type' => 'string', 'group' => 'zakat'],
+        // The ustaz's signature image in the box (owner 2026-12-21, ZakatSignature): shown or not, and an uploaded
+        // replacement (path on the uploads disk; empty = the bundled public/images/zakat/signature-default.png).
+        // The date seal beside it is stamped with the day the statement is printed.
+        'zakat_sign_image_on' => ['default' => true, 'type' => 'boolean', 'group' => 'zakat'],
+        'zakat_sign_image' => ['default' => '', 'type' => 'string', 'group' => 'zakat'],
+        'zakat_sign_seal' => ['default' => true, 'type' => 'boolean', 'group' => 'zakat'],
         // Web Push identity (PushService). The private key is a secret: encrypted, never shown.
         'push_vapid_public' => ['default' => '', 'type' => 'string', 'group' => 'push'],
         'push_vapid_private' => ['default' => '', 'type' => 'secret', 'group' => 'push'],

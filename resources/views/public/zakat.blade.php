@@ -394,8 +394,17 @@
                 init() {
                     // The Zakat day picked in the card below (_zakat_day), shown on the printed statement.
                     window.addEventListener('zakat-day', (e) => { this.printDay = e.detail; });
+                    // The date seal carries the day the statement is printed (owner 2026-12-21).
+                    window.addEventListener('beforeprint', () => { this.sealAt = Date.now(); });
                 },
                 printDay: null,
+                sealAt: Date.now(),   // when the seal was stamped (a number: Alpine proxies Date objects)
+                sealDay() {
+                    return new Intl.DateTimeFormat(@js(app()->getLocale() === 'en' ? 'en-GB' : 'bn-BD'), { day: 'numeric', month: 'long', timeZone: 'Asia/Dhaka' }).format(new Date(this.sealAt));
+                },
+                sealYear() {
+                    return new Intl.DateTimeFormat(@js(app()->getLocale() === 'en' ? 'en-GB' : 'bn-BD'), { year: 'numeric', timeZone: 'Asia/Dhaka' }).format(new Date(this.sealAt));
+                },
                 custom: { gold: boot.customGold, silver: boot.customSilver },
                 _b: boot,
 

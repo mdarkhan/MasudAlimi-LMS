@@ -6,6 +6,7 @@ use App\Http\Requests\ZakatRequest;
 use App\Services\Settings\SettingService;
 use App\Services\Zakat\MetalPriceService;
 use App\Services\Zakat\ZakatCalculatorService;
+use App\Services\Zakat\ZakatSignature;
 use Illuminate\View\View;
 
 /**
@@ -69,6 +70,8 @@ class ZakatController extends Controller
                 'sign' => (bool) $this->settings->get('zakat_print_sign', true),
                 'signTitle' => filled($t = trim((string) $this->settings->get('zakat_sign_title', ''))) ? $t : __('zakat.p_sign_title'),
                 'signLabel' => filled($l = trim((string) $this->settings->get('zakat_sign_label', ''))) ? $l : __('zakat.p_sign'),
+                'signImage' => app(ZakatSignature::class)->url(),
+                'seal' => (bool) $this->settings->get('zakat_sign_seal', true),
             ],
             'constants' => [
                 'gold_nisab_grams' => ZakatCalculatorService::NISAB_GOLD_GRAMS,
