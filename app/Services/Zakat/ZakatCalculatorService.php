@@ -14,15 +14,19 @@ use App\Services\Settings\SettingService;
  *
  *   net   = Σ zakatable assets (ASSET_KEYS) − Σ deductible debts (LIABILITY_KEYS, only what falls due within
  *           the coming year), never below zero
- *   Nisab = the weight standard × today's SELLING price of that metal. The visitor picks one of the four cases the
- *           owner's ustaz set out (owner 2026-12-20, `NISAB_OPTIONS`):
+ *   Nisab = the weight standard × today's SELLING price of that metal, by one of the four cases the owner's ustaz
+ *           set out (owner 2026-12-20, `NISAB_OPTIONS`):
  *           1. gold_only   — only gold                                    → 7.5 ভরি gold (87.48 g)
  *           2. silver_only — only silver                                  → 52.5 ভরি silver (612.36 g)
  *           3. metal_mixed — some gold and some silver, or gold/silver with cash or trade goods → 52.5 ভরি silver
  *           4. cash_goods  — only cash and/or trade goods                 → 52.5 ভরি silver
- *           With no (or an unknown) choice the case matching the entered assets is used (matchingOption).
- *   due   = net × 2.5% once net ≥ Nisab. The Zakat year is always the Hijri year (owner 2026-12-20: the
+ *           The case is ALWAYS the one matching the entered assets (matchingOption) — the visitor cannot pick
+ *           another (owner 2026-12-21).
+ *   zakat = net × 2.5% once net ≥ Nisab. The Zakat year is always the Hijri year (owner 2026-12-20: the
  *           English-year 2.577% option was removed).
+ *   due   = zakat − Zakat already paid in advance (owner 2026-12-21), never below zero. Advance Zakat is taken off the
+ *           ZAKAT, not off the wealth (it is not a debt); whatever exceeds this year's Zakat is reported as
+ *           `advance_left`, to be set against next year's.
  *
  * "Selling price" = what the metal would fetch today: the BAJUS rate × `zakat_sale_percent` (default 83 %,
  * because selling old jewellery back usually loses about 17 %). The same factor values the Nisab, so for a
@@ -81,15 +85,14 @@ class ZakatCalculatorService
      * @param  array<string, string|float|int|null>  $liabilities  keyed by LIABILITY_KEYS (money)
      * @param  array{gold?: mixed, silver?: mixed}  $customRates    the visitor's own per-gram selling price, used ONLY
      *                                                              for a metal the site has no price for (never stored)
-     * @param  string|null  $option                                the visitor's Nisab case (NISAB_OPTIONS), or null =
-     *                                                              the case matching the assets (basisFor)
+     * @param  string|float|int|null  $advance                     Zakat already paid in advance (money)
      * @return array{
      *     gross: string, deductible: string, net: string, basis: string, rule: string,
-     *     nisab: ?string, nisab_reached: bool, rate: string, due: string,
-     *     rates_missing: bool, currency: string
+     *     nisab: ?string, nisab_reached: bool, rate: string, zakat: string, advance: string,
+     *     advance_left: string, due: string, rates_missing: bool, currency: string
      * }
      */
-    public function calculate(array $assets, array $liabilities = [], array $customRates = [], ?string $option = null): array
+    public function calculate(array $assets, array $liabilities = [], array $customRates = [], string|float|int|null $advance = null): array
     {
         $gross = '0';
         foreach (self::assetKeys() as $key) {
@@ -104,14 +107,19 @@ class ZakatCalculatorService
         $deductible = bccomp($liab, $gross, self::CALC_SCALE) > 0 ? $gross : $liab;
         $net = bcsub($gross, $deductible, self::CALC_SCALE);
 
-        [$basis, $rule] = $this->basisFor($assets, $option);
+        [$basis, $rule] = $this->basisFor($assets);
         $nisab = $this->nisabValue($basis, $customRates[$basis] ?? null);
         $ratesMissing = $nisab === null;
 
         $rate = self::RATE;
 
         $reached = ! $ratesMissing && bccomp($net, '0', self::CALC_SCALE) > 0 && bccomp($net, $nisab, self::CALC_SCALE) >= 0;
-        $due = $reached ? bcmul($net, $rate, self::CALC_SCALE) : '0';
+        $zakat = $reached ? bcmul($net, $rate, self::CALC_SCALE) : '0';
+
+        // Advance Zakat comes off the Zakat itself; the part beyond this year's Zakat carries to next year.
+        $paid = $this->decimal($advance);
+        $used = bccomp($paid, $zakat, self::CALC_SCALE) > 0 ? $zakat : $paid;
+        $due = bcsub($zakat, $used, self::CALC_SCALE);
 
         return [
             'gross' => $this->money($gross),
@@ -122,6 +130,9 @@ class ZakatCalculatorService
             'nisab' => $nisab === null ? null : $this->money($nisab),
             'nisab_reached' => $reached,
             'rate' => $rate,
+            'zakat' => $this->money($zakat),
+            'advance' => $this->money($used),
+            'advance_left' => $this->money(bcsub($paid, $used, self::CALC_SCALE)),
             'due' => $this->money($due),
             'rates_missing' => $ratesMissing,
             'currency' => (string) $this->settings->get('currency_label', '৳'),
@@ -129,14 +140,14 @@ class ZakatCalculatorService
     }
 
     /**
-     * Which metal's Nisab applies: gold for case 1 (only gold), silver for the other three. The visitor's own case
-     * wins; with none (or an unknown one) the case matching the entered assets is used.
+     * Which metal's Nisab applies: gold for case 1 (only gold), silver for the other three. The case always follows
+     * the entered assets (owner 2026-12-21: no manual choice).
      *
      * @return array{0: string, 1: string} [basis, option]
      */
-    public function basisFor(array $assets, ?string $option = null): array
+    public function basisFor(array $assets): array
     {
-        $option = in_array($option, self::NISAB_OPTIONS, true) ? $option : $this->matchingOption($assets);
+        $option = $this->matchingOption($assets);
 
         return [$option === 'gold_only' ? self::BASIS_GOLD : self::BASIS_SILVER, $option];
     }

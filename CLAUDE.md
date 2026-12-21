@@ -590,11 +590,11 @@ Ustaz, Zakat calculator and the calendar. Conventions, all centralised:
   rate 0.025 — Hijri year only). The browser preview must mirror the same formula/constants. Financial inputs are NEVER
   persisted. **Model (owner 2026-12-09, after studying the detailed Bangladeshi calculators):** 20 itemised asset lines in
   `ASSET_GROUPS` (metals, cash/bank/savings, dues & deposits, business, partnerships & shares, other) minus 7 debt lines
-  (`LIABILITY_KEYS`, only the part due within the coming year), capped at zero. **Nisab = one of the ustaz's FOUR cases**
+  (`LIABILITY_KEYS`, only the part due within the coming year), capped at zero. **Advance Zakat** (`advance_paid`, owner 2026-12-21) is taken off the ZAKAT, not the wealth (it is not a debt); any surplus is shown as carrying to next year (`advance_left`). **Nisab = one of the ustaz's FOUR cases**
   (owner 2026-12-20, `NISAB_OPTIONS`, posted as `basis`): 1 `gold_only` → 7.5 ভরি gold; 2 `silver_only`, 3 `metal_mixed` (gold +
-  silver, or gold/silver with cash or goods), 4 `cash_goods` → 52.5 ভরি silver. There is NO "automatic" option: the case matching
-  the entered assets (`matchingOption`) is selected automatically and FOLLOWS the assets whenever their kind changes (the visitor
-  may still pick another until then). Options carry no numbers (owner).
+  silver, or gold/silver with cash or goods), 4 `cash_goods` → 52.5 ভরি silver. The case is ALWAYS the one matching the
+  entered assets (`matchingOption`) — owner 2026-12-21: the four cases are shown with the matching one marked, but there is no
+  radio/choice and the server ignores any posted `basis`. Options carry no numbers (owner).
   The admin `nisab_basis` setting is no longer used or shown. **The Zakat year is always Hijri, 2.5%** (owner 2026-12-20: the
   English-year 2.577% option was removed; never write "চান্দ্র" / "সৌর"). **Everything is valued at the SELLING price** (owner): BAJUS rate ×
   `zakat_sale_percent` (default 83 — old jewellery sells back ~17% under the rate; 100 = the BAJUS rate as is), applied to the
@@ -626,7 +626,7 @@ Ustaz, Zakat calculator and the calendar. Conventions, all centralised:
   Bangladeshi grouping (১২,৩৪,৫৬৭.০০).
 - **Zakat day & reminders (owner 2026-12-10, feature switch `zakat_reminders`).** A person picks the date their Zakat
   year began (the site's date picker); its HIJRI day/month (`CalendarService::hijriOfDate()`, offset applied, no sunset roll)
-  is their Zakat day every Hijri year — the card and reminders show HIJRI dates only (owner 2026-12-20) (`nextHijriDate()`; a 30th falls on the 29th in a 29-day month). `ZakatDayService` is
+  is their Zakat day every Hijri year — the card and reminders show HIJRI dates only (owner 2026-12-20) (`nextHijriDate()`; a 30th falls on the 29th in a 29-day month). The picked date is today or earlier (never future), and is not itself a Zakat day: while the first Hijri year is running (`first_year`) the card says no Zakat is due yet (Ibn Majah 1792) and that advance Zakat is allowed (Abu Dawud 1624, Tirmidhi 678). `ZakatDayService` is
   the only writer of `zakat_days` (one per user: picked date, Hijri day/month, `remind_days` ⊂ [30,7,3,1,0], email on/off)
   and `zakat_day_sends` (unique per Zakat day + year's date + days-before = the once-only guard). The date picker opens on HIJRI months (`data-calendar="hijri"` + `data-hijri-offset` in datepicker.js, same arithmetic as CalendarService; Gregorian day small under each, a header button switches calendars; the value stays Gregorian `Y-m-d`). Card `public/_zakat_day`
   on the calculator (anyone: `zakat.day.info` JSON shows days left / since; a guest's date stays in their localStorage

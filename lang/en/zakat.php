@@ -18,7 +18,7 @@ return [
 
     // Nisab — the four cases the owner's ustaz set out (owner 2026-12-20)
     'basis' => 'Nisab basis',
-    'basis_hint' => 'The basis that fits the assets you enter is selected for you. You may choose another if needed.',
+    'basis_hint' => 'One of the four cases below is selected automatically from the assets you enter.',
     'opt_gold_only' => 'Gold only',
     'opt_gold_only_desc' => 'With gold only: 7.5 bhori.',
     'opt_silver_only' => 'Silver only',
@@ -29,7 +29,7 @@ return [
     'opt_cash_goods_desc' => 'Cash only, the selling value of trade goods only, or both together — when it exceeds the market value of 52.5 bhori of silver.',
     'opt_nisab_gold' => 'Nisab: 7.5 bhori of gold',
     'opt_nisab_silver' => 'Nisab: 52.5 bhori of silver',
-    'opt_matches' => 'Fits your assets',
+    'opt_selected' => 'Selected for your assets',
 
     // Asset groups
     'step_assets' => 'Step 1 · Zakatable assets',
@@ -82,6 +82,11 @@ return [
     'l_wages' => 'Wages owed to employees (fallen due before your Zakat year ends)',
     'l_bills' => 'Taxes, rent, electricity/gas/phone bills and similar dues',
     'l_past_zakat' => 'Zakat of past years still unpaid',
+    'advance_paid' => 'Zakat already paid in advance (to adjust)',
+    'advance_paid_hint' => 'If you paid more than the Zakat due last year, or paid this year’s Zakat in advance, enter that amount. It is taken off the Zakat due, not off your wealth.',
+    'zakat_amount' => 'Zakat for the year',
+    'advance_used' => 'Paid in advance (adjusted)',
+    'advance_left' => ':amount of the advance is more than this year’s Zakat — you can set it against next year’s Zakat.',
     'debts_note' => 'Enter only the part of each debt that must be paid within the coming year. A long-term loan is not deducted in full.',
 
     // Weight helper
@@ -212,6 +217,10 @@ return [
     'day_today' => 'Today is your Zakat day',
     'day_next' => 'Next Zakat day:',
     'day_since' => 'Your last Zakat day was :date — :n days ago.',
+    'day_first_title' => 'Your Zakat year is not complete yet',
+    'day_first_due' => 'One Hijri year will be complete on :date — :n days to go.',
+    'day_first_body' => 'Zakat is not due on wealth until a full Hijri year has passed since it reached the Nisab. The Messenger of Allah (peace be upon him) said, “There is no Zakat on wealth until a year has passed over it.” (Sunan Ibn Majah, 1792)',
+    'day_first_advance' => 'You may, however, pay Zakat in advance now. When Abbas (may Allah be pleased with him) asked to pay his Zakat before the year was complete, the Messenger of Allah (peace be upon him) allowed it (Sunan Abu Dawud, 1624; Jami at-Tirmidhi, 678). When your Zakat year is complete, take the amount paid in advance off the Zakat due that day.',
     'day_wealth_note' => 'Zakat is worked out on the wealth and debts you hold on your Zakat day. Enter that day\'s figures in the Zakat calculator.',
     'day_error' => 'The date could not be checked. Please try again.',
     'day_remind_title' => 'When to remind you',

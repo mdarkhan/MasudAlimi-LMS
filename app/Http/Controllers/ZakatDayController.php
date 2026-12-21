@@ -22,7 +22,7 @@ class ZakatDayController extends Controller
     public function info(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:1950-01-01', 'before_or_equal:'.now()->addYear()->toDateString()],
+            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:1950-01-01', 'before_or_equal:'.now()->toDateString()],
         ]);
 
         return response()->json($this->zakatDays->describe(CarbonImmutable::createFromFormat('!Y-m-d', $data['date'])));

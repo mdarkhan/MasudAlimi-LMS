@@ -4,7 +4,6 @@ namespace App\Http\Requests;
 
 use App\Services\Zakat\ZakatCalculatorService;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 /**
  * Validates Zakat calculator input. Values are optional (blank = 0) and must be
@@ -24,10 +23,11 @@ class ZakatRequest extends FormRequest
 
         $rules = [
             // The visitor's Nisab case (one of the ustaz's four); blank = the case matching the entered assets.
-            'basis' => ['nullable', Rule::in(ZakatCalculatorService::NISAB_OPTIONS)],
             // The visitor's own per-gram selling price per metal — used only when the site has no price for it; never stored.
             'custom_gold_rate' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'custom_silver_rate' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
+            // Zakat already paid in advance — taken off the Zakat, not off the wealth.
+            'advance_paid' => $money,
         ];
         foreach ([...ZakatCalculatorService::assetKeys(), ...ZakatCalculatorService::LIABILITY_KEYS] as $key) {
             $rules[$key] = $money;
