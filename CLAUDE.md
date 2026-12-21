@@ -608,7 +608,10 @@ Ustaz, Zakat calculator and the calendar. Conventions, all centralised:
   content grows up to 125%, very long shrinks to stay on one page) and the warning sits just above the footer. Paper colours are fixed hex, not theme tokens.
 - **Admin → যাকাত (owner 2026-12-20, `Admin\ZakatSettingController`, `perm:settings.manage`)** is the one Zakat control panel:
   prices/karat/selling % (moved out of Settings), the print options — `zakat_print_name` (show the name field), `zakat_print_sign`
-  (show the signature box), `zakat_sign_title` / `zakat_sign_label` (its wording, blank = default) — and the Zakat day status. In the
+  (show the signature box), `zakat_sign_title` / `zakat_sign_label` (its wording, blank = default), the ustaz's signature image
+  (`zakat_sign_image_on`; `ZakatSignature` is the only writer of `zakat_sign_image` — an upload on the uploads disk under `zakat/`,
+  replace/reset deletes the old one, none = the bundled transparent `public/images/zakat/signature-default.png`, owner 2026-12-21) and a round
+  date seal (`zakat_sign_seal`, `public/_zakat_seal`, stamped by the browser with the day it is printed — `sealAt`, set on `beforeprint`) — and the Zakat day status. In the
   print, the signature box and the payable box share one grid row (same height, aligned); without the box the payable box spans the
   row. The "nothing was stored" line was removed from the print by the owner; secondary print text is dark ink, not grey. The top info row (date · Zakat day · Nisab basis · prices) is four EQUAL cells with tinted heading strips (owner); its text does not grow with the zoom, so the Nisab cell stays within three lines; the Zakat day picked in the card is sent to the print by a `zakat-day` window event ("Hijri year" when none). The body's bottom padding is divided by the zoom so the warning never slides onto the footer.
 - **Zakat prices come from BAJUS daily (owner 2026-12-08), `MetalPriceService` = only writer of `metal_prices_*`.**

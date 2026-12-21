@@ -98,7 +98,13 @@
            box's height — the signature space grows to fill it, so it never adds height of its own. */
         #zakat-sheet .zp-sign { border: .3mm dashed #A9B8AF; border-radius: 3mm; padding: 2.4mm 3.6mm 2.6mm; display: flex; flex-direction: column; }
         #zakat-sheet .zp-sign .t { font-size: 9pt; font-weight: 800; color: #0B573F; }
-        #zakat-sheet .zp-sign .space { flex: 1; min-height: 9mm; }
+        /* The space holds the ustaz's signature (over the label line) and the round date seal (over the date line,
+           slightly tilted and overlapping it, like a real stamp) — owner 2026-12-21. */
+        #zakat-sheet .zp-sign .space { flex: 1; min-height: 17mm; display: grid; grid-template-columns: 1.6fr 1fr; gap: 6mm; align-items: end; }
+        #zakat-sheet .zp-sig { display: flex; justify-content: center; align-items: flex-end; height: 100%; min-height: 15mm; }
+        #zakat-sheet .zp-sig img { display: block; max-width: 92%; max-height: 16mm; object-fit: contain; margin-bottom: -2.2mm; mix-blend-mode: multiply; }
+        #zakat-sheet .zp-stamp { display: flex; justify-content: center; align-items: flex-end; }
+        #zakat-sheet .zp-stamp svg { display: block; width: 21mm; height: 21mm; margin-bottom: -4.5mm; transform: rotate(-9deg); opacity: .9; position: relative; z-index: 1; }
         #zakat-sheet .zp-sign .lines { display: grid; grid-template-columns: 1.6fr 1fr; gap: 6mm; }
         #zakat-sheet .zp-sign .lines span { display: block; border-top: .3mm solid #3B4842; padding-top: 1mm; font-size: 8.4pt; color: #1F2A26; font-weight: 600; }
         #zakat-sheet .zp-tail { margin-top: auto; padding-top: 5mm; }
@@ -251,7 +257,10 @@
                 @if ($printOpts['sign'])
                     <div class="zp-sign">
                         <div class="t">{{ $printOpts['signTitle'] }}</div>
-                        <div class="space"></div>
+                        <div class="space">
+                            <div class="zp-sig">@if ($printOpts['signImage'])<img src="{{ $printOpts['signImage'] }}" alt="">@endif</div>
+                            <div class="zp-stamp">@if ($printOpts['seal'])@include('public._zakat_seal', ['alpine' => true, 'sealDay' => '', 'sealYear' => ''])@endif</div>
+                        </div>
                         <div class="lines"><span>{{ $printOpts['signLabel'] }}</span><span>{{ __('zakat.p_sign_date') }}</span></div>
                     </div>
                 @endif

@@ -8,6 +8,7 @@ use App\Services\Audit\AuditLogger;
 use App\Services\Settings\SettingService;
 use App\Services\Zakat\MetalPriceService;
 use App\Services\Zakat\ZakatCalculatorService;
+use App\Services\Zakat\ZakatSignature;
 use App\Support\Features;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,6 +26,7 @@ class ZakatSettingController extends Controller
         private readonly SettingService $settings,
         private readonly AuditLogger $audit,
         private readonly MetalPriceService $metalPrices,
+        private readonly ZakatSignature $signature,
     ) {}
 
     public function edit(): View
@@ -38,6 +40,8 @@ class ZakatSettingController extends Controller
             'metalChangedAt' => $this->metalPrices->changedAt(),
             'remindersOn' => Features::on('zakat_reminders'),
             'savedDays' => ZakatDay::query()->count(),
+            'signUrl' => $this->signature->previewUrl(),
+            'signCustom' => $this->signature->isCustom(),
         ]);
     }
 
@@ -89,22 +93,37 @@ class ZakatSettingController extends Controller
         );
     }
 
-    /** What the printed statement shows. Empty wording falls back to the default text. */
+    /**
+     * What the printed statement shows. Empty wording falls back to the default text. The signature image may be
+     * replaced by an upload (PNG/JPG/WebP, ≤ 2 MB) or reset to the bundled default.
+     */
     public function updatePrint(Request $request): RedirectResponse
     {
         $request->validate([
             'zakat_sign_title' => ['nullable', 'string', 'max:60'],
             'zakat_sign_label' => ['nullable', 'string', 'max:60'],
+            'sign_image' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:2048', 'dimensions:min_width=120,min_height=40,max_width=4000,max_height=4000'],
+            'sign_image_reset' => ['sometimes', 'boolean'],
         ]);
         $data = [
             'zakat_print_name' => $request->boolean('zakat_print_name'),
             'zakat_print_sign' => $request->boolean('zakat_print_sign'),
             'zakat_sign_title' => trim((string) $request->input('zakat_sign_title', '')),
             'zakat_sign_label' => trim((string) $request->input('zakat_sign_label', '')),
+            'zakat_sign_image_on' => $request->boolean('zakat_sign_image_on'),
+            'zakat_sign_seal' => $request->boolean('zakat_sign_seal'),
         ];
 
         $this->settings->set($data, $request->user());
-        $this->audit->log('settings.zakat_print_updated', null, after: $data);
+        $image = null;
+        if ($request->hasFile('sign_image')) {
+            $this->signature->store($request->file('sign_image'), $request->user());
+            $image = 'uploaded';
+        } elseif ($request->boolean('sign_image_reset')) {
+            $this->signature->reset($request->user());
+            $image = 'default';
+        }
+        $this->audit->log('settings.zakat_print_updated', null, after: $data + ['sign_image' => $image]);
 
         return back()->with('success', __('settings.saved'));
     }
