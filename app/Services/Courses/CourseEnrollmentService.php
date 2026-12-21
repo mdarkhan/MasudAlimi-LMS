@@ -133,7 +133,7 @@ class CourseEnrollmentService
             $paid = $fee !== null && ! $scholarship;
 
             $payment = $paid ? $this->paymentFields($course, $data, $row->exists ? (int) $row->getKey() : null) : [
-                'payment_account_id' => null, 'payment_method' => null, 'payer_number' => null, 'trx_id' => null,
+                'payment_account_id' => null, 'payment_method' => null, 'payment_via' => null, 'payer_number' => null, 'trx_id' => null,
                 'amount' => null, 'paid_on' => null,
             ];
 
@@ -191,10 +191,15 @@ class CourseEnrollmentService
             throw ValidationException::withMessages(['trx_id' => __($cash ? 'registration.cash_required' : 'registration.payment_required')]);
         }
         $this->assertTrxFree($trx, $ignoreId, $cash);
+        $other = $data['payment_method'] === 'other';
+        if ($other && blank($data['payment_via'] ?? null)) {
+            throw ValidationException::withMessages(['payment_via' => __('registration.via_required')]);
+        }
 
         return [
             'payment_account_id' => $accountId,
             'payment_method' => $data['payment_method'],
+            'payment_via' => $other ? mb_substr(trim((string) $data['payment_via']), 0, 60) : null,
             'payer_number' => $cash ? null : trim((string) $data['payer_number']),
             'trx_id' => $trx,
             'amount' => $amount,
@@ -262,7 +267,7 @@ class CourseEnrollmentService
     {
         DB::transaction(function () use ($request, $admin, $data) {
             $row = CourseEnrollmentRequest::query()->lockForUpdate()->findOrFail($request->getKey());
-            $fields = ['phone', 'payment_account_id', 'payment_method', 'payer_number', 'trx_id', 'amount', 'paid_on', 'scholarship_percent', 'scholarship_granted'];
+            $fields = ['phone', 'payment_account_id', 'payment_method', 'payment_via', 'payer_number', 'trx_id', 'amount', 'paid_on', 'scholarship_percent', 'scholarship_granted'];
             $before = $row->only($fields);
 
             $cash = ($data['payment_method'] ?? null) === CourseEnrollmentRequest::CASH;
@@ -275,6 +280,7 @@ class CourseEnrollmentService
                 'phone' => trim((string) ($data['phone'] ?? $row->phone)) ?: $row->phone,
                 'payment_account_id' => (int) ($data['payment_account_id'] ?? 0) ?: null,
                 'payment_method' => $data['payment_method'] ?? null,
+                'payment_via' => ($data['payment_method'] ?? null) === 'other' ? (trim((string) ($data['payment_via'] ?? '')) ?: null) : null,
                 'payer_number' => trim((string) ($data['payer_number'] ?? '')) ?: null,
                 'trx_id' => $trx ?: null,
                 'amount' => isset($data['amount']) && $data['amount'] !== '' ? (int) $data['amount'] : null,
@@ -315,7 +321,7 @@ class CourseEnrollmentService
             filled($request->trx_id) ? implode(' · ', array_filter([
                 $request->amount ? '৳'.number_format($request->amount) : null,
                 $request->account?->label,
-                __('registration.method_'.$request->payment_method),
+                $request->methodLabel(),
                 $request->payer_number,
                 ($request->isCash() ? 'রসিদ নং ' : 'TrxID ').$request->trx_id,
             ])) : null,

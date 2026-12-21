@@ -90,6 +90,6 @@ return [
     'qr_scan_hint' => 'Scan it from another phone, or take a screenshot and pick it from the gallery in the app\'s "Scan QR".',
 
     // Round 2 (owner 2026-12-21)
-    'kind_cash' => 'Cash',
+    'kind_cash' => 'Cash / offline',
     'ref_col' => 'TrxID / receipt no.',
 ];

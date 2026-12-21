@@ -483,8 +483,10 @@ class CourseRegistrationTest extends TestCase
 
         $html = $this->actingAs($this->makeStudent())->get(route('courses.register', $this->course))->assertOk()->getContent();
         $this->assertStringContainsString('role="radiogroup"', $html);
-        $this->assertStringContainsString('x-show="account == '.$qr->id.'"', $html);
-        $this->assertStringContainsString('x-show="account == '.$rk->id.'"', $html);
+        $this->assertStringContainsString('x-show="method !== \'cash\' && account == '.$qr->id.'"', $html);
+        $this->assertStringContainsString('x-show="method !== \'cash\' && account == '.$rk->id.'"', $html);
+        // Cash / offline is a choice in step 1 too.
+        $this->assertStringContainsString(__('registration.method_cash'), $html);
         $this->assertStringContainsString('images/payments/rocket.webp', $html);
         // The first one is chosen at first.
         $this->assertMatchesRegularExpression('/value="'.$qr->id.'"[^>]*x-model="account"[^>]*\n?\s*checked/', $html);
@@ -516,5 +518,18 @@ class CourseRegistrationTest extends TestCase
         Mail::assertSent(RegistrationMail::class, fn (RegistrationMail $m) => $m->kind === 'approved' && str_contains($m->render(), 'রসিদ নম্বর'));
         $this->actingAs($admin)->get(route('admin.payments.index'))->assertOk()->assertSee('1234')->assertSee(__('registration.method_cash'));
         $this->assertNotNull($qr);
+    }
+
+    public function test_a_channel_not_in_the_list_is_named(): void
+    {
+        $s = $this->makeStudent();
+        $this->actingAs($s)->post(route('student.courses.register', $this->course), $this->paid(['payment_method' => 'other']))
+            ->assertSessionHasErrors('payment_via');
+        $this->actingAs($s)->post(route('student.courses.register', $this->course), $this->paid(['payment_method' => 'other', 'payment_via' => 'SureCash']))
+            ->assertSessionHasNoErrors();
+        $r = CourseEnrollmentRequest::query()->sole();
+        $this->assertSame(['other', 'SureCash'], [$r->payment_method, $r->payment_via]);
+        $this->assertSame(__('registration.method_other').' (SureCash)', $r->methodLabel());
+        $this->actingAs($this->makeAdmin())->get(route('admin.enrollment-requests.index'))->assertSee('SureCash');
     }
 }

@@ -136,8 +136,8 @@ return [
     'your_roll' => 'Roll number',
     'fee_payable' => 'Fee payable',
     'fee_full' => 'Full fee :amount taka',
-    'pay_step_1' => 'Step 1 — send the fee',
-    'pay_step_1_pick' => 'Pick how you will pay with the buttons below — its QR code and number appear.',
+    'pay_step_1' => 'Step 1 — how you will pay',
+    'pay_step_1_pick' => 'Pick one below — for an online payment its QR code and number appear; if you paid the ustaz in person, pick "Cash / offline".',
     'pay_step_1_one' => 'Scan the QR code with bKash, Nagad, Rocket or any bank app ("Scan QR") and pay the fee.',
     'pay_step_2' => 'Step 2 — enter the payment details',
     'method_upay' => 'Upay',
@@ -188,11 +188,17 @@ return [
     'waiting_text_scholarship' => 'Your scholarship request is with the ustaz. You will be told the decision by notification and email.',
 
     // Round 2 (owner 2026-12-21)
-    'method_cash' => 'Cash (in person)',
+    'method_cash' => 'Cash / offline',
     'receipt_no' => 'Receipt number',
     'receipt_hint' => 'The number on the receipt the ustaz gave you for the cash',
-    'cash_note' => 'Paid the ustaz in cash? Enter the receipt number, the amount and the date.',
+    'cash_note' => 'Paid the ustaz in person (cash / offline)? Enter the receipt number, the amount and the payment date below.',
     'cash_required' => 'Enter the receipt number, the amount and the date.',
     'receipt_used' => 'This receipt number was already used in a registration. Please check it again.',
     'receipt_invalid' => 'Enter a valid receipt number.',
+
+    // Round 2 (owner 2026-12-21)
+    'via' => 'Channel name',
+    'via_hint' => 'The name of a channel not in the list',
+    'via_ph' => 'e.g. SureCash, mCash',
+    'via_required' => 'Name the channel you paid through.',
 ];

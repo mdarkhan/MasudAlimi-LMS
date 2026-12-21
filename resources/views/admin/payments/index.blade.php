@@ -163,7 +163,7 @@
                     <td class="px-3 py-3 text-sm">
                         <div class="flex flex-wrap gap-1">
                             @if ($l->account)<x-payment.badge :kind="$l->account->kind" size="sm" :label="$l->account->label" />@endif
-                            @if ($l->payment_method && ! $l->sameChannel())<x-payment.badge :kind="$l->payment_method" size="sm" :label="__('registration.method_'.$l->payment_method)" />@endif
+                            @if ($l->payment_method && ! $l->sameChannel())<x-payment.badge :kind="$l->payment_method" size="sm" :label="$l->methodLabel()" />@endif
                         </div>
                         @if ($l->payer_number)<span class="block mt-1 text-xs text-muted tabular-nums" dir="ltr">{{ $l->payer_number }}</span>@endif
                     </td>

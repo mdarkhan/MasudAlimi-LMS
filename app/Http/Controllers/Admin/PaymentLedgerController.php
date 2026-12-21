@@ -45,12 +45,12 @@ class PaymentLedgerController extends Controller
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['receipt_no', 'paid_on', 'submitted_at', 'roll', 'name', 'course', 'account', 'method', 'payer_number',
+            fputcsv($out, ['receipt_no', 'paid_on', 'submitted_at', 'roll', 'name', 'course', 'account', 'method', 'payment_via', 'payer_number',
                 'trx_id', 'amount', 'due', 'course_fee', 'scholarship_percent', 'status', 'verified_by', 'verified_at']);
             foreach ($rows as $r) {
                 fputcsv($out, array_map('csv_safe', [
                     $r->receiptNo(), $r->ledger_day, $r->created_at?->format('Y-m-d H:i'), $r->student?->roll, $r->student?->name,
-                    $r->course?->title, $r->account?->label, $r->payment_method, $r->payer_number, $r->trx_id, $r->amount,
+                    $r->course?->title, $r->account?->label, $r->payment_method, $r->payment_via, $r->payer_number, $r->trx_id, $r->amount,
                     $r->amountDue(), $r->course_fee, $r->scholarship ? ($r->scholarship_percent ?? 100) : '', $r->status,
                     $r->decider?->name, $r->decided_at?->format('Y-m-d H:i'),
                 ]));

@@ -106,7 +106,7 @@
                                 <div class="{{ $row }}"><dt class="text-muted">{{ __('registration.pay_channel') }}</dt>
                                     <dd class="flex flex-wrap gap-1.5">
                                         @if ($existing->account)<x-payment.badge :kind="$existing->account->kind" size="sm" :label="$existing->account->label" />@endif
-                                        @unless ($existing->sameChannel())<x-payment.badge :kind="$existing->payment_method" size="sm" :label="__('registration.method_'.$existing->payment_method)" />@endunless
+                                        @unless ($existing->sameChannel())<x-payment.badge :kind="$existing->payment_method" size="sm" :label="$existing->methodLabel()" />@endunless
                                     </dd></div>
                                 @unless ($existing->isCash())
                                     <div class="{{ $row }}"><dt class="text-muted">{{ __('registration.payer_number') }}</dt><dd class="font-semibold tabular-nums" dir="ltr">{{ $existing->payer_number }}</dd></div>

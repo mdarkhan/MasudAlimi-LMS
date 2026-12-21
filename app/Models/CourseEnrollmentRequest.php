@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** A student's request to join a course. Written only by CourseEnrollmentService. */
-#[Fillable(['user_id', 'course_id', 'status', 'message', 'phone', 'payment_account_id', 'payment_method', 'payer_number', 'trx_id',
+#[Fillable(['user_id', 'course_id', 'status', 'message', 'phone', 'payment_account_id', 'payment_method', 'payment_via', 'payer_number', 'trx_id',
     'amount', 'paid_on', 'course_fee', 'scholarship', 'scholarship_percent', 'scholarship_granted', 'decided_by', 'decided_at', 'decision_note'])]
 class CourseEnrollmentRequest extends Model
 {
@@ -64,6 +64,14 @@ class CourseEnrollmentRequest extends Model
     public function isCash(): bool
     {
         return $this->payment_method === self::CASH;
+    }
+
+    /** The method as shown: "বিকাশ", or "অন্যান্য (SureCash)" when the student named a channel not in the list. */
+    public function methodLabel(): string
+    {
+        $label = __('registration.method_'.$this->payment_method);
+
+        return filled($this->payment_via) ? $label.' ('.$this->payment_via.')' : $label;
     }
 
     /** What trx_id means for this payment: the transaction id, or the cash receipt number. */

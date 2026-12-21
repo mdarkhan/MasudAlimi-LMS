@@ -63,12 +63,12 @@ class EnrollmentRequestController extends Controller
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['course', 'roll', 'name', 'gender', 'phone', 'email', 'status', 'account', 'payment_method', 'payer_number',
+            fputcsv($out, ['course', 'roll', 'name', 'gender', 'phone', 'email', 'status', 'account', 'payment_method', 'payment_via', 'payer_number',
                 'trx_id', 'amount', 'paid_on', 'course_fee', 'scholarship_percent', 'scholarship_granted', 'message', 'submitted_at']);
             foreach ($rows as $r) {
                 fputcsv($out, array_map('csv_safe', [
                     $r->course?->title, $r->student?->roll, $r->student?->name, $r->student?->gender, $r->phone ?: $r->student?->phone, $r->student?->email,
-                    $r->status, $r->account?->label, $r->payment_method, $r->payer_number, $r->trx_id, $r->amount, $r->paid_on?->format('Y-m-d'),
+                    $r->status, $r->account?->label, $r->payment_method, $r->payment_via, $r->payer_number, $r->trx_id, $r->amount, $r->paid_on?->format('Y-m-d'),
                     $r->course_fee, $r->scholarship ? ($r->scholarship_percent ?? 100) : '', $r->scholarship_granted, $r->message, $r->updated_at?->format('Y-m-d H:i'),
                 ]));
             }
@@ -101,6 +101,7 @@ class EnrollmentRequestController extends Controller
             'phone' => ['required', ...$phone],
             'payment_account_id' => ['nullable', 'integer', 'exists:payment_accounts,id'],
             'payment_method' => ['nullable', \Illuminate\Validation\Rule::in(CourseEnrollmentRequest::PAYMENT_METHODS)],
+            'payment_via' => ['nullable', 'string', 'max:60'],
             'payer_number' => ['nullable', ...$phone],
             'trx_id' => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9০-৯\s\/-]{1,40}$/u'],
             'amount' => ['nullable', 'integer', 'min:0', 'max:1000000'],

@@ -41,7 +41,7 @@
         <div class="mt-4 rounded-2xl border border-line bg-surface-raised/60 p-3">
             <div class="flex flex-wrap items-center gap-2 mb-3">
                 @if ($r->account)<x-payment.badge :kind="$r->account->kind" :label="$r->account->label" />@endif
-                @if ($r->payment_method && ! $r->sameChannel())<x-payment.badge :kind="$r->payment_method" :label="__('registration.method_'.$r->payment_method)" />@endif
+                @if ($r->payment_method && ! $r->sameChannel())<x-payment.badge :kind="$r->payment_method" :label="$r->methodLabel()" />@endif
                 @if ($r->scholarship)
                     <x-ui.badge color="warning">{{ __('registration.scholarship_requested') }} · {{ bn($r->scholarship_percent ?? 100) }}%</x-ui.badge>
                     @if ($r->scholarship_granted !== null)<x-ui.badge color="success">{{ __('registration.scholarship_granted') }} · {{ bn($r->scholarship_granted) }}%</x-ui.badge>@endif
