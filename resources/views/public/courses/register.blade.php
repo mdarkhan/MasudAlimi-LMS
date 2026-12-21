@@ -108,8 +108,10 @@
                                         @if ($existing->account)<x-payment.badge :kind="$existing->account->kind" size="sm" :label="$existing->account->label" />@endif
                                         @unless ($existing->sameChannel())<x-payment.badge :kind="$existing->payment_method" size="sm" :label="__('registration.method_'.$existing->payment_method)" />@endunless
                                     </dd></div>
-                                <div class="{{ $row }}"><dt class="text-muted">{{ __('registration.payer_number') }}</dt><dd class="font-semibold tabular-nums" dir="ltr">{{ $existing->payer_number }}</dd></div>
-                                <div class="{{ $row }}"><dt class="text-muted">{{ __('registration.trx_id') }}</dt><dd class="font-mono font-bold tracking-wide" dir="ltr">{{ $existing->trx_id }}</dd></div>
+                                @unless ($existing->isCash())
+                                    <div class="{{ $row }}"><dt class="text-muted">{{ __('registration.payer_number') }}</dt><dd class="font-semibold tabular-nums" dir="ltr">{{ $existing->payer_number }}</dd></div>
+                                @endunless
+                                <div class="{{ $row }}"><dt class="text-muted">{{ $existing->refLabel() }}</dt><dd class="font-mono font-bold tracking-wide" dir="ltr">{{ $existing->trx_id }}</dd></div>
                                 <div class="{{ $row }}"><dt class="text-muted">{{ __('registration.amount') }}</dt><dd class="font-bold tabular-nums">৳ {{ bn(number_format((int) $existing->amount)) }}</dd></div>
                                 <div class="{{ $row }}"><dt class="text-muted">{{ __('registration.paid_on') }}</dt><dd class="font-semibold">{{ date_label($existing->paid_on) }}</dd></div>
                             @endif

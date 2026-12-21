@@ -27,8 +27,13 @@ class CourseEnrollmentRequest extends Model
      */
     public const PAYMENT_DUE = 'payment_due';
 
-    /** The app the money was sent with (a Bangla QR can be paid from any of them). */
-    public const PAYMENT_METHODS = ['bkash', 'nagad', 'rocket', 'upay', 'bank', 'other'];
+    /**
+     * How the money was sent: an app (a Bangla QR can be paid from any of them), or CASH handed to the ustaz in person
+     * (owner 2026-12-21) — then trx_id holds the number on the ustaz's paper receipt and there is no sender number.
+     */
+    public const PAYMENT_METHODS = ['bkash', 'nagad', 'rocket', 'upay', 'bank', 'other', 'cash'];
+
+    public const CASH = 'cash';
 
     protected function casts(): array
     {
@@ -53,6 +58,18 @@ class CourseEnrollmentRequest extends Model
         $percent = $this->scholarship ? (int) $this->scholarship_granted : 0;
 
         return (int) round($this->course_fee * (100 - min(100, $percent)) / 100);
+    }
+
+    /** Paid in cash to the ustaz: trx_id is his receipt number. */
+    public function isCash(): bool
+    {
+        return $this->payment_method === self::CASH;
+    }
+
+    /** What trx_id means for this payment: the transaction id, or the cash receipt number. */
+    public function refLabel(): string
+    {
+        return __($this->isCash() ? 'registration.receipt_no' : 'registration.trx_id');
     }
 
     /** The app used is the same brand as the account paid to (bKash → bKash): show one badge, not two. */

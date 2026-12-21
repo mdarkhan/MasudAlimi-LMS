@@ -97,14 +97,17 @@ class CourseRegistrationController extends Controller
 
     private const PHONE = ['string', 'max:30', 'regex:/^[+০-৯0-9\s-]{6,30}$/u'];
 
-    /** The payment fields, required when $paid. */
+    /** The payment fields, required when $paid. Cash to the ustaz: only the receipt number, amount and date. */
     private function paymentRules(Course $course, bool $paid): array
     {
+        $cash = request()->input('payment_method') === CourseEnrollmentRequest::CASH;
+
         return [
-            'payment_account_id' => [Rule::requiredIf($paid && $course->paymentAccounts()->isNotEmpty()), 'nullable', 'integer'],
+            'payment_account_id' => [Rule::requiredIf($paid && ! $cash && $course->paymentAccounts()->isNotEmpty()), 'nullable', 'integer'],
             'payment_method' => [Rule::requiredIf($paid), 'nullable', Rule::in(CourseEnrollmentRequest::PAYMENT_METHODS)],
-            'payer_number' => [Rule::requiredIf($paid), 'nullable', ...self::PHONE],
-            'trx_id' => [Rule::requiredIf($paid), 'nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9\s-]{4,40}$/'],
+            'payer_number' => [Rule::requiredIf($paid && ! $cash), 'nullable', ...self::PHONE],
+            'trx_id' => [Rule::requiredIf($paid), 'nullable', 'string', 'max:40',
+                $cash ? 'regex:/^[A-Za-z0-9০-৯\s\/-]{1,40}$/u' : 'regex:/^[A-Za-z0-9\s-]{4,40}$/'],
             'amount' => [Rule::requiredIf($paid), 'nullable', 'integer', 'min:1', 'max:1000000'],
             'paid_on' => [Rule::requiredIf($paid), 'nullable', 'date', 'before_or_equal:today', 'after_or_equal:'.now()->subYear()->toDateString()],
         ];
@@ -118,7 +121,7 @@ class CourseRegistrationController extends Controller
             'date' => __('registration.field_date'),
             'phone.regex' => __('registration.phone_invalid'),
             'payer_number.regex' => __('registration.phone_invalid'),
-            'trx_id.regex' => __('registration.trx_invalid'),
+            'trx_id.regex' => __(request()->input('payment_method') === CourseEnrollmentRequest::CASH ? 'registration.receipt_invalid' : 'registration.trx_invalid'),
             'message.required' => __('registration.scholarship_reason_required'),
             'scholarship_percent.*' => __('registration.scholarship_percent_invalid'),
             'gender.required' => __('registration.gender_required'),

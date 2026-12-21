@@ -173,42 +173,51 @@ class CourseEnrollmentService
      */
     private function paymentFields(Course $course, array $data, ?int $ignoreId): array
     {
+        $cash = ($data['payment_method'] ?? null) === CourseEnrollmentRequest::CASH;
         $accounts = $course->paymentAccounts();
         $accountId = (int) ($data['payment_account_id'] ?? 0) ?: null;
-        if ($accounts->isNotEmpty() && ! $accounts->contains('id', $accountId)) {
+        if (! $cash && $accounts->isNotEmpty() && ! $accounts->contains('id', $accountId)) {
             throw ValidationException::withMessages(['payment_account_id' => __('registration.account_required')]);
         }
-        if ($accounts->isEmpty()) {
-            $accountId = null;
+        if ($cash || $accounts->isEmpty()) {
+            $accountId = null;   // cash goes to the ustaz in person, not to an account
         }
 
-        $trx = strtoupper(preg_replace('/\s+/', '', (string) ($data['trx_id'] ?? '')));
+        // Cash: the receipt number (Bengali digits accepted); otherwise the transaction id.
+        $trx = strtoupper(preg_replace('/\s+/', '', \App\Services\Import\BengaliText::toLatinDigits((string) ($data['trx_id'] ?? ''))));
         $amount = (int) ($data['amount'] ?? 0);
-        if ($trx === '' || blank($data['payment_method'] ?? null) || blank($data['payer_number'] ?? null)
+        if ($trx === '' || blank($data['payment_method'] ?? null) || (! $cash && blank($data['payer_number'] ?? null))
             || $amount < 1 || blank($data['paid_on'] ?? null)) {
-            throw ValidationException::withMessages(['trx_id' => __('registration.payment_required')]);
+            throw ValidationException::withMessages(['trx_id' => __($cash ? 'registration.cash_required' : 'registration.payment_required')]);
         }
-        $this->assertTrxFree($trx, $ignoreId);
+        $this->assertTrxFree($trx, $ignoreId, $cash);
 
         return [
             'payment_account_id' => $accountId,
             'payment_method' => $data['payment_method'],
-            'payer_number' => trim((string) $data['payer_number']),
+            'payer_number' => $cash ? null : trim((string) $data['payer_number']),
             'trx_id' => $trx,
             'amount' => $amount,
             'paid_on' => $data['paid_on'],
         ];
     }
 
-    /** @throws ValidationException */
-    private function assertTrxFree(string $trx, ?int $ignoreId): void
+    /**
+     * A transaction id may be given once across every live registration; a cash receipt number once among cash
+     * payments (the two number series are apart).
+     *
+     * @throws ValidationException
+     */
+    private function assertTrxFree(string $trx, ?int $ignoreId, bool $cash = false): void
     {
         $used = CourseEnrollmentRequest::query()->where('trx_id', $trx)
             ->where('status', '!=', CourseEnrollmentRequest::REJECTED)
+            ->when($cash, fn ($q) => $q->where('payment_method', CourseEnrollmentRequest::CASH),
+                fn ($q) => $q->where(fn ($w) => $w->whereNull('payment_method')->orWhere('payment_method', '!=', CourseEnrollmentRequest::CASH)))
             ->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))
             ->exists();
         if ($used) {
-            throw ValidationException::withMessages(['trx_id' => __('registration.trx_used')]);
+            throw ValidationException::withMessages(['trx_id' => __($cash ? 'registration.receipt_used' : 'registration.trx_used')]);
         }
     }
 
@@ -256,9 +265,10 @@ class CourseEnrollmentService
             $fields = ['phone', 'payment_account_id', 'payment_method', 'payer_number', 'trx_id', 'amount', 'paid_on', 'scholarship_percent', 'scholarship_granted'];
             $before = $row->only($fields);
 
-            $trx = strtoupper(preg_replace('/\s+/', '', (string) ($data['trx_id'] ?? '')));
+            $cash = ($data['payment_method'] ?? null) === CourseEnrollmentRequest::CASH;
+            $trx = strtoupper(preg_replace('/\s+/', '', \App\Services\Import\BengaliText::toLatinDigits((string) ($data['trx_id'] ?? ''))));
             if ($trx !== '') {
-                $this->assertTrxFree($trx, (int) $row->getKey());
+                $this->assertTrxFree($trx, (int) $row->getKey(), $cash);
             }
 
             $row->forceFill([
@@ -307,7 +317,7 @@ class CourseEnrollmentService
                 $request->account?->label,
                 __('registration.method_'.$request->payment_method),
                 $request->payer_number,
-                'TrxID '.$request->trx_id,
+                ($request->isCash() ? 'রসিদ নং ' : 'TrxID ').$request->trx_id,
             ])) : null,
         ])) ?: null;
 

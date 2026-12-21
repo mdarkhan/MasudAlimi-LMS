@@ -96,9 +96,9 @@ class RegistrationMail extends Mailable
             $payment += array_filter([
                 'পরিশোধিত অর্থ' => $r->amount ? self::taka($r->amount) : null,
                 'পেমেন্টের মাধ্যম' => $r->account?->summary(),
-                'যে অ্যাপ দিয়ে পাঠানো' => __('registration.method_'.$r->payment_method),
-                'প্রেরকের নম্বর' => $r->payer_number,
-                'ট্রানজেকশন আইডি' => $r->trx_id,
+                'যে মাধ্যমে পাঠানো' => __('registration.method_'.$r->payment_method),
+                'প্রেরকের নম্বর' => $r->isCash() ? null : $r->payer_number,
+                ($r->isCash() ? 'রসিদ নম্বর' : 'ট্রানজেকশন আইডি') => $r->trx_id,
                 'পরিশোধের তারিখ' => $r->paid_on?->format('d-m-Y'),
             ], 'filled');
         }

@@ -17,6 +17,7 @@
         'rocket' => 'bg-[#8C3494] text-white',
         'upay' => 'bg-[#FFC20E] text-[#003E7E]',
         'bank' => 'bg-lapis text-white',
+        'cash' => 'bg-emerald-700 text-white',
     ][$kind] ?? 'bg-surface-raised text-ink border border-line';
 @endphp
 @if ($logo)

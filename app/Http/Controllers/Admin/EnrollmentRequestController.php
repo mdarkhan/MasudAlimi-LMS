@@ -102,7 +102,7 @@ class EnrollmentRequestController extends Controller
             'payment_account_id' => ['nullable', 'integer', 'exists:payment_accounts,id'],
             'payment_method' => ['nullable', \Illuminate\Validation\Rule::in(CourseEnrollmentRequest::PAYMENT_METHODS)],
             'payer_number' => ['nullable', ...$phone],
-            'trx_id' => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9\s-]{4,40}$/'],
+            'trx_id' => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9০-৯\s\/-]{1,40}$/u'],
             'amount' => ['nullable', 'integer', 'min:0', 'max:1000000'],
             'paid_on' => ['nullable', 'date', 'before_or_equal:today'],
             'scholarship_percent' => ['nullable', 'integer', 'min:1', 'max:100'],

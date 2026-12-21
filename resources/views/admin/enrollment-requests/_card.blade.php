@@ -51,8 +51,10 @@
             </div>
             <dl class="grid gap-2 grid-cols-2 lg:grid-cols-5 text-sm">
                 @if ($r->trx_id)
-                    <div><dt class="text-xs text-muted">{{ __('registration.trx_id') }}</dt><dd class="font-mono font-bold tracking-wide text-ink" dir="ltr">{{ $r->trx_id }}</dd></div>
-                    <div><dt class="text-xs text-muted">{{ __('registration.payer_number') }}</dt><dd class="font-semibold tabular-nums" dir="ltr">{{ $r->payer_number }}</dd></div>
+                    <div><dt class="text-xs text-muted">{{ $r->refLabel() }}</dt><dd class="font-mono font-bold tracking-wide text-ink" dir="ltr">{{ $r->trx_id }}</dd></div>
+                    @unless ($r->isCash())
+                        <div><dt class="text-xs text-muted">{{ __('registration.payer_number') }}</dt><dd class="font-semibold tabular-nums" dir="ltr">{{ $r->payer_number }}</dd></div>
+                    @endunless
                     <div><dt class="text-xs text-muted">{{ __('registration.amount') }}</dt><dd class="font-bold tabular-nums">৳ {{ bn(number_format((int) $r->amount)) }}</dd></div>
                     <div><dt class="text-xs text-muted">{{ __('registration.paid_on') }}</dt><dd class="font-semibold tabular-nums">{{ date_label($r->paid_on) ?: '—' }}</dd></div>
                 @endif
@@ -135,7 +137,7 @@
                     </x-ui.select>
                 </x-ui.field>
                 <x-ui.field :label="__('registration.payer_number')" name="payer_number"><x-ui.input name="payer_number" dir="ltr" maxlength="30" :value="$r->payer_number" /></x-ui.field>
-                <x-ui.field :label="__('registration.trx_id')" name="trx_id"><x-ui.input name="trx_id" dir="ltr" maxlength="40" :value="$r->trx_id" class="uppercase" /></x-ui.field>
+                <x-ui.field :label="__('payments.ref_col')" name="trx_id"><x-ui.input name="trx_id" dir="ltr" maxlength="40" :value="$r->trx_id" class="uppercase" /></x-ui.field>
                 <x-ui.field :label="__('registration.amount')" name="amount"><x-ui.input type="number" name="amount" min="0" :value="$r->amount" /></x-ui.field>
                 <x-ui.field :label="__('registration.paid_on')" name="paid_on"><x-ui.input type="date" name="paid_on" :value="$r->paid_on?->format('Y-m-d')" /></x-ui.field>
                 @if ($r->scholarship)

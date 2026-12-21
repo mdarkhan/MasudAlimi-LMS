@@ -142,9 +142,9 @@ return [
     'pay_step_2' => 'Step 2 — enter the payment details',
     'method_upay' => 'Upay',
     'method_bank' => 'Bank app',
-    'amount' => 'Amount sent',
-    'amount_hint' => 'Exactly the amount you sent',
-    'paid_on' => 'Date paid',
+    'amount' => 'Amount paid',
+    'amount_hint' => 'Exactly the amount you paid',
+    'paid_on' => 'Payment date',
     'paid_on_future' => 'The payment date cannot be in the future.',
     'scholarship_percent' => 'Scholarship hoped for (%)',
     'scholarship_percent_hint' => 'In percent, e.g. 50 or 100',
@@ -186,4 +186,13 @@ return [
     'waiting_title_payment_due' => 'Waiting for the rest of the fee',
     'waiting_text_payment_due' => 'Your scholarship was granted. Pay the rest of the fee and enter the payment details.',
     'waiting_text_scholarship' => 'Your scholarship request is with the ustaz. You will be told the decision by notification and email.',
+
+    // Round 2 (owner 2026-12-21)
+    'method_cash' => 'Cash (in person)',
+    'receipt_no' => 'Receipt number',
+    'receipt_hint' => 'The number on the receipt the ustaz gave you for the cash',
+    'cash_note' => 'Paid the ustaz in cash? Enter the receipt number, the amount and the date.',
+    'cash_required' => 'Enter the receipt number, the amount and the date.',
+    'receipt_used' => 'This receipt number was already used in a registration. Please check it again.',
+    'receipt_invalid' => 'Enter a valid receipt number.',
 ];

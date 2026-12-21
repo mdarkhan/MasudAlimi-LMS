@@ -149,7 +149,7 @@
                 <th class="px-3 py-3">{{ __('enrollment.student') }}</th>
                 <th class="px-3 py-3">{{ __('enrollment.course') }}</th>
                 <th class="px-3 py-3">{{ __('payments.channel') }}</th>
-                <th class="px-3 py-3">{{ __('registration.trx_id') }}</th>
+                <th class="px-3 py-3">{{ __('payments.ref_col') }}</th>
                 <th class="px-3 py-3 text-right">{{ __('registration.amount') }}</th>
                 <th class="px-3 py-3">{{ __('ui.status') }}</th>
             </x-slot:head>
@@ -168,7 +168,7 @@
                         @if ($l->payer_number)<span class="block mt-1 text-xs text-muted tabular-nums" dir="ltr">{{ $l->payer_number }}</span>@endif
                     </td>
                     <td class="px-3 py-3 text-sm">
-                        @if ($l->trx_id)<span class="font-mono font-semibold" dir="ltr">{{ $l->trx_id }}</span>@else<span class="text-muted">{{ __('registration.scholarship_requested') }} {{ bn($l->scholarship_percent ?? 100) }}%</span>@endif
+                        @if ($l->trx_id)@if ($l->isCash())<span class="block text-[11px] text-muted">{{ __('registration.receipt_no') }}</span>@endif<span class="font-mono font-semibold" dir="ltr">{{ $l->trx_id }}</span>@else<span class="text-muted">{{ __('registration.scholarship_requested') }} {{ bn($l->scholarship_percent ?? 100) }}%</span>@endif
                         @if ($l->scholarship_granted !== null)<span class="block text-xs text-brand">{{ __('registration.scholarship_granted') }} {{ bn($l->scholarship_granted) }}%</span>@endif
                         @if ($l->trx_id && isset($dupTrx[$l->trx_id]))<x-ui.badge color="danger" class="mt-1">{{ __('payments.flag_dup_trx') }}</x-ui.badge>@endif
                     </td>

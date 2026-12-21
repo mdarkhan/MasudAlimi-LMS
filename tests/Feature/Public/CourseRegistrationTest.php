@@ -489,4 +489,32 @@ class CourseRegistrationTest extends TestCase
         // The first one is chosen at first.
         $this->assertMatchesRegularExpression('/value="'.$qr->id.'"[^>]*x-model="account"[^>]*\n?\s*checked/', $html);
     }
+
+    public function test_cash_paid_to_the_ustaz_needs_only_the_receipt_number_amount_and_date(): void
+    {
+        $qr = PaymentAccount::query()->create(['kind' => 'bangla_qr', 'label' => 'বাংলা কিউআর', 'is_active' => true]);
+        $s = $this->makeStudent(['email' => 'cash@example.test']);
+        $this->actingAs($s)->get(route('courses.register', $this->course))->assertOk()
+            ->assertSee(__('registration.method_cash'))->assertSee(__('registration.receipt_no'));
+
+        $cash = ['phone' => '01711111111', 'payment_method' => 'cash', 'amount' => '700', 'paid_on' => now()->toDateString()];
+        $this->actingAs($s)->post(route('student.courses.register', $this->course), $cash)->assertSessionHasErrors('trx_id');
+        // No account, no sender number needed; Bengali digits are fine.
+        $this->actingAs($s)->post(route('student.courses.register', $this->course), $cash + ['trx_id' => '১২৩৪'])->assertSessionHasNoErrors();
+
+        $r = CourseEnrollmentRequest::query()->sole();
+        $this->assertSame(['cash', '1234', null, null, 700], [$r->payment_method, $r->trx_id, $r->payer_number, $r->payment_account_id, $r->amount]);
+        $this->assertSame(__('registration.receipt_no'), $r->refLabel());
+
+        // The same receipt number cannot be used twice; a transaction id with the same text is a different series.
+        $this->actingAs($this->makeStudent())->post(route('student.courses.register', $this->course), $cash + ['trx_id' => '1234'])
+            ->assertSessionHasErrors('trx_id');
+
+        $admin = $this->makeAdmin();
+        $this->actingAs($admin)->get(route('admin.enrollment-requests.index'))->assertSee(__('registration.receipt_no'))->assertSee('1234');
+        $this->actingAs($admin)->post(route('admin.enrollment-requests.approve', $r));
+        Mail::assertSent(RegistrationMail::class, fn (RegistrationMail $m) => $m->kind === 'approved' && str_contains($m->render(), 'রসিদ নম্বর'));
+        $this->actingAs($admin)->get(route('admin.payments.index'))->assertOk()->assertSee('1234')->assertSee(__('registration.method_cash'));
+        $this->assertNotNull($qr);
+    }
 }

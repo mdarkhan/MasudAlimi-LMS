@@ -88,4 +88,8 @@ return [
     // Round 2 (owner 2026-12-21)
     'qr_zoom' => 'Enlarge the QR code — :name',
     'qr_scan_hint' => 'Scan it from another phone, or take a screenshot and pick it from the gallery in the app\'s "Scan QR".',
+
+    // Round 2 (owner 2026-12-21)
+    'kind_cash' => 'Cash',
+    'ref_col' => 'TrxID / receipt no.',
 ];
