@@ -19,6 +19,7 @@
                 <dl class="mt-5 space-y-2.5 text-sm">
                     <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('profile.guardian') }}</dt><dd class="text-ink text-right">{{ $student->guardian_name ?? '—' }}@if ($student->guardian_name_en)<span class="block text-muted" lang="en">{{ $student->guardian_name_en }}</span>@endif</dd></div>
                     <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('students.email') }}</dt><dd class="text-ink text-right truncate">{{ $student->email ?? '—' }}</dd></div>
+                    <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('registration.gender') }}</dt><dd class="text-ink text-right">{{ $student->gender ? __('registration.gender_'.$student->gender) : '—' }}</dd></div>
                     <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('students.phone') }}</dt><dd class="text-ink text-right">{{ $student->phone ?? '—' }}</dd></div>
                     <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('students.status_col') }}</dt><dd><x-ui.status-badge :status="$student->status" /></dd></div>
                     <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('students.course_access') }}</dt><dd class="text-ink text-right">{{ $student->course_access === 'enrollment' ? __('students.course_access_enrollment') : __('students.course_access_open') }}</dd></div>

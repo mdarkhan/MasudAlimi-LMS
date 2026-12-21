@@ -103,7 +103,7 @@ class GoogleAuthController extends Controller
         }
 
         $student = $this->registration->register(
-            $request->safe()->only(['name', 'name_en', 'guardian_name', 'guardian_name_en', 'phone']) + ['email' => $pending['email']],
+            $request->safe()->only(['name', 'name_en', 'guardian_name', 'guardian_name_en', 'gender', 'phone']) + ['email' => $pending['email']],
             User::SIGNUP_GOOGLE,
             $pending['google_id'],
         );

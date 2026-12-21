@@ -12,6 +12,18 @@
             <x-ui.input name="name_en" :value="$v('name_en')" autocomplete="name" lang="en" :placeholder="__('signup.name_en_ph')" />
         </x-ui.field>
     </div>
+    {{-- Gender (owner 2026-12-21): a women-only course and seats per gender use it. --}}
+    <div>
+        <p class="text-sm font-medium text-ink mb-1.5">{{ __('signup.gender') }} <span class="text-rose-600" aria-hidden="true">*</span></p>
+        <div class="grid grid-cols-2 gap-2 max-w-sm" role="radiogroup" aria-label="{{ __('signup.gender') }}">
+            @foreach (\App\Models\User::GENDERS as $g)
+                <label class="press cursor-pointer rounded-xl border border-line bg-card px-3 py-2.5 text-center text-sm font-semibold text-ink has-[:checked]:border-brand has-[:checked]:bg-brand-tint has-[:checked]:text-brand-strong">
+                    <input type="radio" name="gender" value="{{ $g }}" @checked($v('gender') === $g) class="sr-only">{{ __('signup.gender_'.$g) }}
+                </label>
+            @endforeach
+        </div>
+        @error('gender')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
+    </div>
 </fieldset>
 
 <fieldset class="space-y-3">

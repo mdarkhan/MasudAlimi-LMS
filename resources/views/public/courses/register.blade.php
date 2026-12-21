@@ -1,8 +1,14 @@
-{{-- Course registration (owner 2026-12-20). $state: guest | staff | enrolled | waiting | closed | form.
+{{-- Course registration (owner 2026-12-20, round 2 2026-12-21).
+     $state: guest | staff | enrolled | waiting | closed | not_for_you | form.
      Steps: 1 account → 2 registration (+ fee) → 3 staff check → the course opens. --}}
 @php
-    $step = match ($state) { 'guest' => 1, 'form', 'closed' => 2, 'waiting' => 3, 'enrolled' => 4, default => 0 };
+    $step = match ($state) { 'guest' => 1, 'form', 'closed', 'not_for_you' => 2, 'waiting' => 3, 'enrolled' => 4, default => 0 };
     $methods = \App\Models\CourseEnrollmentRequest::PAYMENT_METHODS;
+    $fee = (int) $course->fee;
+    $askGender = $user?->isStudent() && $user->gender === null && $course->needsGender();
+    $firstAccount = $accounts->count() === 1 ? $accounts->first()->id : null;
+    $detailsHtml = $course->detailsHtml();
+    $num = 'grid place-items-center w-7 h-7 rounded-full bg-brand text-brand-ink text-sm font-bold shrink-0';
 @endphp
 <x-layout.public :title="__('registration.title', ['course' => $course->title])" :canonical="route('courses.register', $course)"
                  :ogImage="$course->coverUrl()" :description="$course->description">
@@ -26,7 +32,7 @@
                 @foreach ([1 => 'step_account', 2 => 'step_form', 3 => 'step_check'] as $n => $key)
                     @php $done = $step > $n; $now = $step === $n; @endphp
                     <li class="flex items-center gap-2 sm:gap-3 rounded-2xl border px-3 py-2.5 {{ $now ? 'border-brand bg-brand-tint/60' : 'border-line bg-card' }}" @if ($now) aria-current="step" @endif>
-                        <span class="grid place-items-center w-7 h-7 shrink-0 rounded-full text-xs font-bold {{ $done ? 'bg-brand text-brand-ink' : ($now ? 'bg-brand text-brand-ink' : 'bg-line/60 text-muted') }}">
+                        <span class="grid place-items-center w-7 h-7 shrink-0 rounded-full text-xs font-bold {{ $done || $now ? 'bg-brand text-brand-ink' : 'bg-line/60 text-muted' }}">
                             @if ($done)<x-ui.icon name="check" class="w-4 h-4" />@else{{ bn($n) }}@endif
                         </span>
                         <span class="text-xs sm:text-sm font-semibold leading-tight {{ $now || $done ? 'text-ink' : 'text-muted' }}">{{ __('registration.'.$key) }}</span>
@@ -43,8 +49,8 @@
         @endif
         @error('course')<x-ui.alert type="error" class="mb-6">{{ $message }}</x-ui.alert>@enderror
 
-        <div class="grid gap-6 lg:grid-cols-[1fr_19rem] items-start">
-            <div>
+        <div class="grid gap-6 lg:grid-cols-[1fr_20rem] items-start">
+            <div class="min-w-0">
                 @if ($state === 'guest')
                     <x-ui.card>
                         <h2 class="text-xl font-black text-ink">{{ __('registration.guest_title') }}</h2>
@@ -84,21 +90,63 @@
                             <span class="grid place-items-center w-11 h-11 shrink-0 rounded-2xl bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200"><x-ui.icon name="clock" class="w-5 h-5" /></span>
                             <div>
                                 <h2 class="text-lg font-black text-ink">{{ __('registration.waiting_title_'.$existing->status) }}</h2>
-                                <p class="mt-1 text-sm text-muted leading-relaxed">{{ __('registration.waiting_text_'.$existing->status) }}</p>
+                                <p class="mt-1 text-sm text-muted leading-relaxed">{{ __('registration.waiting_text_'.($existing->scholarship && blank($existing->trx_id) && $existing->status === 'pending' ? 'scholarship' : $existing->status)) }}</p>
                             </div>
                         </div>
-                        <dl class="mt-5 grid gap-2 sm:grid-cols-2 text-sm">
-                            <div class="rounded-xl bg-surface-raised border border-line px-3 py-2"><dt class="text-xs text-muted">{{ __('registration.sent_on') }}</dt><dd class="font-semibold">{{ dt_label($existing->updated_at) }}</dd></div>
-                            <div class="rounded-xl bg-surface-raised border border-line px-3 py-2"><dt class="text-xs text-muted">{{ __('registration.phone') }}</dt><dd class="font-semibold tabular-nums">{{ $existing->phone }}</dd></div>
+                        @php $row = 'flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2.5'; @endphp
+                        <dl class="mt-5 divide-y divide-line rounded-2xl border border-line bg-surface-raised/50 text-sm">
+                            <div class="{{ $row }}"><dt class="text-muted">{{ __('registration.sent_on') }}</dt><dd class="font-semibold">{{ dt_label($existing->updated_at) }}</dd></div>
+                            <div class="{{ $row }}"><dt class="text-muted">{{ __('registration.phone') }}</dt><dd class="font-semibold tabular-nums" dir="ltr">{{ $existing->phone }}</dd></div>
                             @if ($existing->scholarship)
-                                <div class="rounded-xl bg-surface-raised border border-line px-3 py-2 sm:col-span-2"><dt class="text-xs text-muted">{{ __('registration.fact_fee') }}</dt><dd class="font-semibold">{{ __('registration.scholarship_requested') }}</dd></div>
-                            @elseif ($existing->trx_id)
-                                <div class="rounded-xl bg-surface-raised border border-line px-3 py-2 sm:col-span-2"><dt class="text-xs text-muted">{{ __('registration.payment') }}</dt>
-                                    <dd class="font-semibold tabular-nums">{{ __('registration.method_'.$existing->payment_method) }} · {{ $existing->payer_number }} · TrxID {{ $existing->trx_id }}</dd></div>
+                                <div class="{{ $row }}"><dt class="text-muted">{{ __('registration.scholarship_requested') }}</dt>
+                                    <dd class="font-semibold tabular-nums">{{ bn($existing->scholarship_percent ?? 100) }}%
+                                        @if ($existing->scholarship_granted !== null)<span class="text-brand"> · {{ __('registration.scholarship_granted_short', ['p' => bn($existing->scholarship_granted)]) }}</span>@endif</dd></div>
+                            @endif
+                            @if ($existing->trx_id)
+                                <div class="{{ $row }}"><dt class="text-muted">{{ __('registration.pay_channel') }}</dt>
+                                    <dd class="flex flex-wrap gap-1.5">
+                                        @if ($existing->account)<x-payment.badge :kind="$existing->account->kind" size="sm" :label="$existing->account->label" />@endif
+                                        @unless ($existing->sameChannel())<x-payment.badge :kind="$existing->payment_method" size="sm" :label="__('registration.method_'.$existing->payment_method)" />@endunless
+                                    </dd></div>
+                                <div class="{{ $row }}"><dt class="text-muted">{{ __('registration.payer_number') }}</dt><dd class="font-semibold tabular-nums" dir="ltr">{{ $existing->payer_number }}</dd></div>
+                                <div class="{{ $row }}"><dt class="text-muted">{{ __('registration.trx_id') }}</dt><dd class="font-mono font-bold tracking-wide" dir="ltr">{{ $existing->trx_id }}</dd></div>
+                                <div class="{{ $row }}"><dt class="text-muted">{{ __('registration.amount') }}</dt><dd class="font-bold tabular-nums">৳ {{ bn(number_format((int) $existing->amount)) }}</dd></div>
+                                <div class="{{ $row }}"><dt class="text-muted">{{ __('registration.paid_on') }}</dt><dd class="font-semibold">{{ date_label($existing->paid_on) }}</dd></div>
                             @endif
                         </dl>
                         <p class="mt-4 text-xs text-muted">{{ __('registration.waiting_hint') }}</p>
                     </x-ui.card>
+
+                @elseif ($state === 'pay')
+                    @php $due = (int) $existing->amountDue(); @endphp
+                    <div class="space-y-5">
+                        <x-ui.card class="!border-brand/40">
+                            <div class="flex items-start gap-3">
+                                <span class="grid place-items-center w-11 h-11 shrink-0 rounded-2xl bg-brand text-brand-ink"><x-ui.icon name="check" class="w-5 h-5" /></span>
+                                <div>
+                                    <h2 class="text-lg font-black text-ink">{{ __('registration.pay_title') }}</h2>
+                                    <p class="mt-1 text-sm text-muted leading-relaxed">{{ __('registration.pay_text', ['p' => bn($existing->scholarship_granted)]) }}</p>
+                                    @if ($existing->decision_note)<p class="mt-2 text-sm text-ink">{{ __('enrollment.note') }}: {{ $existing->decision_note }}</p>@endif
+                                </div>
+                            </div>
+                            <dl class="mt-5 grid grid-cols-3 gap-2 text-center">
+                                <div class="rounded-xl bg-surface-raised border border-line px-2 py-2"><dt class="text-[11px] text-muted">{{ __('registration.fact_fee') }}</dt><dd class="font-bold tabular-nums">৳ {{ bn(number_format((int) $existing->course_fee)) }}</dd></div>
+                                <div class="rounded-xl bg-surface-raised border border-line px-2 py-2"><dt class="text-[11px] text-muted">{{ __('registration.scholarship_granted') }}</dt><dd class="font-bold tabular-nums">{{ bn($existing->scholarship_granted) }}%</dd></div>
+                                <div class="rounded-xl bg-brand-tint/70 border border-brand/25 px-2 py-2"><dt class="text-[11px] text-muted">{{ __('registration.fee_payable') }}</dt><dd class="font-black text-brand-strong tabular-nums">৳ {{ bn(number_format($due)) }}</dd></div>
+                            </dl>
+                        </x-ui.card>
+                        <form method="POST" action="{{ route('student.courses.pay', $course) }}" novalidate
+                              x-data="{ account: @js((int) old('payment_account_id', $firstAccount)), method: @js(old('payment_method', 'bkash')) }">
+                            @csrf
+                            @if ($errors->any() && ! $errors->has('course'))
+                                <x-ui.alert type="error" class="mb-4">{{ __('registration.fix_errors') }}</x-ui.alert>
+                            @endif
+                            <x-ui.card>
+                                @include('public.courses._pay_fields', ['due' => $due])
+                                <x-ui.button type="submit" size="lg" class="mt-5 w-full sm:w-auto">{{ __('registration.pay_submit') }}</x-ui.button>
+                            </x-ui.card>
+                        </form>
+                    </div>
 
                 @elseif ($state === 'closed')
                     <x-ui.card>
@@ -109,10 +157,22 @@
                         @endif
                     </x-ui.card>
 
+                @elseif ($state === 'not_for_you')
+                    <x-ui.card>
+                        <h2 class="text-lg font-black text-ink">{{ __('registration.not_for_you_title') }}</h2>
+                        <p class="mt-1 text-muted">{{ __('registration.only_'.$course->onlyGender()) }}</p>
+                        <p class="mt-3 text-xs text-muted">{{ __('registration.not_for_you_hint') }}</p>
+                    </x-ui.card>
+
                 @else
                     {{-- The form --}}
-                    <form method="POST" action="{{ route('student.courses.register', $course) }}" class="space-y-5"
-                          x-data="{ scholarship: @js((bool) old('scholarship')), method: @js(old('payment_method', 'bkash')) }">
+                    <form method="POST" action="{{ route('student.courses.register', $course) }}" class="space-y-5" novalidate
+                          x-data="{
+                              scholarship: @js((bool) old('scholarship')),
+                              percent: @js((int) old('scholarship_percent', 100)),
+                              account: @js((int) old('payment_account_id', $firstAccount)),
+                              method: @js(old('payment_method', 'bkash')),
+                          }">
                         @csrf
                         @if ($existing?->status === \App\Models\CourseEnrollmentRequest::REJECTED)
                             <x-ui.alert type="warning">{{ __('registration.rejected_before') }}@if ($existing->decision_note) — {{ $existing->decision_note }}@endif</x-ui.alert>
@@ -120,63 +180,86 @@
                         @if ($seatsLeft === 0)
                             <x-ui.alert type="warning">{{ __('registration.full_waitlist') }}</x-ui.alert>
                         @endif
+                        @if ($errors->any() && ! $errors->has('course'))
+                            <x-ui.alert type="error">{{ __('registration.fix_errors') }}</x-ui.alert>
+                        @endif
 
+                        {{-- 1. You --}}
                         <x-ui.card>
-                            <h2 class="font-black text-ink text-lg mb-4 flex items-center gap-2"><span class="grid place-items-center w-7 h-7 rounded-full bg-brand-tint text-brand-strong text-sm">{{ bn(1) }}</span>{{ __('registration.section_you') }}</h2>
-                            <div class="grid gap-3 sm:grid-cols-2">
-                                <div class="rounded-xl bg-surface-raised border border-line px-3 py-2.5">
-                                    <p class="text-xs text-muted">{{ __('registration.name') }}</p>
-                                    <p class="font-semibold text-ink">{{ $user->display_name }} <span class="text-muted tabular-nums">· {{ __('registration.roll') }} {{ bn($user->roll) }}</span></p>
+                            <h2 class="font-black text-ink text-lg mb-4 flex items-center gap-2"><span class="{{ $num }}">{{ bn(1) }}</span>{{ __('registration.section_you') }}</h2>
+                            <div class="flex flex-col sm:flex-row gap-4 rounded-2xl border border-line bg-surface-raised/60 p-4">
+                                <div class="shrink-0 self-start rounded-2xl bg-gradient-to-br from-brand to-brand-strong px-4 py-3 text-brand-ink shadow-sm text-center min-w-24">
+                                    <p class="text-[11px] font-semibold opacity-85">{{ __('registration.your_roll') }}</p>
+                                    <p class="text-3xl font-black tabular-nums leading-tight">{{ bn($user->roll) }}</p>
                                 </div>
+                                <dl class="min-w-0 flex-1 grid gap-3 sm:grid-cols-2 text-sm">
+                                    <div class="sm:col-span-2"><dt class="text-xs text-muted">{{ __('registration.name') }}</dt><dd class="font-bold text-ink text-base">{{ $user->display_name }}</dd></div>
+                                    <div><dt class="text-xs text-muted">{{ __('registration.guardian') }}</dt><dd class="font-semibold text-ink">{{ $user->guardian_display_name ?: '—' }}</dd></div>
+                                    @if ($user->email)<div class="min-w-0"><dt class="text-xs text-muted">{{ __('registration.email') }}</dt><dd class="font-semibold text-ink truncate" dir="ltr">{{ $user->email }}</dd></div>@endif
+                                    @if ($user->gender)<div><dt class="text-xs text-muted">{{ __('registration.gender') }}</dt><dd class="font-semibold text-ink">{{ __('registration.gender_'.$user->gender) }}</dd></div>@endif
+                                </dl>
+                            </div>
+
+                            @if ($askGender)
+                                <fieldset class="mt-4">
+                                    <legend class="text-sm font-medium text-ink mb-2">{{ __('registration.gender') }} <span class="text-rose-600">*</span></legend>
+                                    <div class="grid grid-cols-2 gap-2 max-w-sm">
+                                        @foreach (\App\Models\User::GENDERS as $g)
+                                            <label class="press cursor-pointer rounded-xl border border-line bg-card px-3 py-2.5 text-center text-sm font-semibold has-[:checked]:border-brand has-[:checked]:bg-brand-tint has-[:checked]:text-brand-strong">
+                                                <input type="radio" name="gender" value="{{ $g }}" @checked(old('gender') === $g) class="sr-only" required>{{ __('registration.gender_'.$g) }}
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                    <p class="mt-1 text-xs text-muted">{{ __('registration.gender_once') }}</p>
+                                    @error('gender')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
+                                </fieldset>
+                            @endif
+
+                            <div class="mt-4 max-w-md">
                                 <x-ui.field :label="__('registration.phone')" name="phone" :required="true" :hint="__('registration.phone_hint')">
-                                    <x-ui.input name="phone" type="tel" inputmode="tel" dir="ltr" maxlength="30" required :value="old('phone', $user->phone)" />
+                                    <x-ui.input name="phone" type="tel" inputmode="tel" dir="ltr" maxlength="30" required :value="old('phone', $user->phone)" placeholder="01XXXXXXXXX" />
                                 </x-ui.field>
                             </div>
                         </x-ui.card>
 
                         @if ($course->hasFee())
+                            {{-- 2. Fee --}}
                             <x-ui.card>
-                                <h2 class="font-black text-ink text-lg mb-1 flex items-center gap-2"><span class="grid place-items-center w-7 h-7 rounded-full bg-brand-tint text-brand-strong text-sm">{{ bn(2) }}</span>{{ __('registration.section_fee') }}</h2>
-                                <p class="text-sm text-muted mb-4">{{ __('registration.fee_intro', ['amount' => bn(number_format($course->fee))]) }}</p>
-
-                                <div x-show="! scholarship" class="space-y-4">
-                                    @if ($course->payment_info)
-                                        <div class="rounded-xl border border-brand/30 bg-brand-tint/50 px-4 py-3 text-sm text-ink whitespace-pre-line leading-relaxed">{{ $course->payment_info }}</div>
-                                    @endif
-                                    <fieldset>
-                                        <legend class="text-sm font-medium text-ink mb-2">{{ __('registration.method') }}</legend>
-                                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                                            @foreach ($methods as $m)
-                                                <label class="press cursor-pointer rounded-xl border px-3 py-2 text-center text-sm font-semibold transition-colors"
-                                                       :class="method === '{{ $m }}' ? 'border-brand bg-brand-tint text-brand-strong' : 'border-line bg-card text-ink hover:border-brand/40'">
-                                                    <input type="radio" name="payment_method" value="{{ $m }}" x-model="method" class="sr-only">
-                                                    {{ __('registration.method_'.$m) }}
-                                                </label>
-                                            @endforeach
-                                        </div>
-                                        @error('payment_method')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
-                                    </fieldset>
-                                    <div class="grid gap-3 sm:grid-cols-2">
-                                        <x-ui.field :label="__('registration.payer_number')" name="payer_number" :hint="__('registration.payer_number_hint')">
-                                            <x-ui.input name="payer_number" type="tel" inputmode="tel" dir="ltr" maxlength="30" :value="old('payer_number')" />
-                                        </x-ui.field>
-                                        <x-ui.field :label="__('registration.trx_id')" name="trx_id" :hint="__('registration.trx_hint')">
-                                            <x-ui.input name="trx_id" dir="ltr" maxlength="40" autocapitalize="characters" :value="old('trx_id')" class="uppercase tracking-wide" />
-                                        </x-ui.field>
+                                <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+                                    <h2 class="font-black text-ink text-lg flex items-center gap-2"><span class="{{ $num }}">{{ bn(2) }}</span>{{ __('registration.section_fee') }}</h2>
+                                    <div class="rounded-2xl bg-brand-tint/70 border border-brand/25 px-4 py-2 text-right">
+                                        <p class="text-[11px] text-muted">{{ __('registration.fee_payable') }}</p>
+                                        <p class="text-2xl font-black text-brand-strong tabular-nums">৳ {{ bn(number_format($fee)) }}</p>
+                                        <p class="text-[11px] text-muted" x-show="scholarship" x-cloak>{{ __('registration.fee_after_scholarship') }}</p>
                                     </div>
                                 </div>
 
-                                <label class="mt-4 flex items-start gap-3 rounded-xl border border-line px-3 py-3 cursor-pointer hover:border-brand/40">
-                                    <input type="checkbox" name="scholarship" value="1" x-model="scholarship" class="mt-0.5 rounded border-line text-brand">
-                                    <span>
-                                        <span class="block font-semibold text-ink text-sm">{{ __('registration.scholarship') }}</span>
-                                        <span class="block text-xs text-muted">{{ __('registration.scholarship_hint') }}</span>
-                                    </span>
-                                </label>
-                                <div x-show="scholarship" x-cloak class="mt-3">
-                                    <x-ui.field :label="__('registration.scholarship_reason')" name="message">
-                                        <x-ui.textarea name="message" rows="3" maxlength="500" x-bind:required="scholarship">{{ old('message') }}</x-ui.textarea>
-                                    </x-ui.field>
+                                {{-- A scholarship request carries no payment: switched off (not sent) while the box is ticked. --}}
+                                <fieldset x-show="! scholarship" :disabled="scholarship" class="min-w-0">
+                                    @include('public.courses._pay_fields', ['due' => $fee])
+                                </fieldset>
+
+                                {{-- Scholarship --}}
+                                <div class="mt-5 rounded-2xl border border-dashed border-line p-4" :class="scholarship && 'border-solid border-amber-400/60 bg-amber-50/60 dark:bg-amber-500/5'">
+                                    <label class="flex items-start gap-3 cursor-pointer">
+                                        <input type="checkbox" name="scholarship" value="1" x-model="scholarship" class="mt-0.5 rounded border-line text-brand">
+                                        <span>
+                                            <span class="block font-semibold text-ink text-sm">{{ __('registration.scholarship') }}</span>
+                                            <span class="block text-xs text-muted">{{ __('registration.scholarship_hint') }}</span>
+                                        </span>
+                                    </label>
+                                    <div x-show="scholarship" x-cloak class="mt-4 grid gap-3 sm:grid-cols-[11rem_1fr]">
+                                        <x-ui.field :label="__('registration.scholarship_percent')" name="scholarship_percent" :hint="__('registration.scholarship_percent_hint')">
+                                            <div class="relative">
+                                                <x-ui.input type="number" name="scholarship_percent" min="1" max="100" inputmode="numeric" x-model="percent" class="pr-9" />
+                                                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-sm font-bold text-muted">%</span>
+                                            </div>
+                                        </x-ui.field>
+                                        <x-ui.field :label="__('registration.scholarship_reason')" name="message">
+                                            <x-ui.textarea name="message" rows="3" maxlength="500" x-bind:required="scholarship" placeholder="{{ __('registration.scholarship_reason_ph') }}">{{ old('message') }}</x-ui.textarea>
+                                        </x-ui.field>
+                                        <p class="sm:col-span-2 text-xs text-muted">{{ __('registration.scholarship_after') }}</p>
+                                    </div>
                                 </div>
                             </x-ui.card>
                         @else
@@ -187,34 +270,22 @@
                             </x-ui.card>
                         @endif
 
-                        @if ($course->eligibility)
-                            <label class="flex items-start gap-3 rounded-xl border border-line bg-card px-4 py-3 cursor-pointer">
-                                <input type="checkbox" name="eligible" value="1" required @checked(old('eligible')) class="mt-0.5 rounded border-line text-brand">
-                                <span class="text-sm text-ink">{{ __('registration.eligible_confirm', ['rule' => $course->eligibility]) }}</span>
-                            </label>
-                            @error('eligible')<p class="-mt-3 text-xs text-rose-600">{{ $message }}</p>@enderror
-                        @endif
-
-                        <x-ui.button type="submit" class="w-full sm:w-auto" size="lg">
-                            {{ $seatsLeft === 0 ? __('registration.submit_waitlist') : __('registration.submit') }}
-                        </x-ui.button>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <x-ui.button type="submit" size="lg" class="w-full sm:w-auto">
+                                {{ $seatsLeft === 0 ? __('registration.submit_waitlist') : __('registration.submit') }}
+                            </x-ui.button>
+                            <p class="text-xs text-muted">{{ __('registration.submit_hint') }}</p>
+                        </div>
                     </form>
                 @endif
             </div>
 
             {{-- Summary --}}
             <aside class="lg:sticky lg:top-24 space-y-4">
-                @php $blocks = $course->detailBlocks(); @endphp
-                @if ($blocks['items'] !== [] || $blocks['intro'] !== [])
+                @if ($detailsHtml !== '')
                     <x-ui.card>
                         <h2 class="font-bold text-ink mb-3">{{ __('registration.details') }}</h2>
-                        @foreach ($blocks['intro'] as $p)<p class="text-sm text-muted leading-relaxed mb-2">{{ $p }}</p>@endforeach
-                        <ul class="space-y-2 text-sm">
-                            @foreach ($blocks['items'] as $item)
-                                <li class="flex items-start gap-2"><x-ui.icon name="check" class="w-4 h-4 mt-0.5 shrink-0 text-brand" />
-                                    <span>@if ($item['label'])<strong class="text-ink">{{ $item['label'] }}:</strong> @endif<span class="text-muted">{{ $item['text'] }}</span></span></li>
-                            @endforeach
-                        </ul>
+                        <div class="rich-text reg-details text-sm text-muted">{!! $detailsHtml !!}</div>
                     </x-ui.card>
                 @endif
                 <p class="text-xs text-muted px-1">{{ __('registration.help') }}

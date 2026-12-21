@@ -33,6 +33,7 @@ class StudentUpdateRequest extends FormRequest
             'course_access' => ['sometimes', Rule::in([User::ACCESS_OPEN, User::ACCESS_ENROLLMENT])],
             'email' => ['nullable', 'email', 'max:190', Rule::unique('users', 'email')->ignore($student->id)],
             'phone' => ['nullable', 'string', 'max:30'],
+            'gender' => ['nullable', \Illuminate\Validation\Rule::in(\App\Models\User::GENDERS)],
         ];
     }
 

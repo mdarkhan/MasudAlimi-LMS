@@ -25,7 +25,7 @@ return [
 
     // Admin
     'admin_title' => 'Enrolment requests',
-    'admin_hint' => 'Course applications and registrations arrive here. Check the fee and approve to enrol the student.',
+    'admin_hint' => 'New registrations and enrolment requests. Match the payment\'s transaction ID, then approve — the student gets a receipt by email. Give a reason when rejecting.',
     'tab_pending' => 'Pending',
     'tab_decided' => 'Decided',
     'student' => 'Student',
@@ -48,5 +48,23 @@ return [
     'export_csv' => 'Download CSV',
     'seats_enrolled' => 'Enrolled',
     'seats_free' => 'Free seats',
-    'approve_scholarship' => 'Approve with scholarship',
+    'approve_scholarship' => 'Grant scholarship',
+
+    // Round 2 (owner 2026-12-21)
+    'seats_free_short' => 'free',
+    'corrected_flash' => 'Registration details corrected.',
+    'decision_changed_flash' => 'Decision changed and the student was told.',
+    'correct' => 'Correct details',
+    'correct_save' => 'Save correction',
+    'revoke' => 'Cancel approval',
+    'approve_again' => 'Approve',
+    'super_only' => 'Super admin only',
+    'revoke_hint' => 'The student is taken off the course and told by email. A freed seat moves the next person on the waiting list up.',
+    'approve_again_hint' => 'The rejected registration is approved — the student is enrolled and gets the receipt by email.',
+
+    // Round 2 (owner 2026-12-21)
+    'status_payment_due' => 'Payment due',
+    'payment_due_note' => ':p% scholarship granted — once the student pays the remaining ৳:amount it comes back here to be checked.',
+    'grant_percent' => 'Scholarship',
+    'grant_hint' => 'Pre-filled with what the student asked — change it if needed. 100% enrols at once; less means the student pays the rest (course fee ৳:fee) and you approve that payment.',
 ];

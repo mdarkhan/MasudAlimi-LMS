@@ -33,6 +33,7 @@ class StudentSignupRequest extends FormRequest
             'name_en' => ['required', 'string', 'max:150', $english],
             'guardian_name' => ['required', 'string', 'max:150', $bengali],
             'guardian_name_en' => ['required', 'string', 'max:150', $english],
+            'gender' => ['required', \Illuminate\Validation\Rule::in(\App\Models\User::GENDERS)],
             'phone' => ['required', 'string', 'max:30', function (string $attribute, mixed $value, Closure $fail) {
                 $digits = ltrim(StudentRegistrationService::cleanPhone((string) $value), '+');
                 if (strlen($digits) < 10 || strlen($digits) > 15) {
@@ -57,6 +58,8 @@ class StudentSignupRequest extends FormRequest
             'name_en.regex' => __('signup.needs_english'),
             'guardian_name_en.regex' => __('signup.needs_english'),
             'website.max' => __('signup.bot'),
+            'gender.required' => __('signup.gender_required'),
+            'gender.in' => __('signup.gender_required'),
         ];
     }
 
@@ -69,6 +72,7 @@ class StudentSignupRequest extends FormRequest
             'guardian_name' => __('signup.guardian_bn'),
             'guardian_name_en' => __('signup.guardian_en'),
             'phone' => __('signup.phone'),
+            'gender' => __('signup.gender'),
             'email' => __('signup.email'),
             'password' => __('auth.password'),
         ];

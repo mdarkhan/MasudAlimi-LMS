@@ -21,7 +21,7 @@
                 <tr>
                     <td class="px-4 py-3" data-reorder>
                         <div class="flex items-center gap-2">
-                            <span class="text-muted tabular-nums w-4 text-center">{{ bn($course->sort_order) }}</span>
+                            <span class="text-muted tabular-nums w-4 text-center">{{ bn($loop->iteration) }}</span>
                             <div class="inline-flex items-center gap-0.5">
                                 <form method="POST" action="{{ route('admin.courses.move', [$course, 'up']) }}">
                                     @csrf @method('PUT')

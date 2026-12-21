@@ -19,7 +19,7 @@ use Illuminate\Validation\Rules\Password;
  * by PointService, inside the same transaction as the point_transactions row.
  */
 #[Fillable([
-    'roll', 'name', 'name_en', 'guardian_name', 'guardian_name_en', 'email', 'phone', 'password',
+    'roll', 'name', 'name_en', 'guardian_name', 'guardian_name_en', 'gender', 'email', 'phone', 'password',
     'status', 'force_password_change', 'is_legacy_import', 'legacy_import_batch_id',
     'legacy_source_key', 'locale',
 ])]
@@ -30,6 +30,13 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     public const STATUS_ACTIVE = 'active';
+
+    /** Gender (owner 2026-12-21): asked at sign-up; a women-only course and seats per gender use it. */
+    public const GENDER_FEMALE = 'female';
+
+    public const GENDER_MALE = 'male';
+
+    public const GENDERS = [self::GENDER_FEMALE, self::GENDER_MALE];
 
     public const STATUS_SUSPENDED = 'suspended';
 

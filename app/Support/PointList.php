@@ -22,6 +22,12 @@ final class PointList
 
         $marker = '/^\s*(?:[০-৯0-9]{1,2}[.)]|[-•*])\s+(.+)$/u';
         $lines = array_values(array_filter(array_map('trim', explode("\n", $body)), fn ($l) => $l !== ''));
+        // A number alone on its line ("১" then the text on the next line, as pasted from a phone notice) joins its text.
+        for ($i = 0; $i < count($lines) - 1; $i++) {
+            if (preg_match('/^([০-৯0-9]{1,2})[.)]?$/u', $lines[$i], $n) && ! preg_match('/^[০-৯0-9]{1,2}[.)]?$/u', $lines[$i + 1])) {
+                array_splice($lines, $i, 2, [$n[1].'. '.$lines[$i + 1]]);
+            }
+        }
 
         if (count(preg_grep($marker, $lines)) >= 2) {
             foreach ($lines as $line) {
@@ -79,5 +85,36 @@ final class PointList
         }
 
         return ['label' => null, 'text' => $text];
+    }
+    /** True when the value is HTML from the rich editor (not plain text typed before it existed). */
+    public static function looksLikeHtml(string $value): bool
+    {
+        return (bool) preg_match('/<\s*\/?\s*[a-z][a-z0-9]*[\s>\/]/i', $value);
+    }
+
+    /**
+     * Plain text → safe HTML with the same structure as parse(): paragraphs, then an ordered list (a "label:" is
+     * bold), then the closing paragraphs. Everything is escaped. Used to show old plain details and to seed the
+     * rich editor with them.
+     */
+    public static function toHtml(?string $text): string
+    {
+        $blocks = self::parse($text);
+        $html = '';
+        foreach ($blocks['intro'] as $p) {
+            $html .= '<p>'.e($p).'</p>';
+        }
+        if ($blocks['items'] !== []) {
+            $html .= '<ol>';
+            foreach ($blocks['items'] as $item) {
+                $html .= '<li>'.($item['label'] ? '<strong>'.e($item['label']).':</strong> ' : '').e($item['text']).'</li>';
+            }
+            $html .= '</ol>';
+        }
+        foreach ($blocks['outro'] as $p) {
+            $html .= '<p>'.e($p).'</p>';
+        }
+
+        return $html;
     }
 }

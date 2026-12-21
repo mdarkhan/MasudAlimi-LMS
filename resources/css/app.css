@@ -1538,3 +1538,14 @@ html.dark .hero-cta-quran .hero-cta-icon { color: #0b5640; }
 .notice-ticker:focus-within .notice-ticker-track { animation-play-state: paused; }
 @keyframes notice-ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .notice-ticker-track { animation: none; } }
+
+/* Course registration details (owner 2026-12-21): the rich editor's numbered list as round Bengali numbers. */
+.reg-details ol { list-style: none; counter-reset: reg; padding-inline-start: 0; display: grid; gap: .55em; }
+.reg-details ol > li { counter-increment: reg; position: relative; padding-inline-start: 2.3em; margin: 0; }
+.reg-details ol > li::before {
+    content: counter(reg, bengali); position: absolute; inset-inline-start: 0; top: .2em; width: 1.65em; height: 1.65em;
+    border-radius: 999px; display: grid; place-items: center; background: var(--color-brand-tint); color: var(--color-brand-strong);
+    font-size: .78em; font-weight: 700; line-height: 1;
+}
+.reg-details ul > li::marker { color: var(--color-brand); }
+@media (min-width: 768px) { .reg-details--cols ol { grid-template-columns: 1fr 1fr; column-gap: 2rem; } }

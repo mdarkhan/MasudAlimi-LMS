@@ -27,6 +27,12 @@
                 <x-ui.field :label="__('students.phone')" name="phone">
                     <x-ui.input name="phone" :value="old('phone', $student->phone)" />
                 </x-ui.field>
+                <x-ui.field :label="__('registration.gender')" name="gender">
+                    <x-ui.select name="gender">
+                        <option value="">—</option>
+                        @foreach (\App\Models\User::GENDERS as $g)<option value="{{ $g }}" @selected(old('gender', $student->gender) === $g)>{{ __('registration.gender_'.$g) }}</option>@endforeach
+                    </x-ui.select>
+                </x-ui.field>
                 <x-ui.field :label="__('students.email')" name="email" class="sm:col-span-2">
                     <x-ui.input name="email" type="email" :value="old('email', $student->email)" />
                 </x-ui.field>

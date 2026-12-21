@@ -85,4 +85,8 @@ return [
     'help' => 'Help & FAQ',
     'my_quran' => 'My Quran',
     'games' => 'Games',
+
+    // Round 2 (owner 2026-12-21)
+    'payments' => 'Payments',
+    'payment_accounts' => 'Payment setup',
 ];

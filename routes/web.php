@@ -187,6 +187,7 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'role:student']
     Route::get('courses', [Student\CourseController::class, 'index'])->name('student.courses.index');
     Route::get('courses/{lesson:slug}', [Student\CourseController::class, 'show'])->name('student.courses.show');
     Route::post('courses/{course}/register', [\App\Http\Controllers\CourseRegistrationController::class, 'store'])->middleware('throttle:10,10')->name('student.courses.register');
+    Route::post('courses/{course}/pay', [\App\Http\Controllers\CourseRegistrationController::class, 'pay'])->middleware('throttle:10,10')->name('student.courses.pay');
     Route::post('courses/{course}/apply', [Student\CourseController::class, 'apply'])->middleware('throttle:10,10')->name('student.courses.apply');
     Route::get('review', [Student\ReviewController::class, 'index'])->middleware('feature:review')->name('student.review.index');
     Route::post('review/answer', [Student\ReviewController::class, 'answer'])->middleware(['feature:review', 'throttle:120,1'])->name('student.review.answer');
@@ -276,6 +277,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
     // /students/create and /students/import are never captured as an id.
     Route::get('enrollment-requests', [Admin\EnrollmentRequestController::class, 'index'])->name('enrollment-requests.index')->middleware('perm:courses.manage');
     Route::get('enrollment-requests/export', [Admin\EnrollmentRequestController::class, 'export'])->name('enrollment-requests.export')->middleware('perm:courses.manage');
+    // Payment ledger (owner 2026-12-21): every registration payment by date, course, account and app; charts; CSV.
+    Route::get('payments', [Admin\PaymentLedgerController::class, 'index'])->name('payments.index')->middleware('perm:courses.manage');
+    Route::get('payments/export', [Admin\PaymentLedgerController::class, 'export'])->name('payments.export')->middleware('perm:courses.manage');
     Route::post('enrollment-requests/{enrollmentRequest}/approve', [Admin\EnrollmentRequestController::class, 'approve'])->name('enrollment-requests.approve')->middleware('perm:courses.manage');
     Route::post('enrollment-requests/{enrollmentRequest}/reject', [Admin\EnrollmentRequestController::class, 'reject'])->name('enrollment-requests.reject')->middleware('perm:courses.manage');
     Route::get('profile-requests', [Admin\ProfileRequestController::class, 'index'])->name('profile-requests.index')->middleware('perm:students.update');
@@ -499,6 +503,15 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         Route::delete('quizzes/{quiz}/purge', [Admin\QuizController::class, 'purge'])->name('quizzes.purge');
         // deleting a student account for good (test/demo/mistaken accounts) — roll typed back
         Route::delete('students/{student}/purge', [Admin\StudentController::class, 'purge'])->name('students.purge');
+
+        // Payment setup (owner 2026-12-21): where course fees are paid (Bangla QR merchant, bKash number, …).
+        Route::get('payment-accounts', [Admin\PaymentAccountController::class, 'index'])->name('payment-accounts.index');
+        Route::post('payment-accounts', [Admin\PaymentAccountController::class, 'store'])->name('payment-accounts.store');
+        Route::put('payment-accounts/{paymentAccount}', [Admin\PaymentAccountController::class, 'update'])->name('payment-accounts.update');
+        Route::delete('payment-accounts/{paymentAccount}', [Admin\PaymentAccountController::class, 'destroy'])->name('payment-accounts.destroy');
+        // A registration's payment details corrected, or a decision changed (rejected ↔ approved) — super admin only.
+        Route::put('enrollment-requests/{enrollmentRequest}', [Admin\EnrollmentRequestController::class, 'correct'])->name('enrollment-requests.correct');
+        Route::post('enrollment-requests/{enrollmentRequest}/decision', [Admin\EnrollmentRequestController::class, 'changeDecision'])->name('enrollment-requests.decision');
 
         // Appearance: the site's design and colour palette (presentation only — features never change).
         Route::get('appearance', [Admin\AppearanceController::class, 'edit'])->name('appearance.edit');

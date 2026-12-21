@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Course;
 use App\Models\CourseEnrollmentRequest;
+use App\Models\User;
 use App\Services\Courses\CourseEnrollmentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,12 +40,16 @@ class CourseRegistrationController extends Controller
                 $user === null => 'guest',
                 ! $user->isStudent() => 'staff',
                 $course->students()->whereKey($user->getKey())->exists() => 'enrolled',
+                $existing?->status === CourseEnrollmentRequest::PAYMENT_DUE => 'pay',
                 $existing?->isOpen() === true => 'waiting',
                 ! $course->registrationOpenAt() => 'closed',
+                ! $course->allowsGender($user->gender) => 'not_for_you',
                 default => 'form',
             },
-            'existing' => $existing,
-            'seatsLeft' => $course->seatsLeft(),
+            'existing' => $existing?->loadMissing('account'),
+            // Without a known gender (asked on the form) the seat warning waits for the answer.
+            'seatsLeft' => $user?->isStudent() && ($user->gender !== null || ! $course->hasGenderSeats()) ? $course->seatsLeft($user->gender) : null,
+            'accounts' => $course->paymentAccounts(),
             'user' => $user,
         ]);
     }
@@ -53,30 +58,83 @@ class CourseRegistrationController extends Controller
     {
         abort_unless($course->is_published && $course->requiresEnrollment(), 404);
 
+        $user = $request->user();
         $scholarship = $course->hasFee() && $request->boolean('scholarship');
+        $percent = $scholarship ? (int) \App\Services\Import\BengaliText::toLatinDigits(trim((string) $request->input('scholarship_percent', '100'))) : 0;
+        // A scholarship request carries no payment: the ustaz decides the percentage first, then the rest is paid.
         $paid = $course->hasFee() && ! $scholarship;
 
+        $request->merge(['scholarship_percent' => $scholarship ? $percent : null]);
         $data = $request->validate([
-            'phone' => ['required', 'string', 'max:30', 'regex:/^[+০-৯0-9\s-]{6,30}$/u'],
+            'phone' => ['required', ...self::PHONE],
+            'gender' => [Rule::requiredIf($user->gender === null && $course->needsGender()), 'nullable', Rule::in(User::GENDERS)],
             'scholarship' => ['sometimes', 'boolean'],
-            'payment_method' => [Rule::requiredIf($paid), 'nullable', Rule::in(CourseEnrollmentRequest::PAYMENT_METHODS)],
-            'payer_number' => [Rule::requiredIf($paid), 'nullable', 'string', 'max:30', 'regex:/^[+০-৯0-9\s-]{6,30}$/u'],
-            'trx_id' => [Rule::requiredIf($paid), 'nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9\s-]{4,40}$/'],
+            'scholarship_percent' => [Rule::requiredIf($scholarship), 'nullable', 'integer', 'min:1', 'max:100'],
             'message' => [Rule::requiredIf($scholarship), 'nullable', 'string', 'max:500'],
-            'eligible' => filled($course->eligibility) ? ['accepted'] : ['nullable'],
-        ], [
-            'phone.regex' => __('registration.phone_invalid'),
-            'payer_number.regex' => __('registration.phone_invalid'),
-            'trx_id.regex' => __('registration.trx_invalid'),
-            'message.required' => __('registration.scholarship_reason_required'),
-            'eligible.accepted' => __('registration.eligible_required'),
-        ]);
+        ] + $this->paymentRules($course, $paid), $this->messages(), $this->attributes());
 
         $row = $this->enrollment->register($request->user(), $course, ['scholarship' => $scholarship] + $data);
+        if ($row->scholarship) {
+            return redirect()->route('courses.register', $course)->with('success', __('registration.done_scholarship', ['course' => $course->title]));
+        }
 
         return redirect()->route('courses.register', $course)->with('success', __(
             $row->status === CourseEnrollmentRequest::WAITLISTED ? 'registration.done_waitlisted' : 'registration.done',
             ['course' => $course->title],
         ));
+    }
+
+    /** After a scholarship below 100 % was granted: the student sends the rest of the fee and its details. */
+    public function pay(Request $request, Course $course): RedirectResponse
+    {
+        abort_unless($course->is_published && $course->requiresEnrollment(), 404);
+
+        $data = $request->validate($this->paymentRules($course, true), $this->messages(), $this->attributes());
+        $this->enrollment->payDue($request->user(), $course, $data);
+
+        return redirect()->route('courses.register', $course)->with('success', __('registration.done', ['course' => $course->title]));
+    }
+
+    private const PHONE = ['string', 'max:30', 'regex:/^[+০-৯0-9\s-]{6,30}$/u'];
+
+    /** The payment fields, required when $paid. */
+    private function paymentRules(Course $course, bool $paid): array
+    {
+        return [
+            'payment_account_id' => [Rule::requiredIf($paid && $course->paymentAccounts()->isNotEmpty()), 'nullable', 'integer'],
+            'payment_method' => [Rule::requiredIf($paid), 'nullable', Rule::in(CourseEnrollmentRequest::PAYMENT_METHODS)],
+            'payer_number' => [Rule::requiredIf($paid), 'nullable', ...self::PHONE],
+            'trx_id' => [Rule::requiredIf($paid), 'nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9\s-]{4,40}$/'],
+            'amount' => [Rule::requiredIf($paid), 'nullable', 'integer', 'min:1', 'max:1000000'],
+            'paid_on' => [Rule::requiredIf($paid), 'nullable', 'date', 'before_or_equal:today', 'after_or_equal:'.now()->subYear()->toDateString()],
+        ];
+    }
+
+    private function messages(): array
+    {
+        return [
+            'required' => __('registration.field_required'),
+            'integer' => __('registration.field_number'),
+            'date' => __('registration.field_date'),
+            'phone.regex' => __('registration.phone_invalid'),
+            'payer_number.regex' => __('registration.phone_invalid'),
+            'trx_id.regex' => __('registration.trx_invalid'),
+            'message.required' => __('registration.scholarship_reason_required'),
+            'scholarship_percent.*' => __('registration.scholarship_percent_invalid'),
+            'gender.required' => __('registration.gender_required'),
+            'payment_account_id.required' => __('registration.account_required'),
+            'paid_on.before_or_equal' => __('registration.paid_on_future'),
+        ];
+    }
+
+    private function attributes(): array
+    {
+        return [
+            'payment_method' => __('registration.method'),
+            'payer_number' => __('registration.payer_number'),
+            'trx_id' => __('registration.trx_id'),
+            'amount' => __('registration.amount'),
+            'paid_on' => __('registration.paid_on'),
+        ];
     }
 }

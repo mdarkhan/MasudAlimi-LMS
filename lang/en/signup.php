@@ -57,4 +57,10 @@ return [
     'welcome_title' => 'Welcome! Your account is ready',
     'welcome_body' => 'Your roll number is :roll. You can sign in with your roll number or email. To open a course\'s lessons and exams, apply from the "Courses" page; practice is open meanwhile.',
     'welcome_cta' => 'Apply for a course',
+
+    // Round 2 (owner 2026-12-21)
+    'gender' => 'Gender',
+    'gender_female' => 'Female',
+    'gender_male' => 'Male',
+    'gender_required' => 'Please choose female or male.',
 ];

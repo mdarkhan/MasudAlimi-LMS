@@ -49,7 +49,7 @@ class GoogleSignupTest extends TestCase
         $this->get(route('register.google.form'))->assertOk()->assertSee('hasan@gmail.com')->assertSee('Md Hasan');
 
         $this->post(route('register.google.store'), [
-            'name' => 'মোঃ হাসান', 'name_en' => 'Md Hasan', 'guardian_name' => 'মোঃ করিম', 'guardian_name_en' => 'Md Karim',
+            'name' => 'মোঃ হাসান', 'name_en' => 'Md Hasan', 'guardian_name' => 'মোঃ করিম', 'guardian_name_en' => 'Md Karim', 'gender' => 'male',
             'phone' => '01812345678',
         ])->assertRedirect(route('student.dashboard'));
 

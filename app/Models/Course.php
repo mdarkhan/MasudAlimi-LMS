@@ -12,8 +12,9 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
 #[Fillable(['slug', 'title', 'description', 'sort_order', 'is_published', 'free_lessons', 'cover_path', 'topper_rewards',
-    'registration', 'class_starts_on', 'class_schedule', 'class_mode', 'fee', 'seats', 'registration_closes_at', 'eligibility',
-    'payment_info', 'details', 'group_link'])]
+    'registration', 'class_starts_on', 'class_ends_on', 'class_schedule', 'class_mode', 'fee', 'seats', 'seats_female', 'seats_male',
+    'registration_closes_at', 'eligibility', 'audience_female', 'audience_male', 'audience_children', 'payment_info',
+    'payment_account_ids', 'details', 'group_link'])]
 class Course extends Model
 {
     /** @use HasFactory<CourseFactory> */
@@ -27,9 +28,16 @@ class Course extends Model
             'free_lessons' => 'integer',
             'topper_rewards' => 'array',
             'class_starts_on' => 'date',
+            'class_ends_on' => 'date',
             'registration_closes_at' => 'datetime',
             'fee' => 'integer',
             'seats' => 'integer',
+            'seats_female' => 'integer',
+            'seats_male' => 'integer',
+            'audience_female' => 'boolean',
+            'audience_male' => 'boolean',
+            'audience_children' => 'boolean',
+            'payment_account_ids' => 'array',
         ];
     }
 
@@ -67,20 +75,140 @@ class Course extends Model
             && ($this->registration_closes_at === null || $now->lte($this->registration_closes_at));
     }
 
-    /** Seats in use: enrolled students + registrations waiting for a decision (not the waiting list). */
-    public function seatsTaken(): int
+    /**
+     * The one gender a course is limited to (owner 2026-12-21): "female" when only women are ticked, "male" when
+     * only men are, otherwise null (both, neither, or children only = anyone).
+     */
+    public function onlyGender(): ?string
     {
-        return $this->students()->count()
+        return match (true) {
+            $this->audience_female && ! $this->audience_male => User::GENDER_FEMALE,
+            $this->audience_male && ! $this->audience_female => User::GENDER_MALE,
+            default => null,
+        };
+    }
+
+    /** Seats are counted separately for women and men (a count was set for at least one of them). */
+    public function hasGenderSeats(): bool
+    {
+        return $this->seats_female !== null || $this->seats_male !== null;
+    }
+
+    /** A registration must know the person's gender: a one-gender course, or seats counted per gender. */
+    public function needsGender(): bool
+    {
+        return $this->onlyGender() !== null || $this->hasGenderSeats();
+    }
+
+    /** May a person of this gender register? (Unknown gender is asked for on the form, so it is not refused here.) */
+    public function allowsGender(?string $gender): bool
+    {
+        return $this->onlyGender() === null || $gender === null || $gender === $this->onlyGender();
+    }
+
+    /** The seat limit that applies to a person of this gender, or null for no limit. */
+    public function seatLimitFor(?string $gender): ?int
+    {
+        if ($this->hasGenderSeats()) {
+            return match ($gender) {
+                User::GENDER_FEMALE => $this->seats_female,
+                User::GENDER_MALE => $this->seats_male,
+                default => null,
+            };
+        }
+
+        return $this->seats ?: null;
+    }
+
+    /**
+     * Seats in use: enrolled students + registrations waiting for a decision or for the rest of the fee (not the waiting list). With seats per
+     * gender, only people of that gender are counted.
+     */
+    public function seatsTaken(?string $gender = null): int
+    {
+        $byGender = $this->hasGenderSeats() && $gender !== null;
+
+        return $this->students()->when($byGender, fn ($q) => $q->where('users.gender', $gender))->count()
             + CourseEnrollmentRequest::query()->where('course_id', $this->getKey())
-                ->where('status', CourseEnrollmentRequest::PENDING)
+                ->whereIn('status', [CourseEnrollmentRequest::PENDING, CourseEnrollmentRequest::PAYMENT_DUE])
                 ->whereNotIn('user_id', $this->students()->select('users.id'))
+                ->when($byGender, fn ($q) => $q->whereIn('user_id', User::query()->select('id')->where('gender', $gender)))
                 ->count();
     }
 
-    /** Free seats, or null when the course has no seat limit. */
-    public function seatsLeft(): ?int
+    /**
+     * Free seats for a person of this gender, or null when there is no limit for them. Without a gender, a course
+     * with seats per gender answers for the whole course (sum of both limits) — only used for overviews.
+     */
+    public function seatsLeft(?string $gender = null): ?int
     {
-        return $this->seats ? max(0, $this->seats - $this->seatsTaken()) : null;
+        if ($this->hasGenderSeats() && $gender === null) {
+            $rows = $this->seatRows();
+
+            return $rows === [] ? null : array_sum(array_column($rows, 'left'));
+        }
+        $limit = $this->seatLimitFor($gender);
+
+        return $limit ? max(0, $limit - $this->seatsTaken($gender)) : null;
+    }
+
+    /**
+     * Seat lines for display: one per gender with a limit when seats are counted per gender, else one line for the
+     * whole course. Each row: key (all|female|male), total, left.
+     *
+     * @return list<array{key: string, total: int, left: int}>
+     */
+    public function seatRows(): array
+    {
+        if (! $this->hasGenderSeats()) {
+            return $this->seats ? [['key' => 'all', 'total' => $this->seats, 'left' => (int) $this->seatsLeft()]] : [];
+        }
+
+        $rows = [];
+        foreach ([User::GENDER_FEMALE => $this->seats_female, User::GENDER_MALE => $this->seats_male] as $gender => $total) {
+            if ($total) {
+                $rows[] = ['key' => $gender, 'total' => $total, 'left' => max(0, $total - $this->seatsTaken($gender))];
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Who may take part, for display: "শুধু মহিলা", "নারী ও পুরুষ উভয়", "+ শিশু-কিশোর", then the free text.
+     */
+    public function audienceLabel(): ?string
+    {
+        $parts = [];
+        if ($this->audience_female && $this->audience_male) {
+            $parts[] = __('registration.audience_both');
+        } elseif ($this->audience_female) {
+            $parts[] = __('registration.audience_female_only');
+        } elseif ($this->audience_male) {
+            $parts[] = __('registration.audience_male_only');
+        }
+        if ($this->audience_children) {
+            $parts[] = __('registration.audience_children');
+        }
+        $text = implode(', ', $parts);
+        if (filled($this->eligibility)) {
+            $text = $text === '' ? $this->eligibility : $text.' · '.$this->eligibility;
+        }
+
+        return $text === '' ? null : $text;
+    }
+
+    /**
+     * The payment accounts shown on this course's registration form: the ones staff picked for it (still active), or
+     * every active account when none were picked.
+     *
+     * @return Collection<int, PaymentAccount>
+     */
+    public function paymentAccounts(): Collection
+    {
+        $ids = array_map('intval', (array) ($this->payment_account_ids ?? []));
+
+        return PaymentAccount::query()->active()->when($ids !== [], fn ($q) => $q->whereIn('id', $ids))->ordered()->get();
     }
 
     /** True when the fee must be paid (a fee is set). */
@@ -89,10 +217,15 @@ class Course extends Model
         return (int) $this->fee > 0;
     }
 
-    /** The registration details text as paragraphs + a numbered list (App\Support\PointList). */
-    public function detailBlocks(): array
+    /**
+     * The registration details as safe HTML (owner 2026-12-21: written in the rich editor — bold, italic, underline,
+     * lists). Text saved before the editor (plain lines, "১. …") is turned into paragraphs + a numbered list.
+     */
+    public function detailsHtml(): string
     {
-        return \App\Support\PointList::parse($this->details);
+        return \App\Support\PointList::looksLikeHtml((string) $this->details)
+            ? \App\Support\RichText::toHtml($this->details)
+            : \App\Support\PointList::toHtml($this->details);
     }
 
     /** Highest number of free classes staff may set (the admin form's limit). */

@@ -3,6 +3,7 @@
 namespace App\Services\Courses;
 
 use App\Mail\AccountMail;
+use App\Mail\RegistrationMail;
 use App\Models\Course;
 use App\Models\CourseEnrollmentRequest;
 use App\Models\QuizAttempt;
@@ -76,18 +77,33 @@ class CourseEnrollmentService
     }
 
     /**
-     * Registration for a course that takes registrations (owner 2026-12-20): the student's contact phone, and
-     * either how the fee was paid (method, sender number, transaction id — checked by staff) or a scholarship
-     * request. Refused when registration is not open (switch + deadline, server clock) or the student is already
-     * enrolled or waiting. Once every seat is taken a registration goes to the waiting list. A transaction id
-     * already given for this course is refused. Staff are told by bell and by email.
+     * Registration for a course that takes registrations (owner 2026-12-20, round 2 2026-12-21): the student's
+     * Telegram/WhatsApp number, their gender when the course needs it (saved on the account once), and either how
+     * the fee was paid (the account paid to, the app, sender number, transaction id, amount and date — checked by
+     * staff) or a scholarship request with the percentage hoped for and a reason (no payment yet: once the ustaz
+     * grants a percentage below 100 the row becomes payment_due and the student pays the rest — payDue()).
+     * Refused when registration is not open (switch + deadline, server clock), the course is for the other gender,
+     * the student is already enrolled or waiting, or the transaction id was already given in another registration.
+     * When every seat (for their gender, if seats are counted per gender) is taken the row is waitlisted. Staff are
+     * told by bell and email; the student gets a "we received it" mail.
      *
-     * @param  array{phone: string, payment_method?: ?string, payer_number?: ?string, trx_id?: ?string, scholarship?: bool, message?: ?string}  $data
+     * @param  array<string, mixed>  $data  phone, gender?, payment_account_id?, payment_method?, payer_number?, trx_id?,
+     *                                      amount?, paid_on?, scholarship?, scholarship_percent?, message?
      *
      * @throws ValidationException
      */
     public function register(User $student, Course $course, array $data): CourseEnrollmentRequest
     {
+        // The gender is a fact about the person: saved on the account first (once), even if this course then refuses it.
+        if ($student->gender === null && $course->needsGender()) {
+            $gender = in_array($data['gender'] ?? null, User::GENDERS, true) ? $data['gender'] : null;
+            if ($gender === null) {
+                throw ValidationException::withMessages(['gender' => __('registration.gender_required')]);
+            }
+            $student->forceFill(['gender' => $gender])->save();
+            $this->audit->log('student.gender_set', $student, null, ['gender' => $gender], $student);
+        }
+
         $request = DB::transaction(function () use ($student, $course, $data) {
             // Lock the course row so two last-seat registrations are counted one after the other.
             $course = Course::query()->lockForUpdate()->findOrFail($course->getKey());
@@ -99,48 +115,167 @@ class CourseEnrollmentService
                 throw ValidationException::withMessages(['course' => __('registration.already_enrolled')]);
             }
 
+            $gender = $student->gender;
+            if (! $course->allowsGender($gender)) {
+                throw ValidationException::withMessages(['course' => __('registration.only_'.$course->onlyGender())]);
+            }
+
             $row = CourseEnrollmentRequest::query()->lockForUpdate()
                 ->firstOrNew(['user_id' => $student->getKey(), 'course_id' => $course->getKey()]);
             if ($row->exists && $row->isOpen()) {
                 throw ValidationException::withMessages(['course' => __('enrollment.already_pending')]);
             }
 
-            $scholarship = $course->hasFee() && ! empty($data['scholarship']);
-            $paid = $course->hasFee() && ! $scholarship;
-            $trx = $paid ? strtoupper(preg_replace('/\s+/', '', (string) ($data['trx_id'] ?? ''))) : null;
+            $fee = $course->hasFee() ? (int) $course->fee : null;
+            $scholarship = $fee !== null && ! empty($data['scholarship']);
+            $percent = $scholarship ? max(1, min(100, (int) ($data['scholarship_percent'] ?? 100))) : null;
+            // A scholarship request carries no payment: the ustaz decides the percentage first (then the rest is paid).
+            $paid = $fee !== null && ! $scholarship;
 
-            if ($paid && ($trx === '' || blank($data['payment_method'] ?? null) || blank($data['payer_number'] ?? null))) {
-                throw ValidationException::withMessages(['trx_id' => __('registration.payment_required')]);
-            }
-            if ($paid && CourseEnrollmentRequest::query()->where('course_id', $course->getKey())->where('trx_id', $trx)
-                ->where('status', '!=', CourseEnrollmentRequest::REJECTED)
-                ->when($row->exists, fn ($q) => $q->whereKeyNot($row->getKey()))->exists()) {
-                throw ValidationException::withMessages(['trx_id' => __('registration.trx_used')]);
-            }
+            $payment = $paid ? $this->paymentFields($course, $data, $row->exists ? (int) $row->getKey() : null) : [
+                'payment_account_id' => null, 'payment_method' => null, 'payer_number' => null, 'trx_id' => null,
+                'amount' => null, 'paid_on' => null,
+            ];
 
-            $left = $course->seatsLeft();
+            $left = $course->seatsLeft($gender);
 
             $row->fill([
                 'status' => $left !== null && $left <= 0 ? CourseEnrollmentRequest::WAITLISTED : CourseEnrollmentRequest::PENDING,
                 'message' => trim((string) ($data['message'] ?? '')) ?: null,
                 'phone' => trim((string) $data['phone']),
-                'payment_method' => $paid ? $data['payment_method'] : null,
-                'payer_number' => $paid ? trim((string) $data['payer_number']) : null,
-                'trx_id' => $trx,
+                'course_fee' => $fee,
                 'scholarship' => $scholarship,
+                'scholarship_percent' => $percent,
+                'scholarship_granted' => null,
                 'decided_by' => null, 'decided_at' => null, 'decision_note' => null,
-            ])->save();
+            ] + $payment)->save();
 
             return $row;
         });
 
         $this->audit->log('enrollment.registered', $request, null, [
             'course_id' => $course->getKey(), 'status' => $request->status, 'scholarship' => $request->scholarship,
+            'amount' => $request->amount,
         ], $student);
 
         $this->tellStaff($student, $course, $request);
+        $this->mailStudent($request, 'received');
 
         return $request;
+    }
+
+    /**
+     * The checked payment columns of a paid registration: the account must be one this course shows (when it shows
+     * any), every field present, the amount positive, the date not in the future, and the transaction id not used
+     * in any other live registration (any course — a TrxID belongs to one payment).
+     *
+     * @throws ValidationException
+     */
+    private function paymentFields(Course $course, array $data, ?int $ignoreId): array
+    {
+        $accounts = $course->paymentAccounts();
+        $accountId = (int) ($data['payment_account_id'] ?? 0) ?: null;
+        if ($accounts->isNotEmpty() && ! $accounts->contains('id', $accountId)) {
+            throw ValidationException::withMessages(['payment_account_id' => __('registration.account_required')]);
+        }
+        if ($accounts->isEmpty()) {
+            $accountId = null;
+        }
+
+        $trx = strtoupper(preg_replace('/\s+/', '', (string) ($data['trx_id'] ?? '')));
+        $amount = (int) ($data['amount'] ?? 0);
+        if ($trx === '' || blank($data['payment_method'] ?? null) || blank($data['payer_number'] ?? null)
+            || $amount < 1 || blank($data['paid_on'] ?? null)) {
+            throw ValidationException::withMessages(['trx_id' => __('registration.payment_required')]);
+        }
+        $this->assertTrxFree($trx, $ignoreId);
+
+        return [
+            'payment_account_id' => $accountId,
+            'payment_method' => $data['payment_method'],
+            'payer_number' => trim((string) $data['payer_number']),
+            'trx_id' => $trx,
+            'amount' => $amount,
+            'paid_on' => $data['paid_on'],
+        ];
+    }
+
+    /** @throws ValidationException */
+    private function assertTrxFree(string $trx, ?int $ignoreId): void
+    {
+        $used = CourseEnrollmentRequest::query()->where('trx_id', $trx)
+            ->where('status', '!=', CourseEnrollmentRequest::REJECTED)
+            ->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))
+            ->exists();
+        if ($used) {
+            throw ValidationException::withMessages(['trx_id' => __('registration.trx_used')]);
+        }
+    }
+
+    /**
+     * The student pays the rest of the fee after a scholarship below 100 % was granted (status payment_due). Same
+     * payment checks as the registration form; the row goes back to "pending" for staff to check the payment.
+     *
+     * @throws ValidationException
+     */
+    public function payDue(User $student, Course $course, array $data): CourseEnrollmentRequest
+    {
+        $request = DB::transaction(function () use ($student, $course, $data) {
+            $row = CourseEnrollmentRequest::query()->lockForUpdate()
+                ->where('user_id', $student->getKey())->where('course_id', $course->getKey())->first();
+            if ($row === null || $row->status !== CourseEnrollmentRequest::PAYMENT_DUE) {
+                throw ValidationException::withMessages(['course' => __('registration.nothing_to_pay')]);
+            }
+
+            $row->fill(['status' => CourseEnrollmentRequest::PENDING]
+                + $this->paymentFields($course, $data, (int) $row->getKey()))->save();
+
+            return $row;
+        });
+
+        $this->audit->log('enrollment.paid', $request, null, ['course_id' => $course->getKey(), 'amount' => $request->amount], $student);
+        $this->tellStaff($student, $course, $request);
+        $this->mailStudent($request, 'received');
+
+        return $request;
+    }
+
+    /**
+     * Super admin only (owner 2026-12-21): correct a registration's contact / payment details when the student typed
+     * something wrong (a sender number, a transaction id, the amount…). The same checks as on the form; the change
+     * is audited with the old and new values.
+     *
+     * @param  array<string, mixed>  $data
+     *
+     * @throws ValidationException
+     */
+    public function correct(CourseEnrollmentRequest $request, User $admin, array $data): void
+    {
+        DB::transaction(function () use ($request, $admin, $data) {
+            $row = CourseEnrollmentRequest::query()->lockForUpdate()->findOrFail($request->getKey());
+            $fields = ['phone', 'payment_account_id', 'payment_method', 'payer_number', 'trx_id', 'amount', 'paid_on', 'scholarship_percent', 'scholarship_granted'];
+            $before = $row->only($fields);
+
+            $trx = strtoupper(preg_replace('/\s+/', '', (string) ($data['trx_id'] ?? '')));
+            if ($trx !== '') {
+                $this->assertTrxFree($trx, (int) $row->getKey());
+            }
+
+            $row->forceFill([
+                'phone' => trim((string) ($data['phone'] ?? $row->phone)) ?: $row->phone,
+                'payment_account_id' => (int) ($data['payment_account_id'] ?? 0) ?: null,
+                'payment_method' => $data['payment_method'] ?? null,
+                'payer_number' => trim((string) ($data['payer_number'] ?? '')) ?: null,
+                'trx_id' => $trx ?: null,
+                'amount' => isset($data['amount']) && $data['amount'] !== '' ? (int) $data['amount'] : null,
+                'paid_on' => $data['paid_on'] ?? null,
+                'scholarship_percent' => $row->scholarship ? max(1, min(100, (int) ($data['scholarship_percent'] ?? $row->scholarship_percent ?? 100))) : null,
+                'scholarship_granted' => $row->scholarship && filled($data['scholarship_granted'] ?? null)
+                    ? max(0, min(100, (int) $data['scholarship_granted'])) : $row->scholarship_granted,
+            ])->save();
+
+            $this->audit->log('enrollment.corrected', $row, $before, $row->only($fields), $admin);
+        });
     }
 
     /** Bell + email to the staff who manage courses about a new request / registration. */
@@ -148,6 +283,7 @@ class CourseEnrollmentService
     {
         $kind = match (true) {
             $request->status === CourseEnrollmentRequest::WAITLISTED => 'অপেক্ষমাণ তালিকায় রেজিস্ট্রেশন করেছেন',
+            $request->scholarship_granted !== null => 'বৃত্তির পর বাকি ফি পরিশোধ করেছেন',
             $course->requiresEnrollment() => 'কোর্সে রেজিস্ট্রেশন করেছেন',
             default => 'কোর্সে ভর্তির আবেদন করেছেন',
         };
@@ -164,11 +300,16 @@ class CourseEnrollmentService
             );
         }
 
-        $payment = match (true) {
-            $request->scholarship => 'বৃত্তির আবেদন',
-            filled($request->trx_id) => __('registration.method_'.$request->payment_method).' · '.$request->payer_number.' · TrxID '.$request->trx_id,
-            default => null,
-        };
+        $payment = implode(' · ', array_filter([
+            $request->scholarship ? 'বৃত্তির আবেদন '.($request->scholarship_percent ?? 100).'%' : null,
+            filled($request->trx_id) ? implode(' · ', array_filter([
+                $request->amount ? '৳'.number_format($request->amount) : null,
+                $request->account?->label,
+                __('registration.method_'.$request->payment_method),
+                $request->payer_number,
+                'TrxID '.$request->trx_id,
+            ])) : null,
+        ])) ?: null;
 
         $this->registration->mailStaff(
             ($course->requiresEnrollment() ? 'কোর্সে রেজিস্ট্রেশন — ' : 'কোর্সে ভর্তির আবেদন — ').$course->title,
@@ -192,9 +333,14 @@ class CourseEnrollmentService
     }
 
     /** Approve: enrol the student and tell them. Returns false if it was already decided. */
-    public function approve(CourseEnrollmentRequest $request, User $admin, ?string $note = null): bool
+    /**
+     * Approve. For a scholarship request that carries no payment yet, $granted is the percentage the ustaz gives (default:
+     * what was asked): 100 % enrols at once; less makes the row payment_due — the student pays the rest, then staff
+     * approve that payment like any other.
+     */
+    public function approve(CourseEnrollmentRequest $request, User $admin, ?string $note = null, ?int $granted = null): bool
     {
-        return $this->decide($request, $admin, CourseEnrollmentRequest::APPROVED, $note);
+        return $this->decide($request, $admin, CourseEnrollmentRequest::APPROVED, $note, $granted);
     }
 
     public function reject(CourseEnrollmentRequest $request, User $admin, ?string $note = null): bool
@@ -202,16 +348,35 @@ class CourseEnrollmentService
         return $this->decide($request, $admin, CourseEnrollmentRequest::REJECTED, $note);
     }
 
-    private function decide(CourseEnrollmentRequest $request, User $admin, string $status, ?string $note): bool
+    private function decide(CourseEnrollmentRequest $request, User $admin, string $status, ?string $note, ?int $granted = null): bool
     {
         $note = trim((string) $note) ?: null;
 
-        $done = DB::transaction(function () use ($request, $admin, $status, $note) {
+        $done = DB::transaction(function () use ($request, $admin, $status, $note, $granted) {
             $fresh = CourseEnrollmentRequest::query()->lockForUpdate()->find($request->getKey());
             if ($fresh === null || ! $fresh->isOpen()) {
                 return false;
             }
-            $freedSeat = $status === CourseEnrollmentRequest::REJECTED && $fresh->isPending();
+            $freedSeat = $status === CourseEnrollmentRequest::REJECTED
+                && in_array($fresh->status, [CourseEnrollmentRequest::PENDING, CourseEnrollmentRequest::PAYMENT_DUE], true);
+
+            // A scholarship request without a payment: the ustaz grants a percentage first.
+            if ($status === CourseEnrollmentRequest::APPROVED && $fresh->scholarship && blank($fresh->trx_id)) {
+                if ($fresh->status === CourseEnrollmentRequest::PAYMENT_DUE) {
+                    return false;   // waiting for the student's payment — nothing to approve yet
+                }
+                $percent = max(1, min(100, $granted ?? (int) ($fresh->scholarship_percent ?? 100)));
+                if ($percent < 100 && $fresh->course_fee) {
+                    $fresh->forceFill([
+                        'status' => CourseEnrollmentRequest::PAYMENT_DUE, 'scholarship_granted' => $percent,
+                        'decided_by' => $admin->getKey(), 'decided_at' => now(), 'decision_note' => $note,
+                    ])->save();
+                    $this->audit->log('enrollment.scholarship_granted', $fresh, null, ['course_id' => $fresh->course_id, 'percent' => $percent], $admin);
+
+                    return 'scholarship';
+                }
+                $fresh->scholarship_granted = 100;
+            }
 
             $fresh->forceFill([
                 'status' => $status, 'decided_by' => $admin->getKey(), 'decided_at' => now(), 'decision_note' => $note,
@@ -233,43 +398,130 @@ class CourseEnrollmentService
             $this->promoteWaitlist($request->course()->first());
         }
 
-        $request->refresh()->load('student', 'course');
+        $kind = match (true) {
+            $done === 'scholarship' => 'scholarship',
+            $status === CourseEnrollmentRequest::APPROVED => 'approved',
+            default => 'rejected',
+        };
+        $this->tellStudent($request->refresh(), $kind, $note);
+
+        return true;
+    }
+
+    /**
+     * Super admin only (owner 2026-12-21): change a decision that was made by mistake — a rejected registration is
+     * approved (the student is enrolled, gets the receipt) or an approved one is cancelled (the student is taken off
+     * the course and told; a freed seat moves the waiting list up). Audited with the old and new status.
+     */
+    public function changeDecision(CourseEnrollmentRequest $request, User $admin, string $status, ?string $note): bool
+    {
+        $note = trim((string) $note) ?: null;
+
+        $done = DB::transaction(function () use ($request, $admin, $status, $note) {
+            $fresh = CourseEnrollmentRequest::query()->lockForUpdate()->find($request->getKey());
+            $allowed = [CourseEnrollmentRequest::APPROVED, CourseEnrollmentRequest::REJECTED];
+            if ($fresh === null || ! in_array($fresh->status, $allowed, true) || ! in_array($status, $allowed, true) || $fresh->status === $status) {
+                return false;
+            }
+            $before = $fresh->status;
+
+            $fresh->forceFill([
+                'status' => $status, 'decided_by' => $admin->getKey(), 'decided_at' => now(), 'decision_note' => $note,
+            ])->save();
+
+            $student = $fresh->student;
+            if ($status === CourseEnrollmentRequest::APPROVED) {
+                $this->enroll($fresh->course, [(int) $fresh->user_id], $admin);
+            } elseif ($student !== null) {
+                $this->unenroll($fresh->course, $student, $admin);
+            }
+
+            $this->audit->log('enrollment.decision_changed', $fresh, ['status' => $before], ['status' => $status, 'note' => $note], $admin);
+
+            return $status === CourseEnrollmentRequest::REJECTED ? 'freed' : true;
+        });
+
+        if (! $done) {
+            return false;
+        }
+        if ($done === 'freed') {
+            $this->promoteWaitlist($request->course()->first());
+        }
+
+        $this->tellStudent($request->refresh(), $status === CourseEnrollmentRequest::APPROVED ? 'approved' : 'revoked', $note);
+
+        return true;
+    }
+
+    /** Bell + mail to the student about a decision. Registration courses get the receipt-style mail. */
+    private function tellStudent(CourseEnrollmentRequest $request, string $kind, ?string $note): void
+    {
+        $request->load('student', 'course', 'account');
         $student = $request->student;
-        $approved = $status === CourseEnrollmentRequest::APPROVED;
+        $course = $request->course;
+        if ($student === null || $course === null) {
+            return;
+        }
+        $approved = $kind === 'approved';
 
         $this->notifications->forgetSubject('enrollment_request', (int) $request->getKey());
         $this->notifications->notify(
             $student,
             'enrollment_decision',
-            $approved ? '"'.$request->course->title.'" কোর্সে আপনার ভর্তি অনুমোদিত হয়েছে' : '"'.$request->course->title.'" কোর্সে ভর্তির আবেদন গ্রহণ করা হয়নি',
+            match ($kind) {
+                'approved' => '"'.$course->title.'" কোর্সে আপনার ভর্তি অনুমোদিত হয়েছে',
+                'scholarship' => '"'.$course->title.'" — আপনার '.bn($request->scholarship_granted).'% বৃত্তি মঞ্জুর হয়েছে, বাকি ফি পরিশোধ করুন',
+                'revoked' => '"'.$course->title.'" কোর্সে আপনার রেজিস্ট্রেশন বাতিল করা হয়েছে',
+                default => '"'.$course->title.'" কোর্সে ভর্তির আবেদন গ্রহণ করা হয়নি',
+            },
             $note,
-            $request->course->requiresEnrollment() ? route('courses.show', $request->course) : route('student.courses.index'),
+            $kind === 'scholarship' ? route('courses.register', $course)
+                : ($course->requiresEnrollment() ? route('courses.show', $course) : route('student.courses.index')),
             'enrollment_decision',
             (int) $request->getKey(),
         );
 
+        if ($course->requiresEnrollment()) {
+            $this->mailStudent($request, $kind);
+
+            return;
+        }
+
         if (filled($student->email)) {
             try {
                 Mail::to($student->email)->send(new AccountMail(
-                    mailSubject: ($approved ? 'ভর্তি অনুমোদিত — ' : 'ভর্তির আবেদন — ').$request->course->title,
+                    mailSubject: ($approved ? 'ভর্তি অনুমোদিত — ' : 'ভর্তির আবেদন — ').$course->title,
                     headline: $approved ? 'আপনার ভর্তি অনুমোদিত হয়েছে' : 'ভর্তির আবেদন গ্রহণ করা হয়নি',
                     recipientName: $student->name,
                     lines: array_values(array_filter([
                         $approved
-                            ? '"'.$request->course->title.'" কোর্সে আপনাকে ভর্তি করা হয়েছে। এখন থেকে এই কোর্সের পাঠ দেখতে ও পরীক্ষায় অংশ নিতে পারবেন।'
-                            : '"'.$request->course->title.'" কোর্সে আপনার ভর্তির আবেদন এবার গ্রহণ করা হয়নি। প্রয়োজনে উস্তাযের সাথে বার্তায় যোগাযোগ করুন।',
+                            ? '"'.$course->title.'" কোর্সে আপনাকে ভর্তি করা হয়েছে। এখন থেকে এই কোর্সের পাঠ দেখতে ও পরীক্ষায় অংশ নিতে পারবেন।'
+                            : '"'.$course->title.'" কোর্সে আপনার ভর্তির আবেদন এবার গ্রহণ করা হয়নি। প্রয়োজনে উস্তাযের সাথে বার্তায় যোগাযোগ করুন।',
                         $note ? 'মন্তব্য: '.$note : null,
-                        $approved && filled($request->course->group_link) ? 'কোর্সের গ্রুপে যোগ দিন: '.$request->course->group_link : null,
+                        $approved && filled($course->group_link) ? 'কোর্সের গ্রুপে যোগ দিন: '.$course->group_link : null,
                     ])),
-                    buttonUrl: $request->course->requiresEnrollment() ? route('courses.show', $request->course) : route('student.courses.index'),
+                    buttonUrl: route('student.courses.index'),
                     buttonLabel: $approved ? 'কোর্স শুরু করুন' : 'কোর্স পেজ দেখুন',
                 ));
             } catch (\Throwable $e) {
                 Log::warning('Enrolment decision mail could not be sent', ['user_id' => $student->id, 'error' => $e::class]);
             }
         }
+    }
 
-        return true;
+    /** The registration mail (received / approved receipt / rejected / revoked) to the student's own address. */
+    private function mailStudent(CourseEnrollmentRequest $request, string $kind): void
+    {
+        $request->loadMissing('student', 'course', 'account');
+        $email = $request->student?->email;
+        if (blank($email)) {
+            return;
+        }
+        try {
+            Mail::to($email)->send(new RegistrationMail($request, $kind));
+        } catch (\Throwable $e) {
+            Log::warning('Registration mail could not be sent', ['request_id' => $request->getKey(), 'kind' => $kind, 'error' => $e::class]);
+        }
     }
 
     /**
@@ -317,36 +569,39 @@ class CourseEnrollmentService
     }
 
     /**
-     * A seat came free (a pending registration was rejected): move the oldest waiting-list registrations up to
-     * "pending" while seats remain, and tell each student their registration is now being checked.
+     * A seat came free (a pending registration was rejected or an approval cancelled): move the oldest waiting-list
+     * registrations up to "pending" while seats remain — for seats per gender, a seat of the person's own gender —
+     * and tell each student their registration is now being checked.
      */
     private function promoteWaitlist(?Course $course): void
     {
-        if ($course === null || ! $course->seats) {
+        if ($course === null || (! $course->seats && ! $course->hasGenderSeats())) {
             return;
         }
 
         $promoted = DB::transaction(function () use ($course) {
             $course = Course::query()->lockForUpdate()->find($course->getKey());
-            $left = (int) $course->seatsLeft();
-            if ($left < 1) {
-                return collect();
-            }
-
-            $rows = CourseEnrollmentRequest::query()->lockForUpdate()
+            $rows = CourseEnrollmentRequest::query()->lockForUpdate()->with('student:id,gender')
                 ->where('course_id', $course->getKey())->where('status', CourseEnrollmentRequest::WAITLISTED)
-                ->oldest()->oldest('id')->limit($left)->get();
+                ->oldest()->oldest('id')->get();
+
+            $moved = collect();
             foreach ($rows as $row) {
+                $left = $course->seatsLeft($course->hasGenderSeats() ? $row->student?->gender : null);
+                if ($left !== null && $left < 1) {
+                    continue;
+                }
                 $row->forceFill(['status' => CourseEnrollmentRequest::PENDING])->save();
                 $this->audit->log('enrollment.promoted', $row, null, ['course_id' => $course->getKey()], null);
+                $moved->push($row);
             }
 
-            return $rows;
+            return $moved;
         });
 
         foreach ($promoted as $row) {
             $this->notifications->notify(
-                $row->student,
+                $row->student()->first(),
                 'enrollment_decision',
                 '"'.$course->title.'" কোর্সে আসন খালি হয়েছে — আপনার রেজিস্ট্রেশন এখন যাচাই হচ্ছে',
                 null,

@@ -35,6 +35,7 @@ class SelfSignupTest extends TestCase
             'name_en' => 'Md Abdullah',
             'guardian_name' => 'মোঃ আব্দুর রহমান',
             'guardian_name_en' => 'Md Abdur Rahman',
+            'gender' => 'male',
             'email' => 'Abdullah@Example.com',
             'phone' => '০১৭১২-৩৪৫৬৭৮',
             'password' => 'secret123',

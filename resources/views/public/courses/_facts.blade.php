@@ -1,16 +1,18 @@
-{{-- Registration facts of a course as small tiles (owner 2026-12-20): start, days, mode, fee, seats left,
+{{-- Registration facts of a course as small tiles (owner 2026-12-20): start, end, days, mode, fee, seats left (per gender too),
      deadline, who may join. Only the filled ones show. $course; $variant = 'hero' (white on the cover) | 'card'. --}}
 @php
     $variant ??= 'card';
-    $left = $course->seatsLeft();
+    $seatText = collect($course->seatRows())->map(fn ($r) => ($r['key'] === 'all' ? '' : __('registration.seats_label_'.$r['key']).': ')
+        .($r['left'] > 0 ? __('registration.seats_left', ['left' => bn($r['left']), 'total' => bn($r['total'])]) : __('registration.seats_full')))->implode(' · ');
     $facts = array_filter([
         ['calendar', __('registration.fact_starts'), date_label($course->class_starts_on)],
+        ['calendar', __('registration.fact_ends'), date_label($course->class_ends_on)],
         ['clock', __('registration.fact_schedule'), $course->class_schedule],
         ['location', __('registration.fact_mode'), $course->class_mode],
         ['points', __('registration.fact_fee'), $course->hasFee() ? __('registration.fee_amount', ['amount' => bn(number_format($course->fee))]) : ($course->fee === 0 ? __('registration.free') : null)],
-        ['group', __('registration.fact_seats'), $course->seats ? ($left > 0 ? __('registration.seats_left', ['left' => bn($left), 'total' => bn($course->seats)]) : __('registration.seats_full')) : null],
+        ['group', __('registration.fact_seats'), $seatText],
         ['flag', __('registration.fact_deadline'), $course->registration === \App\Models\Course::REGISTRATION_OPEN ? dt_label($course->registration_closes_at) : null],
-        ['user-plus', __('registration.fact_eligibility'), $course->eligibility],
+        ['user-plus', __('registration.fact_eligibility'), $course->audienceLabel()],
     ], fn ($f) => filled($f[2]));
 @endphp
 @if ($facts !== [])

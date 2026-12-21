@@ -2,15 +2,18 @@
 
 namespace Tests\Feature\Public;
 
-use App\Mail\AccountMail;
+use App\Mail\RegistrationMail;
 use App\Models\AppNotification;
 use App\Models\Course;
 use App\Models\CourseEnrollmentRequest;
 use App\Models\Lesson;
+use App\Models\PaymentAccount;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -32,7 +35,7 @@ class CourseRegistrationTest extends TestCase
         $this->course = Course::factory()->create([
             'slug' => 'surah-nur', 'title' => 'সূরা নূর থেকে নূর অর্জন', 'registration' => Course::REGISTRATION_OPEN,
             'fee' => 700, 'seats' => 2, 'class_starts_on' => '2027-01-02', 'class_schedule' => 'শনি ও মঙ্গল, বাদ এশা',
-            'payment_info' => 'বিকাশ: ০১৭০০০০০০০০', 'group_link' => 'https://chat.whatsapp.com/example',
+            'group_link' => 'https://chat.whatsapp.com/example',
             'details' => "১. পরিচালক: উস্তায\n২. পদ্ধতি: অফলাইন",
         ]);
         Lesson::factory()->create(['course_id' => $this->course->id, 'title' => 'প্রথম দারস', 'slug' => 'first']);
@@ -40,7 +43,8 @@ class CourseRegistrationTest extends TestCase
 
     private function paid(array $o = []): array
     {
-        return array_merge(['phone' => '01711111111', 'payment_method' => 'bkash', 'payer_number' => '01722222222', 'trx_id' => 'ABC123XYZ'], $o);
+        return array_merge(['phone' => '01711111111', 'payment_method' => 'bkash', 'payer_number' => '01722222222', 'trx_id' => 'ABC123XYZ',
+            'amount' => '700', 'paid_on' => now()->toDateString()], $o);
     }
 
     public function test_a_course_with_registration_is_closed_to_every_student_until_enrolled(): void
@@ -87,23 +91,31 @@ class CourseRegistrationTest extends TestCase
     public function test_a_student_registers_with_the_payment_details_and_staff_are_told(): void
     {
         $admin = $this->makeAdmin();
-        $s = $this->makeStudent(['phone' => '01799999999']);
+        $s = $this->makeStudent(['phone' => '01799999999', 'email' => 'me@example.test', 'roll' => '4321']);
+        $qr = PaymentAccount::query()->create(['kind' => 'bangla_qr', 'label' => 'বাংলা কিউআর', 'account_name' => 'TEST SHOP',
+            'merchant_id' => '4600000000001', 'terminal_id' => '86000001', 'is_active' => true]);
+        PaymentAccount::query()->create(['kind' => 'bkash', 'label' => 'পুরোনো নম্বর', 'number' => '01700000000', 'is_active' => false]);
 
         $this->actingAs($s)->get(route('courses.register', $this->course))->assertOk()
-            ->assertSee(__('registration.section_fee'))->assertSee('বিকাশ: ০১৭০০০০০০০০')->assertSee('01799999999');
+            ->assertSee(__('registration.section_fee'))->assertSee('TEST SHOP')->assertSee('4600000000001')->assertSee('86000001')
+            ->assertSee('bangla-qr-wordmark.webp')->assertDontSee('01700000000')->assertSee('01799999999')
+            ->assertSee(__('registration.your_roll'))->assertSee(bn('4321'))->assertSee(__('registration.phone'));
 
-        $this->actingAs($s)->post(route('student.courses.register', $this->course), $this->paid(['trx_id' => 'abc 123xyz']))
+        // A course with an account needs it named (here the only one is sent as a hidden field by the form).
+        $this->actingAs($s)->post(route('student.courses.register', $this->course), $this->paid())->assertSessionHasErrors('payment_account_id');
+        $this->actingAs($s)->post(route('student.courses.register', $this->course), $this->paid(['trx_id' => 'abc 123xyz', 'payment_account_id' => $qr->id]))
             ->assertRedirect(route('courses.register', $this->course))->assertSessionHas('success');
 
         $r = CourseEnrollmentRequest::query()->sole();
-        $this->assertSame([CourseEnrollmentRequest::PENDING, '01711111111', 'bkash', '01722222222', 'ABC123XYZ', false],
-            [$r->status, $r->phone, $r->payment_method, $r->payer_number, $r->trx_id, $r->scholarship]);
+        $this->assertSame([CourseEnrollmentRequest::PENDING, '01711111111', 'bkash', '01722222222', 'ABC123XYZ', false, $qr->id, 700, 700, now()->toDateString()],
+            [$r->status, $r->phone, $r->payment_method, $r->payer_number, $r->trx_id, $r->scholarship, $r->payment_account_id, $r->amount, $r->course_fee, $r->paid_on->toDateString()]);
+        Mail::assertSent(RegistrationMail::class, fn (RegistrationMail $m) => $m->kind === 'received' && $m->hasTo('me@example.test'));
         $this->assertTrue(AppNotification::query()->where('user_id', $admin->id)->where('subject_type', 'enrollment_request')->exists());
 
         $this->actingAs($s)->get(route('courses.register', $this->course))->assertOk()
             ->assertSee(__('registration.waiting_title_pending'))->assertSee('ABC123XYZ');
         // Not twice
-        $this->actingAs($s)->post(route('student.courses.register', $this->course), $this->paid(['trx_id' => 'OTHER999']))
+        $this->actingAs($s)->post(route('student.courses.register', $this->course), $this->paid(['trx_id' => 'OTHER999', 'payment_account_id' => $qr->id]))
             ->assertSessionHasErrors('course');
     }
 
@@ -112,14 +124,18 @@ class CourseRegistrationTest extends TestCase
         $s = $this->makeStudent();
 
         $this->actingAs($s)->post(route('student.courses.register', $this->course), ['phone' => '01711111111'])
-            ->assertSessionHasErrors(['payment_method', 'payer_number', 'trx_id']);
+            ->assertSessionHasErrors(['payment_method', 'payer_number', 'trx_id', 'amount', 'paid_on']);
         $this->actingAs($s)->post(route('student.courses.register', $this->course), ['phone' => '01711111111', 'scholarship' => '1'])
             ->assertSessionHasErrors('message');
-        $this->actingAs($s)->post(route('student.courses.register', $this->course), ['phone' => '01711111111', 'scholarship' => '1', 'message' => 'সামর্থ্য নেই'])
-            ->assertSessionHasNoErrors();
+        $this->actingAs($s)->post(route('student.courses.register', $this->course), ['phone' => '01711111111', 'scholarship' => '1', 'scholarship_percent' => '১২০', 'message' => 'x'])
+            ->assertSessionHasErrors('scholarship_percent');
+        // A scholarship request carries no payment, whatever the percentage: the ustaz decides first.
+        $this->actingAs($s)->post(route('student.courses.register', $this->course), ['phone' => '01711111111', 'scholarship' => '1', 'scholarship_percent' => '৯০', 'message' => 'সামর্থ্য নেই'])
+            ->assertSessionHasNoErrors()->assertSessionHas('success', __('registration.done_scholarship', ['course' => $this->course->title]));
 
         $r = CourseEnrollmentRequest::query()->sole();
         $this->assertTrue($r->scholarship);
+        $this->assertSame([90, null, null], [$r->scholarship_percent, $r->scholarship_granted, $r->amountDue()]);
         $this->assertNull($r->trx_id);
     }
 
@@ -159,7 +175,12 @@ class CourseRegistrationTest extends TestCase
         $this->actingAs($this->makeAdmin())->post(route('admin.enrollment-requests.approve', $row))->assertSessionHas('success');
 
         $this->assertTrue($s->fresh()->canAccessCourse($this->course->id));
-        Mail::assertSent(AccountMail::class, fn (AccountMail $m) => collect($m->lines)->contains(fn ($l) => str_contains($l, 'https://chat.whatsapp.com/example')));
+        Mail::assertSent(RegistrationMail::class, function (RegistrationMail $m) use ($row) {
+            $html = $m->render();
+
+            return $m->kind === 'approved' && str_contains($html, 'https://chat.whatsapp.com/example') && str_contains($html, 'ABC123XYZ')
+                && str_contains($html, $row->receiptNo()) && str_contains($html, '01722222222');
+        });
         $this->actingAs($s->fresh())->get(route('courses.register', $this->course))->assertOk()
             ->assertSee(__('registration.enrolled_title'))->assertSee('https://chat.whatsapp.com/example');
         $this->actingAs($s->fresh())->get(route('courses.show', $this->course))->assertOk()->assertSee('https://chat.whatsapp.com/example');
@@ -186,13 +207,52 @@ class CourseRegistrationTest extends TestCase
         $this->get(route('courses.register', Course::factory()->create()))->assertNotFound();
     }
 
-    public function test_the_eligibility_rule_must_be_confirmed(): void
+    public function test_a_women_only_course_refuses_men_and_asks_a_student_without_a_gender(): void
     {
-        $this->course->update(['eligibility' => 'শুধু মহিলা শিক্ষার্থী']);
-        $s = $this->makeStudent();
+        $this->course->update(['audience_female' => true, 'eligibility' => 'বয়স ১২+']);
+        $man = $this->makeStudent(['gender' => User::GENDER_MALE]);
+        $woman = $this->makeStudent(['gender' => User::GENDER_FEMALE]);
+        $unknown = $this->makeStudent();
 
-        $this->actingAs($s)->post(route('student.courses.register', $this->course), $this->paid())->assertSessionHasErrors('eligible');
-        $this->actingAs($s)->post(route('student.courses.register', $this->course), $this->paid(['eligible' => '1']))->assertSessionHasNoErrors();
+        $this->get(route('courses.show', $this->course))->assertSee(__('registration.audience_female_only').' · বয়স ১২+');
+        $this->actingAs($man)->get(route('courses.register', $this->course))->assertSee(__('registration.only_female'));
+        $this->actingAs($man)->post(route('student.courses.register', $this->course), $this->paid())->assertSessionHasErrors('course');
+        $this->actingAs($woman)->post(route('student.courses.register', $this->course), $this->paid())->assertSessionHasNoErrors();
+
+        $this->actingAs($unknown)->get(route('courses.register', $this->course))->assertSee(__('registration.gender_once'));
+        $this->actingAs($unknown)->post(route('student.courses.register', $this->course), $this->paid(['trx_id' => 'XX11']))->assertSessionHasErrors('gender');
+        $this->actingAs($unknown)->post(route('student.courses.register', $this->course), $this->paid(['trx_id' => 'XX22', 'gender' => 'male']))
+            ->assertSessionHasErrors('course');
+        $this->assertSame(User::GENDER_MALE, $unknown->fresh()->gender);
+        $this->assertSame(1, CourseEnrollmentRequest::query()->count());
+    }
+
+    public function test_seats_can_be_counted_for_women_and_men_apart(): void
+    {
+        $this->course->update(['seats' => null, 'seats_female' => 1, 'seats_male' => 1]);
+        [$w1, $w2, $m1] = [$this->makeStudent(['gender' => 'female']), $this->makeStudent(['gender' => 'female']), $this->makeStudent(['gender' => 'male'])];
+
+        $this->get(route('courses.show', $this->course))->assertSee(__('registration.seats_label_female'))->assertSee(__('registration.seats_label_male'));
+        $this->actingAs($w1)->post(route('student.courses.register', $this->course), $this->paid(['trx_id' => 'WOMAN1']));
+        $this->actingAs($w2)->post(route('student.courses.register', $this->course), $this->paid(['trx_id' => 'WOMAN2']));
+        $this->actingAs($m1)->post(route('student.courses.register', $this->course), $this->paid(['trx_id' => 'MAN111']));
+
+        $status = CourseEnrollmentRequest::query()->pluck('status', 'user_id');
+        $this->assertSame(['pending', 'waitlisted', 'pending'], [$status[$w1->id], $status[$w2->id], $status[$m1->id]]);
+
+        // The man's rejection frees a men's seat only: the waiting woman stays waiting.
+        $admin = $this->makeAdmin();
+        $this->actingAs($admin)->post(route('admin.enrollment-requests.reject', CourseEnrollmentRequest::query()->where('user_id', $m1->id)->sole()));
+        $this->assertSame('waitlisted', CourseEnrollmentRequest::query()->where('user_id', $w2->id)->value('status'));
+        $this->actingAs($admin)->post(route('admin.enrollment-requests.reject', CourseEnrollmentRequest::query()->where('user_id', $w1->id)->sole()));
+        $this->assertSame('pending', CourseEnrollmentRequest::query()->where('user_id', $w2->id)->value('status'));
+    }
+
+    public function test_a_transaction_id_is_refused_when_used_in_another_course_too(): void
+    {
+        $other = Course::factory()->create(['registration' => Course::REGISTRATION_OPEN, 'fee' => 300]);
+        $this->actingAs($this->makeStudent())->post(route('student.courses.register', $this->course), $this->paid())->assertSessionHasNoErrors();
+        $this->actingAs($this->makeStudent())->post(route('student.courses.register', $other), $this->paid(['amount' => '300']))->assertSessionHasErrors('trx_id');
     }
 
     public function test_the_one_line_apply_route_is_refused_for_a_registration_course(): void
@@ -211,7 +271,8 @@ class CourseRegistrationTest extends TestCase
         $admin = $this->makeAdmin();
 
         $this->actingAs($admin)->get(route('admin.enrollment-requests.index', ['course' => $this->course->id]))->assertOk()
-            ->assertSee('ABC123XYZ')->assertSee('01722222222')->assertSee(__('enrollment.seats_free'));
+            ->assertSee('ABC123XYZ')->assertSee('01722222222')->assertSee(__('registration.seats_label_all'))
+            ->assertDontSee(__('enrollment.correct'));
         $this->actingAs($admin)->get(route('admin.enrollment-requests.index', ['status' => 'approved']))->assertOk()->assertDontSee('ABC123XYZ');
 
         $csv = $this->actingAs($admin)->get(route('admin.enrollment-requests.export', ['course' => $this->course->id]))->assertOk()->streamedContent();
@@ -227,15 +288,191 @@ class CourseRegistrationTest extends TestCase
         $this->actingAs($this->makeAdmin())->put(route('admin.courses.update', $course), [
             'title' => 'নতুন কোর্স', 'is_published' => '1', 'registration' => 'open', 'fee' => '500', 'seats' => '30',
             'class_starts_on' => '2027-01-02', 'registration_closes_at' => '2027-01-01T20:00', 'class_schedule' => 'শনিবার',
-            'payment_info' => 'বিকাশ', 'group_link' => 'https://chat.whatsapp.com/x', 'eligibility' => '',
+            'class_ends_on' => '2027-06-30', 'group_link' => 'https://chat.whatsapp.com/x', 'eligibility' => '',
+            'audience_female' => '1', 'audience_children' => '1',
+            'details' => '<p><strong>পরিচালক:</strong> উস্তায</p><script>alert(1)</script><ol><li><u>নিয়ম</u></li></ol>',
         ])->assertSessionHasNoErrors();
 
         $course->refresh();
-        $this->assertSame(['open', 500, 30, '2027-01-02', null], [$course->registration, $course->fee, $course->seats, $course->class_starts_on->format('Y-m-d'), $course->eligibility]);
+        $this->assertSame(['open', 500, 30, '2027-01-02', '2027-06-30', null], [$course->registration, $course->fee, $course->seats,
+            $course->class_starts_on->format('Y-m-d'), $course->class_ends_on->format('Y-m-d'), $course->eligibility]);
+        $this->assertTrue($course->audience_female && $course->audience_children && ! $course->audience_male);
+        $this->assertSame('female', $course->onlyGender());
+        $this->assertStringContainsString('<strong>পরিচালক:</strong>', $course->detailsHtml());
+        $this->assertStringContainsString('<u>নিয়ম</u>', $course->detailsHtml());
+        $this->assertStringNotContainsString('script', $course->details);
+
+        // Seats for women and men apart replace the single total.
+        $this->actingAs($this->makeAdmin())->put(route('admin.courses.update', $course), [
+            'title' => 'নতুন কোর্স', 'registration' => 'open', 'seats' => '30', 'seats_by_gender' => '1', 'seats_female' => '20', 'seats_male' => '10',
+        ])->assertSessionHasNoErrors();
+        $course->refresh();
+        $this->assertSame([null, 20, 10], [$course->seats, $course->seats_female, $course->seats_male]);
         $this->assertTrue($course->requiresEnrollment());
 
         $this->actingAs($this->makeAdmin())->put(route('admin.courses.update', $course), [
             'title' => 'নতুন কোর্স', 'registration' => 'open', 'group_link' => 'javascript:alert(1)',
         ])->assertSessionHasErrors('group_link');
+    }
+
+    public function test_old_plain_details_still_show_as_a_numbered_list(): void
+    {
+        $html = $this->course->detailsHtml();
+        $this->assertStringContainsString('<ol><li><strong>পরিচালক:</strong> উস্তায</li>', $html);
+        $this->get(route('courses.show', $this->course))->assertOk()->assertSee('reg-details', false);
+
+        // A number alone on its line, its text on the next (pasted from a phone notice), is still one list item.
+        $this->course->update(['details' => "শুরুর কথা\n১\nপরিচালক: উস্তায\n২\nপদ্ধতি: অফলাইন\n৩\nমোট ৯টি দারস"]);
+        $this->assertSame('<p>শুরুর কথা</p><ol><li><strong>পরিচালক:</strong> উস্তায</li><li><strong>পদ্ধতি:</strong> অফলাইন</li><li>মোট ৯টি দারস</li></ol>',
+            $this->course->fresh()->detailsHtml());
+    }
+
+    public function test_only_the_super_admin_may_correct_a_registration_or_change_a_decision(): void
+    {
+        $s = $this->makeStudent(['email' => 'st@example.test']);
+        $this->actingAs($s)->post(route('student.courses.register', $this->course), $this->paid());
+        $row = CourseEnrollmentRequest::query()->sole();
+        $admin = $this->makeAdmin();
+        $super = $this->makeSuperAdmin();
+
+        $fix = ['phone' => '01711111111', 'payment_method' => 'nagad', 'payer_number' => '01733333333', 'trx_id' => 'fixed777', 'amount' => '700', 'paid_on' => now()->toDateString()];
+        $this->actingAs($admin)->put(route('admin.enrollment-requests.correct', $row), $fix)->assertForbidden();
+        $this->actingAs($super)->put(route('admin.enrollment-requests.correct', $row), $fix)->assertSessionHas('success');
+        $row->refresh();
+        $this->assertSame(['nagad', '01733333333', 'FIXED777'], [$row->payment_method, $row->payer_number, $row->trx_id]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'enrollment.corrected']);
+        $this->actingAs($super)->get(route('admin.enrollment-requests.index'))->assertSee(__('enrollment.correct'));
+
+        // Approve, then the super admin cancels it (the student leaves the course), then approves again.
+        $this->actingAs($admin)->post(route('admin.enrollment-requests.approve', $row));
+        $this->assertTrue($this->course->students()->whereKey($s->id)->exists());
+        $this->actingAs($admin)->post(route('admin.enrollment-requests.decision', $row), ['status' => 'rejected'])->assertForbidden();
+        $this->actingAs($super)->post(route('admin.enrollment-requests.decision', $row), ['status' => 'rejected', 'note' => 'ভুলবশত'])->assertSessionHas('success');
+        $this->assertFalse($this->course->students()->whereKey($s->id)->exists());
+        Mail::assertSent(RegistrationMail::class, fn (RegistrationMail $m) => $m->kind === 'revoked');
+        $this->actingAs($super)->post(route('admin.enrollment-requests.decision', $row), ['status' => 'approved'])->assertSessionHas('success');
+        $this->assertTrue($this->course->students()->whereKey($s->id)->exists());
+        $this->assertSame(CourseEnrollmentRequest::APPROVED, $row->fresh()->status);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'enrollment.decision_changed']);
+    }
+
+    public function test_a_rejection_mails_the_student(): void
+    {
+        $s = $this->makeStudent(['email' => 'st@example.test']);
+        $this->actingAs($s)->post(route('student.courses.register', $this->course), $this->paid());
+        $this->actingAs($this->makeAdmin())->post(route('admin.enrollment-requests.reject', CourseEnrollmentRequest::query()->sole()), ['note' => 'TrxID মেলেনি']);
+
+        Mail::assertSent(RegistrationMail::class, fn (RegistrationMail $m) => $m->kind === 'rejected' && str_contains($m->render(), 'TrxID মেলেনি'));
+    }
+
+    public function test_the_super_admin_sets_up_payment_accounts_with_a_qr_image(): void
+    {
+        Storage::fake(config('filesystems.uploads_disk'));
+        $data = ['kind' => 'bangla_qr', 'label' => 'বাংলা কিউআর', 'account_name' => 'TEST SHOP', 'merchant_id' => '4600000000001',
+            'terminal_id' => '86000001', 'is_active' => '1', 'qr' => UploadedFile::fake()->image('qr.png', 300, 300)];
+
+        $this->actingAs($this->makeAdmin())->get(route('admin.payment-accounts.index'))->assertForbidden();
+        $this->actingAs($this->makeAdmin())->post(route('admin.payment-accounts.store'), $data)->assertForbidden();
+
+        $super = $this->makeSuperAdmin();
+        $this->actingAs($super)->post(route('admin.payment-accounts.store'), $data)->assertRedirect(route('admin.payment-accounts.index'));
+        $account = PaymentAccount::query()->sole();
+        Storage::disk(config('filesystems.uploads_disk'))->assertExists($account->qr_path);
+        $this->actingAs($super)->get(route('admin.payment-accounts.index'))->assertOk()->assertSee('TEST SHOP')->assertSee('4600000000001');
+
+        // Used by a registration → switched off, never deleted.
+        $this->actingAs($this->makeStudent())->post(route('student.courses.register', $this->course), $this->paid(['payment_account_id' => $account->id]))
+            ->assertSessionHasNoErrors();
+        $this->actingAs($super)->delete(route('admin.payment-accounts.destroy', $account))->assertSessionHas('success');
+        $this->assertFalse($account->fresh()->is_active);
+        // An inactive account is no longer offered.
+        $this->assertTrue($this->course->paymentAccounts()->isEmpty());
+    }
+
+    public function test_the_payment_ledger_counts_only_approved_payments(): void
+    {
+        [$a, $b] = [$this->makeStudent(), $this->makeStudent()];
+        $this->actingAs($a)->post(route('student.courses.register', $this->course), $this->paid(['trx_id' => 'PAIDONE']));
+        $this->actingAs($b)->post(route('student.courses.register', $this->course), $this->paid(['trx_id' => 'WAITTWO', 'amount' => '500']));
+        $admin = $this->makeAdmin();
+        $this->actingAs($admin)->post(route('admin.enrollment-requests.approve', CourseEnrollmentRequest::query()->where('user_id', $a->id)->sole()));
+
+        $report = app(\App\Services\Courses\PaymentLedgerService::class)->report([
+            'from' => now()->subDay()->toImmutable(), 'to' => now()->toImmutable(), 'course' => null, 'account' => null, 'method' => null, 'status' => 'approved',
+        ]);
+        $this->assertSame([700, 1, 500, 1], [$report['received'], $report['received_count'], $report['unverified'], $report['unverified_count']]);
+
+        $this->actingAs($admin)->get(route('admin.payments.index'))->assertOk()->assertSee('PAIDONE')->assertDontSee('WAITTWO')
+            ->assertSee(bn(number_format(700)));
+        $this->actingAs($admin)->get(route('admin.payments.index', ['status' => 'open']))->assertOk()->assertSee('WAITTWO');
+        $this->actingAs($admin)->get(route('admin.payments.index', ['status' => 'all']))->assertOk()->assertSee(__('payments.flag_underpaid'));
+        $csv = $this->actingAs($admin)->get(route('admin.payments.export', ['status' => 'all']))->assertOk()->streamedContent();
+        $this->assertStringContainsString('PAIDONE', $csv);
+        $this->assertStringContainsString('WAITTWO', $csv);
+        $this->actingAs($a)->get(route('admin.payments.index'))->assertForbidden();
+    }
+
+    public function test_courses_sharing_an_order_number_can_still_be_moved(): void
+    {
+        Course::factory()->count(2)->create();
+        Course::query()->update(['sort_order' => 0]);
+        $first = Course::query()->orderBy('id')->first();
+        $super = $this->makeSuperAdmin();
+        $this->actingAs($super)->put(route('admin.courses.move', [$first, 'down']));
+
+        $orders = Course::query()->orderBy('sort_order')->pluck('sort_order')->all();
+        $this->assertSame(range(1, count($orders)), $orders);
+        $this->assertSame(2, $first->fresh()->sort_order);
+    }
+
+    public function test_a_granted_scholarship_below_100_is_paid_then_approved(): void
+    {
+        $s = $this->makeStudent(['email' => 'sch@example.test']);
+        $this->actingAs($s)->post(route('student.courses.register', $this->course), ['phone' => '01711111111', 'scholarship' => '1', 'scholarship_percent' => '90', 'message' => 'সামর্থ্য নেই']);
+        $row = CourseEnrollmentRequest::query()->sole();
+        $admin = $this->makeAdmin();
+
+        $this->actingAs($admin)->get(route('admin.enrollment-requests.index'))->assertSee(__('enrollment.grant_percent'))->assertSee('value="90"', false);
+        // The ustaz grants 80 % instead of 90 %.
+        $this->actingAs($admin)->post(route('admin.enrollment-requests.approve', $row), ['scholarship_granted' => '80'])->assertSessionHas('success');
+        $row->refresh();
+        $this->assertSame([CourseEnrollmentRequest::PAYMENT_DUE, 80, 140], [$row->status, $row->scholarship_granted, $row->amountDue()]);
+        $this->assertFalse($this->course->students()->whereKey($s->id)->exists());
+        Mail::assertSent(RegistrationMail::class, fn (RegistrationMail $m) => $m->kind === 'scholarship' && str_contains($m->render(), '140'));
+        // Nothing to approve until the student pays.
+        $this->actingAs($admin)->post(route('admin.enrollment-requests.approve', $row))->assertSessionHas('error');
+
+        $this->actingAs($s)->get(route('courses.register', $this->course))->assertOk()->assertSee(__('registration.pay_title'))->assertSee(bn('140'));
+        $this->actingAs($s)->post(route('student.courses.pay', $this->course), [])->assertSessionHasErrors(['trx_id', 'amount']);
+        $this->actingAs($s)->post(route('student.courses.pay', $this->course), $this->paid(['amount' => '140', 'trx_id' => 'REST140']))->assertSessionHasNoErrors();
+        $row->refresh();
+        $this->assertSame([CourseEnrollmentRequest::PENDING, 'REST140', 140, 80], [$row->status, $row->trx_id, $row->amount, $row->scholarship_granted]);
+        $this->assertFalse($row->isUnderpaid());
+
+        $this->actingAs($admin)->post(route('admin.enrollment-requests.approve', $row))->assertSessionHas('success');
+        $this->assertSame(CourseEnrollmentRequest::APPROVED, $row->fresh()->status);
+        $this->assertTrue($this->course->students()->whereKey($s->id)->exists());
+        Mail::assertSent(RegistrationMail::class, fn (RegistrationMail $m) => $m->kind === 'approved' && str_contains($m->render(), '80%'));
+    }
+
+    public function test_a_full_scholarship_enrols_at_once(): void
+    {
+        $s = $this->makeStudent();
+        $this->actingAs($s)->post(route('student.courses.register', $this->course), ['phone' => '01711111111', 'scholarship' => '1', 'scholarship_percent' => '60', 'message' => 'x']);
+        $row = CourseEnrollmentRequest::query()->sole();
+        $this->actingAs($this->makeAdmin())->post(route('admin.enrollment-requests.approve', $row), ['scholarship_granted' => '100']);
+        $this->assertSame([CourseEnrollmentRequest::APPROVED, 100], [$row->fresh()->status, $row->fresh()->scholarship_granted]);
+        $this->assertTrue($this->course->students()->whereKey($s->id)->exists());
+    }
+
+    public function test_the_same_brand_shows_one_badge_and_the_qr_opens_in_a_popup(): void
+    {
+        $bk = PaymentAccount::query()->create(['kind' => 'bkash', 'label' => 'বিকাশ (সেন্ড মানি)', 'number' => '01800000000', 'qr_path' => 'payments/x.png', 'is_active' => true]);
+        $s = $this->makeStudent();
+        $this->actingAs($s)->get(route('courses.register', $this->course))->assertOk()
+            ->assertSee('x-teleport="body"', false)->assertDontSee('target="_blank" rel="noopener" class="group shrink-0', false);
+        $this->actingAs($s)->post(route('student.courses.register', $this->course), $this->paid(['payment_account_id' => $bk->id]));
+        $html = $this->actingAs($this->makeAdmin())->get(route('admin.enrollment-requests.index'))->assertOk()->getContent();
+        $this->assertSame(1, substr_count($html, 'images/payments/bkash.webp'));
     }
 }

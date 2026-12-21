@@ -35,6 +35,7 @@ class StudentStoreRequest extends FormRequest
             'guardian_name_en' => ['nullable', 'string', 'max:150', 'regex:/^[A-Za-z][A-Za-z .\'\-]*$/'],
             'email' => ['nullable', 'email', 'max:190', Rule::unique('users', 'email')],
             'phone' => ['nullable', 'string', 'max:30'],
+            'gender' => ['nullable', \Illuminate\Validation\Rule::in(\App\Models\User::GENDERS)],
             'password_mode' => ['required', Rule::in(['manual', 'generate'])],
             'password' => ['exclude_unless:password_mode,manual', 'required', Password::min(6)],
         ];

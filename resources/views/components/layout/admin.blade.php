@@ -20,6 +20,7 @@
     if ($user?->hasPermission('courses.manage')) {
         $pendingEnrollments = \App\Models\CourseEnrollmentRequest::query()->pending()->count();
         $nav[] = ['label' => __('nav.enrollment_requests'), 'group' => 'academic', 'href' => route('admin.enrollment-requests.index'), 'icon' => 'user-plus', 'active' => request()->routeIs('admin.enrollment-requests.*'), 'badge' => $pendingEnrollments ?: null];
+        $nav[] = ['label' => __('nav.payments'), 'group' => 'academic', 'href' => route('admin.payments.index'), 'icon' => 'points', 'active' => request()->routeIs('admin.payments.*')];
     }
 
     if ($user?->hasPermission('books.manage')) {
@@ -83,6 +84,7 @@
         $nav[] = ['label' => __('nav.backups'), 'group' => 'system', 'href' => route('admin.backups.index'), 'icon' => 'archive', 'active' => request()->routeIs('admin.backups.*')];
         $nav[] = ['label' => __('nav.features'), 'group' => 'system', 'href' => route('admin.features.edit'), 'icon' => 'sparkles', 'active' => request()->routeIs('admin.features.*')];
         $nav[] = ['label' => __('nav.appearance'), 'group' => 'system', 'href' => route('admin.appearance.edit'), 'icon' => 'palette', 'active' => request()->routeIs('admin.appearance.*')];
+        $nav[] = ['label' => __('nav.payment_accounts'), 'group' => 'system', 'href' => route('admin.payment-accounts.index'), 'icon' => 'key', 'active' => request()->routeIs('admin.payment-accounts.*')];
         $nav[] = ['label' => __('nav.mail_settings'), 'group' => 'system', 'href' => route('admin.mail-settings.edit'), 'icon' => 'mail', 'active' => request()->routeIs('admin.mail-settings.*')];
         $nav[] = ['label' => __('nav.audio_storage'), 'group' => 'system', 'href' => route('admin.audio-storage.index'), 'icon' => 'volume', 'active' => request()->routeIs('admin.audio-storage.*')];
         $nav[] = ['label' => __('nav.staff'), 'group' => 'system', 'href' => route('admin.staff.index'), 'icon' => 'students', 'active' => request()->routeIs('admin.staff.*')];

@@ -110,6 +110,7 @@ class StudentController extends Controller
                 'guardian_name_en' => $data['guardian_name_en'] ?? null,
                 'email' => $data['email'] ?? null,
                 'phone' => $data['phone'] ?? null,
+                'gender' => $data['gender'] ?? null,
                 'password' => Hash::make($plain),   // hashed immediately; plaintext never stored
                 'status' => User::STATUS_ACTIVE,
                 'force_password_change' => $generated !== null,
@@ -159,7 +160,7 @@ class StudentController extends Controller
     {
         $this->ensureStudent($student);
 
-        $fields = ['roll', 'name', 'name_en', 'guardian_name', 'guardian_name_en', 'email', 'phone', 'course_access'];
+        $fields = ['roll', 'name', 'name_en', 'guardian_name', 'guardian_name_en', 'gender', 'email', 'phone', 'course_access'];
         $before = $student->only($fields);
         $data = $request->validated();
         // course_access is not mass-assignable: only this staff form may change it.

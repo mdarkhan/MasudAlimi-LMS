@@ -22,6 +22,7 @@ class CourseController extends Controller
         $courses = Course::query()
             ->withCount(['lessons', 'completions', 'students'])
             ->orderBy('sort_order')
+            ->orderBy('id')
             ->get();
 
         return view('admin.courses.index', compact('courses'));
@@ -58,7 +59,7 @@ class CourseController extends Controller
 
     public function update(CourseRequest $request, Course $course): RedirectResponse
     {
-        $before = $course->only(['slug', 'title', 'description', 'is_published', 'sort_order', 'free_lessons', 'cover_path', 'registration', 'fee', 'seats']);
+        $before = $course->only(['slug', 'title', 'description', 'is_published', 'sort_order', 'free_lessons', 'cover_path', 'registration', 'fee', 'seats', 'seats_female', 'seats_male', 'audience_female', 'audience_male', 'payment_account_ids']);
         $oldCover = $course->cover_path;
 
         // Slug is editable; an empty value regenerates it from the title. Either way it is
@@ -91,7 +92,7 @@ class CourseController extends Controller
 
         $this->audit->log('course.updated', $course,
             before: $before,
-            after: $course->only(['slug', 'title', 'description', 'is_published', 'sort_order', 'free_lessons', 'cover_path', 'registration', 'fee', 'seats']),
+            after: $course->only(['slug', 'title', 'description', 'is_published', 'sort_order', 'free_lessons', 'cover_path', 'registration', 'fee', 'seats', 'seats_female', 'seats_male', 'audience_female', 'audience_male', 'payment_account_ids']),
         );
 
         return redirect()->route('admin.courses.index')->with('success', 'কোর্স হালনাগাদ করা হয়েছে।');
@@ -122,6 +123,10 @@ class CourseController extends Controller
     public function move(Course $course, string $direction): RedirectResponse
     {
         abort_unless(in_array($direction, ['up', 'down'], true), 404);
+
+        // Two courses could share a number (then neither could move): renumber 1..N first.
+        $this->resequence();
+        $course->refresh();
 
         $neighbour = Course::query()
             ->where('sort_order', $direction === 'up' ? '<' : '>', $course->sort_order)

@@ -59,22 +59,13 @@
         <div class="grid gap-6 lg:grid-cols-[1fr_20rem] items-start">
             {{-- Class list (and, for a course that takes registrations, its details first) --}}
             <section>
-                @php $blocks = $course->requiresEnrollment() ? $course->detailBlocks() : null; @endphp
-                @if ($blocks && ($blocks['items'] !== [] || $blocks['intro'] !== []))
+                @php $detailsHtml = $course->requiresEnrollment() ? $course->detailsHtml() : ''; @endphp
+                @if ($detailsHtml !== '')
                     <h2 class="text-xl font-black text-ink mb-4 flex items-center gap-2">
                         <span class="w-1.5 h-6 rounded-full bg-brand" aria-hidden="true"></span>{{ __('registration.details') }}
                     </h2>
                     <div class="mb-8 rounded-2xl border border-line bg-card p-5 sm:p-6">
-                        @foreach ($blocks['intro'] as $p)<p class="text-ink leading-relaxed mb-4">{{ $p }}</p>@endforeach
-                        <ol class="grid gap-x-8 gap-y-3 md:grid-cols-2">
-                            @foreach ($blocks['items'] as $i => $item)
-                                <li class="flex items-start gap-3">
-                                    <span class="mt-0.5 grid place-items-center w-6 h-6 shrink-0 rounded-full bg-brand-tint text-brand-strong text-xs font-bold tabular-nums">{{ bn($i + 1) }}</span>
-                                    <span class="min-w-0 leading-relaxed text-sm">@if ($item['label'])<strong class="text-ink">{{ $item['label'] }}:</strong> @endif<span class="text-muted">{{ $item['text'] }}</span></span>
-                                </li>
-                            @endforeach
-                        </ol>
-                        @foreach ($blocks['outro'] as $p)<p class="text-ink leading-relaxed mt-4">{{ $p }}</p>@endforeach
+                        <div class="rich-text reg-details reg-details--cols">{!! $detailsHtml !!}</div>
                     </div>
                 @endif
                 <h2 class="text-xl font-black text-ink mb-4 flex items-center gap-2">

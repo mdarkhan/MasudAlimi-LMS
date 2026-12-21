@@ -32,7 +32,7 @@ class StudentRegistrationService
     ) {}
 
     /**
-     * @param  array{name: string, name_en: string, guardian_name: string, guardian_name_en: string, email: string, phone: string, password_hash?: string|null}  $data
+     * @param  array{name: string, name_en: string, guardian_name: string, guardian_name_en: string, gender?: ?string, email: string, phone: string, password_hash?: string|null}  $data
      */
     public function register(array $data, string $method, ?string $googleId = null): User
     {
@@ -83,6 +83,7 @@ class StudentRegistrationService
                         'name_en' => self::cleanName($data['name_en']),
                         'guardian_name' => self::cleanName($data['guardian_name']),
                         'guardian_name_en' => self::cleanName($data['guardian_name_en']),
+                        'gender' => in_array($data['gender'] ?? null, User::GENDERS, true) ? $data['gender'] : null,
                         'email' => mb_strtolower(trim($data['email'])),
                         'phone' => self::cleanPhone($data['phone']),
                         'status' => User::STATUS_ACTIVE,

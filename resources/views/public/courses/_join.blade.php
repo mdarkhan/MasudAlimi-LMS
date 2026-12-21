@@ -15,13 +15,15 @@
                     <p class="mt-3 text-3xl font-black tabular-nums">{{ __('registration.fee_amount', ['amount' => bn(number_format($course->fee))]) }}</p>
                     <p class="text-xs text-white/75">{{ __('registration.scholarship_available') }}</p>
                 @endif
-                @if ($open && $course->seats)
-                    <div class="mt-4">
-                        <div class="flex justify-between text-xs text-white/80 mb-1">
-                            <span>{{ $left > 0 ? __('registration.seats_left', ['left' => bn($left), 'total' => bn($course->seats)]) : __('registration.seats_full') }}</span>
+                @if ($open)
+                    @foreach ($course->seatRows() as $row)
+                        <div class="mt-4">
+                            <div class="flex justify-between text-xs text-white/80 mb-1">
+                                <span>@if ($row['key'] !== 'all'){{ __('registration.seats_label_'.$row['key']) }}: @endif{{ $row['left'] > 0 ? __('registration.seats_left', ['left' => bn($row['left']), 'total' => bn($row['total'])]) : __('registration.seats_full') }}</span>
+                            </div>
+                            <div class="h-2 rounded-full bg-white/20 overflow-hidden"><div class="h-full rounded-full bg-amber-300" style="width: {{ min(100, round(($row['total'] - $row['left']) / $row['total'] * 100)) }}%"></div></div>
                         </div>
-                        <div class="h-2 rounded-full bg-white/20 overflow-hidden"><div class="h-full rounded-full bg-amber-300" style="width: {{ min(100, round(($course->seats - (int) $left) / $course->seats * 100)) }}%"></div></div>
-                    </div>
+                    @endforeach
                 @endif
                 @if ($open && $course->registration_closes_at)
                     <p class="mt-3 text-sm text-white/85 flex items-center gap-1.5"><x-ui.icon name="flag" class="w-4 h-4" /> {{ __('registration.closes_on', ['date' => dt_label($course->registration_closes_at)]) }}</p>

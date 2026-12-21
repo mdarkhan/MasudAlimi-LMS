@@ -27,14 +27,23 @@ class CourseRequest extends FormRequest
             // Registration (owner 2026-12-20): none | open | closed, the facts shown to visitors, how to pay.
             'registration' => ['sometimes', \Illuminate\Validation\Rule::in(\App\Models\Course::REGISTRATIONS)],
             'class_starts_on' => ['nullable', 'date'],
+            'class_ends_on' => ['nullable', 'date', 'after_or_equal:class_starts_on'],
             'class_schedule' => ['nullable', 'string', 'max:150'],
             'class_mode' => ['nullable', 'string', 'max:100'],
             'fee' => ['nullable', 'integer', 'min:0', 'max:1000000'],
             'seats' => ['nullable', 'integer', 'min:1', 'max:60000'],
+            'seats_by_gender' => ['sometimes', 'boolean'],
+            'seats_female' => ['nullable', 'integer', 'min:1', 'max:60000'],
+            'seats_male' => ['nullable', 'integer', 'min:1', 'max:60000'],
+            'audience_female' => ['sometimes', 'boolean'],
+            'audience_male' => ['sometimes', 'boolean'],
+            'audience_children' => ['sometimes', 'boolean'],
+            'payment_account_ids' => ['nullable', 'array'],
+            'payment_account_ids.*' => ['integer', 'exists:payment_accounts,id'],
             'registration_closes_at' => ['nullable', 'date'],
             'eligibility' => ['nullable', 'string', 'max:150'],
             'payment_info' => ['nullable', 'string', 'max:1000'],
-            'details' => ['nullable', 'string', 'max:5000'],
+            'details' => ['nullable', 'string', 'max:20000'],
             'group_link' => ['nullable', 'url:https', 'max:500'],
 
             // Course-topper rewards: position → points.
@@ -44,16 +53,31 @@ class CourseRequest extends FormRequest
         ];
     }
 
-    /** The registration fields to save: empty strings become null. */
+    /** The registration fields to save: empty strings become null; the details HTML is cleaned to the allow-list. */
     public function registrationData(): array
     {
-        $keys = ['class_starts_on', 'class_schedule', 'class_mode', 'fee', 'seats', 'registration_closes_at',
-            'eligibility', 'payment_info', 'details', 'group_link'];
+        $keys = ['class_starts_on', 'class_ends_on', 'class_schedule', 'class_mode', 'fee', 'seats', 'registration_closes_at',
+            'eligibility', 'group_link'];
         $data = ['registration' => $this->input('registration', \App\Models\Course::REGISTRATION_NONE)];
         foreach ($keys as $key) {
             $value = $this->validated()[$key] ?? null;
             $data[$key] = is_string($value) ? (trim($value) === '' ? null : trim($value)) : $value;
         }
+        foreach (['audience_female', 'audience_male', 'audience_children'] as $key) {
+            $data[$key] = $this->boolean($key);
+        }
+        // Seats per gender only when that choice is ticked; then the single total is not used.
+        $byGender = $this->boolean('seats_by_gender');
+        $data['seats_female'] = $byGender ? ($this->validated()['seats_female'] ?? null) : null;
+        $data['seats_male'] = $byGender ? ($this->validated()['seats_male'] ?? null) : null;
+        if ($byGender && ($data['seats_female'] || $data['seats_male'])) {
+            $data['seats'] = null;
+        }
+        $ids = array_values(array_unique(array_map('intval', $this->validated()['payment_account_ids'] ?? [])));
+        $data['payment_account_ids'] = $ids === [] ? null : $ids;
+
+        $details = \App\Support\RichText::toHtml($this->validated()['details'] ?? null);
+        $data['details'] = $details === '' ? null : $details;
 
         return $data;
     }

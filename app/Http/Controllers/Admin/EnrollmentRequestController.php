@@ -20,7 +20,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class EnrollmentRequestController extends Controller
 {
     public const STATUSES = [
-        CourseEnrollmentRequest::PENDING, CourseEnrollmentRequest::WAITLISTED,
+        CourseEnrollmentRequest::PENDING, CourseEnrollmentRequest::WAITLISTED, CourseEnrollmentRequest::PAYMENT_DUE,
         CourseEnrollmentRequest::APPROVED, CourseEnrollmentRequest::REJECTED,
     ];
 
@@ -41,10 +41,16 @@ class EnrollmentRequestController extends Controller
             'status' => $status,
             'counts' => $counts,
             'rows' => $this->query($course, $status)
-                ->with(['student:id,name,name_en,roll,phone,email,guardian_name', 'course:id,title', 'decider:id,name,name_en'])
+                ->with(['student:id,name,name_en,roll,phone,email,guardian_name,guardian_name_en,gender', 'course:id,title,fee',
+                    'decider:id,name,name_en', 'account'])
                 ->paginate(PerPage::resolve($request))->withQueryString(),
-            'seatsLeft' => $course?->seatsLeft(),
+            'seatRows' => $course?->seatRows() ?? [],
             'enrolled' => $course?->students()->count(),
+            'accounts' => \App\Models\PaymentAccount::query()->ordered()->get(),
+            'isSuper' => $request->user()->hasRole(\App\Models\Role::SUPER_ADMIN),
+            // A transaction id given in more than one live registration is flagged on the card.
+            'dupTrx' => CourseEnrollmentRequest::query()->whereNotNull('trx_id')->where('status', '!=', CourseEnrollmentRequest::REJECTED)
+                ->select('trx_id')->groupBy('trx_id')->havingRaw('COUNT(*) > 1')->pluck('trx_id')->flip(),
         ]);
     }
 
@@ -52,17 +58,18 @@ class EnrollmentRequestController extends Controller
     public function export(Request $request): StreamedResponse
     {
         [$course, $status] = $this->filters($request);
-        $rows = $this->query($course, $status)->with(['student:id,name,name_en,roll,phone,email', 'course:id,title'])->get();
+        $rows = $this->query($course, $status)->with(['student:id,name,name_en,roll,phone,email,gender', 'course:id,title', 'account'])->get();
 
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['course', 'roll', 'name', 'phone', 'email', 'status', 'payment_method', 'payer_number', 'trx_id', 'scholarship', 'message', 'submitted_at']);
+            fputcsv($out, ['course', 'roll', 'name', 'gender', 'phone', 'email', 'status', 'account', 'payment_method', 'payer_number',
+                'trx_id', 'amount', 'paid_on', 'course_fee', 'scholarship_percent', 'scholarship_granted', 'message', 'submitted_at']);
             foreach ($rows as $r) {
                 fputcsv($out, array_map('csv_safe', [
-                    $r->course?->title, $r->student?->roll, $r->student?->name, $r->phone ?: $r->student?->phone, $r->student?->email,
-                    $r->status, $r->payment_method, $r->payer_number, $r->trx_id, $r->scholarship ? 'yes' : '',
-                    $r->message, $r->updated_at?->format('Y-m-d H:i'),
+                    $r->course?->title, $r->student?->roll, $r->student?->name, $r->student?->gender, $r->phone ?: $r->student?->phone, $r->student?->email,
+                    $r->status, $r->account?->label, $r->payment_method, $r->payer_number, $r->trx_id, $r->amount, $r->paid_on?->format('Y-m-d'),
+                    $r->course_fee, $r->scholarship ? ($r->scholarship_percent ?? 100) : '', $r->scholarship_granted, $r->message, $r->updated_at?->format('Y-m-d H:i'),
                 ]));
             }
             fclose($out);
@@ -71,8 +78,9 @@ class EnrollmentRequestController extends Controller
 
     public function approve(Request $request, CourseEnrollmentRequest $enrollmentRequest): RedirectResponse
     {
-        $request->validate(['note' => ['nullable', 'string', 'max:500']]);
-        $ok = $this->enrollment->approve($enrollmentRequest, $request->user(), $request->input('note'));
+        $request->validate(['note' => ['nullable', 'string', 'max:500'], 'scholarship_granted' => ['nullable', 'integer', 'min:1', 'max:100']]);
+        $ok = $this->enrollment->approve($enrollmentRequest, $request->user(), $request->input('note'),
+            $request->filled('scholarship_granted') ? (int) $request->input('scholarship_granted') : null);
 
         return back()->with($ok ? 'success' : 'error', __($ok ? 'enrollment.approved_flash' : 'enrollment.already_decided'));
     }
@@ -83,6 +91,43 @@ class EnrollmentRequestController extends Controller
         $ok = $this->enrollment->reject($enrollmentRequest, $request->user(), $request->input('note'));
 
         return back()->with($ok ? 'success' : 'error', __($ok ? 'enrollment.rejected_flash' : 'enrollment.already_decided'));
+    }
+
+    /** Super admin only (route group): fix a registration's phone or payment details typed wrongly. */
+    public function correct(Request $request, CourseEnrollmentRequest $enrollmentRequest): RedirectResponse
+    {
+        $phone = ['string', 'max:30', 'regex:/^[+০-৯0-9\s-]{6,30}$/u'];
+        $data = $request->validate([
+            'phone' => ['required', ...$phone],
+            'payment_account_id' => ['nullable', 'integer', 'exists:payment_accounts,id'],
+            'payment_method' => ['nullable', \Illuminate\Validation\Rule::in(CourseEnrollmentRequest::PAYMENT_METHODS)],
+            'payer_number' => ['nullable', ...$phone],
+            'trx_id' => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9\s-]{4,40}$/'],
+            'amount' => ['nullable', 'integer', 'min:0', 'max:1000000'],
+            'paid_on' => ['nullable', 'date', 'before_or_equal:today'],
+            'scholarship_percent' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'scholarship_granted' => ['nullable', 'integer', 'min:0', 'max:100'],
+        ], [
+            'phone.regex' => __('registration.phone_invalid'),
+            'payer_number.regex' => __('registration.phone_invalid'),
+            'trx_id.regex' => __('registration.trx_invalid'),
+        ]);
+
+        $this->enrollment->correct($enrollmentRequest, $request->user(), $data);
+
+        return back()->with('success', __('enrollment.corrected_flash'));
+    }
+
+    /** Super admin only (route group): approve a rejected registration, or cancel an approved one. */
+    public function changeDecision(Request $request, CourseEnrollmentRequest $enrollmentRequest): RedirectResponse
+    {
+        $data = $request->validate([
+            'status' => ['required', \Illuminate\Validation\Rule::in([CourseEnrollmentRequest::APPROVED, CourseEnrollmentRequest::REJECTED])],
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+        $ok = $this->enrollment->changeDecision($enrollmentRequest, $request->user(), $data['status'], $data['note'] ?? null);
+
+        return back()->with($ok ? 'success' : 'error', __($ok ? 'enrollment.decision_changed_flash' : 'enrollment.already_decided'));
     }
 
     /** @return array{0: ?Course, 1: string} */
@@ -100,7 +145,7 @@ class EnrollmentRequestController extends Controller
         return CourseEnrollmentRequest::query()
             ->when($course, fn ($q) => $q->where('course_id', $course->getKey()))
             ->where('status', $status)
-            ->when(in_array($status, [CourseEnrollmentRequest::PENDING, CourseEnrollmentRequest::WAITLISTED], true),
+            ->when(in_array($status, [CourseEnrollmentRequest::PENDING, CourseEnrollmentRequest::WAITLISTED, CourseEnrollmentRequest::PAYMENT_DUE], true),
                 fn ($q) => $q->oldest('updated_at')->oldest('id'),
                 fn ($q) => $q->latest('decided_at')->latest('id'));
     }

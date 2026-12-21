@@ -1,11 +1,16 @@
-{{-- Course registration settings (owner 2026-12-20). Shared by create and edit; $course is null on create.
-     Any choice other than "none" makes the course open only to its enrolled students (every student). --}}
+{{-- Course registration settings (owner 2026-12-20, round 2 2026-12-21). Shared by create and edit; $course is null on
+     create. Any choice other than "none" makes the course open only to its enrolled students (every student). --}}
 @php
     $v = fn ($field, $default = null) => old($field, $course?->{$field} ?? $default);
     $closes = old('registration_closes_at', $course?->registration_closes_at?->format('Y-m-d\TH:i'));
     $starts = old('class_starts_on', $course?->class_starts_on?->format('Y-m-d'));
+    $ends = old('class_ends_on', $course?->class_ends_on?->format('Y-m-d'));
+    $byGender = (bool) old('seats_by_gender', $course?->hasGenderSeats() ?? false);
+    $allAccounts = \App\Models\PaymentAccount::query()->ordered()->get();
+    $picked = array_map('intval', (array) old('payment_account_ids', $course?->payment_account_ids ?? []));
+    $box = 'flex items-center gap-2 rounded-xl border border-line bg-card px-3 py-2 text-sm cursor-pointer hover:border-brand/40 has-[:checked]:border-brand has-[:checked]:bg-brand-tint/50';
 @endphp
-<div class="border-t border-line pt-5 space-y-4" x-data="{ mode: @js($v('registration', 'none')) }">
+<div class="border-t border-line pt-5 space-y-4" x-data="{ mode: @js($v('registration', 'none')), byGender: @js($byGender) }">
     <div>
         <p class="text-sm font-semibold text-ink">{{ __('registration.admin_heading') }}</p>
         <p class="text-xs text-muted">{{ __('registration.admin_intro') }}</p>
@@ -21,13 +26,14 @@
     </div>
     <p class="text-xs text-muted" x-show="mode !== 'none'" x-cloak>{{ __('registration.admin_gate_note') }}</p>
 
-    <div x-show="mode !== 'none'" x-cloak class="space-y-4">
+    <div x-show="mode !== 'none'" x-cloak class="space-y-5">
+        {{-- Dates and schedule --}}
         <div class="grid gap-3 sm:grid-cols-2">
             <x-ui.field :label="__('registration.fact_starts')" name="class_starts_on">
                 <x-ui.input type="date" name="class_starts_on" :value="$starts" />
             </x-ui.field>
-            <x-ui.field :label="__('registration.fact_deadline')" name="registration_closes_at" :hint="__('registration.admin_deadline_hint')">
-                <x-ui.input type="datetime-local" name="registration_closes_at" :value="$closes" />
+            <x-ui.field :label="__('registration.fact_ends')" name="class_ends_on" :hint="__('registration.admin_ends_hint')">
+                <x-ui.input type="date" name="class_ends_on" :value="$ends" />
             </x-ui.field>
             <x-ui.field :label="__('registration.fact_schedule')" name="class_schedule">
                 <x-ui.input name="class_schedule" maxlength="150" :value="$v('class_schedule')" placeholder="{{ __('registration.admin_schedule_ph') }}" />
@@ -35,21 +41,72 @@
             <x-ui.field :label="__('registration.fact_mode')" name="class_mode">
                 <x-ui.input name="class_mode" maxlength="100" :value="$v('class_mode')" placeholder="{{ __('registration.admin_mode_ph') }}" />
             </x-ui.field>
+            <x-ui.field :label="__('registration.fact_deadline')" name="registration_closes_at" :hint="__('registration.admin_deadline_hint')">
+                <x-ui.input type="datetime-local" name="registration_closes_at" :value="$closes" />
+            </x-ui.field>
             <x-ui.field :label="__('registration.admin_fee')" name="fee" :hint="__('registration.admin_fee_hint')">
                 <x-ui.input type="number" name="fee" min="0" :value="$v('fee')" />
             </x-ui.field>
-            <x-ui.field :label="__('registration.admin_seats')" name="seats" :hint="__('registration.admin_seats_hint')">
-                <x-ui.input type="number" name="seats" min="1" :value="$v('seats')" />
-            </x-ui.field>
         </div>
-        <x-ui.field :label="__('registration.fact_eligibility')" name="eligibility" :hint="__('registration.admin_eligibility_hint')">
-            <x-ui.input name="eligibility" maxlength="150" :value="$v('eligibility')" />
-        </x-ui.field>
-        <x-ui.field :label="__('registration.admin_payment_info')" name="payment_info" :hint="__('registration.admin_payment_info_hint')">
-            <x-ui.textarea name="payment_info" rows="3" maxlength="1000">{{ $v('payment_info') }}</x-ui.textarea>
-        </x-ui.field>
-        <x-ui.field :label="__('registration.details')" name="details" :hint="__('notices.body_hint')">
-            <x-ui.textarea name="details" rows="6" maxlength="5000">{{ $v('details') }}</x-ui.textarea>
+
+        {{-- Who may take part --}}
+        <fieldset class="space-y-2">
+            <legend class="text-sm font-medium text-ink">{{ __('registration.fact_eligibility') }}</legend>
+            <div class="flex flex-wrap gap-2">
+                @foreach (['audience_female', 'audience_male', 'audience_children'] as $a)
+                    <label class="{{ $box }}">
+                        <input type="checkbox" name="{{ $a }}" value="1" @checked((bool) $v($a, false)) class="rounded border-line text-brand">
+                        {{ __('registration.admin_'.$a) }}
+                    </label>
+                @endforeach
+            </div>
+            <p class="text-xs text-muted">{{ __('registration.admin_audience_hint') }}</p>
+            <x-ui.input name="eligibility" maxlength="150" :value="$v('eligibility')" placeholder="{{ __('registration.admin_eligibility_ph') }}" />
+        </fieldset>
+
+        {{-- Seats --}}
+        <fieldset class="space-y-2">
+            <legend class="text-sm font-medium text-ink">{{ __('registration.admin_seats') }}</legend>
+            <div class="segmented">
+                <label class="segmented-item cursor-pointer" :aria-current="! byGender ? 'true' : 'false'">
+                    <input type="radio" name="seats_by_gender" value="0" class="sr-only" @change="byGender = false" @checked(! $byGender)> {{ __('registration.admin_seats_total') }}</label>
+                <label class="segmented-item cursor-pointer" :aria-current="byGender ? 'true' : 'false'">
+                    <input type="radio" name="seats_by_gender" value="1" class="sr-only" @change="byGender = true" @checked($byGender)> {{ __('registration.admin_seats_gender') }}</label>
+            </div>
+            <div x-show="! byGender" class="max-w-xs">
+                <x-ui.input type="number" name="seats" min="1" :value="$v('seats')" :placeholder="__('registration.admin_seats_ph')" />
+            </div>
+            <div x-show="byGender" x-cloak class="grid gap-3 grid-cols-2 max-w-md">
+                <x-ui.field :label="__('registration.seats_label_female')" name="seats_female"><x-ui.input type="number" name="seats_female" min="1" :value="$v('seats_female')" /></x-ui.field>
+                <x-ui.field :label="__('registration.seats_label_male')" name="seats_male"><x-ui.input type="number" name="seats_male" min="1" :value="$v('seats_male')" /></x-ui.field>
+            </div>
+            <p class="text-xs text-muted">{{ __('registration.admin_seats_hint') }}</p>
+        </fieldset>
+
+        {{-- Where the fee is paid --}}
+        <fieldset class="space-y-2">
+            <legend class="text-sm font-medium text-ink">{{ __('registration.admin_accounts') }}</legend>
+            @if ($allAccounts->isEmpty())
+                <p class="text-sm text-muted">{{ __('registration.admin_accounts_none') }}
+                    @if (auth()->user()?->hasRole(\App\Models\Role::SUPER_ADMIN))
+                        <a href="{{ route('admin.payment-accounts.index') }}" class="font-semibold text-brand hover:underline">{{ __('nav.payment_accounts') }}</a>
+                    @endif</p>
+            @else
+                <div class="flex flex-wrap gap-2">
+                    @foreach ($allAccounts as $acc)
+                        <label class="{{ $box }} {{ $acc->is_active ? '' : 'opacity-60' }}">
+                            <input type="checkbox" name="payment_account_ids[]" value="{{ $acc->id }}" @checked(in_array($acc->id, $picked, true)) class="rounded border-line text-brand">
+                            <x-payment.badge :kind="$acc->kind" size="sm" :label="$acc->label" />
+                            @unless ($acc->is_active)<span class="text-xs text-muted">({{ __('payments.inactive') }})</span>@endunless
+                        </label>
+                    @endforeach
+                </div>
+                <p class="text-xs text-muted">{{ __('registration.admin_accounts_hint') }}</p>
+            @endif
+        </fieldset>
+
+        <x-ui.field :label="__('registration.details')" name="details" :hint="__('registration.admin_details_hint')">
+            <x-ui.rich-editor name="details" :value="$course?->detailsHtml() ?? ''" :label="__('registration.details')" minHeight="min-h-[10rem]" />
         </x-ui.field>
         <x-ui.field :label="__('registration.admin_group_link')" name="group_link" :hint="__('registration.admin_group_link_hint')">
             <x-ui.input name="group_link" type="url" dir="ltr" maxlength="500" :value="$v('group_link')" placeholder="https://chat.whatsapp.com/…" />
