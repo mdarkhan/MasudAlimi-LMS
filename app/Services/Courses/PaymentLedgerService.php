@@ -48,7 +48,9 @@ class PaymentLedgerService
             'rejected_count' => $lines->where('status', CourseEnrollmentRequest::REJECTED)->filter(fn ($r) => filled($r->trx_id))->count(),
             'series' => $this->series($paidApproved, $f['from'], $f['to']),
             'by_course' => $group($paidApproved, fn ($r) => $r->course_id, fn ($r) => $r->course?->title ?? '—'),
-            'by_account' => $group($paidApproved, fn ($r) => $r->payment_account_id ?? 0, fn ($r) => $r->account?->label ?? __('payments.no_account')),
+            // Cash / offline goes to the ustaz in person: its own line, not "no channel".
+            'by_account' => $group($paidApproved, fn ($r) => $r->isCash() ? 'cash' : ($r->payment_account_id ?? 0),
+                fn ($r) => $r->isCash() ? __('registration.method_cash') : ($r->account?->label ?? __('payments.no_account'))),
             'by_method' => $group($paidApproved, fn ($r) => $r->payment_method ?? '-', fn ($r) => $r->payment_method),
         ];
     }

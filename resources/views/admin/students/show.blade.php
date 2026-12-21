@@ -9,7 +9,7 @@
         <div class="space-y-6">
             <x-ui.card>
                 <div class="flex items-center gap-3">
-                    <div class="w-12 h-12 rounded-2xl bg-brand-tint text-brand grid place-items-center shrink-0"><x-ui.icon name="profile" class="w-6 h-6" /></div>
+                    <x-ui.avatar :user="$student" size="lg" class="!size-12" />
                     <div class="min-w-0">
                         <h2 class="font-bold text-ink truncate">{{ $student->display_name }}</h2>
                         @if ($student->name_en)<p class="text-sm text-ink/80 truncate" lang="en">{{ $student->name_en }}</p>@endif
@@ -27,6 +27,8 @@
                         <div class="flex justify-between gap-3"><dt class="text-muted"></dt><dd><x-ui.badge color="info">{{ $student->signup_method === 'google' ? __('students.signup_google') : __('students.signup_self') }}</x-ui.badge></dd></div>
                     @endif
                     <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('students.points_col') }}</dt><dd class="font-bold text-brand">{{ bn($student->points_balance) }}</dd></div>
+                    <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('students.col_joined') }}</dt><dd class="text-ink text-right">{{ date_label($student->created_at) ?: '—' }}</dd></div>
+                    <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('students.col_last_login') }}</dt><dd class="text-ink text-right">{{ $student->last_login_at ? dt_label($student->last_login_at) : '—' }}</dd></div>
                 </dl>
                 @if ($me->hasPermission('students.update'))
                     <x-ui.button :href="route('admin.students.edit', $student)" variant="secondary" class="w-full mt-5"><x-ui.icon name="edit" class="w-4 h-4" /> {{ __('ui.edit') }}</x-ui.button>

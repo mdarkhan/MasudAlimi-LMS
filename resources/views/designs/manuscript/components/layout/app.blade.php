@@ -124,6 +124,7 @@
                                 <p class="text-xs text-muted">{{ $context }}</p>
                             @endif
                         </div>
+                        <x-ui.avatar :user="$user" />
                     </div>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf

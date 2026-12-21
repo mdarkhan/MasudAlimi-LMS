@@ -63,4 +63,14 @@ return [
     'gender_female' => 'Female',
     'gender_male' => 'Male',
     'gender_required' => 'Please choose female or male.',
+
+    // Round 2 (owner 2026-12-21)
+    'section_person_hint' => 'This name appears on certificates and results.',
+    'section_guardian_hint' => 'Your father\'s or husband\'s name.',
+    'section_contact_hint' => 'The verification code goes to your email; the number is for course news.',
+    'section_password_hint' => 'You will sign in with this password.',
+    'steps_label' => 'Sign-up steps',
+    'step_details' => 'Your details',
+    'step_verify' => 'Verify email',
+    'step_start' => 'Start',
 ];

@@ -63,4 +63,14 @@ return [
     'gender_female' => 'মহিলা',
     'gender_male' => 'পুরুষ',
     'gender_required' => 'আপনি মহিলা না পুরুষ — তা নির্বাচন করুন।',
+
+    // Round 2 (owner 2026-12-21)
+    'section_person_hint' => 'সার্টিফিকেট ও ফলাফলে এই নামই থাকবে।',
+    'section_guardian_hint' => 'পিতা অথবা স্বামীর নাম দিন।',
+    'section_contact_hint' => 'যাচাইয়ের কোড ইমেইলে যাবে; কোর্সের খবর জানাতে নম্বরটি লাগবে।',
+    'section_password_hint' => 'এই পাসওয়ার্ড দিয়ে পরে লগইন করবেন।',
+    'steps_label' => 'অ্যাকাউন্ট খোলার ধাপ',
+    'step_details' => 'তথ্য দিন',
+    'step_verify' => 'ইমেইল যাচাই',
+    'step_start' => 'শুরু করুন',
 ];

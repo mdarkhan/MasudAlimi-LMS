@@ -89,4 +89,7 @@ return [
     // Round 2 (owner 2026-12-21)
     'payments' => 'পেমেন্ট হিসাব',
     'payment_accounts' => 'পেমেন্ট সেটআপ',
+
+    // Round 2 (owner 2026-12-21)
+    'mail_templates' => 'ইমেইল টেমপ্লেট',
 ];

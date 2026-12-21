@@ -26,17 +26,36 @@ class RegistrationMail extends Mailable
 
     public function __construct(public CourseEnrollmentRequest $registration, public string $kind) {}
 
+    /** The wording comes from admin → ইমেইল টেমপ্লেট (App\Support\MailTemplates): the saved version, else the default. */
+    private function template(): array
+    {
+        return \App\Support\MailTemplates::get('registration.'.$this->kind);
+    }
+
+    /** The {placeholders} the wording may use. */
+    private function vars(): array
+    {
+        $r = $this->registration;
+        $paid = filled($r->trx_id);
+
+        return [
+            'name' => $r->student?->name,
+            'course' => $r->course?->title,
+            'roll' => (string) $r->student?->roll,
+            'receipt_no' => $r->receiptNo(),
+            'percent' => (string) $r->scholarship_granted,
+            'amount_due' => self::taka((int) $r->amountDue()),
+            'status_note' => $r->status === CourseEnrollmentRequest::WAITLISTED
+                ? 'সব আসন এখন পূর্ণ, তাই আপনি অপেক্ষমাণ তালিকায় আছেন — আসন খালি হলেই জানানো হবে।'
+                : 'আমরা তথ্য যাচাই করে অনুমোদনের পর আপনাকে নিশ্চিতকরণ ইমেইল ও রসিদ পাঠাব।',
+            'payment_note' => $paid ? 'আপনার পাঠানো ফি যাচাই করে সঠিক পাওয়া গেছে — এই ইমেইলটি আপনার পেমেন্টের রসিদ হিসেবে সংরক্ষণ করুন।' : '',
+            'scholarship_note' => $r->scholarship && $r->scholarship_granted !== null ? 'আপনাকে '.$r->scholarship_granted.'% বৃত্তি দেওয়া হয়েছে।' : '',
+        ];
+    }
+
     public function envelope(): Envelope
     {
-        $course = $this->registration->course->title;
-
-        return new Envelope(subject: match ($this->kind) {
-            'approved' => 'রেজিস্ট্রেশন সম্পন্ন ও পেমেন্ট রসিদ — '.$course,
-            'scholarship' => 'বৃত্তি মঞ্জুর — বাকি ফি পরিশোধ করুন — '.$course,
-            'rejected' => 'রেজিস্ট্রেশন আবেদন — '.$course,
-            'revoked' => 'রেজিস্ট্রেশন বাতিল — '.$course,
-            default => 'রেজিস্ট্রেশন আবেদন গ্রহণ করা হয়েছে — '.$course,
-        });
+        return new Envelope(subject: \App\Support\MailTemplates::fill($this->template()['subject'], $this->vars()));
     }
 
     public function content(): Content
@@ -45,34 +64,11 @@ class RegistrationMail extends Mailable
         $course = $r->course;
         $student = $r->student;
         $paid = filled($r->trx_id);
+        $tpl = $this->template();
+        $vars = $this->vars();
 
-        $headline = match ($this->kind) {
-            'approved' => 'আপনার রেজিস্ট্রেশন সম্পন্ন হয়েছে',
-            'scholarship' => 'আপনার বৃত্তির আবেদন মঞ্জুর হয়েছে',
-            'rejected' => 'রেজিস্ট্রেশন আবেদন গৃহীত হয়নি',
-            'revoked' => 'আপনার রেজিস্ট্রেশন বাতিল করা হয়েছে',
-            default => 'আপনার রেজিস্ট্রেশন আবেদন আমরা পেয়েছি',
-        };
-
-        $lines = match ($this->kind) {
-            'approved' => array_values(array_filter([
-                '"'.$course->title.'" কোর্সে আপনার রেজিস্ট্রেশন অনুমোদিত হয়েছে।'
-                    .($paid ? ' আপনার পাঠানো ফি যাচাই করে সঠিক পাওয়া গেছে — এই ইমেইলটি আপনার পেমেন্টের রসিদ হিসেবে সংরক্ষণ করুন।' : ''),
-                $r->scholarship ? 'আপনাকে '.$r->scholarship_granted.'% বৃত্তি দেওয়া হয়েছে।' : null,
-                'এখন থেকে কোর্সের দারস, পরীক্ষা ও ঘোষণা আপনার প্যানেলে পাবেন।',
-            ])),
-            'scholarship' => [
-                'আলহামদুলিল্লাহ, "'.$course->title.'" কোর্সে আপনার বৃত্তির আবেদন বিবেচনা করে '.$r->scholarship_granted.'% বৃত্তি মঞ্জুর করা হয়েছে।',
-                'রেজিস্ট্রেশন সম্পন্ন করতে বাকি '.self::taka((int) $r->amountDue()).' পরিশোধ করে রেজিস্ট্রেশন পাতায় পেমেন্টের তথ্য দিন। পেমেন্ট যাচাইয়ের পর আপনার রেজিস্ট্রেশন নিশ্চিত করা হবে।',
-            ],
-            'rejected' => ['"'.$course->title.'" কোর্সে আপনার রেজিস্ট্রেশন আবেদন এবার গ্রহণ করা সম্ভব হয়নি।'
-                .' কোনো তথ্য ভুল হয়ে থাকলে সঠিক তথ্য দিয়ে আবার আবেদন করতে পারেন, অথবা আমাদের সাথে যোগাযোগ করুন।'],
-            'revoked' => ['"'.$course->title.'" কোর্সে আপনার রেজিস্ট্রেশন বাতিল করা হয়েছে। এ বিষয়ে কোনো প্রশ্ন থাকলে আমাদের সাথে যোগাযোগ করুন।'],
-            default => ['"'.$course->title.'" কোর্সে আপনার রেজিস্ট্রেশন আবেদন জমা হয়েছে।'
-                .($r->status === CourseEnrollmentRequest::WAITLISTED
-                    ? ' সব আসন এখন পূর্ণ, তাই আপনি অপেক্ষমাণ তালিকায় আছেন — আসন খালি হলেই জানানো হবে।'
-                    : ' আমরা তথ্য যাচাই করে অনুমোদনের পর আপনাকে নিশ্চিতকরণ ইমেইল ও রসিদ পাঠাব।')],
-        };
+        $headline = \App\Support\MailTemplates::fill($tpl['headline'], $vars);
+        $lines = \App\Support\MailTemplates::paragraphs($tpl['body'], $vars);
 
         $student_rows = array_filter([
             'শিক্ষার্থী' => $student->name,
@@ -96,7 +92,8 @@ class RegistrationMail extends Mailable
             $payment += array_filter([
                 'পরিশোধিত অর্থ' => $r->amount ? self::taka($r->amount) : null,
                 'পেমেন্টের মাধ্যম' => $r->account?->summary(),
-                'যে মাধ্যমে পাঠানো' => $r->methodLabel(),
+                // Same brand as the account (bKash → bKash): not repeated.
+                'যে মাধ্যমে পাঠানো' => $r->sameChannel() ? null : $r->methodLabel(),
                 'প্রেরকের নম্বর' => $r->isCash() ? null : $r->payer_number,
                 ($r->isCash() ? 'রসিদ নম্বর' : 'ট্রানজেকশন আইডি') => $r->trx_id,
                 'পরিশোধের তারিখ' => $r->paid_on?->format('d-m-Y'),
@@ -131,7 +128,7 @@ class RegistrationMail extends Mailable
             'note' => $r->decision_note && $this->kind !== 'received' ? $r->decision_note : null,
             'groupLink' => $this->kind === 'approved' ? $course->group_link : null,
             'buttonUrl' => $this->kind === 'approved' ? route('student.courses.index', ['course' => $course->slug]) : route('courses.register', $course),
-            'buttonLabel' => match ($this->kind) { 'approved' => 'কোর্সে যান', 'scholarship' => 'বাকি ফি পরিশোধ করুন', default => 'রেজিস্ট্রেশন পাতা দেখুন' },
+            'buttonLabel' => \App\Support\MailTemplates::fill($tpl['button'], $vars),
         ]);
     }
 

@@ -3,9 +3,7 @@
         {{-- Identity (admin-authoritative) --}}
         <x-ui.card class="lg:col-span-1">
             <div class="text-center">
-                <div class="mx-auto w-16 h-16 rounded-2xl bg-brand-tint text-brand grid place-items-center mb-3">
-                    <x-ui.icon name="profile" class="w-8 h-8" />
-                </div>
+                <x-ui.avatar :user="$user" size="xl" class="mx-auto mb-3" />
                 <h2 class="font-bold text-ink text-lg">{{ $user->display_name }}</h2>
                 <p class="text-sm text-muted">{{ __('dashboard.roll') }}: {{ bn($user->roll) }}</p>
             </div>

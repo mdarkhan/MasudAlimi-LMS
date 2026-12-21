@@ -264,6 +264,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
     // The signed-in admin's own account (password). No perm: — everyone may manage their own.
     Route::get('account', [Admin\AccountController::class, 'edit'])->name('account.edit');
     Route::put('account/password', [Admin\AccountController::class, 'updatePassword'])->name('account.password');
+    Route::put('account/gender', [Admin\AccountController::class, 'updateGender'])->name('account.gender');
+    // Password-recovery address for staff (owner 2026-12-21): saved only after a code mailed to it is typed back.
+    Route::post('account/recovery-email', [Admin\RecoveryEmailController::class, 'send'])->middleware('throttle:6,10')->name('account.recovery.send');
+    Route::post('account/recovery-email/verify', [Admin\RecoveryEmailController::class, 'verify'])->middleware('throttle:10,10')->name('account.recovery.verify');
+    Route::delete('account/recovery-email', [Admin\RecoveryEmailController::class, 'remove'])->name('account.recovery.remove');
     Route::middleware('feature:two_factor')->group(function () {
         Route::post('account/two-factor', [Admin\TwoFactorController::class, 'start'])->name('two-factor.start');
         Route::post('account/two-factor/confirm', [Admin\TwoFactorController::class, 'confirm'])->middleware('throttle:10,1')->name('two-factor.confirm');
@@ -288,6 +293,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
     Route::get('students', [Admin\StudentController::class, 'index'])->name('students.index')->middleware('perm:students.view');
     Route::get('students/export', [Admin\StudentController::class, 'export'])->name('students.export')->middleware('perm:students.view');
     Route::put('students/bulk-status', [Admin\StudentController::class, 'bulkStatus'])->name('students.bulk-status')->middleware('perm:students.suspend');
+    Route::put('students/bulk-gender', [Admin\StudentController::class, 'bulkGender'])->name('students.bulk-gender')->middleware('perm:students.update');
     Route::get('students/create', [Admin\StudentController::class, 'create'])->name('students.create')->middleware('perm:students.create');
     Route::post('students', [Admin\StudentController::class, 'store'])->name('students.store')->middleware('perm:students.create');
     Route::get('students/import', [Admin\StudentImportController::class, 'form'])->name('students.import.form')->middleware('perm:students.create');
@@ -298,6 +304,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
     Route::get('students/{student}/edit', [Admin\StudentController::class, 'edit'])->name('students.edit')->middleware('perm:students.update');
     Route::put('students/{student}', [Admin\StudentController::class, 'update'])->name('students.update')->middleware('perm:students.update');
     Route::put('students/{student}/status', [Admin\StudentController::class, 'updateStatus'])->name('students.status')->middleware('perm:students.suspend');
+    Route::put('students/{student}/gender', [Admin\StudentController::class, 'setGender'])->name('students.gender')->middleware('perm:students.update');
     Route::post('students/{student}/reset-password', [Admin\StudentController::class, 'resetPassword'])->name('students.reset-password')->middleware('perm:students.reset_password');
 
     // Points
@@ -541,6 +548,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         Route::get('mail-settings', [Admin\MailSettingController::class, 'edit'])->name('mail-settings.edit');
         Route::put('mail-settings', [Admin\MailSettingController::class, 'update'])->name('mail-settings.update');
         Route::post('mail-settings/test', [Admin\MailSettingController::class, 'test'])->middleware('throttle:10,10')->name('mail-settings.test');
+        // Mail templates (owner 2026-12-21): edit the wording of the registration mails, with a live preview.
+        Route::get('mail-templates', [Admin\MailTemplateController::class, 'index'])->name('mail-templates.index');
+        Route::put('mail-templates/{key}', [Admin\MailTemplateController::class, 'update'])->where('key', '[a-z_.]+')->name('mail-templates.update');
+        Route::delete('mail-templates/{key}', [Admin\MailTemplateController::class, 'reset'])->where('key', '[a-z_.]+')->name('mail-templates.reset');
 
         Route::get('staff', [Admin\StaffController::class, 'index'])->name('staff.index');
         Route::get('staff/create', [Admin\StaffController::class, 'create'])->name('staff.create');

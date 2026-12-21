@@ -93,4 +93,21 @@ return [
     'purge_confirm' => 'This student\'s account and all their data will be deleted forever. Are you sure?',
     'purge_mismatch' => 'The roll you typed does not match — nothing was deleted.',
     'purge_done' => 'Roll :roll was deleted permanently (with :attempts exam attempt(s)).',
+
+    // Round 2 (owner 2026-12-21)
+    'search_placeholder_full' => 'Search by name, roll, email, phone or guardian',
+    'all_genders' => 'All (gender)',
+    'gender_none' => 'Gender not set',
+    'columns' => 'Columns',
+    'columns_hint' => 'Tick the columns to show (remembered in this browser)',
+    'no_gender_notice' => ':n students have no gender yet — set it in one click from the list, or several at once.',
+    'no_gender_go' => 'Show them',
+    'set_gender' => 'Set gender',
+    'col_signup' => 'Account from',
+    'col_joined' => 'Joined',
+    'col_last_login' => 'Last login',
+    'signup_admin' => 'Added by staff',
+    'signup_email' => 'Email sign-up',
+    'gender_saved' => ':name — gender saved.',
+    'bulk_gender_saved' => 'Gender saved for :n students.',
 ];

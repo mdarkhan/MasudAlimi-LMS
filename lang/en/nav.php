@@ -89,4 +89,7 @@ return [
     // Round 2 (owner 2026-12-21)
     'payments' => 'Payments',
     'payment_accounts' => 'Payment setup',
+
+    // Round 2 (owner 2026-12-21)
+    'mail_templates' => 'Email templates',
 ];

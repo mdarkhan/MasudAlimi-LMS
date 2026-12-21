@@ -265,4 +265,43 @@ class StudentManagementTest extends TestCase
         $this->assertSame('active', $admin->fresh()->status);
         $this->assertSame('suspended', $student->fresh()->status);
     }
+
+    public function test_the_list_searches_by_email_phone_and_roll_and_filters_by_gender(): void
+    {
+        $admin = $this->makeAdmin();
+        $a = $this->makeStudent(['name' => 'আয়েশা', 'roll' => '501', 'email' => 'ayesha@example.test', 'phone' => '01711000501', 'gender' => 'female']);
+        $b = $this->makeStudent(['name' => 'করিম', 'roll' => '502', 'email' => 'karim@example.test', 'gender' => null]);
+
+        $this->actingAs($admin)->get(route('admin.students.index', ['q' => 'ayesha@example']))->assertOk()->assertSee('আয়েশা')->assertDontSee('করিম');
+        $this->actingAs($admin)->get(route('admin.students.index', ['q' => '01711000501']))->assertSee('আয়েশা')->assertDontSee('করিম');
+        $this->actingAs($admin)->get(route('admin.students.index', ['q' => '৫০২']))->assertSee('করিম')->assertDontSee('আয়েশা');
+        $this->actingAs($admin)->get(route('admin.students.index', ['gender' => 'none']))->assertSee('করিম')->assertDontSee('আয়েশা');
+        $this->actingAs($admin)->get(route('admin.students.index'))->assertSee(__('students.no_gender_go'))->assertSee(__('students.columns'));
+    }
+
+    public function test_staff_set_a_missing_gender_in_one_click_or_for_many(): void
+    {
+        $admin = $this->makeAdmin();
+        [$a, $b, $c] = [$this->makeStudent(), $this->makeStudent(), $this->makeStudent()];
+
+        $this->actingAs($admin)->put(route('admin.students.gender', $a), ['gender' => 'male'])->assertSessionHas('success');
+        $this->assertSame('male', $a->fresh()->gender);
+        $this->actingAs($admin)->put(route('admin.students.bulk-gender'), ['student_ids' => [$b->id, $c->id], 'gender' => 'female'])->assertSessionHas('success');
+        $this->assertSame(['female', 'female'], [$b->fresh()->gender, $c->fresh()->gender]);
+        $this->actingAs($admin)->put(route('admin.students.gender', $a), ['gender' => 'other'])->assertSessionHasErrors('gender');
+        // A staff account is never changed from here.
+        $this->actingAs($admin)->put(route('admin.students.gender', $admin), ['gender' => 'male'])->assertNotFound();
+    }
+
+    public function test_the_csv_carries_every_detail(): void
+    {
+        $admin = $this->makeAdmin();
+        $this->makeStudent(['name' => 'আয়েশা', 'name_en' => 'Ayesha', 'roll' => '601', 'email' => 'ayesha@example.test',
+            'phone' => '01711000601', 'gender' => 'female', 'guardian_name' => 'আব্দুল্লাহ', 'guardian_name_en' => 'Abdullah']);
+
+        $csv = $this->actingAs($admin)->get(route('admin.students.export'))->assertOk()->streamedContent();
+        foreach (['Name (English)', 'Gender', 'Guardian (English)', 'Enrolled courses', 'Last login', 'Ayesha', 'Abdullah', 'ayesha@example.test', '01711000601', __('registration.gender_female')] as $needle) {
+            $this->assertStringContainsString($needle, $csv);
+        }
+    }
 }

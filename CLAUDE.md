@@ -795,6 +795,32 @@ readable white text; without an upload it falls back to the site's own drawing `
   - **Payment ledger** (admin → পেমেন্ট হিসাব, `PaymentLedgerService`, read-only, `perm:courses.manage`): only APPROVED lines count as received; pending are "unverified"; flags for a TrxID used twice and for paying less than due; by period / course / account / app, chart, CSV.
   - Courses are numbered 1..N (`sort_order`); the up/down arrows renumber first, so a shared number can never freeze the order again.
 
+## Email templates & staff recovery email (owner 2026-12-21)
+
+- **Email templates** (super admin → সিস্টেম → ইমেইল টেমপ্লেট, `Admin\MailTemplateController`, audited): the five registration
+  mails (received, scholarship, approved/receipt, rejected, revoked) — when each goes, a live preview with sample data (iframe
+  `srcdoc`, nothing sent), and the editable subject / headline / body / button. `App\Support\MailTemplates` holds the defaults and
+  the placeholders (`{name}`, `{course}`, `{roll}`, `{receipt_no}`, `{percent}`, `{amount_due}`, `{status_note}`, `{payment_note}`,
+  `{scholarship_note}`); a `mail_templates` row overrides a default, deleting it = back to the default. Plain text, always escaped;
+  the tables, receipt box and links stay automatic. A new editable mail = an entry in `MailTemplates::all()` + its mailable reading it.
+- **Staff recovery email**: staff sign in with a login name kept in `users.email` (no "@"), so password reset had nowhere to send
+  the code. `users.recovery_email` (account page card, `Admin\RecoveryEmailController`) is saved only after a code mailed to it is
+  typed back. `User::resetAddress()` = the real email, else the recovery email; the forgot-password page accepts a staff login
+  name or the recovery address. The login name itself never changes.
+
+## Avatars, sign-up look, student list (owner 2026-12-21)
+
+- **`x-ui.avatar`** (`:user` or `:gender`, sizes xs–xl): a man / a woman in niqab — the owner's icons (ordhekdeen.com/brand/
+  male.svg, female.svg) redrawn as inline symbols so they follow the palette and dark mode — chosen by `users.gender`; no gender =
+  the first letter on the brand disc. Used in both designs' header, the admin account card (staff pick their own there,
+  `admin.account.gender`), the student profile, and the admin student list / page. Use it for any new place that shows a person.
+- **Sign-up** pages are built from `x-auth.section` panels (numbered icon tile, large title + hint; field labels inside are
+  smaller via `.signup-section`); gender is a pair of `.gender-tile`s with the avatars. Keep new sign-up fields inside a section.
+- **Student list** (admin): search covers name (bn/en), roll (Bengali digits too), email, phone and guardian; filter by status and
+  gender (incl. "not set"); optional columns chosen in "কলাম" (localStorage `students:cols`); a missing gender is set in one click
+  (`students.gender`) or for the ticked rows (`students.bulk-gender`, perm `students.update`, audited). The CSV carries every
+  detail (names in both languages, gender, guardian, contact, status, access, sign-up, enrolled courses, joined, last login).
+
 ## Lesson audio on Cloudflare R2 (owner decision 2026-12-07)
 
 Replaces Google Drive for NEW lesson audio (Drive was slow: its whole preview page loaded in an iframe). Drive/other

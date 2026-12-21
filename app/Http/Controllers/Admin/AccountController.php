@@ -58,4 +58,16 @@ class AccountController extends Controller
 
         return back()->with('success', __('admin.account_password_changed'));
     }
+
+    /** A staff member's own gender (owner 2026-12-21): only the avatar uses it for staff. */
+    public function updateGender(Request $request, AuditLogger $audit): RedirectResponse
+    {
+        $data = $request->validate(['gender' => ['required', \Illuminate\Validation\Rule::in(\App\Models\User::GENDERS)]]);
+        $user = $request->user();
+        $before = $user->gender;
+        $user->forceFill(['gender' => $data['gender']])->save();
+        $audit->log('account.gender_set', $user, ['gender' => $before], ['gender' => $data['gender']], $user);
+
+        return back()->with('success', __('admin.gender_saved'));
+    }
 }

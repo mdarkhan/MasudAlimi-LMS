@@ -126,8 +126,8 @@
                                 <p class="text-xs text-muted">{{ $context }}</p>
                             @endif
                         </div>
-                        {{-- iOS contact-style avatar: the first letter on a soft gradient disc. --}}
-                        <span class="grid place-items-center size-9 shrink-0 rounded-full bg-linear-to-b from-brand/70 to-brand text-brand-ink text-sm font-bold shadow-[inset_0_1px_0_rgb(255_255_255/0.3)]" aria-hidden="true">{{ mb_substr((string) $user?->display_name, 0, 1) }}</span>
+                        {{-- Avatar: the man / woman icon by gender (x-ui.avatar), else the first letter on a gradient disc. --}}
+                        <x-ui.avatar :user="$user" />
                     </div>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf

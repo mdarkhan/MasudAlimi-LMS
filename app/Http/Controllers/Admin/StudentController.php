@@ -38,50 +38,92 @@ class StudentController extends Controller
         $status = $request->query('status');
         [$sort, $dir] = StudentSort::resolve($request);
 
-        $query = $this->filteredQuery($search, $status);
+        $gender = $request->query('gender');
+        $query = $this->filteredQuery($search, $status, $gender);
         StudentSort::apply($query, $sort, $dir);
 
         $students = $query->paginate(PerPage::resolve($request))->withQueryString();
+        $noGender = User::query()->students()->whereNull('gender')->count();
 
-        return view('admin.students.index', compact('students', 'search', 'status', 'sort', 'dir'));
+        return view('admin.students.index', compact('students', 'search', 'status', 'gender', 'sort', 'dir', 'noGender'));
     }
 
-    /** Filtered CSV export — the same columns shown on the list, unpaginated. */
+    /**
+     * Filtered CSV export (owner 2026-12-21: every detail of the student, not only the list columns): identity, names in
+     * both languages, gender, guardian, contact, status, access, sign-up, dates, points and enrolled courses.
+     */
     public function export(Request $request): BaseStreamedResponse
     {
-        $search = trim((string) $request->query('q', ''));
-        $status = $request->query('status');
-
-        $query = $this->filteredQuery($search, $status)->orderBy('name');
+        $query = $this->filteredQuery(trim((string) $request->query('q', '')), $request->query('status'), $request->query('gender'))
+            ->with('enrolledCourses:id,title')->orderByRaw('CAST(roll AS UNSIGNED)')->orderBy('roll');
 
         return response()->streamDownload(function () use ($query) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");   // BOM so Excel reads Bengali (utf8mb4) correctly
-            fputcsv($out, ['Name', 'Roll', 'Guardian', 'Email', 'Phone', 'Status', 'Points']);
-
+            fputcsv($out, ['Roll', 'Name', 'Name (English)', 'Gender', 'Guardian', 'Guardian (English)', 'Email', 'Email verified',
+                'Phone', 'Status', 'Points', 'Course access', 'Signed up via', 'Enrolled courses', 'Joined', 'Last login']);
             $query->chunk(500, function ($chunk) use ($out) {
-                foreach ($chunk as $student) {
-                    fputcsv($out, [
-                        csv_safe($student->name), $student->roll, csv_safe($student->guardian_name),
-                        csv_safe($student->email), csv_safe($student->phone), $student->status, $student->points_balance,
-                    ]);
+                foreach ($chunk as $s) {
+                    fputcsv($out, array_map('csv_safe', [
+                        $s->roll, $s->name, $s->name_en, $s->gender ? __('registration.gender_'.$s->gender) : '',
+                        $s->guardian_name, $s->guardian_name_en, $s->email, $s->email_verified_at ? 'yes' : '',
+                        $s->phone, $s->status, $s->points_balance, $s->course_access, $s->signup_method ?? 'admin',
+                        $s->enrolledCourses->pluck('title')->implode(' | '),
+                        $s->created_at?->format('Y-m-d'), $s->last_login_at?->format('Y-m-d H:i'),
+                    ]));
                 }
             });
-
             fclose($out);
         }, 'students-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     /**
+     * Search: name (Bengali or English), roll (Bengali or Latin digits), email, phone, guardian.
+     *
      * @return Builder<User>
      */
-    private function filteredQuery(string $search, ?string $status)
+    private function filteredQuery(string $search, ?string $status, ?string $gender = null)
     {
+        $latin = BengaliText::toLatinDigits($search);
+
         return User::query()->students()
             ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
                 ->where('name', 'like', "%{$search}%")
-                ->orWhere('roll', 'like', '%'.BengaliText::toLatinDigits($search).'%')))
-            ->when(in_array($status, ['active', 'suspended', 'archived'], true), fn ($q) => $q->where('status', $status));
+                ->orWhere('name_en', 'like', "%{$search}%")
+                ->orWhere('roll', 'like', '%'.$latin.'%')
+                ->orWhere('email', 'like', '%'.$search.'%')
+                ->orWhere('phone', 'like', '%'.$latin.'%')
+                ->orWhere('guardian_name', 'like', "%{$search}%")
+                ->orWhere('guardian_name_en', 'like', "%{$search}%")))
+            ->when(in_array($status, ['active', 'suspended', 'archived'], true), fn ($q) => $q->where('status', $status))
+            ->when(in_array($gender, User::GENDERS, true), fn ($q) => $q->where('gender', $gender))
+            ->when($gender === 'none', fn ($q) => $q->whereNull('gender'));
+    }
+
+    /** One click on the list (owner 2026-12-21): set a student's gender (accounts from before gender was asked). */
+    public function setGender(Request $request, User $student): RedirectResponse
+    {
+        $this->ensureStudent($student);
+        $data = $request->validate(['gender' => ['required', Rule::in(User::GENDERS)]]);
+        $before = $student->gender;
+        $student->forceFill(['gender' => $data['gender']])->save();
+        $this->audit->log('student.gender_set', $student, ['gender' => $before], ['gender' => $data['gender']]);
+
+        return back()->with('success', __('students.gender_saved', ['name' => $student->display_name]));
+    }
+
+    /** Set the gender of the ticked students at once. */
+    public function bulkGender(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'student_ids' => ['required', 'array', 'min:1'],
+            'student_ids.*' => ['integer'],
+            'gender' => ['required', Rule::in(User::GENDERS)],
+        ]);
+        $count = User::query()->students()->whereIn('id', $data['student_ids'])->update(['gender' => $data['gender']]);
+        $this->audit->log('student.bulk_gender_set', after: ['students' => $count, 'gender' => $data['gender']]);
+
+        return back()->with('success', __('students.bulk_gender_saved', ['n' => bn($count)]));
     }
 
     public function create(): View

@@ -46,13 +46,13 @@ class PasswordResetController extends Controller
         RateLimiter::hit($key, 3600);
 
         $user = $this->resolveUser($data['identifier']);
-        $eligible = $user && $user->isActive() && filled($user->email);
+        $eligible = $user && $user->isActive() && filled($user->resetAddress());
 
         $request->session()->put(self::SESSION, ['user_id' => $eligible ? $user->id : null]);
 
-        if ($eligible && $this->codes->cooldown(EmailCode::RESET, $user->email) === 0) {
+        if ($eligible && $this->codes->cooldown(EmailCode::RESET, $user->resetAddress()) === 0) {
             try {
-                $this->codes->issue(EmailCode::RESET, $user->email, $user->name, $user->id);
+                $this->codes->issue(EmailCode::RESET, $user->resetAddress(), $user->name, $user->id);
             } catch (\Throwable $e) {
                 // Never tell the visitor (that would confirm the account); never log the address.
                 Log::warning('Password reset code could not be sent', ['user_id' => $user->id, 'error' => $e::class]);
@@ -73,8 +73,8 @@ class PasswordResetController extends Controller
         $code = (string) $request->query('token');
         $account = $emailCode->user_id ? User::query()->find($emailCode->user_id) : null;
 
-        if (! $account || ! $account->isActive() || ! filled($account->email)
-            || mb_strtolower($account->email) !== $emailCode->email
+        if (! $account || ! $account->isActive() || ! filled($account->resetAddress())
+            || $account->resetAddress() !== $emailCode->email
             || ! $this->codes->peek($emailCode, EmailCode::RESET, $code)) {
             return redirect()->route('password.request')->withErrors(['identifier' => __('auth.reset_link_dead')]);
         }
@@ -156,8 +156,8 @@ class PasswordResetController extends Controller
         $data = $request->validate(['code' => ['required', 'string', 'max:20']]);
         $account = $state['user_id'] ? User::query()->find($state['user_id']) : null;
 
-        $result = ($account && $account->isActive() && filled($account->email))
-            ? $this->codes->check(EmailCode::RESET, $account->email, $data['code'])
+        $result = ($account && $account->isActive() && filled($account->resetAddress()))
+            ? $this->codes->check(EmailCode::RESET, $account->resetAddress(), $data['code'])
             : 'wrong';
 
         if ($result !== 'ok') {
@@ -191,8 +191,8 @@ class PasswordResetController extends Controller
         if ($viaTemp) {
             $result = self::tempLinkStillValid($account, $state['temp']) ? 'ok' : 'expired';
         } else {
-            $result = ($account && $account->isActive() && filled($account->email))
-                ? $this->codes->verify(EmailCode::RESET, $account->email, $code)
+            $result = ($account && $account->isActive() && filled($account->resetAddress()))
+                ? $this->codes->verify(EmailCode::RESET, $account->resetAddress(), $code)
                 : 'wrong';
         }
 
@@ -232,9 +232,14 @@ class PasswordResetController extends Controller
         $identifier = trim($identifier);
 
         if (str_contains($identifier, '@')) {
-            return User::query()->where('email', $identifier)->first();
+            $email = mb_strtolower($identifier);
+
+            return User::query()->whereRaw('LOWER(email) = ?', [$email])->first()
+                ?? User::query()->whereRaw('LOWER(recovery_email) = ?', [$email])->first();
         }
 
-        return User::query()->where('roll', User::normaliseRoll($identifier))->first();
+        // A staff login name (users.email without "@", e.g. "superadmin"), as on the login screen; else a student roll.
+        return User::query()->where('email', $identifier)->whereDoesntHave('roles', fn ($q) => $q->where('name', \App\Models\Role::STUDENT))->first()
+            ?? User::query()->where('roll', User::normaliseRoll($identifier))->first();
     }
 }

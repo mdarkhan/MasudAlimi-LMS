@@ -38,6 +38,19 @@ class User extends Authenticatable
 
     public const GENDERS = [self::GENDER_FEMALE, self::GENDER_MALE];
 
+    /**
+     * Where a password-reset code goes (owner 2026-12-21): the account's email when it is a real address; for staff
+     * whose users.email is a login name (no "@"), the verified recovery_email they set on their account page.
+     */
+    public function resetAddress(): ?string
+    {
+        if (str_contains((string) $this->email, '@')) {
+            return mb_strtolower((string) $this->email);
+        }
+
+        return filled($this->recovery_email) ? mb_strtolower((string) $this->recovery_email) : null;
+    }
+
     public const STATUS_SUSPENDED = 'suspended';
 
     public const STATUS_ARCHIVED = 'archived';
