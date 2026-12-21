@@ -99,32 +99,18 @@ class ZakatCalculatorServiceTest extends TestCase
         $this->assertSame('cash_goods', $this->zakat->calculate([])['rule']);
     }
 
-    public function test_the_visitors_chosen_case_decides_the_nisab(): void
+    public function test_the_case_always_follows_the_assets_and_cannot_be_picked(): void
     {
-        // Gold alone, but the visitor picks case 3: the silver Nisab applies → due.
-        $r = $this->zakat->calculate(['gold_value' => '559872'], [], [], 'metal_mixed');
-        $this->assertSame(['silver', 'metal_mixed'], [$r['basis'], $r['rule']]);
-        $this->assertSame('61236.00', $r['nisab']);
-        $this->assertTrue($r['nisab_reached']);
-
-        // Cash, but the visitor picks case 1: the gold Nisab applies → not due.
-        $g = $this->zakat->calculate(['cash' => '100000'], [], [], 'gold_only');
-        $this->assertSame(['gold', 'gold_only'], [$g['basis'], $g['rule']]);
-        $this->assertFalse($g['nisab_reached']);
-
-        // Anything unknown (the old 'auto' / 'gold' / 'silver' values) falls back to the matching case.
-        $this->assertSame('gold_only', $this->zakat->calculate(['gold_value' => '559872'], [], [], 'auto')['rule']);
-        $this->assertSame('cash_goods', $this->zakat->calculate(['cash' => '1'], [], [], 'gold')['rule']);
-    }
-
-    public function test_the_form_offers_the_four_cases_and_rejects_an_unknown_one(): void
-    {
+        // Gold alone: case 1 (gold Nisab) even when a different case is posted — the choice is ignored.
         $this->post(route('zakat.calculate'), ['gold_value' => '559872', 'basis' => 'silver_only'])
-            ->assertOk()->assertSee(__('zakat.rule_silver_only'));
-        $this->post(route('zakat.calculate'), ['cash' => '1', 'basis' => 'silver'])->assertSessionHasErrors('basis');
+            ->assertOk()->assertSee(__('zakat.rule_gold_only'))->assertViewHas('result', fn ($r) => $r['rule'] === 'gold_only');
+        $this->post(route('zakat.calculate'), ['cash' => '1', 'basis' => 'whatever'])->assertOk()->assertSessionHasNoErrors();
+
+        // The four cases are shown, but there is nothing to choose: no radio buttons, no `basis` field.
         $page = $this->get(route('zakat.index'))->assertOk()->assertDontSee('চান্দ্র')->assertDontSee('স্বয়ংক্রিয় (সম্পদ অনুযায়ী)')->assertDontSee('নম্বর অপশন');
+        $page->assertDontSee('name="basis"', false);
         foreach (ZakatCalculatorService::NISAB_OPTIONS as $opt) {
-            $page->assertSee('value="'.$opt.'"', false)->assertSee(__('zakat.opt_'.$opt.'_desc'));
+            $page->assertSee(__('zakat.opt_'.$opt.'_desc'));
         }
     }
 
@@ -218,5 +204,37 @@ class ZakatCalculatorServiceTest extends TestCase
             ->assertSee('printSheet()', false);
 
         $this->withSession(['locale' => 'en'])->get(route('zakat.index'))->assertOk()->assertSee('Zakat Statement');
+    }
+
+    public function test_advance_zakat_comes_off_the_zakat_not_the_wealth(): void
+    {
+        // 100,000 net → 2,500 Zakat; 1,000 paid in advance → 1,500 still due. Net and Nisab are untouched.
+        $r = $this->zakat->calculate(['cash' => '100000'], [], [], '1000');
+        $this->assertSame('100000.00', $r['net']);
+        $this->assertSame('2500.00', $r['zakat']);
+        $this->assertSame('1000.00', $r['advance']);
+        $this->assertSame('0.00', $r['advance_left']);
+        $this->assertSame('1500.00', $r['due']);
+
+        // More than this year's Zakat: nothing due, the rest carries to next year.
+        $over = $this->zakat->calculate(['cash' => '100000'], [], [], '4000');
+        $this->assertSame('2500.00', $over['advance']);
+        $this->assertSame('1500.00', $over['advance_left']);
+        $this->assertSame('0.00', $over['due']);
+
+        // Below the Nisab: no Zakat, so the whole advance carries forward.
+        $below = $this->zakat->calculate(['cash' => '50000'], [], [], '700');
+        $this->assertSame('0.00', $below['due']);
+        $this->assertSame('700.00', $below['advance_left']);
+
+        // Garbage never corrupts the maths.
+        $this->assertSame('2500.00', $this->zakat->calculate(['cash' => '100000'], [], [], '-50')['due']);
+    }
+
+    public function test_the_form_posts_the_advance_and_shows_the_adjusted_amount(): void
+    {
+        $this->post(route('zakat.calculate'), ['cash' => '100000', 'advance_paid' => '1000'])->assertOk()
+            ->assertSee(__('zakat.advance_paid'))->assertSee(__('zakat.zakat_amount'))->assertSee('১,৫০০.০০');
+        $this->post(route('zakat.calculate'), ['cash' => '100000', 'advance_paid' => '-1'])->assertSessionHasErrors('advance_paid');
     }
 }

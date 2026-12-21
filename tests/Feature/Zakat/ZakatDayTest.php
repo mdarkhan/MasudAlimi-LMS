@@ -87,11 +87,10 @@ class ZakatDayTest extends TestCase
         $this->assertSame(5, $after['days_since']);
         $this->assertGreaterThan(340, $after['days_until']);
 
-        // A date still ahead: the Zakat day is that date itself, nothing "since".
-        $ahead = $this->days->describe(CarbonImmutable::parse('2027-01-10'), CarbonImmutable::parse('2027-01-01'));
-        $this->assertSame(9, $ahead['days_until']);
-        $this->assertNull($ahead['previous']);
-        $this->assertNull($ahead['previous_hijri']);
+        $this->assertTrue($tenBefore['first_year']);
+        $this->assertFalse($onDay['first_year']);
+        $this->assertFalse($after['first_year']);
+        $this->assertSame(1, $this->days->describe($picked, $anniversary->addDay())['days_since']);
 
         // The card shows Hijri dates: the recurring day (no year) and the last one.
         $this->assertSame($this->days->hijriDayMonth($h), $after['day_label']);
@@ -104,6 +103,34 @@ class ZakatDayTest extends TestCase
             ->assertJsonStructure(['hijri', 'day_label', 'next_hijri', 'previous_hijri', 'days_until', 'is_today']);
         $this->getJson(route('zakat.day.info', ['date' => 'yesterday']))->assertStatus(422);
         $this->getJson(route('zakat.day.info', ['date' => '2099-01-01']))->assertStatus(422);
+        // The Zakat year starts today or earlier — never a future date (owner 2026-12-21).
+        $this->getJson(route('zakat.day.info', ['date' => now()->addDay()->toDateString()]))->assertStatus(422);
+        $this->getJson(route('zakat.day.info', ['date' => now()->toDateString()]))->assertOk()->assertJson(['first_year' => true]);
+        $this->actingAs($this->makeStudent())->post(route('zakat.day.save'), ['date' => now()->addDay()->toDateString()])
+            ->assertSessionHasErrors('date');
+    }
+
+    public function test_within_the_first_hijri_year_no_zakat_is_due_yet(): void
+    {
+        $picked = CarbonImmutable::parse('2024-03-20');
+        $h = $this->calendar->hijriOfDate($picked);
+        $anniversary = $this->calendar->nextHijriDate($h['month'], $h['day'], $picked->addDay());
+
+        // A month in: the first year is running, the Zakat day is the anniversary, nothing "since".
+        $month = $this->days->describe($picked, $picked->addDays(30));
+        $this->assertTrue($month['first_year']);
+        $this->assertNull($month['previous']);
+        $this->assertSame((int) $picked->addDays(30)->diffInDays($anniversary), $month['days_until']);
+
+        // Picked today: the start of the Zakat year is not itself a Zakat day.
+        $same = $this->days->describe($picked, $picked->setTime(10, 0));
+        $this->assertTrue($same['first_year']);
+        $this->assertFalse($same['is_today']);
+        $this->assertGreaterThan(350, $same['days_until']);
+
+        // The card explains it, with the hadith, and that advance Zakat is allowed.
+        $this->get(route('zakat.index'))->assertOk()
+            ->assertSee(__('zakat.day_first_title'))->assertSee('ইবনে মাজাহ, ১৭৯২')->assertSee('আবু দাউদ, ১৬২৪');
     }
 
     public function test_a_signed_in_user_saves_and_removes_their_zakat_day(): void

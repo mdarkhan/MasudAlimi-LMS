@@ -22,6 +22,9 @@ use Illuminate\Support\Facades\Mail;
  *
  *   describe()  the picked date in Hijri, the next Zakat day and how many days are left, the last one and how
  *               long ago it was. Used by the calculator card (guests too) and the student page. Nothing is stored.
+ *               While the first Hijri year since the picked date has not passed (`first_year`, owner 2026-12-21),
+ *               no Zakat is due yet — the card says so and that advance Zakat is allowed. The picked date can never be
+ *               in the future (the start of the Zakat year is today or earlier).
  *   save()      a signed-in user keeps their Zakat day and reminder choices (no amount is ever stored).
  *   run()       the hourly sweep: bell (+ push, via NotificationService) and email reminders N days before and
  *               on the day, once each per year (the zakat_day_sends unique key), never before 08:00 Dhaka.
@@ -45,7 +48,7 @@ class ZakatDayService
      * @return array{
      *     picked: string, hijri: string, hijri_day: int, hijri_month: int,
      *     next: string, next_hijri: string, days_until: int,
-     *     previous: ?string, days_since: ?int, is_today: bool
+     *     previous: ?string, days_since: ?int, is_today: bool, first_year: bool
      * }
      */
     public function describe(CarbonImmutable $picked, ?CarbonImmutable $now = null): array
@@ -56,12 +59,16 @@ class ZakatDayService
 
         $next = $this->nextZakatDay($h['month'], $h['day'], $picked, $today);
 
-        // The last Zakat day on or before today (none if the picked date is still ahead). A Hijri year is
-        // 354/355 days, so starting 355 days back always finds it.
+        // The last Zakat day on or before today — never the picked date itself, which starts the Zakat year
+        // (none while the first year is running). A Hijri year is 354/355 days, so the walk takes at most two steps.
         $previous = null;
         if ($picked <= $today) {
-            $candidate = $this->calendar->nextHijriDate($h['month'], $h['day'], $today->subDays(355));
-            $previous = $candidate <= $today && $candidate >= $picked ? $candidate : null;
+            $from = $today->subDays(356);
+            $candidate = $this->calendar->nextHijriDate($h['month'], $h['day'], $from > $picked ? $from : $picked->addDay());
+            while ($candidate <= $today) {
+                $previous = $candidate;
+                $candidate = $this->calendar->nextHijriDate($h['month'], $h['day'], $candidate->addDay());
+            }
         }
 
         return [
@@ -78,13 +85,20 @@ class ZakatDayService
             'previous_hijri' => $previous ? $this->hijriLabel($this->calendar->hijriOfDate($previous)) : null,
             'days_since' => $previous ? (int) $previous->diffInDays($today) : null,
             'is_today' => $next->equalTo($today),
+            // The first full Hijri year since the picked date is still running: no Zakat is due yet.
+            'first_year' => $previous === null && $next > $today,
         ];
     }
 
-    /** The next Zakat day on or after today (and never before the picked date itself). */
+    /**
+     * The next Zakat day on or after today. Always AFTER the picked date: the day the Zakat year begins is not itself
+     * a Zakat day — the first one is a full Hijri year later.
+     */
     public function nextZakatDay(int $month, int $day, CarbonImmutable $picked, CarbonImmutable $today): CarbonImmutable
     {
-        return $this->calendar->nextHijriDate($month, $day, $picked > $today ? $picked : $today);
+        $from = $picked->startOfDay()->addDay();
+
+        return $this->calendar->nextHijriDate($month, $day, $from > $today ? $from : $today);
     }
 
     /** @param list<int|string> $remindDays */

@@ -48,14 +48,18 @@
         /* Four equal cells (owner): the text wraps inside its own cell, nothing sizes to its content. */
         #zakat-sheet .zp-meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: .25mm solid #DCE3DE; border-radius: 2.5mm; overflow: hidden; }
         #zakat-sheet .zp-meta { --zp-mx: calc(2mm / max(1, var(--zp-zoom, 1))); }
-        #zakat-sheet .zp-meta > div { padding: 2.4mm var(--zp-mx); border-inline-start: .25mm solid #DCE3DE; line-height: 1.32; }
+        #zakat-sheet .zp-meta > div { padding: 2.2mm var(--zp-mx) 2.4mm; border-inline-start: .25mm solid #DCE3DE; line-height: 1.4; }
         #zakat-sheet .zp-meta > div:first-child { border-inline-start: 0; }
-        /* Each cell's heading is a tinted strip, so the four headings read as headings. */
-        #zakat-sheet .zp-meta .zp-k { margin: -2.4mm calc(-1 * var(--zp-mx)) 1.6mm; padding: 1.2mm var(--zp-mx); background: #EEF5F1; color: #0B573F;
-            font-weight: 800; font-size: calc(9.2pt / max(1, var(--zp-zoom, 1))); border-bottom: .25mm solid #DCE3DE; white-space: nowrap; }
+        /* Each cell's heading is a tinted strip, so the four headings read as headings. Weights and sizes match the
+           asset group headings and lines below (owner 2026-12-21: the cells looked heavy and crowded). */
+        #zakat-sheet .zp-meta .zp-k { margin: -2.2mm calc(-1 * var(--zp-mx)) 1.5mm; padding: 1.1mm var(--zp-mx); background: #EEF5F1; color: #0B573F;
+            font-weight: 700; font-size: calc(8.9pt / max(1, var(--zp-zoom, 1))); border-bottom: .25mm solid #DCE3DE; white-space: nowrap; }
         /* When the body is zoomed UP to fill the page, these stay at their own size, so the Nisab cell keeps to three lines. */
-        #zakat-sheet .zp-meta .zp-v { font-size: calc(11pt / max(1, var(--zp-zoom, 1))); }
-        #zakat-sheet .zp-meta .zp-s { font-size: calc(9.2pt / max(1, var(--zp-zoom, 1))); margin-top: .3mm; }
+        #zakat-sheet .zp-meta .zp-v { font-size: calc(9.8pt / max(1, var(--zp-zoom, 1))); font-weight: 700; }
+        #zakat-sheet .zp-meta .zp-s { font-size: calc(8.8pt / max(1, var(--zp-zoom, 1))); font-weight: 400; margin-top: .4mm; }
+        #zakat-sheet .zp-meta .zp-pr { display: flex; justify-content: space-between; gap: 2mm; font-size: calc(9.3pt / max(1, var(--zp-zoom, 1))); }
+        #zakat-sheet .zp-meta .zp-pr + .zp-pr { margin-top: .5mm; }
+        #zakat-sheet .zp-meta .zp-pr b { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
         #zakat-sheet .zp-k { display: block; font-size: 8pt; color: #3B4842; font-weight: 600; }
         #zakat-sheet .zp-v { display: block; font-weight: 800; font-size: 10pt; color: #1F2A26; }
         /* Second lines under a value (Hijri date, rate, Nisab measure): dark ink so they print clearly. */
@@ -65,6 +69,8 @@
         #zakat-sheet .zp-cols { display: grid; grid-template-columns: 1fr 1fr; column-gap: 6mm; row-gap: 4mm; margin-top: 5mm; align-items: stretch; }
         #zakat-sheet .zp-wide { grid-column: 1 / -1; }
         #zakat-sheet .zp-assets { margin-top: 5mm; }
+        /* Assets and debts each sit in a light frame, like the summary (owner 2026-12-21), so each section reads as one. */
+        #zakat-sheet .zp-box { border: .25mm solid #DCE3DE; border-radius: 2.5mm; padding: 2.5mm 3.2mm 3mm; }
         #zakat-sheet .zp-flow { column-count: 2; column-gap: 6mm; }
         #zakat-sheet .zp-g { break-inside: avoid; margin-bottom: 2mm; }
         #zakat-sheet .zp-g .h { display: flex; justify-content: space-between; gap: 2mm; background: #EEF5F1; color: #0B573F; font-weight: 800; font-size: 8.9pt; padding: 1mm 2mm; border-radius: 1.2mm; }
@@ -184,7 +190,7 @@
                 <div><span class="zp-k">{{ __('zakat.p_nisab_basis') }}</span><span class="zp-v" x-text="printOption()"></span><span class="zp-s" x-text="nisabLabel().replace(/^(নিসাব|Nisab):\s*/, '')"></span></div>
                 <div><span class="zp-k">{{ __('zakat.p_prices') }}</span>
                     @foreach (['gold', 'silver'] as $m)
-                        @if ($sellVori[$m])<span class="zp-v">{{ $metalName[$m] }}: {{ $sellVori[$m] }}</span>@endif
+                        @if ($sellVori[$m])<span class="zp-pr"><span>{{ $metalName[$m] }}</span><b>{{ $sellVori[$m] }}</b></span>@endif
                     @endforeach
                     @if (! $sellVori['gold'] && ! $sellVori['silver'])<span class="zp-v">—</span>@endif
                 </div>
@@ -192,7 +198,7 @@
 
             {{-- Assets: full width in two flowing columns (fits one A4 page even with every line filled); each
                  group heading carries its own subtotal. --}}
-            <section class="zp-assets">
+            <section class="zp-assets zp-box">
                 <h3><span class="zp-num">{{ bn(1) }}</span>{{ __('zakat.p_assets') }}</h3>
                 <template x-if="printGroups().length === 0"><div class="zp-empty">{{ __('zakat.p_no_assets') }}</div></template>
                 <template x-if="printGroups().length > 0">
@@ -213,7 +219,7 @@
             </section>
 
             <div class="zp-cols">
-                <section>
+                <section class="zp-box">
                     <h3><span class="zp-num">{{ bn(2) }}</span>{{ __('zakat.p_debts') }}</h3>
                     <template x-if="printDebts().length === 0"><div class="zp-empty">{{ __('zakat.p_no_debts') }}</div></template>
                     <template x-if="printDebts().length > 0">
@@ -233,6 +239,12 @@
                     <div class="r net"><span>{{ __('zakat.net') }}</span><b x-text="cur(net)"></b></div>
                     <div class="r"><span x-text="nisabLabel()"></span><b x-text="nisab === null ? '—' : cur(nisab, 0)"></b></div>
                     <div class="r"><span>{{ __('zakat.p_status') }}</span><span :class="reached() ? 'zp-ok' : 'zp-no'" x-text="reached() ? @js(__('zakat.reached')) : @js(__('zakat.below'))"></span></div>
+                    <template x-if="advance > 0">
+                        <div>
+                            <div class="r"><span>{{ __('zakat.zakat_amount') }}</span><b x-text="cur(zakat)"></b></div>
+                            <div class="r"><span>{{ __('zakat.advance_used') }}</span><b x-text="'− ' + cur(advanceUsed)"></b></div>
+                        </div>
+                    </template>
                     <div class="zp-rule" x-show="gross > 0" x-text="ruleText()"></div>
                 </div>
 
@@ -248,6 +260,7 @@
                     <div class="l">{{ __('zakat.p_due') }}</div>
                     <div class="a" x-text="cur(due)"></div>
                     <div class="s" x-text="rateLine()"></div>
+                    <div class="s" x-show="advanceLeft > 0" x-text="advanceLeftText()" style="margin-top:.8mm"></div>
                 </div>
             </div>
 

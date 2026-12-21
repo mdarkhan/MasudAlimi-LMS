@@ -13,6 +13,7 @@
         't' => [
             'left' => __('zakat.day_left', ['n' => '__N__']),
             'since' => __('zakat.day_since', ['date' => '__D__', 'n' => '__N__']),
+            'firstDue' => __('zakat.day_first_due', ['date' => '__D__', 'n' => '__N__']),
             'error' => __('zakat.day_error'),
         ],
     ];
@@ -42,7 +43,7 @@
         <div>
             <label for="zakat-day-date" class="block text-sm font-semibold text-ink mb-1.5">{{ __('zakat.day_date') }}</label>
             <input id="zakat-day-date" type="date" x-ref="date" value="{{ $zd?->picked_date?->toDateString() }}"
-                   max="{{ now()->addYear()->toDateString() }}" min="1950-01-01" x-on:change="pick($event.target.value)"
+                   max="{{ now()->toDateString() }}" min="1950-01-01" x-on:change="pick($event.target.value)"
                    data-calendar="hijri" data-hijri-offset="{{ $zdOffset }}" data-hijri-months="{{ json_encode($zdHijriMonths, JSON_UNESCAPED_UNICODE) }}"
                    class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink">
             <p x-show="date" x-cloak class="text-xs text-muted mt-1.5">{{ __('zakat.day_greg_of') }} <span class="font-semibold text-ink" x-text="gregText()"></span></p>
@@ -57,10 +58,24 @@
                 <div>
                     <p class="text-xs text-muted">{{ __('zakat.day_your_day') }}</p>
                     <p class="text-lg font-black text-ink leading-tight" x-text="info.day_label"></p>
-                    <p class="mt-2 text-2xl font-black text-brand-strong leading-tight" x-text="info.is_today ? @js(__('zakat.day_today')) : leftText(info.days_until)"></p>
-                    <p class="text-sm text-ink mt-1">{{ __('zakat.day_next') }} <span class="font-semibold" x-text="info.next_hijri"></span></p>
-                    <p class="text-xs text-muted mt-1" x-show="info.previous_hijri && !info.is_today" x-text="sinceText(info.previous_hijri, info.days_since)"></p>
-                    <p class="text-xs text-ink mt-3 rounded-lg bg-brand-tint/60 px-2.5 py-2 leading-relaxed">{{ __('zakat.day_wealth_note') }}</p>
+                    {{-- The first Hijri year since the picked date is still running (owner 2026-12-21): no Zakat is due yet,
+                         but it may be paid in advance and set against the Zakat when the year is complete. --}}
+                    <template x-if="info.first_year">
+                        <div class="mt-2">
+                            <p class="text-lg font-black text-amber-800 dark:text-amber-300 leading-snug">{{ __('zakat.day_first_title') }}</p>
+                            <p class="text-sm text-ink mt-1" x-text="firstDueText(info.next_hijri, info.days_until)"></p>
+                            <p class="text-sm text-ink mt-3 leading-relaxed">{{ __('zakat.day_first_body') }}</p>
+                            <p class="text-sm text-ink mt-2 rounded-lg bg-brand-tint/60 px-2.5 py-2 leading-relaxed">{{ __('zakat.day_first_advance') }}</p>
+                        </div>
+                    </template>
+                    <template x-if="!info.first_year">
+                        <div>
+                            <p class="mt-2 text-2xl font-black text-brand-strong leading-tight" x-text="info.is_today ? @js(__('zakat.day_today')) : leftText(info.days_until)"></p>
+                            <p class="text-sm text-ink mt-1">{{ __('zakat.day_next') }} <span class="font-semibold" x-text="info.next_hijri"></span></p>
+                            <p class="text-xs text-muted mt-1" x-show="info.previous_hijri && !info.is_today" x-text="sinceText(info.previous_hijri, info.days_since)"></p>
+                            <p class="text-xs text-ink mt-3 rounded-lg bg-brand-tint/60 px-2.5 py-2 leading-relaxed">{{ __('zakat.day_wealth_note') }}</p>
+                        </div>
+                    </template>
                 </div>
             </template>
         </div>
@@ -157,6 +172,7 @@
                 },
                 num(n) { return boot.en ? String(n) : String(n).replace(/[0-9]/g, c => '০১২৩৪৫৬৭৮৯'[c]); },
                 leftText(n) { return boot.t.left.replace('__N__', this.num(n)); },
+                firstDueText(d, n) { return boot.t.firstDue.replace('__D__', d).replace('__N__', this.num(n)); },
                 sinceText(d, n) { return boot.t.since.replace('__D__', d).replace('__N__', this.num(n)); },
             };
         };

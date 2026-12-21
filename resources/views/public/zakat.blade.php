@@ -27,15 +27,13 @@
     ];
     $assetKeys = array_merge(...array_values($assetGroups));
     $values = [];
-    foreach ([...$assetKeys, ...$liabilityKeys] as $k) {
+    foreach ([...$assetKeys, ...$liabilityKeys, 'advance_paid'] as $k) {
         $values[$k] = (float) $val($k) ?: 0;
     }
 
     $boot = [
         'currency' => $currency,
         'rate' => (float) $constants['rate'],
-        // The visitor's Nisab case after a server post (null = follow the entered assets until they pick one).
-        'option' => in_array($picked = old('basis', $old['basis'] ?? null), $nisabOptions, true) ? $picked : null,
         'options' => $nisabOptions,
         'goldNisab' => $goldNisab,       // server-computed (selling price) strings, or null
         'silverNisab' => $silverNisab,
@@ -179,12 +177,15 @@
                     <fieldset class="mt-5">
                         <legend class="font-semibold text-ink">{{ __('zakat.basis') }}</legend>
                         <p class="text-xs text-muted mt-0.5">{{ __('zakat.basis_hint') }}</p>
-                        @php $opt0 = $boot['option'] ?? ($server['rule'] ?? null); @endphp
-                        <div class="mt-3 grid gap-2.5 sm:grid-cols-2">
+                        {{-- Display only (owner 2026-12-21): the case is chosen from the entered assets and cannot be picked by hand. --}}
+                        @php $opt0 = $server && (float) $server['gross'] > 0 ? $server['rule'] : null; @endphp
+                        <ul class="mt-3 grid gap-2.5 sm:grid-cols-2" role="list">
                             @foreach ($nisabOptions as $i => $opt)
-                                <label class="flex gap-3 rounded-xl border p-3.5 cursor-pointer transition-colors border-line bg-surface hover:border-brand/50 has-[:checked]:border-brand has-[:checked]:bg-brand-tint/60 has-[:checked]:ring-1 has-[:checked]:ring-brand">
-                                    <input type="radio" name="basis" value="{{ $opt }}" class="sr-only peer" x-on:change="option = '{{ $opt }}'" :checked="selected === '{{ $opt }}'" @checked($opt0 === $opt)>
-                                    <span class="grid place-items-center w-5 h-5 mt-0.5 rounded-full shrink-0 border-2 border-line peer-checked:border-brand peer-checked:bg-brand peer-checked:shadow-[inset_0_0_0_3px_var(--color-card)]" aria-hidden="true"></span>
+                                <li class="flex gap-3 rounded-xl border p-3.5 transition-colors {{ $opt0 === $opt ? 'border-brand bg-brand-tint/60 ring-1 ring-brand' : 'border-line bg-surface opacity-70' }}"
+                                    :class="selected === '{{ $opt }}' ? 'border-brand bg-brand-tint/60 ring-1 ring-brand' : 'border-line bg-surface opacity-70'"
+                                    :aria-current="selected === '{{ $opt }}' ? 'true' : null">
+                                    <span class="grid place-items-center w-5 h-5 mt-0.5 rounded-full shrink-0 border-2 {{ $opt0 === $opt ? 'border-brand bg-brand shadow-[inset_0_0_0_3px_var(--color-card)]' : 'border-line' }}"
+                                          :class="selected === '{{ $opt }}' ? 'border-brand bg-brand shadow-[inset_0_0_0_3px_var(--color-card)]' : 'border-line'" aria-hidden="true"></span>
                                     <span class="min-w-0">
                                         <span class="flex items-center gap-1.5 font-bold text-ink leading-snug">
                                             @if ($opt === 'gold_only')<svg viewBox="0 0 40 40" class="w-4 h-4 shrink-0" aria-hidden="true"><use href="#zc-coin-gold"/></svg>@else<svg viewBox="0 0 40 40" class="w-4 h-4 shrink-0" aria-hidden="true"><use href="#zc-coin-silver"/></svg>@endif
@@ -193,12 +194,12 @@
                                         <span class="block text-xs text-muted mt-1 leading-relaxed">{{ __('zakat.opt_'.$opt.'_desc') }}</span>
                                         <span class="flex flex-wrap gap-1.5 mt-1.5">
                                             <span class="rounded-full bg-card border border-line px-2 py-0.5 text-[0.7rem] font-semibold text-brand-strong">{{ __($opt === 'gold_only' ? 'zakat.opt_nisab_gold' : 'zakat.opt_nisab_silver') }}</span>
-                                            <span x-show="matched === '{{ $opt }}' && gross > 0" x-cloak class="inline-flex items-center gap-1 rounded-full bg-brand text-brand-ink px-2 py-0.5 text-[0.7rem] font-bold"><x-ui.icon name="check" class="w-3 h-3" />{{ __('zakat.opt_matches') }}</span>
+                                            <span x-show="selected === '{{ $opt }}'" @if ($opt0 !== $opt) x-cloak @endif class="inline-flex items-center gap-1 rounded-full bg-brand text-brand-ink px-2 py-0.5 text-[0.7rem] font-bold"><x-ui.icon name="check" class="w-3 h-3" />{{ __('zakat.opt_selected') }}</span>
                                         </span>
                                     </span>
-                                </label>
+                                </li>
                             @endforeach
-                        </div>
+                        </ul>
                     </fieldset>
                 </x-ui.card>
 
@@ -276,6 +277,12 @@
                                 </x-ui.field>
                             @endforeach
                         </div>
+                        {{-- Advance Zakat (owner 2026-12-21): not a debt — it comes off the Zakat, not off the wealth. --}}
+                        <div class="mt-5 pt-4 border-t border-dashed border-line">
+                            <x-ui.field :label="__('zakat.advance_paid')" name="advance_paid" :hint="__('zakat.advance_paid_hint')">
+                                <x-ui.input type="number" step="0.01" min="0" name="advance_paid" x-model.number="v.advance_paid" value="{{ $val('advance_paid') }}" placeholder="0" inputmode="decimal" />
+                            </x-ui.field>
+                        </div>
                     </x-ui.card>
                 </div>
 
@@ -333,11 +340,18 @@
                         <p class="mt-2 font-semibold" :class="reached() ? 'text-brand' : 'text-muted'" x-text="reached() ? @js(__('zakat.reached')) : @js(__('zakat.below'))">{{ $server ? ($server['nisab_reached'] ? __('zakat.reached') : __('zakat.below')) : __('zakat.below') }}</p>
                     </div>
 
+                    @php $adv0 = (float) ($server['advance'] ?? 0) > 0; @endphp
+                    <dl class="mt-3 pt-3 border-t border-line space-y-1.5 text-sm" x-show="advance > 0" @if (! $adv0) x-cloak @endif>
+                        <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('zakat.zakat_amount') }}</dt><dd class="tabular-nums text-end" x-text="cur(zakat)">{{ $money($server['zakat'] ?? 0) }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('zakat.advance_used') }}</dt><dd class="tabular-nums text-end" x-text="'− ' + cur(advanceUsed)">− {{ $money($server['advance'] ?? 0) }}</dd></div>
+                    </dl>
+
                     <div class="mt-4 rounded-xl bg-card border border-line p-4 text-center">
                         <p class="text-xs text-muted">{{ __('zakat.due') }}</p>
                         <p class="text-3xl font-black text-brand tabular-nums break-all" x-text="cur(due)">{{ $money($server['due'] ?? 0) }}</p>
                         <p class="text-xs text-muted mt-1" x-text="rateLine()">{{ __('zakat.rate_line', ['rate' => bn('2.5%')]) }}</p>
                     </div>
+                    <p class="mt-2 text-xs text-ink rounded-lg bg-brand-tint/60 px-2.5 py-2 leading-relaxed" x-show="advanceLeft > 0" x-cloak x-text="advanceLeftText()"></p>
                 </x-ui.card>
 
                 <p class="text-xs text-muted leading-relaxed px-1">{{ __('zakat.disclaimer') }}</p>
@@ -376,10 +390,8 @@
                 v: Object.assign({}, boot.values),
                 w: { gold: blank(), silver: blank() },
                 k: { gold: boot.nisabKarat.gold, silver: boot.nisabKarat.silver },
-                option: boot.option,   // the visitor's own pick; null = follow the assets
-                // Whenever the kind of assets entered changes, the basis follows them again (owner 2026-12-20).
+                // The Nisab case always follows the entered assets; it cannot be picked by hand (owner 2026-12-21).
                 init() {
-                    this.$watch('matched', () => { this.option = null; });
                     // The Zakat day picked in the card below (_zakat_day), shown on the printed statement.
                     window.addEventListener('zakat-day', (e) => { this.printDay = e.detail; });
                 },
@@ -403,8 +415,8 @@
                     if (g || s) return 'metal_mixed';
                     return 'cash_goods';
                 },
-                get selected() { return this.option || (this.gross > 0 ? this.matched : null); },
-                get rule() { return this.selected || this.matched; },
+                get selected() { return this.gross > 0 ? this.matched : null; },
+                get rule() { return this.matched; },
                 get basis() { return this.rule === 'gold_only' ? 'gold' : 'silver'; },
                 // The site's price always wins; the visitor's own selling price (for that metal) is a fallback for this calculation only.
                 get nisab() {
@@ -415,7 +427,13 @@
                 },
                 get rate() { return this._b.rate; },
                 reached() { return this.nisab !== null && this.net > 0 && this.net >= this.nisab; },
-                get due() { return this.reached() ? this.net * this.rate : 0; },
+                get zakat() { return this.reached() ? this.net * this.rate : 0; },
+                // Advance Zakat comes off the Zakat (not the wealth); any surplus carries to next year. Mirrors the service.
+                get advance() { return this.num(this.v.advance_paid); },
+                get advanceUsed() { return Math.min(this.advance, this.zakat); },
+                get advanceLeft() { return Math.max(0, this.advance - this.advanceUsed); },
+                get due() { return Math.max(0, this.zakat - this.advanceUsed); },
+                advanceLeftText() { return @js(__('zakat.advance_left', ['amount' => '__A__'])).replace('__A__', this.cur(this.advanceLeft)); },
                 ratesMissing() { return this.nisab === null; },
 
                 filled(group) { return (this._b.groups[group] || []).filter(k => this.num(this.v[k]) > 0).length; },

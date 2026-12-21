@@ -33,7 +33,7 @@ class ZakatController extends Controller
             $request->assets(),
             $request->liabilities(),
             $request->customRates(),
-            $request->input('basis'),
+            $request->input('advance_paid'),
         );
 
         return view('public.zakat', array_merge($this->pageData(), [

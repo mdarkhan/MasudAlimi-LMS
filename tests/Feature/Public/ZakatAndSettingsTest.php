@@ -22,7 +22,7 @@ class ZakatAndSettingsTest extends TestCase
             ->assertSee(__('zakat.warning_body'))
             ->assertSee('name="debt_personal"', false)
             ->assertSee('name="shares_trading"', false)
-            ->assertSee('name="basis"', false)
+            ->assertDontSee('name="basis"', false)
             ->assertDontSee('name="year"', false)
             ->assertDontSee('২.৫৭৭');
     }
