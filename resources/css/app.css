@@ -1549,3 +1549,23 @@ html.dark .hero-cta-quran .hero-cta-icon { color: #0b5640; }
 }
 .reg-details ul > li::marker { color: var(--color-brand); }
 @media (min-width: 768px) { .reg-details--cols ol { grid-template-columns: 1fr 1fr; column-gap: 2rem; } }
+
+/* Payment choice buttons (owner 2026-12-21): ONE border per button (the logo tile inside has none); the chosen one is
+   filled with the brand colour and shows a check. */
+.pay-choice {
+    position: relative; display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem;
+    padding: .3125rem .75rem .3125rem .3125rem; border-radius: .875rem; cursor: pointer;
+    border: 1px solid var(--color-line); background: var(--color-card); color: var(--color-ink);
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.pay-choice:hover { border-color: color-mix(in oklab, var(--color-brand) 55%, var(--color-line)); }
+.pay-choice:has(:focus-visible), .pay-choice:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+.pay-choice.is-on {
+    background: var(--color-brand); border-color: var(--color-brand); color: var(--color-brand-ink);
+    box-shadow: 0 6px 16px -8px color-mix(in oklab, var(--color-brand) 70%, transparent);
+}
+.pay-choice .pay-check {
+    display: none; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 999px;
+    background: color-mix(in oklab, var(--color-brand-ink) 22%, transparent);
+}
+.pay-choice.is-on .pay-check { display: grid; }

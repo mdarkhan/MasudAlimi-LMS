@@ -5,9 +5,7 @@
      Needs $accounts, $firstAccount, $methods, $due and an Alpine scope with `account` and `method`. --}}
 @php
     $appMethods = array_values(array_diff($methods, [\App\Models\CourseEnrollmentRequest::CASH]));
-    $chip = 'press cursor-pointer rounded-xl border p-1 transition-colors';
-    $on = "'border-brand ring-2 ring-brand/30 bg-brand-tint/50'";
-    $off = "'border-line bg-card hover:border-brand/40'";
+    $check = '<span class="pay-check" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg></span>';
 @endphp
 <div class="space-y-5">
     {{-- Step 1 --}}
@@ -17,16 +15,16 @@
         <div class="flex flex-wrap gap-2 mb-3" role="radiogroup" aria-label="{{ __('registration.pay_channel') }}">
             @foreach ($accounts as $a)
                 @php $appOf = in_array($a->kind, $appMethods, true) ? "'".$a->kind."'" : "(method === 'cash' ? 'bkash' : method)"; @endphp
-                <label class="{{ $chip }}" :class="method !== 'cash' && account == {{ $a->id }} ? {{ $on }} : {{ $off }}"
+                <label class="pay-choice press" :class="{ 'is-on': method !== 'cash' && account == {{ $a->id }} }"
                        @click="account = {{ $a->id }}; method = {{ $appOf }}">
                     <input type="radio" name="payment_account_id" value="{{ $a->id }}" x-model="account" class="sr-only"
                            :disabled="method === 'cash'" @checked((int) old('payment_account_id', $firstAccount) === $a->id)>
-                    <x-payment.badge :kind="$a->kind" :label="$a->label" />
+                    <x-payment.badge :kind="$a->kind" :label="$a->label" bare />{!! $check !!}
                 </label>
             @endforeach
-            <button type="button" class="{{ $chip }}" :class="method === 'cash' ? {{ $on }} : {{ $off }}" @click="method = 'cash'"
+            <button type="button" class="pay-choice press" :class="{ 'is-on': method === 'cash' }" @click="method = 'cash'"
                     :aria-pressed="method === 'cash' ? 'true' : 'false'">
-                <x-payment.badge kind="cash" :label="__('registration.method_cash')" />
+                <x-payment.badge kind="cash" :label="__('registration.method_cash')" bare />{!! $check !!}
             </button>
         </div>
         @foreach ($accounts as $a)
@@ -46,9 +44,9 @@
             <legend class="text-sm font-medium text-ink mb-2">{{ __('registration.method') }}</legend>
             <div class="flex flex-wrap gap-2">
                 @foreach ($appMethods as $m)
-                    <label class="{{ $chip }}" :class="method === '{{ $m }}' ? {{ $on }} : {{ $off }}">
+                    <label class="pay-choice press" :class="{ 'is-on': method === '{{ $m }}' }">
                         <input type="radio" name="payment_method" value="{{ $m }}" x-model="method" class="sr-only">
-                        <x-payment.badge :kind="$m" :label="__('registration.method_'.$m)" />
+                        <x-payment.badge :kind="$m" :label="__('registration.method_'.$m)" bare />{!! $check !!}
                     </label>
                 @endforeach
             </div>
@@ -58,8 +56,12 @@
                 <label for="payment_via" class="block text-sm font-medium text-ink mb-1.5">
                     <span x-show="method === 'bank'">{{ __('registration.bank_name') }}</span><span x-show="method !== 'bank'">{{ __('registration.via') }}</span>
                 </label>
-                <x-ui.input id="payment_via" name="payment_via" maxlength="60" :value="old('payment_via')" x-bind:required="method === 'bank' || method === 'other'"
-                            x-bind:placeholder="method === 'bank' ? @js(__('registration.bank_ph')) : @js(__('registration.via_ph'))" />
+                {{-- A plain input: @js inside an <x-…> tag breaks the Alpine expression (see CLAUDE.md). Same look as x-ui.input. --}}
+                @php $viaRing = $errors->has('payment_via') ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/15' : 'border-line focus:border-brand focus:ring-brand/15'; @endphp
+                <input id="payment_via" name="payment_via" maxlength="60" value="{{ old('payment_via') }}"
+                       x-bind:required="method === 'bank' || method === 'other'"
+                       x-bind:placeholder="method === 'bank' ? @js(__('registration.bank_ph')) : @js(__('registration.via_ph'))"
+                       class="w-full rounded-xl bg-surface-raised text-ink placeholder-muted/70 border {{ $viaRing }} focus:ring-4 px-4 py-2.5 text-base sm:text-sm outline-none transition-colors">
                 <p class="mt-1 text-xs text-muted" x-text="method === 'bank' ? @js(__('registration.bank_hint')) : @js(__('registration.via_hint'))"></p>
                 @error('payment_via')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
             </div>

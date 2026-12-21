@@ -5,10 +5,9 @@
         <legend class="text-sm font-medium text-ink mb-2">{{ __('payments.kind') }}</legend>
         <div class="flex flex-wrap gap-2">
             @foreach (\App\Models\PaymentAccount::KINDS as $k)
-                <label class="press cursor-pointer rounded-xl border px-2 py-1.5 transition-colors"
-                       :class="kind === '{{ $k }}' ? 'border-brand bg-brand-tint' : 'border-line bg-card hover:border-brand/40'">
+                <label class="pay-choice press" :class="{ 'is-on': kind === '{{ $k }}' }">
                     <input type="radio" name="kind" value="{{ $k }}" x-model="kind" class="sr-only">
-                    <x-payment.badge :kind="$k" size="sm" :label="__('payments.kind_'.$k)" />
+                    <x-payment.badge :kind="$k" :label="__('payments.kind_'.$k)" bare />
                 </label>
             @endforeach
         </div>
