@@ -532,4 +532,17 @@ class CourseRegistrationTest extends TestCase
         $this->assertSame(__('registration.method_other').' (SureCash)', $r->methodLabel());
         $this->actingAs($this->makeAdmin())->get(route('admin.enrollment-requests.index'))->assertSee('SureCash');
     }
+
+    public function test_a_bank_app_payment_names_the_bank(): void
+    {
+        $s = $this->makeStudent();
+        $this->actingAs($s)->get(route('courses.register', $this->course))->assertSee(__('registration.bank_name'));
+        $this->actingAs($s)->post(route('student.courses.register', $this->course), $this->paid(['payment_method' => 'bank']))
+            ->assertSessionHasErrors(['payment_via' => __('registration.bank_required')]);
+        $this->actingAs($s)->post(route('student.courses.register', $this->course), $this->paid(['payment_method' => 'bank', 'payment_via' => 'ডাচ্-বাংলা ব্যাংক']))
+            ->assertSessionHasNoErrors();
+        $r = CourseEnrollmentRequest::query()->sole();
+        $this->assertSame(__('registration.method_bank').' (ডাচ্-বাংলা ব্যাংক)', $r->methodLabel());
+        $this->actingAs($this->makeAdmin())->get(route('admin.payments.index', ['status' => 'all']))->assertSee('ডাচ্-বাংলা ব্যাংক');
+    }
 }

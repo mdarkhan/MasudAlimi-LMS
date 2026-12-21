@@ -191,9 +191,10 @@ class CourseEnrollmentService
             throw ValidationException::withMessages(['trx_id' => __($cash ? 'registration.cash_required' : 'registration.payment_required')]);
         }
         $this->assertTrxFree($trx, $ignoreId, $cash);
-        $other = $data['payment_method'] === 'other';
+        // "অন্যান্য" names the channel; "ব্যাংক অ্যাপ" names the bank.
+        $other = in_array($data['payment_method'], CourseEnrollmentRequest::NAMED_METHODS, true);
         if ($other && blank($data['payment_via'] ?? null)) {
-            throw ValidationException::withMessages(['payment_via' => __('registration.via_required')]);
+            throw ValidationException::withMessages(['payment_via' => __($data['payment_method'] === 'bank' ? 'registration.bank_required' : 'registration.via_required')]);
         }
 
         return [
@@ -280,7 +281,7 @@ class CourseEnrollmentService
                 'phone' => trim((string) ($data['phone'] ?? $row->phone)) ?: $row->phone,
                 'payment_account_id' => (int) ($data['payment_account_id'] ?? 0) ?: null,
                 'payment_method' => $data['payment_method'] ?? null,
-                'payment_via' => ($data['payment_method'] ?? null) === 'other' ? (trim((string) ($data['payment_via'] ?? '')) ?: null) : null,
+                'payment_via' => in_array($data['payment_method'] ?? null, CourseEnrollmentRequest::NAMED_METHODS, true) ? (trim((string) ($data['payment_via'] ?? '')) ?: null) : null,
                 'payer_number' => trim((string) ($data['payer_number'] ?? '')) ?: null,
                 'trx_id' => $trx ?: null,
                 'amount' => isset($data['amount']) && $data['amount'] !== '' ? (int) $data['amount'] : null,

@@ -105,7 +105,7 @@ class CourseRegistrationController extends Controller
         return [
             'payment_account_id' => [Rule::requiredIf($paid && ! $cash && $course->paymentAccounts()->isNotEmpty()), 'nullable', 'integer'],
             'payment_method' => [Rule::requiredIf($paid), 'nullable', Rule::in(CourseEnrollmentRequest::PAYMENT_METHODS)],
-            'payment_via' => [Rule::requiredIf($paid && request()->input('payment_method') === 'other'), 'nullable', 'string', 'max:60'],
+            'payment_via' => [Rule::requiredIf($paid && in_array(request()->input('payment_method'), CourseEnrollmentRequest::NAMED_METHODS, true)), 'nullable', 'string', 'max:60'],
             'payer_number' => [Rule::requiredIf($paid && ! $cash), 'nullable', ...self::PHONE],
             'trx_id' => [Rule::requiredIf($paid), 'nullable', 'string', 'max:40',
                 $cash ? 'regex:/^[A-Za-z0-9০-৯\s\/-]{1,40}$/u' : 'regex:/^[A-Za-z0-9\s-]{4,40}$/'],
@@ -126,7 +126,7 @@ class CourseRegistrationController extends Controller
             'message.required' => __('registration.scholarship_reason_required'),
             'scholarship_percent.*' => __('registration.scholarship_percent_invalid'),
             'gender.required' => __('registration.gender_required'),
-            'payment_via.required' => __('registration.via_required'),
+            'payment_via.required' => __(request()->input('payment_method') === 'bank' ? 'registration.bank_required' : 'registration.via_required'),
             'payment_account_id.required' => __('registration.account_required'),
             'paid_on.before_or_equal' => __('registration.paid_on_future'),
         ];

@@ -201,4 +201,10 @@ return [
     'via_hint' => 'The name of a channel not in the list',
     'via_ph' => 'e.g. SureCash, mCash',
     'via_required' => 'Name the channel you paid through.',
+
+    // Round 2 (owner 2026-12-21)
+    'bank_name' => 'Bank name',
+    'bank_ph' => 'e.g. Dutch-Bangla Bank, Islami Bank',
+    'bank_hint' => 'The bank whose app you paid from',
+    'bank_required' => 'Enter the name of the bank whose app you paid from.',
 ];

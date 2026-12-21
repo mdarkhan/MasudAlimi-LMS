@@ -53,10 +53,15 @@
                 @endforeach
             </div>
             @error('payment_method')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
-            <div x-show="method === 'other'" x-cloak class="mt-3 max-w-sm">
-                <x-ui.field :label="__('registration.via')" name="payment_via" :hint="__('registration.via_hint')">
-                    <x-ui.input name="payment_via" maxlength="60" :value="old('payment_via')" x-bind:required="method === 'other'" :placeholder="__('registration.via_ph')" />
-                </x-ui.field>
+            {{-- A bank app: which bank. "অন্যান্য": which channel. One field (payment_via), label by method. --}}
+            <div x-show="method === 'bank' || method === 'other'" x-cloak class="mt-3 max-w-sm">
+                <label for="payment_via" class="block text-sm font-medium text-ink mb-1.5">
+                    <span x-show="method === 'bank'">{{ __('registration.bank_name') }}</span><span x-show="method !== 'bank'">{{ __('registration.via') }}</span>
+                </label>
+                <x-ui.input id="payment_via" name="payment_via" maxlength="60" :value="old('payment_via')" x-bind:required="method === 'bank' || method === 'other'"
+                            x-bind:placeholder="method === 'bank' ? @js(__('registration.bank_ph')) : @js(__('registration.via_ph'))" />
+                <p class="mt-1 text-xs text-muted" x-text="method === 'bank' ? @js(__('registration.bank_hint')) : @js(__('registration.via_hint'))"></p>
+                @error('payment_via')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
             </div>
         </fieldset>
         <div class="grid gap-3 sm:grid-cols-2">

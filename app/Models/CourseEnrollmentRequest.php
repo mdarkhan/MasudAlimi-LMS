@@ -35,6 +35,9 @@ class CourseEnrollmentRequest extends Model
 
     public const CASH = 'cash';
 
+    /** Methods that ask for a name (payment_via): the bank of a bank app, or a channel not in the list. */
+    public const NAMED_METHODS = ['bank', 'other'];
+
     protected function casts(): array
     {
         return [
