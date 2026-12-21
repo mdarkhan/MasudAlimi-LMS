@@ -137,7 +137,7 @@ return [
     'fee_payable' => 'Fee payable',
     'fee_full' => 'Full fee :amount taka',
     'pay_step_1' => 'Step 1 — send the fee',
-    'pay_step_1_pick' => 'Choose where you are paying. Scan the QR code or send to the number.',
+    'pay_step_1_pick' => 'Pick how you will pay with the buttons below — its QR code and number appear.',
     'pay_step_1_one' => 'Scan the QR code with bKash, Nagad, Rocket or any bank app ("Scan QR") and pay the fee.',
     'pay_step_2' => 'Step 2 — enter the payment details',
     'method_upay' => 'Upay',

@@ -6,11 +6,24 @@
         <div>
             <p class="text-sm font-semibold text-ink mb-1">{{ __('registration.pay_step_1') }}</p>
             <p class="text-xs text-muted mb-3">{{ $accounts->count() > 1 ? __('registration.pay_step_1_pick') : __('registration.pay_step_1_one') }}</p>
-            <div class="grid gap-3 {{ $accounts->count() > 1 ? 'md:grid-cols-2' : '' }}">
-                @foreach ($accounts as $a)
-                    <x-payment.account-card :account="$a" :selectable="$accounts->count() > 1" :stacked="$accounts->count() > 1" :checked="(int) old('payment_account_id', $firstAccount) === $a->id" />
-                @endforeach
-            </div>
+            @if ($accounts->count() > 1)
+                {{-- Several ways to pay (owner 2026-12-21): one button each; only the chosen one's details and QR show. --}}
+                <div class="flex flex-wrap gap-2 mb-3" role="radiogroup" aria-label="{{ __('registration.pay_channel') }}">
+                    @foreach ($accounts as $a)
+                        <label class="press cursor-pointer rounded-xl border p-1 transition-colors"
+                               :class="account == {{ $a->id }} ? 'border-brand ring-2 ring-brand/30 bg-brand-tint/50' : 'border-line bg-card hover:border-brand/40'">
+                            <input type="radio" name="payment_account_id" value="{{ $a->id }}" x-model="account" class="sr-only"
+                                   @checked((int) old('payment_account_id', $firstAccount) === $a->id)>
+                            <x-payment.badge :kind="$a->kind" :label="$a->label" />
+                        </label>
+                    @endforeach
+                </div>
+            @endif
+            @foreach ($accounts as $a)
+                <div @if ($accounts->count() > 1) x-show="account == {{ $a->id }}" @unless ((int) old('payment_account_id', $firstAccount) === $a->id) x-cloak @endunless @endif>
+                    <x-payment.account-card :account="$a" />
+                </div>
+            @endforeach
             @if ($accounts->count() === 1)<input type="hidden" name="payment_account_id" value="{{ $firstAccount }}">@endif
             @error('payment_account_id')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
         </div>

@@ -475,4 +475,18 @@ class CourseRegistrationTest extends TestCase
         $html = $this->actingAs($this->makeAdmin())->get(route('admin.enrollment-requests.index'))->assertOk()->getContent();
         $this->assertSame(1, substr_count($html, 'images/payments/bkash.webp'));
     }
+
+    public function test_several_payment_accounts_show_as_buttons_with_one_card_at_a_time(): void
+    {
+        $qr = PaymentAccount::query()->create(['kind' => 'bangla_qr', 'label' => 'বাংলা কিউআর', 'merchant_id' => '4600000000001', 'is_active' => true, 'sort_order' => 1]);
+        $rk = PaymentAccount::query()->create(['kind' => 'rocket', 'label' => 'রকেট', 'number' => '01900000000', 'is_active' => true, 'sort_order' => 2]);
+
+        $html = $this->actingAs($this->makeStudent())->get(route('courses.register', $this->course))->assertOk()->getContent();
+        $this->assertStringContainsString('role="radiogroup"', $html);
+        $this->assertStringContainsString('x-show="account == '.$qr->id.'"', $html);
+        $this->assertStringContainsString('x-show="account == '.$rk->id.'"', $html);
+        $this->assertStringContainsString('images/payments/rocket.webp', $html);
+        // The first one is chosen at first.
+        $this->assertMatchesRegularExpression('/value="'.$qr->id.'"[^>]*x-model="account"[^>]*\n?\s*checked/', $html);
+    }
 }

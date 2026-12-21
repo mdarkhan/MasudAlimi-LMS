@@ -6,7 +6,7 @@
     $methods = \App\Models\CourseEnrollmentRequest::PAYMENT_METHODS;
     $fee = (int) $course->fee;
     $askGender = $user?->isStudent() && $user->gender === null && $course->needsGender();
-    $firstAccount = $accounts->count() === 1 ? $accounts->first()->id : null;
+    $firstAccount = $accounts->first()?->id;   // the first way to pay is shown (and chosen) first
     $detailsHtml = $course->detailsHtml();
     $num = 'grid place-items-center w-7 h-7 rounded-full bg-brand text-brand-ink text-sm font-bold shrink-0';
 @endphp
