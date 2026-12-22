@@ -44,7 +44,7 @@ class ProgressAndCertificateTest extends TestCase
         $this->actingAs($admin)->post(route('admin.courses.certificates.issue', $course), ['user_ids' => [$s->id]])->assertSessionHas('success');
 
         $cert = Certificate::query()->sole();
-        $this->assertMatchesRegularExpression('/^MA-\d{4}-00001$/', $cert->serial);
+        $this->assertSame('MA-'.now()->format('Y').'-'.str_pad((string) $cert->id, 5, '0', STR_PAD_LEFT), $cert->serial);
         $this->assertSame(1, DB::table('app_notifications')->where('user_id', $s->id)->where('type', 'certificate')->count());
 
         $this->actingAs($s)->get(route('student.certificates.index'))->assertOk()->assertSee('সীরাত');

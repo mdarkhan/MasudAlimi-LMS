@@ -2,11 +2,13 @@
 
 namespace App\Services\Progress;
 
+use App\Models\Certificate;
 use App\Models\Course;
 use App\Models\CourseCompletion;
 use App\Models\Lesson;
 use App\Models\LessonView;
 use App\Models\User;
+use App\Services\Certificates\CertificateService;
 use Illuminate\Support\Collection;
 
 /**
@@ -17,6 +19,8 @@ use Illuminate\Support\Collection;
  */
 class LessonProgressService
 {
+    public function __construct(private readonly CertificateService $certificates) {}
+
     /** Record (or refresh) that $user opened $lesson ("continue" / "what next" — not progress by itself). */
     public function recordView(User $user, Lesson $lesson): void
     {
@@ -28,18 +32,19 @@ class LessonProgressService
 
     /**
      * Mark a lesson done listening (or undo it). Progress and course completion count only done lessons
-     * (owner 2026-12-08). Idempotent.
+     * (owner 2026-12-08). Idempotent. Finishing the last class of a free course also issues its certificate, which is
+     * returned (null otherwise).
      */
-    public function setCompleted(User $user, Lesson $lesson, bool $done): void
+    public function setCompleted(User $user, Lesson $lesson, bool $done): ?Certificate
     {
         $view = LessonView::query()->firstOrNew(['user_id' => $user->getKey(), 'lesson_id' => $lesson->getKey()]);
         $view->viewed_at ??= now();
         $view->completed_at = $done ? ($view->completed_at ?? now()) : null;
         $view->save();
 
-        if ($done) {
-            $this->maybeMarkCourseComplete($user, $lesson->course);
-        }
+        return $done && $this->maybeMarkCourseComplete($user, $lesson->course)
+            ? $this->certificates->issueForCompletion($user, $lesson->course)
+            : null;
     }
 
     public function isCompleted(User $user, Lesson $lesson): bool
@@ -105,21 +110,24 @@ class LessonProgressService
             ->first();
     }
 
-    private function maybeMarkCourseComplete(User $user, Course $course): void
+    private function maybeMarkCourseComplete(User $user, Course $course): bool
     {
         $lessonIds = $this->publishedLessonIds($course);
         if ($lessonIds->isEmpty()) {
-            return;
+            return false;
         }
 
         $done = $this->completedLessonIds($user, $lessonIds)->count();
 
-        if ($done >= $lessonIds->count()) {
-            CourseCompletion::query()->firstOrCreate(
-                ['user_id' => $user->getKey(), 'course_id' => $course->getKey()],
-                ['completed_at' => now()],
-            );
+        if ($done < $lessonIds->count()) {
+            return false;
         }
+        CourseCompletion::query()->firstOrCreate(
+            ['user_id' => $user->getKey(), 'course_id' => $course->getKey()],
+            ['completed_at' => now()],
+        );
+
+        return true;
     }
 
     /** @return Collection<int, int> */

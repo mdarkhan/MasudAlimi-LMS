@@ -55,8 +55,8 @@ return [
     'google_other' => 'This account is linked to a different Google account. Sign in with roll / email and password.',
 
     'welcome_title' => 'Welcome! Your account is ready',
-    'welcome_body' => 'Your roll number is :roll. You can sign in with your roll number or email. To open a course\'s lessons and exams, apply from the "Courses" page; practice is open meanwhile.',
-    'welcome_cta' => 'Apply for a course',
+    'welcome_body' => 'Your roll number is :roll. You can sign in with your roll number or email. From the "Courses" page, join free courses directly or register for paid ones.',
+    'welcome_cta' => 'See the courses',
 
     // Round 2 (owner 2026-12-21)
     'gender' => 'Gender',

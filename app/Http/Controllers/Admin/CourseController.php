@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\CourseRequest;
 use App\Models\Course;
 use App\Services\Audit\AuditLogger;
+use App\Services\Courses\CourseEnrollmentService;
 use App\Services\Rewards\RewardService;
 use App\Support\Slug;
 use Illuminate\Http\RedirectResponse;
@@ -47,7 +48,7 @@ class CourseController extends Controller
             'sort_order' => (int) Course::query()->max('sort_order') + 1,
         ] + $request->registrationData());
 
-        $this->audit->log('course.created', $course, after: $course->only(['slug', 'title', 'is_published', 'free_lessons', 'cover_path']));
+        $this->audit->log('course.created', $course, after: $course->only(['slug', 'title', 'is_published', 'is_free', 'free_lessons', 'cover_path']));
 
         return redirect()->route('admin.courses.index')->with('success', 'কোর্স তৈরি করা হয়েছে।');
     }
@@ -57,9 +58,9 @@ class CourseController extends Controller
         return view('admin.courses.edit', compact('course'));
     }
 
-    public function update(CourseRequest $request, Course $course): RedirectResponse
+    public function update(CourseRequest $request, Course $course, CourseEnrollmentService $enrollment): RedirectResponse
     {
-        $before = $course->only(['slug', 'title', 'description', 'is_published', 'sort_order', 'free_lessons', 'cover_path', 'registration', 'fee', 'seats', 'seats_female', 'seats_male', 'audience_female', 'audience_male', 'payment_account_ids']);
+        $before = $course->only(['slug', 'title', 'description', 'is_published', 'sort_order', 'free_lessons', 'cover_path', 'is_free', 'auto_certificate', 'attendance_choice', 'online_needs_reason', 'registration', 'fee', 'seats', 'seats_female', 'seats_male', 'audience_female', 'audience_male', 'payment_account_ids']);
         $oldCover = $course->cover_path;
 
         // Slug is editable; an empty value regenerates it from the title. Either way it is
@@ -85,6 +86,9 @@ class CourseController extends Controller
         }
 
         $course->save();
+        if ($course->is_free && ! $before['is_free']) {
+            $enrollment->settleFreeCourse($course, $request->user());
+        }
 
         if ($oldCover !== null && $oldCover !== $course->cover_path) {
             Storage::disk(config('filesystems.uploads_disk'))->delete($oldCover);
@@ -92,7 +96,7 @@ class CourseController extends Controller
 
         $this->audit->log('course.updated', $course,
             before: $before,
-            after: $course->only(['slug', 'title', 'description', 'is_published', 'sort_order', 'free_lessons', 'cover_path', 'registration', 'fee', 'seats', 'seats_female', 'seats_male', 'audience_female', 'audience_male', 'payment_account_ids']),
+            after: $course->only(['slug', 'title', 'description', 'is_published', 'sort_order', 'free_lessons', 'cover_path', 'is_free', 'auto_certificate', 'attendance_choice', 'online_needs_reason', 'registration', 'fee', 'seats', 'seats_female', 'seats_male', 'audience_female', 'audience_male', 'payment_account_ids']),
         );
 
         return redirect()->route('admin.courses.index')->with('success', 'কোর্স হালনাগাদ করা হয়েছে।');
@@ -117,7 +121,8 @@ class CourseController extends Controller
     }
 
     /**
-     * Move a course one step up or down by swapping its sort_order with its neighbour.
+     * Move a course one step up or down by swapping its sort_order with its neighbour in the same section (the list
+     * shows free and paid courses apart).
      * Ordering is 1-based and unique, so the neighbour is always well defined.
      */
     public function move(Course $course, string $direction): RedirectResponse
@@ -129,6 +134,7 @@ class CourseController extends Controller
         $course->refresh();
 
         $neighbour = Course::query()
+            ->where('is_free', $course->is_free)
             ->where('sort_order', $direction === 'up' ? '<' : '>', $course->sort_order)
             ->orderBy('sort_order', $direction === 'up' ? 'desc' : 'asc')
             ->first();

@@ -6,6 +6,12 @@
     @if ($courses->isEmpty())
         <x-ui.card><x-ui.empty :title="__('courses.no_courses_admin')">{{ __('courses.create_first_course') }}<x-slot:action><x-ui.button :href="route('admin.courses.create')"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('courses.new_course') }}</x-ui.button></x-slot:action></x-ui.empty></x-ui.card>
     @else
+        {{-- Free and paid courses are kept apart (owner 2026-12-22); the arrows move a course within its section. --}}
+        @foreach (['free' => $courses->where('is_free', true), 'paid' => $courses->where('is_free', false)] as $kind => $group)
+            @continue($group->isEmpty())
+            <section class="mb-8">
+                <h2 class="mb-3 flex items-center gap-2 font-bold text-ink">{{ __('courses.section_'.$kind) }}
+                    <span class="text-sm font-normal text-muted tabular-nums">({{ bn($group->count()) }})</span></h2>
         <x-ui.table>
             <x-slot:head>
                 <th class="px-4 py-3">{{ __('admin.order') }}</th>
@@ -17,7 +23,7 @@
                 <th class="px-4 py-3">{{ __('ui.status') }}</th>
                 <th class="px-4 py-3"></th>
             </x-slot:head>
-            @foreach ($courses as $course)
+            @foreach ($group as $course)
                 <tr>
                     <td class="px-4 py-3" data-reorder>
                         <div class="flex items-center gap-2">
@@ -66,5 +72,7 @@
                 </tr>
             @endforeach
         </x-ui.table>
+            </section>
+        @endforeach
     @endif
 </x-layout.admin>

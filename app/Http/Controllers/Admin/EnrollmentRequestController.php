@@ -28,20 +28,24 @@ class EnrollmentRequestController extends Controller
 
     public function index(Request $request): View
     {
-        [$course, $status] = $this->filters($request);
+        [$course, $status, $attendance] = $this->filters($request);
 
-        $counts = CourseEnrollmentRequest::query()
+        $counts = $this->paidCourses()
             ->when($course, fn ($q) => $q->where('course_id', $course->getKey()))
             ->selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status');
 
         return view('admin.enrollment-requests.index', [
-            'courses' => Course::query()->whereIn('id', CourseEnrollmentRequest::query()->select('course_id'))
+            'courses' => Course::query()->where('is_free', false)->whereIn('id', CourseEnrollmentRequest::query()->select('course_id'))
                 ->orderBy('sort_order')->get(['id', 'title', 'slug', 'seats', 'registration', 'fee']),
             'course' => $course,
             'status' => $status,
             'counts' => $counts,
-            'rows' => $this->query($course, $status)
-                ->with(['student:id,name,name_en,roll,phone,email,guardian_name,guardian_name_en,gender', 'course:id,title,fee',
+            'attendance' => $attendance,
+            // Online / offline / not said, within the course and status on screen.
+            'attendanceCounts' => $this->query($course, $status)->reorder()->selectRaw("COALESCE(attendance_granted, attendance, 'unset') as mode, COUNT(*) as n")
+                ->groupBy('mode')->pluck('n', 'mode'),
+            'rows' => $this->query($course, $status, $attendance)
+                ->with(['student:id,name,name_en,roll,phone,email,guardian_name,guardian_name_en,gender', 'course:id,title,fee,attendance_choice',
                     'decider:id,name,name_en', 'account'])
                 ->paginate(PerPage::resolve($request))->withQueryString(),
             'seatRows' => $course?->seatRows() ?? [],
@@ -57,18 +61,18 @@ class EnrollmentRequestController extends Controller
     /** CSV of the filtered list (for the ustaz's own register / a phone list). */
     public function export(Request $request): StreamedResponse
     {
-        [$course, $status] = $this->filters($request);
-        $rows = $this->query($course, $status)->with(['student:id,name,name_en,roll,phone,email,gender', 'course:id,title', 'account'])->get();
+        [$course, $status, $attendance] = $this->filters($request);
+        $rows = $this->query($course, $status, $attendance)->with(['student:id,name,name_en,roll,phone,email,gender', 'course:id,title', 'account'])->get();
 
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['course', 'roll', 'name', 'gender', 'phone', 'email', 'status', 'account', 'payment_method', 'payment_via', 'payer_number',
+            fputcsv($out, ['course', 'roll', 'name', 'gender', 'phone', 'email', 'status', 'attendance', 'attendance_requested', 'attendance_reason', 'account', 'payment_method', 'payment_via', 'payer_number',
                 'trx_id', 'amount', 'paid_on', 'course_fee', 'scholarship_percent', 'scholarship_granted', 'message', 'submitted_at']);
             foreach ($rows as $r) {
                 fputcsv($out, array_map('csv_safe', [
                     $r->course?->title, $r->student?->roll, $r->student?->name, $r->student?->gender, $r->phone ?: $r->student?->phone, $r->student?->email,
-                    $r->status, $r->account?->label, $r->payment_method, $r->payment_via, $r->payer_number, $r->trx_id, $r->amount, $r->paid_on?->format('Y-m-d'),
+                    $r->status, $r->attendanceMode(), $r->attendance, $r->attendance_reason, $r->account?->label, $r->payment_method, $r->payment_via, $r->payer_number, $r->trx_id, $r->amount, $r->paid_on?->format('Y-m-d'),
                     $r->course_fee, $r->scholarship ? ($r->scholarship_percent ?? 100) : '', $r->scholarship_granted, $r->message, $r->updated_at?->format('Y-m-d H:i'),
                 ]));
             }
@@ -78,9 +82,10 @@ class EnrollmentRequestController extends Controller
 
     public function approve(Request $request, CourseEnrollmentRequest $enrollmentRequest): RedirectResponse
     {
-        $request->validate(['note' => ['nullable', 'string', 'max:500'], 'scholarship_granted' => ['nullable', 'integer', 'min:1', 'max:100']]);
+        $request->validate(['note' => ['nullable', 'string', 'max:500'], 'scholarship_granted' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'attendance' => ['nullable', \Illuminate\Validation\Rule::in(Course::ATTENDANCES)]]);
         $ok = $this->enrollment->approve($enrollmentRequest, $request->user(), $request->input('note'),
-            $request->filled('scholarship_granted') ? (int) $request->input('scholarship_granted') : null);
+            $request->filled('scholarship_granted') ? (int) $request->input('scholarship_granted') : null, $request->input('attendance'));
 
         return back()->with($ok ? 'success' : 'error', __($ok ? 'enrollment.approved_flash' : 'enrollment.already_decided'));
     }
@@ -131,19 +136,30 @@ class EnrollmentRequestController extends Controller
         return back()->with($ok ? 'success' : 'error', __($ok ? 'enrollment.decision_changed_flash' : 'enrollment.already_decided'));
     }
 
-    /** @return array{0: ?Course, 1: string} */
+    /** @return array{0: ?Course, 1: string, 2: ?string} */
     private function filters(Request $request): array
     {
         $course = $request->filled('course') ? Course::query()->find((int) $request->query('course')) : null;
         $status = in_array($request->query('status'), self::STATUSES, true) ? $request->query('status') : CourseEnrollmentRequest::PENDING;
 
-        return [$course, $status];
+        $attendance = in_array($request->query('attendance'), [...Course::ATTENDANCES, 'unset'], true) ? $request->query('attendance') : null;
+
+        return [$course, $status, $attendance];
+    }
+
+    /** Free courses have no applications (owner 2026-12-22): anything left from before a course became free stays out. */
+    private function paidCourses(): Builder
+    {
+        return CourseEnrollmentRequest::query()->whereRelation('course', 'is_free', false);
     }
 
     /** @return Builder<CourseEnrollmentRequest> */
-    private function query(?Course $course, string $status): Builder
+    private function query(?Course $course, string $status, ?string $attendance = null): Builder
     {
-        return CourseEnrollmentRequest::query()
+        return $this->paidCourses()
+            ->when($attendance, fn ($q) => $attendance === 'unset'
+                ? $q->whereNull('attendance_granted')->whereNull('attendance')
+                : $q->whereRaw('COALESCE(attendance_granted, attendance) = ?', [$attendance]))
             ->when($course, fn ($q) => $q->where('course_id', $course->getKey()))
             ->where('status', $status)
             ->when(in_array($status, [CourseEnrollmentRequest::PENDING, CourseEnrollmentRequest::WAITLISTED, CourseEnrollmentRequest::PAYMENT_DUE], true),

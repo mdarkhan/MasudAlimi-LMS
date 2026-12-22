@@ -60,10 +60,13 @@ class CourseController extends Controller
             'courseFilter' => $courseFilter,
             'enrollmentMode' => $allowed !== null,
             'allCourses' => $allCourses,
-            // Self sign-ups see every course here; others only the courses that use registration.
-            'panelCourses' => $user->course_access === \App\Models\User::ACCESS_ENROLLMENT
-                ? $allCourses : $allCourses->filter->requiresEnrollment()->values(),
-            'allowed' => $allowed ?? [],
+            // Self sign-ups see every course here; others the free ones (join / leave) and those that use registration.
+            'panelCourses' => $panelCourses = $user->course_access === \App\Models\User::ACCESS_ENROLLMENT
+                ? $allCourses : $allCourses->filter(fn (Course $c) => $c->is_free || $c->requiresEnrollment())->values(),
+            'openIds' => $courses->modelKeys(),
+            'enrolled' => $user->enrolledCourses()->get(['courses.id'])->mapWithKeys(fn (Course $c) => [$c->id => $c->pivot->attendance])->all(),
+            'panelProgress' => $progressOn
+                ? $panelCourses->where('is_free', true)->mapWithKeys(fn (Course $c) => [$c->id => $this->progress->courseProgress($user, $c)]) : collect(),
             'requests' => $allowed !== null ? $this->enrollment->requestsFor($user) : collect(),
             'focusCourse' => (int) $request->query('enroll'),
         ]);
@@ -74,12 +77,29 @@ class CourseController extends Controller
     {
         abort_unless($lesson->is_published && $lesson->course->is_published && $request->user()->canAccessCourse($lesson->course_id), 404);
         $done = $request->boolean('done', true);
-        $this->progress->setCompleted($request->user(), $lesson, $done);
+        $certificate = $this->progress->setCompleted($request->user(), $lesson, $done);
         $progress = $this->progress->courseProgress($request->user(), $lesson->course);
 
         return $request->wantsJson()
-            ? response()->json(['done' => $done, 'completed' => $progress['completed'], 'total' => $progress['total'], 'percent' => $progress['percent']])
+            ? response()->json(['done' => $done, 'completed' => $progress['completed'], 'total' => $progress['total'], 'percent' => $progress['percent'],
+                'certificate' => $certificate ? route('student.certificates.show', $certificate->code) : null])
             : back();
+    }
+
+    /** Free course: join at once, no approval. */
+    public function join(Request $request, Course $course): RedirectResponse
+    {
+        $this->enrollment->join($request->user(), $course);
+
+        return redirect()->route('student.courses.index', ['course' => $course->slug])->with('success', __('enrollment.joined', ['course' => $course->title]));
+    }
+
+    /** Free course: leave it. Progress, results and certificates stay. */
+    public function leave(Request $request, Course $course): RedirectResponse
+    {
+        $this->enrollment->leave($request->user(), $course);
+
+        return redirect()->route('student.courses.index')->with('success', __('enrollment.left', ['course' => $course->title]));
     }
 
     /** A self-signed-up student applies to join a course. */

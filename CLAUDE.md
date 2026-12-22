@@ -798,6 +798,26 @@ readable white text; without an upload it falls back to the site's own drawing `
   - **Payment ledger** (admin → পেমেন্ট হিসাব, `PaymentLedgerService`, read-only, `perm:courses.manage`): only APPROVED lines count as received; pending are "unverified"; flags for a TrxID used twice and for paying less than due; by period / course / account / app, chart, CSV.
   - Courses are numbered 1..N (`sort_order`); the up/down arrows renumber first, so a shared number can never freeze the order again.
 
+## Free courses, online / offline (owner 2026-12-22)
+
+- **A course is free or paid** (`courses.is_free`, admin course form → কোর্সের ধরন). Free = no application, registration, fee or
+  approval (the model's saving hook forces `registration = none`, `fee = null`). A student joins with one click
+  (`CourseEnrollmentService::join()`, bell only, no request row, no mail, nothing for staff) and leaves the same way (`leave()`: lessons
+  done, results and certificates stay). **Free courses never appear in ভর্তির আবেদন.** Paid courses are never joined or left this way.
+  A guest goes through `courses.join` (sign-up or `?to=login`) and lands back on the course page `#join`.
+- Making a course free is refused while an unchecked payment waits on it; otherwise whoever is waiting joins at once
+  (`settleFreeCourse`). The migration did the same for courses with no registration and no fee. A non-free course with registration
+  `none` keeps the old one-line application. Students with `course_access = open` still see ordinary courses without joining.
+- **Automatic certificate** (`courses.auto_certificate`, free courses only, `CertificateService::issueForCompletion()`): issued once when
+  every class published at that moment is done; a revoked one stays revoked; earlier finishers are not back-filled. The admin can switch
+  it off for a course that grows weekly.
+- **Free and paid are listed in separate sections everywhere** (homepage, student courses page, admin list); the order arrows move a
+  course within its own section. Homepage card = `public/courses/_card`.
+- **Online / offline**: `courses.attendance_choice` asks it on the registration form, `online_needs_reason` makes online an application
+  with a reason. `course_enrollment_requests.attendance` / `attendance_reason` keep what was asked, `attendance_granted` what staff gave
+  (approve form), `course_user.attendance` the mode in force — changed only by `setAttendance()`. Staff filter, count and export by it in
+  ভর্তির আবেদন and on the course's student list.
+
 ## Email templates & staff recovery email (owner 2026-12-21)
 
 - **Email templates** (super admin → সিস্টেম → ইমেইল টেমপ্লেট, `Admin\MailTemplateController`, audited): every student mail and

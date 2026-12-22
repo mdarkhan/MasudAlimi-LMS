@@ -24,7 +24,22 @@ class CourseController extends Controller
             'lessons' => $course->publishedLessons(),
             'freeIds' => $course->freeLessonIds()->flip(),
             'access' => $this->access($request, $course),
+            'joined' => (bool) $request->user()?->enrolledCourses()->whereKey($course->getKey())->exists(),
         ]);
+    }
+
+    /** A guest who wants a free course: sign up (or in) first, then back to the course page to join with one click. */
+    public function join(Request $request, Course $course): RedirectResponse
+    {
+        abort_unless($course->is_published && $course->is_free, 404);
+
+        $back = route('courses.show', $course).'#join';
+        if ($request->user() !== null) {
+            return redirect()->to($back);
+        }
+        $request->session()->put('url.intended', $back);
+
+        return redirect()->route($request->query('to') === 'login' ? 'login' : 'register');
     }
 
     public function lesson(Request $request, Course $course, Lesson $lesson): View|RedirectResponse
@@ -64,7 +79,7 @@ class CourseController extends Controller
 
     /**
      * Who is looking: 'guest', 'student' (may take every class), 'apply' (a student who must
-     * apply to this course first) or 'staff' (sees the public view, no sign-up call).
+     * join or apply to this course first) or 'staff' (sees the public view, no sign-up call).
      */
     private function access(Request $request, Course $course): string
     {

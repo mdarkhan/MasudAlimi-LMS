@@ -68,6 +68,9 @@ class CourseRegistrationController extends Controller
         $data = $request->validate([
             'phone' => ['required', ...self::PHONE],
             'gender' => [Rule::requiredIf($user->gender === null && $course->needsGender()), 'nullable', Rule::in(User::GENDERS)],
+            'attendance' => [Rule::requiredIf($course->attendance_choice), 'nullable', Rule::in(Course::ATTENDANCES)],
+            'attendance_reason' => [Rule::requiredIf($course->attendance_choice && $course->online_needs_reason && $request->input('attendance') === 'online'),
+                'nullable', 'string', 'max:500'],
             'scholarship' => ['sometimes', 'boolean'],
             'scholarship_percent' => [Rule::requiredIf($scholarship), 'nullable', 'integer', 'min:1', 'max:100'],
             'message' => [Rule::requiredIf($scholarship), 'nullable', 'string', 'max:500'],
@@ -125,6 +128,8 @@ class CourseRegistrationController extends Controller
             'trx_id.regex' => __(request()->input('payment_method') === CourseEnrollmentRequest::CASH ? 'registration.receipt_invalid' : 'registration.trx_invalid'),
             'message.required' => __('registration.scholarship_reason_required'),
             'scholarship_percent.*' => __('registration.scholarship_percent_invalid'),
+            'attendance.required' => __('registration.attendance_required'),
+            'attendance_reason.required' => __('registration.attendance_reason_required'),
             'gender.required' => __('registration.gender_required'),
             'payment_via.required' => __(request()->input('payment_method') === 'bank' ? 'registration.bank_required' : 'registration.via_required'),
             'payment_account_id.required' => __('registration.account_required'),

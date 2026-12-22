@@ -19,7 +19,7 @@
                 @if ($progressOn)
                     {{-- Progress: mark done (or the player marks it at 90 %), and how far the course is. --}}
                     <div class="mt-4 rounded-xl border border-line bg-surface-raised/60 p-3.5"
-                         x-data="{ done: @js($isDone), busy: false, completed: @js($courseProgress['completed']), total: @js($courseProgress['total']),
+                         x-data="{ done: @js($isDone), busy: false, certificate: null, completed: @js($courseProgress['completed']), total: @js($courseProgress['total']),
                                    num(n) { return @js(app()->getLocale() !== 'en') ? String(n).replace(/[0-9]/g, c => '০১২৩৪৫৬৭৮৯'[c]) : String(n) },
                                    async set(v) {
                                        if (this.busy || v === this.done) return;
@@ -28,7 +28,7 @@
                                            const r = await fetch(@js(route('student.lessons.done', $lesson->slug)), { method: 'POST', credentials: 'same-origin',
                                                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
                                                body: JSON.stringify({ done: v }) });
-                                           if (r.ok) { const j = await r.json(); this.done = j.done; this.completed = j.completed; this.total = j.total; }
+                                           if (r.ok) { const j = await r.json(); this.done = j.done; this.completed = j.completed; this.total = j.total; if (j.certificate) this.certificate = j.certificate; }
                                        } finally { this.busy = false; }
                                    } }"
                          @lesson-heard.window="set(true)">
@@ -49,6 +49,13 @@
                                 <div class="h-2 rounded-full bg-line/60 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-emerald-600 transition-all duration-500" :style="'width:' + (total ? completed / total * 100 : 0) + '%'"></div></div>
                             </div>
                         </div>
+                        <template x-if="certificate">
+                            <a :href="certificate" class="mt-3 flex items-center gap-3 rounded-xl border border-gold/40 bg-amber-50 dark:bg-amber-500/10 p-3 text-sm">
+                                <x-ui.icon name="results" class="w-6 h-6 shrink-0 text-gold-ink" />
+                                <span><span class="block font-bold text-ink">{{ __('certificates.notify_title') }}</span>
+                                    <span class="block font-semibold text-brand">{{ __('certificates.open') }} →</span></span>
+                            </a>
+                        </template>
                         @if ($audioUrl)<p class="text-[11px] text-muted mt-2">{{ __('lessons.auto_done_hint') }}</p>@endif
                     </div>
                 @endif

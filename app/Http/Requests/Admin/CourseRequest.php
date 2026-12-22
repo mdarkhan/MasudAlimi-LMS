@@ -19,6 +19,19 @@ class CourseRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:2000'],
             'is_published' => ['sometimes', 'boolean'],
 
+            // Free or paid (owner 2026-12-22). A payment still waiting for a decision must be settled before a course becomes free.
+            'is_free' => ['sometimes', 'boolean', function (string $attribute, mixed $value, \Closure $fail) {
+                $course = $this->route('course');
+                if ($this->boolean('is_free') && $course instanceof \App\Models\Course && ! $course->is_free
+                    && \App\Models\CourseEnrollmentRequest::query()->where('course_id', $course->getKey())->whereNotNull('trx_id')
+                        ->whereIn('status', [\App\Models\CourseEnrollmentRequest::PENDING, \App\Models\CourseEnrollmentRequest::WAITLISTED])->exists()) {
+                    $fail(__('courses.free_blocked_payment'));
+                }
+            }],
+            'auto_certificate' => ['sometimes', 'boolean'],
+            'attendance_choice' => ['sometimes', 'boolean'],
+            'online_needs_reason' => ['sometimes', 'boolean'],
+
             // Public preview (owner 2026-12-19): free first classes + the card's background image.
             'free_lessons' => ['nullable', 'integer', 'min:0', 'max:'.\App\Models\Course::MAX_FREE_LESSONS],
             'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
@@ -63,7 +76,10 @@ class CourseRequest extends FormRequest
             $value = $this->validated()[$key] ?? null;
             $data[$key] = is_string($value) ? (trim($value) === '' ? null : trim($value)) : $value;
         }
-        foreach (['audience_female', 'audience_male', 'audience_children'] as $key) {
+        $data['is_free'] = $this->boolean('is_free');
+        // Only shown (and so only posted) for a free course; a paid one keeps the default for the day it becomes free.
+        $data['auto_certificate'] = $data['is_free'] ? $this->boolean('auto_certificate') : true;
+        foreach (['attendance_choice', 'online_needs_reason', 'audience_female', 'audience_male', 'audience_children'] as $key) {
             $data[$key] = $this->boolean($key);
         }
         // Seats per gender only when that choice is ticked; then the single total is not used.

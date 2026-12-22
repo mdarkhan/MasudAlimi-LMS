@@ -44,7 +44,7 @@ return [
     'telegram_cta_button' => 'Join now',
 
     'courses_heading' => 'Courses',
-    'courses_intro' => 'Seerah, Tafsir and lectures — the first classes of every course are open to all.',
+    'courses_intro' => 'Seerah, Tafsir, lectures and special courses — free and paid listed apart.',
     'courses_lessons' => ':count lessons',
     'courses_login_note' => 'Anyone can listen to the first few classes; register for free to take the whole course.',
     'courses_cta' => 'Start now',
@@ -125,4 +125,14 @@ return [
     'feedback_anonymous' => 'Anonymous',
     'feedback_no_login' => 'No login needed',
     'feedback_login' => 'Log in to answer',
+
+    // Free courses, online / offline (owner 2026-12-22)
+    'courses_fully_free' => '100% free',
+    'courses_free_note' => 'No fee, no application — join and start',
+    'courses_paid_note' => 'Enrolment by registration',
+    'course_free_title' => 'A completely free course',
+    'course_free_text' => 'Join with one click — every class opens at once.',
+    'course_free_text_guest' => 'Create an account and join — no fee and no approval.',
+    'course_free_signup' => 'Create an account and join',
+    'course_welcome' => 'Your account is ready — your roll is :roll. Now press "Join the course".',
 ];

@@ -106,6 +106,8 @@ class RegistrationMail extends Mailable
             'ক্লাস শেষ' => $course->class_ends_on?->format('d-m-Y'),
             'দিন ও সময়' => $course->class_schedule,
             'পদ্ধতি' => $course->class_mode,
+            $r->attendance_granted ? 'আপনি ক্লাস করবেন' : 'ক্লাস করতে চেয়েছেন' => $r->attendanceMode()
+                ? __('registration.attendance_'.$r->attendanceMode(), [], 'bn').($r->onlineRefused() ? ' (অনলাইনের আবেদন মঞ্জুর হয়নি)' : '') : null,
         ], 'filled');
 
         return new Content(markdown: 'emails.registration', with: [

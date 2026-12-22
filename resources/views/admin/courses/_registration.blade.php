@@ -10,7 +10,29 @@
     $picked = array_map('intval', (array) old('payment_account_ids', $course?->payment_account_ids ?? []));
     $box = 'flex items-center gap-2 rounded-xl border border-line bg-card px-3 py-2 text-sm cursor-pointer hover:border-brand/40 has-[:checked]:border-brand has-[:checked]:bg-brand-tint/50';
 @endphp
-<div class="border-t border-line pt-5 space-y-4" x-data="{ mode: @js($v('registration', 'none')), byGender: @js($byGender) }">
+<div class="border-t border-line pt-5 space-y-4" x-data="{ free: @js((bool) $v('is_free', false)), mode: @js($v('registration', 'none')), byGender: @js($byGender), choice: @js((bool) $v('attendance_choice', true)) }">
+    {{-- Free or paid (owner 2026-12-22) --}}
+    <div>
+        <p class="text-sm font-semibold text-ink mb-2">{{ __('courses.kind') }}</p>
+        <div class="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="{{ __('courses.kind') }}">
+            @foreach (['1' => 'free', '0' => 'paid'] as $value => $kind)
+                <label class="press cursor-pointer rounded-xl border px-4 py-3" :class="free === {{ $value ? 'true' : 'false' }} ? 'border-brand bg-brand text-brand-ink' : 'border-line bg-card text-ink'">
+                    <input type="radio" name="is_free" value="{{ $value }}" class="sr-only" @change="free = {{ $value ? 'true' : 'false' }}" @checked((bool) $v('is_free', false) === (bool) $value)>
+                    <span class="block font-bold">{{ __('courses.kind_'.$kind) }}</span>
+                    <span class="block text-xs opacity-85">{{ __('courses.kind_'.$kind.'_hint') }}</span>
+                </label>
+            @endforeach
+        </div>
+        @error('is_free')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
+    </div>
+
+    <label class="flex items-start gap-3 rounded-xl border border-line p-3 cursor-pointer" x-show="free" x-cloak>
+        <input type="checkbox" name="auto_certificate" value="1" @checked((bool) $v('auto_certificate', true)) class="mt-0.5 rounded border-line text-brand">
+        <span><span class="block text-sm font-semibold text-ink">{{ __('courses.auto_certificate') }}</span>
+            <span class="block text-xs text-muted">{{ __('courses.auto_certificate_hint') }}</span></span>
+    </label>
+
+    <div x-show="! free" x-cloak class="space-y-4">
     <div>
         <p class="text-sm font-semibold text-ink">{{ __('registration.admin_heading') }}</p>
         <p class="text-xs text-muted">{{ __('registration.admin_intro') }}</p>
@@ -48,6 +70,20 @@
                 <x-ui.input type="number" name="fee" min="0" :value="$v('fee')" />
             </x-ui.field>
         </div>
+
+        {{-- Online or offline --}}
+        <fieldset class="space-y-2 rounded-xl border border-line p-3">
+            <label class="flex items-start gap-3 cursor-pointer">
+                <input type="checkbox" name="attendance_choice" value="1" x-model="choice" class="mt-0.5 rounded border-line text-brand">
+                <span><span class="block text-sm font-semibold text-ink">{{ __('registration.admin_attendance') }}</span>
+                    <span class="block text-xs text-muted">{{ __('registration.admin_attendance_hint') }}</span></span>
+            </label>
+            <label class="flex items-start gap-3 cursor-pointer border-t border-line pt-2" x-show="choice">
+                <input type="checkbox" name="online_needs_reason" value="1" @checked((bool) $v('online_needs_reason', true)) class="mt-0.5 rounded border-line text-brand">
+                <span><span class="block text-sm font-semibold text-ink">{{ __('registration.admin_online_reason') }}</span>
+                    <span class="block text-xs text-muted">{{ __('registration.admin_online_reason_hint') }}</span></span>
+            </label>
+        </fieldset>
 
         {{-- Who may take part --}}
         <fieldset class="space-y-2">
@@ -117,5 +153,6 @@
                 · <a href="{{ route('admin.enrollment-requests.index', ['course' => $course->id]) }}" class="font-semibold text-brand hover:underline">{{ __('registration.staff_open') }}</a>
             </p>
         @endif
+    </div>
     </div>
 </div>

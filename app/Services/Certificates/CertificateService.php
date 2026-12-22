@@ -10,13 +10,16 @@ use App\Models\QuizAttempt;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Notifications\NotificationService;
+use App\Support\Features;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Course certificates (owner 2026-12-08) — the only writer of `certificates`.
  *
- * Staff decide who receives one (Admin → course → সার্টিফিকেট). The list shows each student's lessons done and the
+ * A free course issues its own when a student finishes every class (issueForCompletion, owner 2026-12-22). For the
+ * rest staff decide who receives one (Admin → course → সার্টিফিকেট). The list shows each student's lessons done and the
  * course exams they sat; "eligible" (all lessons done, or at least 80 % of the course's exams taken) is a hint,
  * never automatic. Issuing snapshots the name/course, makes a serial (MA-YYYY-00001) and a random verification code,
  * and tells the student (bell + push). Revoking keeps the row — /verify shows it as cancelled.
@@ -69,12 +72,30 @@ class CertificateService
             });
     }
 
-    public function issue(User $student, Course $course, User $by): Certificate
+    /**
+     * The automatic certificate of a free course, once per student and course. Called when the last class is marked
+     * done. A certificate staff revoked stays revoked. Returns the certificate only when it was issued now.
+     */
+    public function issueForCompletion(User $student, Course $course): ?Certificate
+    {
+        if (! $course->is_free || ! $course->auto_certificate || ! Features::on('certificates')
+            || Certificate::query()->where('user_id', $student->id)->where('course_id', $course->id)->exists()) {
+            return null;
+        }
+
+        try {
+            return $this->issue($student, $course, null);
+        } catch (UniqueConstraintViolationException) {
+            return null;   // the same click twice: the other request issued it
+        }
+    }
+
+    public function issue(User $student, Course $course, ?User $by): Certificate
     {
         $existing = Certificate::query()->where('user_id', $student->id)->where('course_id', $course->id)->first();
         if ($existing) {
             if ($existing->revoked_at) {
-                $existing->forceFill(['revoked_at' => null, 'issued_by' => $by->id])->save();
+                $existing->forceFill(['revoked_at' => null, 'issued_by' => $by?->id])->save();
                 $this->audit->log('certificate.restored', $existing);
             }
 
@@ -91,7 +112,7 @@ class CertificateService
                 'student_name_en' => $student->name_en,
                 'course_title' => $course->title,
                 'issued_at' => now(),
-                'issued_by' => $by->id,
+                'issued_by' => $by?->id,
             ]);
             $cert->forceFill(['serial' => 'MA-'.now()->format('Y').'-'.str_pad((string) $cert->id, 5, '0', STR_PAD_LEFT)])->save();
 

@@ -1,6 +1,10 @@
 <x-layout.student :title="__('nav.courses')" :heading="__('courses.heading')">
-    @if ($enrollmentMode)
+    @error('course')<x-ui.alert type="error" class="mb-6">{{ $message }}</x-ui.alert>@enderror
+    {{-- One course opened: only its lessons, so the list is not pushed far down the page --}}
+    @if ($panelCourses->isNotEmpty() && ! $courseFilter)
         @include('student.courses._enrollment')
+    @endif
+    @if ($enrollmentMode)
         @if ($courses->isEmpty())
             <x-ui.card><x-ui.empty :title="__('enrollment.no_lessons_yet')">{{ __('enrollment.no_lessons_hint') }}</x-ui.empty></x-ui.card>
         @endif
@@ -37,6 +41,14 @@
             </div>
             <div class="h-2.5 rounded-full bg-line/60 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-emerald-600" style="width: {{ $focusProgress['percent'] }}%"></div></div>
         </div>
+    @endif
+
+    @php $focused = $courseFilter ? $panelCourses->firstWhere('slug', $courseFilter) : null; @endphp
+    @if ($focused?->is_free && array_key_exists($focused->id, $enrolled))
+        <form method="POST" action="{{ route('student.courses.leave', $focused) }}" class="-mt-2 mb-5 text-right" data-confirm="{{ __('enrollment.leave_confirm', ['course' => $focused->title]) }}">
+            @csrf @method('DELETE')
+            <button type="submit" class="text-xs font-semibold text-muted hover:text-rose-600">{{ __('enrollment.leave') }}</button>
+        </form>
     @endif
 
     @if ($lessons->isEmpty())

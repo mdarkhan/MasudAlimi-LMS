@@ -2,7 +2,8 @@
      the student's details and the full payment details on every card (also after the decision), approve / reject
      (also from the waiting list), CSV. Super admin: correct the payment details, and change a decision. --}}
 @php
-    $tabUrl = fn ($s) => route('admin.enrollment-requests.index', array_filter(['course' => $course?->id, 'status' => $s]));
+    $tabUrl = fn ($s) => route('admin.enrollment-requests.index', array_filter(['course' => $course?->id, 'status' => $s, 'attendance' => $attendance]));
+    $modeUrl = fn ($m) => route('admin.enrollment-requests.index', array_filter(['course' => $course?->id, 'status' => $status, 'attendance' => $m]));
 @endphp
 <x-layout.admin :title="__('enrollment.admin_title')" :heading="__('enrollment.admin_title')">
     <p class="text-sm text-muted mb-5">{{ __('enrollment.admin_hint') }}</p>
@@ -10,6 +11,7 @@
     <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
         <form method="GET" class="flex items-end gap-2">
             <input type="hidden" name="status" value="{{ $status }}">
+            @if ($attendance)<input type="hidden" name="attendance" value="{{ $attendance }}">@endif
             <x-ui.field :label="__('enrollment.course')" name="course">
                 <x-ui.select name="course" onchange="this.form.submit()">
                     <option value="">{{ __('enrollment.all_courses') }}</option>
@@ -21,7 +23,7 @@
             <x-ui.button :href="route('admin.payments.index', array_filter(['course' => $course?->id]))" variant="secondary" size="sm">
                 <x-ui.icon name="points" class="w-4 h-4" /> {{ __('nav.payments') }}
             </x-ui.button>
-            <x-ui.button :href="route('admin.enrollment-requests.export', array_filter(['course' => $course?->id, 'status' => $status]))" variant="secondary" size="sm">
+            <x-ui.button :href="route('admin.enrollment-requests.export', array_filter(['course' => $course?->id, 'status' => $status, 'attendance' => $attendance]))" variant="secondary" size="sm">
                 <x-ui.icon name="download" class="w-4 h-4" /> {{ __('enrollment.export_csv') }}
             </x-ui.button>
         </div>
@@ -45,6 +47,20 @@
             </a>
         @endforeach
     </nav>
+
+    {{-- Who attends online and who offline, within the status on screen (owner 2026-12-22) --}}
+    @if ($attendance || $attendanceCounts->except('unset')->isNotEmpty())
+        <nav class="mb-5 flex flex-wrap items-center gap-2" aria-label="{{ __('registration.attendance') }}">
+            <span class="text-sm text-muted">{{ __('registration.attendance') }}:</span>
+            @foreach ([null, 'offline', 'online', 'unset'] as $m)
+                <a href="{{ $modeUrl($m) }}" aria-current="{{ $attendance === $m ? 'true' : 'false' }}"
+                   class="press rounded-full border px-3.5 py-1.5 text-sm font-semibold {{ $attendance === $m ? 'border-brand bg-brand text-brand-ink' : 'border-line bg-card text-ink hover:border-brand/40' }}">
+                    {{ $m ? __('registration.attendance_'.$m) : __('courses.attendance_all') }}
+                    <span class="tabular-nums opacity-75">{{ bn($m ? ($attendanceCounts[$m] ?? 0) : $attendanceCounts->sum()) }}</span>
+                </a>
+            @endforeach
+        </nav>
+    @endif
 
     @if ($rows->isEmpty())
         <x-ui.card><x-ui.empty :title="__('enrollment.none')" /></x-ui.card>

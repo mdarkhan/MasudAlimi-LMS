@@ -47,6 +47,9 @@ class CourseEnrollmentService
         if (! $course->is_published || $student->canAccessCourse($course->getKey())) {
             throw ValidationException::withMessages(['course' => __('enrollment.not_needed')]);
         }
+        if ($course->is_free) {
+            throw ValidationException::withMessages(['course' => __('enrollment.free_join')]);
+        }
         if ($course->requiresEnrollment()) {
             throw ValidationException::withMessages(['course' => __('registration.use_form')]);
         }
@@ -137,6 +140,7 @@ class CourseEnrollmentService
                 'amount' => null, 'paid_on' => null,
             ];
 
+            $attendance = $this->attendanceFields($course, $data);
             $left = $course->seatsLeft($gender);
 
             $row->fill([
@@ -148,7 +152,7 @@ class CourseEnrollmentService
                 'scholarship_percent' => $percent,
                 'scholarship_granted' => null,
                 'decided_by' => null, 'decided_at' => null, 'decision_note' => null,
-            ] + $payment)->save();
+            ] + $attendance + $payment)->save();
 
             return $row;
         });
@@ -162,6 +166,26 @@ class CourseEnrollmentService
         $this->mailStudent($request, 'received');
 
         return $request;
+    }
+
+    /**
+     * Online or offline (owner 2026-12-22): asked when the course offers the choice. Online needs a reason when the
+     * course says so; staff then allow it (or give an offline place) when they approve.
+     *
+     * @throws ValidationException
+     */
+    private function attendanceFields(Course $course, array $data): array
+    {
+        $mode = $course->attendance_choice ? ($data['attendance'] ?? null) : null;
+        if ($course->attendance_choice && ! in_array($mode, Course::ATTENDANCES, true)) {
+            throw ValidationException::withMessages(['attendance' => __('registration.attendance_required')]);
+        }
+        $reason = $mode === 'online' && $course->online_needs_reason ? mb_substr(trim((string) ($data['attendance_reason'] ?? '')), 0, 500) : '';
+        if ($mode === 'online' && $course->online_needs_reason && $reason === '') {
+            throw ValidationException::withMessages(['attendance_reason' => __('registration.attendance_reason_required')]);
+        }
+
+        return ['attendance' => $mode, 'attendance_reason' => $reason ?: null, 'attendance_granted' => null];
     }
 
     /**
@@ -340,6 +364,8 @@ class CourseEnrollmentService
                 'রোল' => $student->roll,
                 'ফোন' => $request->phone ?: $student->phone,
                 'ইমেইল' => $student->email,
+                'ক্লাস করবেন' => $request->attendance ? __('registration.attendance_'.$request->attendance, [], 'bn') : null,
+                'অনলাইনের কারণ' => $request->attendance_reason,
                 'ফি' => $payment,
                 'অবস্থা' => $request->status === CourseEnrollmentRequest::WAITLISTED ? 'অপেক্ষমাণ তালিকা' : null,
                 'বার্তা' => $request->message,
@@ -349,15 +375,15 @@ class CourseEnrollmentService
         );
     }
 
-    /** Approve: enrol the student and tell them. Returns false if it was already decided. */
     /**
      * Approve. For a scholarship request that carries no payment yet, $granted is the percentage the ustaz gives (default:
      * what was asked): 100 % enrols at once; less makes the row payment_due — the student pays the rest, then staff
-     * approve that payment like any other.
+     * approve that payment like any other. $attendance is how the student will attend (online / offline); left out, it
+     * is what they asked for.
      */
-    public function approve(CourseEnrollmentRequest $request, User $admin, ?string $note = null, ?int $granted = null): bool
+    public function approve(CourseEnrollmentRequest $request, User $admin, ?string $note = null, ?int $granted = null, ?string $attendance = null): bool
     {
-        return $this->decide($request, $admin, CourseEnrollmentRequest::APPROVED, $note, $granted);
+        return $this->decide($request, $admin, CourseEnrollmentRequest::APPROVED, $note, $granted, $attendance);
     }
 
     public function reject(CourseEnrollmentRequest $request, User $admin, ?string $note = null): bool
@@ -365,17 +391,21 @@ class CourseEnrollmentService
         return $this->decide($request, $admin, CourseEnrollmentRequest::REJECTED, $note);
     }
 
-    private function decide(CourseEnrollmentRequest $request, User $admin, string $status, ?string $note, ?int $granted = null): bool
+    private function decide(CourseEnrollmentRequest $request, User $admin, string $status, ?string $note, ?int $granted = null, ?string $attendance = null): bool
     {
         $note = trim((string) $note) ?: null;
 
-        $done = DB::transaction(function () use ($request, $admin, $status, $note, $granted) {
+        $done = DB::transaction(function () use ($request, $admin, $status, $note, $granted, $attendance) {
             $fresh = CourseEnrollmentRequest::query()->lockForUpdate()->find($request->getKey());
             if ($fresh === null || ! $fresh->isOpen()) {
                 return false;
             }
             $freedSeat = $status === CourseEnrollmentRequest::REJECTED
                 && in_array($fresh->status, [CourseEnrollmentRequest::PENDING, CourseEnrollmentRequest::PAYMENT_DUE], true);
+
+            if ($status === CourseEnrollmentRequest::APPROVED) {
+                $fresh->attendance_granted = in_array($attendance, Course::ATTENDANCES, true) ? $attendance : $fresh->attendanceMode();
+            }
 
             // A scholarship request without a payment: the ustaz grants a percentage first.
             if ($status === CourseEnrollmentRequest::APPROVED && $fresh->scholarship && blank($fresh->trx_id)) {
@@ -400,7 +430,7 @@ class CourseEnrollmentService
             ])->save();
 
             if ($status === CourseEnrollmentRequest::APPROVED) {
-                $this->enroll($fresh->course, [(int) $fresh->user_id], $admin);
+                $this->enroll($fresh->course, [(int) $fresh->user_id], $admin, $fresh->attendanceMode());
             }
 
             $this->audit->log('enrollment.'.$status, $fresh, null, ['course_id' => $fresh->course_id, 'user_id' => $fresh->user_id], $admin);
@@ -448,7 +478,7 @@ class CourseEnrollmentService
 
             $student = $fresh->student;
             if ($status === CourseEnrollmentRequest::APPROVED) {
-                $this->enroll($fresh->course, [(int) $fresh->user_id], $admin);
+                $this->enroll($fresh->course, [(int) $fresh->user_id], $admin, $fresh->attendanceMode());
             } elseif ($student !== null) {
                 $this->unenroll($fresh->course, $student, $admin);
             }
@@ -486,7 +516,8 @@ class CourseEnrollmentService
             $student,
             'enrollment_decision',
             match ($kind) {
-                'approved' => '"'.$course->title.'" কোর্সে আপনার ভর্তি অনুমোদিত হয়েছে',
+                'approved' => '"'.$course->title.'" কোর্সে আপনার ভর্তি অনুমোদিত হয়েছে'
+                    .($request->attendanceMode() ? ' ('.__('registration.attendance_'.$request->attendanceMode(), [], 'bn').')' : ''),
                 'scholarship' => '"'.$course->title.'" — আপনার '.bn($request->scholarship_granted).'% বৃত্তি মঞ্জুর হয়েছে, বাকি ফি পরিশোধ করুন',
                 'revoked' => '"'.$course->title.'" কোর্সে আপনার রেজিস্ট্রেশন বাতিল করা হয়েছে',
                 default => '"'.$course->title.'" কোর্সে ভর্তির আবেদন গ্রহণ করা হয়নি',
@@ -541,18 +572,101 @@ class CourseEnrollmentService
      *
      * @param  list<int>  $userIds
      */
-    public function enroll(Course $course, array $userIds, User $actor): int
+    public function enroll(Course $course, array $userIds, User $actor, ?string $attendance = null): int
     {
         $ids = User::query()->students()->whereIn('id', $userIds)->pluck('id');
         $already = $course->students()->pluck('users.id');
         $new = $ids->diff($already)->values();
 
         if ($new->isNotEmpty()) {
-            $course->students()->attach($new->mapWithKeys(fn ($id) => [$id => ['enrolled_at' => now()]])->all());
+            $course->students()->attach($new->mapWithKeys(fn ($id) => [$id => ['enrolled_at' => now(), 'attendance' => $attendance]])->all());
             $this->audit->log('course.enrolled', $course, null, ['students' => $new->count()], $actor);
         }
 
         return $new->count();
+    }
+
+    /**
+     * A student joins a free course (owner 2026-12-22): enrolled at once, no request row and nothing for staff to
+     * decide — only a bell to the student. Joining twice changes nothing.
+     *
+     * @throws ValidationException
+     */
+    public function join(User $student, Course $course): bool
+    {
+        if (! $student->isStudent() || ! $course->is_published || ! $course->is_free) {
+            throw ValidationException::withMessages(['course' => __('enrollment.join_refused')]);
+        }
+
+        $added = DB::table('course_user')->insertOrIgnore([
+            'course_id' => $course->getKey(), 'user_id' => $student->getKey(), 'enrolled_at' => now(),
+        ]) > 0;
+
+        if ($added) {
+            $this->audit->log('course.joined', $course, null, ['student_id' => $student->getKey()], $student);
+            $this->notifications->notify($student, 'enrollment_decision', '"'.$course->title.'" কোর্সে আপনি যুক্ত হয়েছেন', null,
+                route('student.courses.index', ['course' => $course->slug]), 'course_joined', (int) $course->getKey());
+        }
+
+        return $added;
+    }
+
+    /**
+     * A student leaves a free course. Classes already heard, exam results and certificates stay theirs; joining
+     * again continues where they stopped. A paid course is left through staff only (a fee and a seat hang on it).
+     *
+     * @throws ValidationException
+     */
+    public function leave(User $student, Course $course): void
+    {
+        if (! $course->is_free) {
+            throw ValidationException::withMessages(['course' => __('enrollment.leave_refused')]);
+        }
+
+        if ($course->students()->detach($student->getKey()) > 0) {
+            $this->audit->log('course.left', $course, ['student_id' => $student->getKey()], null, $student);
+        }
+    }
+
+    /**
+     * A course has just been made free: whoever is still waiting for a decision on it joins at once, so nothing of a
+     * free course stays in the staff queue. (A course with a payment waiting cannot be made free: CourseRequest.)
+     */
+    public function settleFreeCourse(Course $course, User $admin): void
+    {
+        $rows = CourseEnrollmentRequest::query()->with('student')->where('course_id', $course->getKey())
+            ->whereIn('status', [CourseEnrollmentRequest::PENDING, CourseEnrollmentRequest::WAITLISTED, CourseEnrollmentRequest::PAYMENT_DUE])->get();
+
+        foreach ($rows as $row) {
+            $row->forceFill(['status' => CourseEnrollmentRequest::APPROVED, 'decided_by' => $admin->getKey(), 'decided_at' => now()])->save();
+            $this->notifications->forgetSubject('enrollment_request', (int) $row->getKey());
+            if ($row->student !== null && $course->is_published) {
+                $this->join($row->student, $course);
+            } elseif ($row->student !== null) {
+                $this->enroll($course, [(int) $row->user_id], $admin);
+            }
+        }
+    }
+
+    /** Staff set how an enrolled student attends (online / offline). The registration row follows, so every list agrees. */
+    public function setAttendance(Course $course, User $student, string $mode, User $admin): void
+    {
+        $before = DB::table('course_user')->where('course_id', $course->getKey())->where('user_id', $student->getKey())->first();
+        if ($before === null || $before->attendance === $mode) {
+            return;
+        }
+
+        DB::transaction(function () use ($course, $student, $mode, $admin, $before) {
+            $course->students()->updateExistingPivot($student->getKey(), ['attendance' => $mode]);
+            CourseEnrollmentRequest::query()->where('course_id', $course->getKey())->where('user_id', $student->getKey())
+                ->where('status', CourseEnrollmentRequest::APPROVED)->update(['attendance_granted' => $mode]);
+            $this->audit->log('course.attendance_changed', $course, ['student_id' => $student->getKey(), 'attendance' => $before->attendance],
+                ['student_id' => $student->getKey(), 'attendance' => $mode], $admin);
+        });
+
+        $this->notifications->notify($student, 'enrollment_decision',
+            '"'.$course->title.'" কোর্সে আপনি এখন '.__('registration.attendance_'.$mode, [], 'bn').' শিক্ষার্থী', null,
+            route('student.courses.index', ['course' => $course->slug]), 'course_attendance', (int) $course->getKey());
     }
 
     public function unenroll(Course $course, User $student, User $actor): void

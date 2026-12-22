@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** A student's request to join a course. Written only by CourseEnrollmentService. */
-#[Fillable(['user_id', 'course_id', 'status', 'message', 'phone', 'payment_account_id', 'payment_method', 'payment_via', 'payer_number', 'trx_id',
+#[Fillable(['user_id', 'course_id', 'status', 'message', 'phone', 'attendance', 'attendance_reason', 'attendance_granted', 'payment_account_id', 'payment_method', 'payment_via', 'payer_number', 'trx_id',
     'amount', 'paid_on', 'course_fee', 'scholarship', 'scholarship_percent', 'scholarship_granted', 'decided_by', 'decided_at', 'decision_note'])]
 class CourseEnrollmentRequest extends Model
 {
@@ -61,6 +61,18 @@ class CourseEnrollmentRequest extends Model
         $percent = $this->scholarship ? (int) $this->scholarship_granted : 0;
 
         return (int) round($this->course_fee * (100 - min(100, $percent)) / 100);
+    }
+
+    /** Online or offline as it stands: what staff allowed, else what the student asked for (null = never asked). */
+    public function attendanceMode(): ?string
+    {
+        return $this->attendance_granted ?? $this->attendance;
+    }
+
+    /** The student asked to attend online but staff allowed offline only. */
+    public function onlineRefused(): bool
+    {
+        return $this->attendance === 'online' && $this->attendance_granted === 'offline';
     }
 
     /** Paid in cash to the ustaz: trx_id is his receipt number. */

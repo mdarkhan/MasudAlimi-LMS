@@ -36,6 +36,26 @@
                 @else
                     <p class="mt-3 text-sm text-white/80">{{ __('registration.closed') }}</p>
                 @endif
+            @elseif ($course->is_free && ! ($joined ?? false))
+                {{-- A free course: one click for a student, an account first for a guest (owner 2026-12-22) --}}
+                <span class="w-11 h-11 rounded-2xl bg-white/15 ring-1 ring-white/25 grid place-items-center mb-4"><x-ui.icon name="user-plus" class="w-6 h-6" /></span>
+                <h3 class="text-lg font-black">{{ __('public.course_free_title') }}</h3>
+                <p class="mt-1 text-sm text-white/80 leading-relaxed">{{ $access === 'guest' ? __('public.course_free_text_guest') : __('public.course_free_text') }}</p>
+                @if ($access === 'guest')
+                    <a href="{{ route('courses.join', $course) }}" rel="nofollow"
+                       class="press mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 font-bold text-emerald-900 hover:bg-white/90">
+                        <x-ui.icon name="user-plus" class="w-4 h-4" /> {{ __('public.course_free_signup') }}
+                    </a>
+                    <p class="mt-3 text-center text-sm text-white/80">
+                        {{ __('public.course_have_account') }}
+                        <a href="{{ route('courses.join', [$course, 'to' => 'login']) }}" rel="nofollow" class="font-semibold text-white underline underline-offset-2 hover:no-underline">{{ __('public.course_login') }}</a>
+                    </p>
+                @else
+                    <form method="POST" action="{{ route('student.courses.join', $course) }}" class="mt-5">
+                        @csrf
+                        <button type="submit" class="press flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 font-bold text-emerald-900 hover:bg-white/90">{{ __('enrollment.join') }}</button>
+                    </form>
+                @endif
             @elseif ($access === 'student')
                 <span class="w-11 h-11 rounded-2xl bg-white/15 ring-1 ring-white/25 grid place-items-center mb-4"><x-ui.icon name="check" class="w-6 h-6" /></span>
                 <h3 class="text-lg font-black">{{ __('public.course_open_title') }}</h3>

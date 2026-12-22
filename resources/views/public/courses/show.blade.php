@@ -33,6 +33,11 @@
                 <span class="rounded-full bg-black/35 ring-1 ring-white/20 backdrop-blur-sm px-3.5 py-1.5 font-semibold text-white flex items-center gap-1.5">
                     <x-ui.icon name="lessons" class="w-4 h-4" /> {{ __('public.courses_lessons', ['count' => bn($lessons->count())]) }}
                 </span>
+                @if ($course->is_free)
+                    <span class="rounded-full bg-white/95 px-3.5 py-1.5 font-bold text-emerald-800 flex items-center gap-1.5">
+                        <x-ui.icon name="check" class="w-4 h-4" /> {{ __('public.courses_fully_free') }}
+                    </span>
+                @endif
                 @if ($free > 0)
                     <span class="rounded-full bg-white/95 px-3.5 py-1.5 font-bold text-emerald-800 flex items-center gap-1.5">
                         <x-ui.icon name="volume" class="w-4 h-4" /> {{ __('public.course_free_summary', ['count' => bn($free)]) }}
@@ -52,6 +57,10 @@
     </section>
 
     <div class="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+        @if (session('signup_welcome'))
+            <x-ui.alert type="success" class="mb-6">{{ __('public.course_welcome', ['roll' => bn(session('signup_welcome'))]) }}</x-ui.alert>
+        @endif
+        @error('course')<x-ui.alert type="error" class="mb-6">{{ $message }}</x-ui.alert>@enderror
         @if (session('error'))
             <x-ui.alert type="warning" class="mb-6">{{ session('error') }}</x-ui.alert>
         @endif
@@ -94,7 +103,7 @@
                                         @endif
                                     </span>
                                     @if ($href)
-                                        @if ($isFree && $access !== 'student')
+                                        @if ($isFree && $access !== 'student' && ! $course->is_free)
                                             <span class="hidden sm:inline rounded-full bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200 px-2.5 py-0.5 text-xs font-bold">{{ __('public.course_free_badge') }}</span>
                                         @endif
                                         <span class="w-9 h-9 shrink-0 rounded-full bg-brand text-brand-ink grid place-items-center shadow-sm transition-transform group-hover:scale-105" title="{{ __('public.course_listen') }}">

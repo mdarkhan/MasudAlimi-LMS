@@ -97,6 +97,9 @@
                         <dl class="mt-5 divide-y divide-line rounded-2xl border border-line bg-surface-raised/50 text-sm">
                             <div class="{{ $row }}"><dt class="text-muted">{{ __('registration.sent_on') }}</dt><dd class="font-semibold">{{ dt_label($existing->updated_at) }}</dd></div>
                             <div class="{{ $row }}"><dt class="text-muted">{{ __('registration.phone') }}</dt><dd class="font-semibold tabular-nums" dir="ltr">{{ $existing->phone }}</dd></div>
+                            @if ($existing->attendanceMode())
+                                <div class="{{ $row }}"><dt class="text-muted">{{ __('registration.attendance') }}</dt><dd class="font-semibold">{{ __('registration.attendance_'.$existing->attendanceMode()) }}</dd></div>
+                            @endif
                             @if ($existing->scholarship)
                                 <div class="{{ $row }}"><dt class="text-muted">{{ __('registration.scholarship_requested') }}</dt>
                                     <dd class="font-semibold tabular-nums">{{ bn($existing->scholarship_percent ?? 100) }}%
@@ -170,6 +173,7 @@
                     {{-- The form --}}
                     <form method="POST" action="{{ route('student.courses.register', $course) }}" class="space-y-5" novalidate
                           x-data="{
+                              attendance: @js(old('attendance', '')),
                               scholarship: @js((bool) old('scholarship')),
                               percent: @js((int) old('scholarship_percent', 100)),
                               account: @js((int) old('payment_account_id', $firstAccount)),
@@ -224,11 +228,36 @@
                             </div>
                         </x-ui.card>
 
+                        @if ($course->attendance_choice)
+                            {{-- 2. Online or offline (owner 2026-12-22) --}}
+                            <x-ui.card>
+                                <h2 class="font-black text-ink text-lg mb-1 flex items-center gap-2"><span class="{{ $num }}">{{ bn(2) }}</span>{{ __('registration.section_attendance') }}</h2>
+                                <p class="text-sm text-muted mb-4">{{ $course->online_needs_reason ? __('registration.attendance_intro_reason') : __('registration.attendance_intro') }}</p>
+                                <div class="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="{{ __('registration.section_attendance') }}">
+                                    @foreach (\App\Models\Course::ATTENDANCES as $a)
+                                        <label class="press cursor-pointer rounded-xl border px-4 py-3" :class="attendance === '{{ $a }}' ? 'border-brand bg-brand text-brand-ink' : 'border-line bg-card text-ink hover:border-brand/40'">
+                                            <input type="radio" name="attendance" value="{{ $a }}" x-model="attendance" class="sr-only" required>
+                                            <span class="flex items-center gap-2 font-bold"><x-ui.icon :name="$a === 'online' ? 'video' : 'location'" class="w-4 h-4" /> {{ __('registration.attendance_'.$a) }}</span>
+                                            <span class="mt-0.5 block text-xs opacity-85">{{ __('registration.attendance_'.$a.'_hint') }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                                @error('attendance')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
+                                @if ($course->online_needs_reason)
+                                    <div x-show="attendance === 'online'" x-cloak class="mt-4">
+                                        <x-ui.field :label="__('registration.attendance_reason')" name="attendance_reason" :required="true" :hint="__('registration.attendance_reason_hint')">
+                                            <x-ui.textarea name="attendance_reason" rows="3" maxlength="500" placeholder="{{ __('registration.attendance_reason_ph') }}">{{ old('attendance_reason') }}</x-ui.textarea>
+                                        </x-ui.field>
+                                    </div>
+                                @endif
+                            </x-ui.card>
+                        @endif
+
                         @if ($course->hasFee())
-                            {{-- 2. Fee --}}
+                            {{-- Fee --}}
                             <x-ui.card>
                                 <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
-                                    <h2 class="font-black text-ink text-lg flex items-center gap-2"><span class="{{ $num }}">{{ bn(2) }}</span>{{ __('registration.section_fee') }}</h2>
+                                    <h2 class="font-black text-ink text-lg flex items-center gap-2"><span class="{{ $num }}">{{ bn($course->attendance_choice ? 3 : 2) }}</span>{{ __('registration.section_fee') }}</h2>
                                     <div class="rounded-2xl bg-brand-tint/70 border border-brand/25 px-4 py-2 text-right">
                                         <p class="text-[11px] text-muted">{{ __('registration.fee_payable') }}</p>
                                         <p class="text-2xl font-black text-brand-strong tabular-nums">৳ {{ bn(number_format($fee)) }}</p>

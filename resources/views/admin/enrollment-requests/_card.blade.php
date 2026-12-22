@@ -64,6 +64,17 @@
         </div>
     @endif
 
+    @if ($r->attendance || $r->attendance_granted)
+        <div class="mt-3 rounded-xl border border-line bg-surface-raised/60 px-3 py-2 text-sm">
+            <p class="flex flex-wrap items-center gap-2"><span class="text-muted">{{ __('registration.attendance') }}:</span>
+                <x-ui.badge :color="$r->attendanceMode() === 'online' ? 'info' : 'neutral'">{{ __('registration.attendance_'.$r->attendanceMode()) }}</x-ui.badge>
+                @if ($r->onlineRefused())<span class="text-xs text-muted">{{ __('registration.attendance_online_refused') }}</span>
+                @elseif ($open && $r->attendance === 'online' && $r->attendance_reason)<span class="text-xs font-semibold text-amber-700 dark:text-amber-300">{{ __('registration.attendance_asks_permission') }}</span>@endif
+            </p>
+            @if ($r->attendance_reason)<p class="mt-1.5 whitespace-pre-wrap text-ink"><span class="text-muted">{{ __('registration.attendance_reason') }}:</span> {{ $r->attendance_reason }}</p>@endif
+        </div>
+    @endif
+
     @if ($r->message)
         <p class="mt-3 text-sm text-ink whitespace-pre-wrap rounded-xl bg-surface-raised border border-line px-3 py-2"><span class="text-muted">{{ $r->scholarship ? __('registration.scholarship_reason') : __('enrollment.message') }}:</span> {{ $r->message }}</p>
     @endif
@@ -88,6 +99,17 @@
                             {{ __('enrollment.grant_percent') }}
                             <input type="number" name="scholarship_granted" min="1" max="100" required value="{{ $r->scholarship_percent ?? 100 }}"
                                    class="w-16 rounded-lg border border-line bg-card px-2 py-1 text-ink font-bold tabular-nums text-right"> %
+                        </label>
+                    @endif
+                    @if ($r->attendance || $r->course?->attendance_choice)
+                        <label class="flex items-center gap-2 rounded-xl border border-line bg-surface-raised px-3 py-1 text-sm text-muted">
+                            {{ __('registration.attendance_allow') }}
+                            <select name="attendance" class="rounded-lg border border-line bg-card py-1 pl-2 text-ink font-bold">
+                                @unless ($r->attendanceMode())<option value="">{{ __('registration.attendance_unset') }}</option>@endunless
+                                @foreach (\App\Models\Course::ATTENDANCES as $a)
+                                    <option value="{{ $a }}" @selected($r->attendanceMode() === $a)>{{ __('registration.attendance_'.$a) }}</option>
+                                @endforeach
+                            </select>
                         </label>
                     @endif
                     <x-ui.button type="submit" class="flex-1"><x-ui.icon name="check" class="w-4 h-4" /> {{ $grantFirst ? __('enrollment.approve_scholarship') : __('enrollment.approve') }}</x-ui.button>

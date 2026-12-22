@@ -46,6 +46,7 @@ Route::get('books/{book:slug}', [BookController::class, 'show'])->name('books.sh
 Route::get('course/{course:slug}', [\App\Http\Controllers\CourseController::class, 'show'])->name('courses.show');
 // Course registration (owner 2026-12-20): declared before the lesson route so "register" is never read as a lesson.
 Route::get('course/{course:slug}/register', [\App\Http\Controllers\CourseRegistrationController::class, 'show'])->name('courses.register');
+Route::get('course/{course:slug}/join', [\App\Http\Controllers\CourseController::class, 'join'])->name('courses.join');
 Route::get('course/{course:slug}/{lesson:slug}', [\App\Http\Controllers\CourseController::class, 'lesson'])->scopeBindings()->name('courses.lesson');
 
 Route::get('search', [SearchController::class, 'index'])->name('search.index');
@@ -188,6 +189,9 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'role:student']
     Route::get('courses/{lesson:slug}', [Student\CourseController::class, 'show'])->name('student.courses.show');
     Route::post('courses/{course}/register', [\App\Http\Controllers\CourseRegistrationController::class, 'store'])->middleware('throttle:10,10')->name('student.courses.register');
     Route::post('courses/{course}/pay', [\App\Http\Controllers\CourseRegistrationController::class, 'pay'])->middleware('throttle:10,10')->name('student.courses.pay');
+    // Free courses (owner 2026-12-22): join and leave with one click, no approval.
+    Route::post('courses/{course}/join', [Student\CourseController::class, 'join'])->middleware('throttle:30,10')->name('student.courses.join');
+    Route::delete('courses/{course}/join', [Student\CourseController::class, 'leave'])->middleware('throttle:30,10')->name('student.courses.leave');
     Route::post('courses/{course}/apply', [Student\CourseController::class, 'apply'])->middleware('throttle:10,10')->name('student.courses.apply');
     Route::get('review', [Student\ReviewController::class, 'index'])->middleware('feature:review')->name('student.review.index');
     Route::post('review/answer', [Student\ReviewController::class, 'answer'])->middleware(['feature:review', 'throttle:120,1'])->name('student.review.answer');
@@ -330,6 +334,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         });
         Route::post('courses/{course}/students', [Admin\CourseStudentController::class, 'store'])->name('courses.students.store');
         Route::post('courses/{course}/students/from-exams', [Admin\CourseStudentController::class, 'fromExams'])->name('courses.students.from-exams');
+        Route::get('courses/{course}/students/export', [Admin\CourseStudentController::class, 'export'])->name('courses.students.export');
+        Route::put('courses/{course}/students/{student}/attendance', [Admin\CourseStudentController::class, 'attendance'])->name('courses.students.attendance');
         Route::delete('courses/{course}/students/{student}', [Admin\CourseStudentController::class, 'destroy'])->name('courses.students.destroy');
         Route::resource('courses', Admin\CourseController::class)->except(['show']);
     });

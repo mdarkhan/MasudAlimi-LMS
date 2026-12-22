@@ -11,8 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['slug', 'title', 'description', 'sort_order', 'is_published', 'free_lessons', 'cover_path', 'topper_rewards',
-    'registration', 'class_starts_on', 'class_ends_on', 'class_schedule', 'class_mode', 'fee', 'seats', 'seats_female', 'seats_male',
+#[Fillable(['slug', 'title', 'description', 'sort_order', 'is_published', 'is_free', 'auto_certificate', 'free_lessons', 'cover_path', 'topper_rewards',
+    'registration', 'class_starts_on', 'class_ends_on', 'class_schedule', 'class_mode', 'attendance_choice', 'online_needs_reason', 'fee', 'seats', 'seats_female', 'seats_male',
     'registration_closes_at', 'eligibility', 'audience_female', 'audience_male', 'audience_children', 'payment_info',
     'payment_account_ids', 'details', 'group_link'])]
 class Course extends Model
@@ -24,6 +24,10 @@ class Course extends Model
     {
         return [
             'is_published' => 'boolean',
+            'is_free' => 'boolean',
+            'auto_certificate' => 'boolean',
+            'attendance_choice' => 'boolean',
+            'online_needs_reason' => 'boolean',
             'sort_order' => 'integer',
             'free_lessons' => 'integer',
             'topper_rewards' => 'array',
@@ -40,6 +44,23 @@ class Course extends Model
             'payment_account_ids' => 'array',
         ];
     }
+
+    /**
+     * A free course (owner 2026-12-22) never takes registrations or a fee: students join and leave it themselves
+     * with one click. Kept true here so no form or script can store a free course that also asks for a registration.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (self $course) {
+            if ($course->is_free) {
+                $course->registration = self::REGISTRATION_NONE;
+                $course->fee = null;
+            }
+        });
+    }
+
+    /** How a student attends: in person or online. */
+    public const ATTENDANCES = ['offline', 'online'];
 
     /** Registration (owner 2026-12-20): none = an ordinary course; open = taking registrations; closed = not any more. */
     public const REGISTRATION_NONE = 'none';
@@ -301,7 +322,7 @@ class Course extends Model
      */
     public function students(): BelongsToMany
     {
-        return $this->belongsToMany(User::class)->withPivot('enrolled_at');
+        return $this->belongsToMany(User::class)->withPivot('enrolled_at', 'attendance');
     }
 
     /** @return HasMany<Quiz, $this> */
