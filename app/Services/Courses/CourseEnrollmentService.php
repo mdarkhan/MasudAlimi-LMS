@@ -506,19 +506,14 @@ class CourseEnrollmentService
 
         if (filled($student->email)) {
             try {
+                $t = \App\Support\MailTemplates::compose($approved ? 'enrollment.approved' : 'enrollment.rejected', [
+                    'name' => $student->name, 'course' => $course->title,
+                    'note_line' => $note ? 'মন্তব্য: '.$note : '',
+                    'group_line' => $approved && filled($course->group_link) ? 'কোর্সের গ্রুপে যোগ দিন: '.$course->group_link : '',
+                ]);
                 Mail::to($student->email)->send(new AccountMail(
-                    mailSubject: ($approved ? 'ভর্তি অনুমোদিত — ' : 'ভর্তির আবেদন — ').$course->title,
-                    headline: $approved ? 'আপনার ভর্তি অনুমোদিত হয়েছে' : 'ভর্তির আবেদন গ্রহণ করা হয়নি',
-                    recipientName: $student->name,
-                    lines: array_values(array_filter([
-                        $approved
-                            ? '"'.$course->title.'" কোর্সে আপনাকে ভর্তি করা হয়েছে। এখন থেকে এই কোর্সের পাঠ দেখতে ও পরীক্ষায় অংশ নিতে পারবেন।'
-                            : '"'.$course->title.'" কোর্সে আপনার ভর্তির আবেদন এবার গ্রহণ করা হয়নি। প্রয়োজনে উস্তাযের সাথে বার্তায় যোগাযোগ করুন।',
-                        $note ? 'মন্তব্য: '.$note : null,
-                        $approved && filled($course->group_link) ? 'কোর্সের গ্রুপে যোগ দিন: '.$course->group_link : null,
-                    ])),
-                    buttonUrl: route('student.courses.index'),
-                    buttonLabel: $approved ? 'কোর্স শুরু করুন' : 'কোর্স পেজ দেখুন',
+                    mailSubject: $t['subject'], headline: $t['headline'], recipientName: $student->name, lines: $t['lines'],
+                    buttonUrl: route('student.courses.index'), buttonLabel: $t['button'], footnote: $t['footnote'],
                 ));
             } catch (\Throwable $e) {
                 Log::warning('Enrolment decision mail could not be sent', ['user_id' => $student->id, 'error' => $e::class]);

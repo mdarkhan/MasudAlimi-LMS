@@ -129,6 +129,7 @@ class RegistrationMail extends Mailable
             'groupLink' => $this->kind === 'approved' ? $course->group_link : null,
             'buttonUrl' => $this->kind === 'approved' ? route('student.courses.index', ['course' => $course->slug]) : route('courses.register', $course),
             'buttonLabel' => \App\Support\MailTemplates::fill($tpl['button'], $vars),
+            'footnote' => \App\Support\MailTemplates::fill($tpl['footnote'], $vars),
         ]);
     }
 

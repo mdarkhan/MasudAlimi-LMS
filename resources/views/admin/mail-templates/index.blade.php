@@ -3,13 +3,27 @@
 <x-layout.admin :title="__('admin.mt_title')" :heading="__('admin.mt_title')">
     <p class="text-sm text-muted mb-5 max-w-3xl">{{ __('admin.mt_intro') }}</p>
 
+    {{-- Jump to a group --}}
+    <nav class="segmented flex-wrap mb-6">
+        @foreach ($groups as $g => $title)
+            <a href="#group-{{ $g }}" class="segmented-item">{{ $title }}</a>
+        @endforeach
+    </nav>
+
     <div class="space-y-6">
+        @php $lastGroup = null; @endphp
         @foreach ($items as $key => $item)
+            @if ($item['default']['group'] !== $lastGroup)
+                @php $lastGroup = $item['default']['group']; @endphp
+                <h2 id="group-{{ $lastGroup }}" class="scroll-mt-24 pt-4 text-xl font-black text-ink flex items-center gap-2">
+                    <span class="w-1.5 h-6 rounded-full bg-brand" aria-hidden="true"></span>{{ $groups[$lastGroup] ?? $lastGroup }}
+                </h2>
+            @endif
             @php $cur = $item['current']; $def = $item['default']; $anchor = str_replace('.', '-', $key); @endphp
             <x-ui.card id="{{ $anchor }}" class="scroll-mt-24 !p-0 overflow-hidden" x-data="{ open: false }">
                 <div class="flex flex-wrap items-start justify-between gap-3 p-5">
                     <div class="min-w-0">
-                        <h2 class="font-bold text-ink text-lg">{{ $def['label'] }}</h2>
+                        <h3 class="font-bold text-ink text-lg">{{ $def['label'] }}</h3>
                         <p class="text-sm text-muted">{{ __('admin.mt_when') }}: {{ $def['when'] }}</p>
                         <p class="mt-1 text-sm text-ink"><span class="text-muted">{{ __('admin.mt_subject') }}:</span> {{ $cur['subject'] }}</p>
                     </div>
@@ -34,7 +48,8 @@
                         <div x-show="! open" class="text-sm text-muted space-y-3">
                             <p class="font-semibold text-ink">{{ $cur['headline'] }}</p>
                             <div class="whitespace-pre-line leading-relaxed">{{ $cur['body'] }}</div>
-                            <p><span class="text-muted">{{ __('admin.mt_button') }}:</span> <span class="text-ink">{{ $cur['button'] }}</span></p>
+                            @if ($cur['button'])<p><span class="text-muted">{{ __('admin.mt_button') }}:</span> <span class="text-ink">{{ $cur['button'] }}</span></p>@endif
+                            @if ($cur['footnote'])<p class="text-xs"><span class="text-muted">{{ __('admin.mt_footnote') }}:</span> {{ $cur['footnote'] }}</p>@endif
                         </div>
                         <form x-show="open" x-cloak method="POST" action="{{ route('admin.mail-templates.update', $key) }}" class="space-y-3">
                             @csrf @method('PUT')
@@ -49,6 +64,9 @@
                             </x-ui.field>
                             <x-ui.field :label="__('admin.mt_button')" name="button">
                                 <x-ui.input name="button" maxlength="60" :value="old('button', $cur['button'])" />
+                            </x-ui.field>
+                            <x-ui.field :label="__('admin.mt_footnote')" name="footnote" :hint="__('admin.mt_footnote_hint')">
+                                <x-ui.textarea name="footnote" rows="2" maxlength="1000">{{ old('footnote', $cur['footnote']) }}</x-ui.textarea>
                             </x-ui.field>
                             <div>
                                 <p class="text-xs font-semibold text-muted mb-1.5">{{ __('admin.mt_placeholders') }}</p>

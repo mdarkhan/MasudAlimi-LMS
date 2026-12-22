@@ -3,13 +3,17 @@
 
 <p class="greeting">আসসালামু আলাইকুম {{ $recipientName }},</p>
 
-{{ $line }}
+@foreach (preg_split('/\R\R+/u', $line) as $para)
+{{ $para }}
 
+@endforeach
 <x-mail::button :url="$url">
 {{ $buttonLabel }}
 </x-mail::button>
 
+@if ($footnote)
 <x-mail::subcopy>
-এই ইমেইল আপনার প্রোফাইলে দেওয়া ঠিকানায় পাঠানো হয়েছে। ইমেইল বন্ধ করতে সাইটে লগইন করে প্রোফাইল থেকে "ইমেইল নোটিফিকেশন" বন্ধ করুন।
+{{ $footnote }}
 </x-mail::subcopy>
+@endif
 </x-mail::message>

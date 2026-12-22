@@ -124,4 +124,29 @@ class MailTemplatesAndRecoveryTest extends TestCase
             ->assertSessionHasErrors('recovery_email');
         Mail::assertNotSent(OneTimeCode::class);
     }
+
+    public function test_every_mail_is_listed_by_group_with_a_working_preview(): void
+    {
+        $html = $this->actingAs($this->makeSuperAdmin())->get(route('admin.mail-templates.index'))->assertOk()->getContent();
+        foreach (\App\Support\MailTemplates::GROUPS as $title) {
+            $this->assertStringContainsString(e($title), $html);
+        }
+        $this->assertSame(count(\App\Support\MailTemplates::all()), substr_count($html, 'srcdoc='));
+        $this->assertStringNotContainsString(__('admin.mt_preview_failed'), $html);
+    }
+
+    public function test_an_edited_code_mail_keeps_the_code_box(): void
+    {
+        $this->actingAs($this->makeSuperAdmin())->put(route('admin.mail-templates.update', 'account.reset_code'), [
+            'subject' => 'কোড {code} — রিসেট', 'headline' => 'নতুন পাসওয়ার্ড, {name}', 'body' => 'আপনার কোড নিচে আছে।',
+            'button' => 'পাসওয়ার্ড দিন', 'footnote' => 'ছোট লেখা',
+        ])->assertSessionHas('success');
+
+        $mail = new OneTimeCode(\App\Models\EmailCode::RESET, 'আয়েশা', '654321', 10, 'https://example.test/link');
+        $this->assertSame('কোড 654321 — রিসেট', $mail->envelope()->subject);
+        $html = $mail->render();
+        foreach (['নতুন পাসওয়ার্ড, আয়েশা', 'আপনার কোড নিচে আছে।', 'পাসওয়ার্ড দিন', 'ছোট লেখা', '654321'] as $needle) {
+            $this->assertStringContainsString($needle, $html);
+        }
+    }
 }

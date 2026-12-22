@@ -16,7 +16,8 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Mail templates (owner 2026-12-21, super admin only — routes in the role:super_admin group, menu under Email setup):
+ * Mail templates (owner 2026-12-21, super admin only — routes in the role:super_admin group, menu under Email setup),
+ * grouped by area (course, account, exam, zakat, staff):
  * every editable mail with when it is sent, its placeholders, a live preview filled with sample data, an editor for
  * the subject / headline / body / button, and "back to the default". Saved wording is used by the next mail sent.
  */
@@ -35,7 +36,7 @@ class MailTemplateController extends Controller
             ];
         }
 
-        return view('admin.mail-templates.index', ['items' => $items, 'placeholders' => MailTemplates::PLACEHOLDERS]);
+        return view('admin.mail-templates.index', ['items' => $items, 'placeholders' => MailTemplates::PLACEHOLDERS, 'groups' => MailTemplates::GROUPS]);
     }
 
     public function update(Request $request, string $key): RedirectResponse
@@ -46,13 +47,14 @@ class MailTemplateController extends Controller
             'headline' => ['required', 'string', 'max:200'],
             'body' => ['required', 'string', 'max:5000'],
             'button' => ['nullable', 'string', 'max:60'],
+            'footnote' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $before = MailTemplate::query()->where('key', $key)->first()?->only(['subject', 'headline', 'body', 'button']);
+        $before = MailTemplate::query()->where('key', $key)->first()?->only(['subject', 'headline', 'body', 'button', 'footnote']);
         $row = MailTemplate::query()->updateOrCreate(['key' => $key], array_map(fn ($v) => is_string($v) ? trim($v) : $v, $data) + [
             'updated_by' => $request->user()->getKey(),
         ]);
-        $this->audit->log('mail_template.updated', $row, $before, $row->only(['subject', 'headline', 'body', 'button']), $request->user());
+        $this->audit->log('mail_template.updated', $row, $before, $row->only(['subject', 'headline', 'body', 'button', 'footnote']), $request->user());
 
         return redirect()->to(route('admin.mail-templates.index').'#'.str_replace('.', '-', $key))->with('success', __('admin.mt_saved'));
     }
@@ -62,7 +64,7 @@ class MailTemplateController extends Controller
         abort_unless(array_key_exists($key, MailTemplates::all()), 404);
         $row = MailTemplate::query()->where('key', $key)->first();
         if ($row) {
-            $before = $row->only(['subject', 'headline', 'body', 'button']);
+            $before = $row->only(['subject', 'headline', 'body', 'button', 'footnote']);
             $row->delete();
             $this->audit->log('mail_template.reset', $row, $before, null, $request->user());
         }
@@ -72,6 +74,56 @@ class MailTemplateController extends Controller
 
     /** The mail as it would look now, filled with sample data (nothing is saved or sent). */
     private function preview(string $key): string
+    {
+        try {
+            return str_starts_with($key, 'registration.') ? $this->registrationPreview($key) : $this->otherPreview($key)->render();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return '<p style="font-family:sans-serif;color:#b91c1c;padding:1rem">'.e(__('admin.mt_preview_failed')).'</p>';
+        }
+    }
+
+    /** Sample versions of the account, course, exam, zakat and staff mails. */
+    private function otherPreview(string $key): \Illuminate\Mail\Mailable
+    {
+        $name = 'নমুনা শিক্ষার্থী';
+        $link = route('login');
+        $vars = [
+            'name' => $name, 'roll' => '123', 'email' => 'student@example.com', 'course' => 'সূরা নূর থেকে নূর অর্জন',
+            'note_line' => 'মন্তব্য: নমুনা মন্তব্য।', 'group_line' => 'কোর্সের গ্রুপে যোগ দিন: https://chat.whatsapp.com/example',
+            'exam' => 'সীরাত-৩৭', 'start' => '২৫/১২/২০২৬, ২০:০০', 'end' => '২৬/১২/২০২৬, ২২:০০', 'duration_note' => 'সময়: ২০ মিনিট।',
+            'title' => 'আপনার যাকাত দিবস ৭ দিন পর', 'when_line' => '১০ রমজান ১৪৪৮ আপনার যাকাত দিবস।',
+        ];
+        $account = fn (array $facts = []) => (function () use ($key, $vars, $name, $link, $facts) {
+            $t = MailTemplates::compose($key, $vars);
+
+            return new \App\Mail\AccountMail($t['subject'], $t['headline'], $name, $t['lines'], $link, $t['button'], $facts, $t['footnote']);
+        })();
+
+        return match ($key) {
+            'account.signup_code' => new \App\Mail\OneTimeCode(\App\Models\EmailCode::SIGNUP, $name, '123456', 10),
+            'account.verify_code' => new \App\Mail\OneTimeCode(\App\Models\EmailCode::VERIFY, $name, '123456', 10),
+            'account.reset_code' => new \App\Mail\OneTimeCode(\App\Models\EmailCode::RESET, $name, '123456', 10, $link),
+            'account.temp_password' => new \App\Mail\TemporaryPasswordMail($name, '123', 'Ab3xY9kQ', $link),
+            'account.welcome' => $account(['রোল নম্বর' => '123', 'ইমেইল' => 'student@example.com']),
+            'staff.new_device' => $account(['সময়' => now()->format('d/m/Y, h:i A'), 'ডিভাইস' => 'Chrome · Windows', 'আইপি ঠিকানা' => '203.0.113.7']),
+            'staff.new_signup' => $account(['রোল' => '123', 'নাম' => $name.' / Sample Student', 'ইমেইল' => 'student@example.com']),
+            'exam.soon', 'exam.closing', 'exam.results' => (function () use ($key, $vars, $name, $link) {
+                $t = MailTemplates::compose($key, $vars);
+
+                return new \App\Mail\ExamNotification($t['subject'], $t['headline'], implode("\n\n", $t['lines']), $link, $t['button'], $name, $t['footnote']);
+            })(),
+            'zakat.reminder' => (function () use ($vars, $name, $link) {
+                $t = MailTemplates::compose('zakat.reminder', $vars);
+
+                return new \App\Mail\ZakatDayReminder($t['headline'], implode("\n\n", $t['lines']), $link, $name, $t['subject'], $t['button'], $t['footnote']);
+            })(),
+            default => $account(),
+        };
+    }
+
+    private function registrationPreview(string $key): string
     {
         $kind = substr($key, strlen('registration.'));
         $course = (new Course)->forceFill([
@@ -101,12 +153,6 @@ class MailTemplateController extends Controller
         ]);
         $r->setRelation('course', $course)->setRelation('student', $student)->setRelation('account', $scholarship ? null : $account);
 
-        try {
-            return (new RegistrationMail($r, $kind))->render();
-        } catch (\Throwable $e) {
-            report($e);
-
-            return '<p style="font-family:sans-serif;color:#b91c1c;padding:1rem">'.e(__('admin.mt_preview_failed')).'</p>';
-        }
+        return (new RegistrationMail($r, $kind))->render();
     }
 }

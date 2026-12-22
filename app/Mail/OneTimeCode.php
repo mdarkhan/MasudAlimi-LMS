@@ -22,15 +22,27 @@ class OneTimeCode extends Mailable
         public ?string $link = null,   // reset only: opens the new-password form with the code filled in
     ) {}
 
+    /** Wording from admin → ইমেইল টেমপ্লেট (App\Support\MailTemplates); the code box and warning stay fixed. */
+    private function wording(): array
+    {
+        $key = match ($this->purpose) {
+            EmailCode::SIGNUP => 'account.signup_code',
+            EmailCode::VERIFY => 'account.verify_code',
+            default => 'account.reset_code',
+        };
+
+        return \App\Support\MailTemplates::compose($key, [
+            'name' => $this->recipientName, 'code' => $this->code, 'minutes' => bn($this->minutes),
+        ]);
+    }
+
     public function envelope(): Envelope
     {
-        return new Envelope(subject: in_array($this->purpose, [EmailCode::SIGNUP, EmailCode::VERIFY], true)
-            ? "{$this->code} — ইমেইল যাচাইয়ের কোড · মাসউদ আলিমী"
-            : "{$this->code} — পাসওয়ার্ড রিসেটের কোড · মাসউদ আলিমী");
+        return new Envelope(subject: $this->wording()['subject']);
     }
 
     public function content(): Content
     {
-        return new Content(markdown: 'emails.one-time-code');
+        return new Content(markdown: 'emails.one-time-code', with: ['text' => $this->wording()]);
     }
 }

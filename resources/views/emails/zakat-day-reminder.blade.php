@@ -3,15 +3,17 @@
 
 <p class="greeting">আসসালামু আলাইকুম {{ $recipientName }},</p>
 
-{{ $line }}
+@foreach (preg_split('/\R\R+/u', $line) as $para)
+{{ $para }}
 
+@endforeach
 <x-mail::button :url="$url">
-যাকাত হিসাব করুন
+{{ $buttonLabel ?: 'যাকাত হিসাব করুন' }}
 </x-mail::button>
 
-আল্লাহ তাআলা আপনার যাকাত কবুল করুন এবং সম্পদে বরকত দান করুন।
-
+@if ($footnote)
 <x-mail::subcopy>
-আপনি মাসউদ আলিমী ওয়েবসাইটে যাকাত দিবসের রিমাইন্ডার চালু করেছেন বলে এই ইমেইল পাঠানো হয়েছে। রিমাইন্ডার বদলাতে বা বন্ধ করতে যাকাত ক্যালকুলেটর পাতার “আপনার যাকাত দিবস” অংশে যান।
+{{ $footnote }}
 </x-mail::subcopy>
+@endif
 </x-mail::message>

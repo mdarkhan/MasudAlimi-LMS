@@ -800,12 +800,17 @@ readable white text; without an upload it falls back to the site's own drawing `
 
 ## Email templates & staff recovery email (owner 2026-12-21)
 
-- **Email templates** (super admin → সিস্টেম → ইমেইল টেমপ্লেট, `Admin\MailTemplateController`, audited): the five registration
+- **Email templates** (super admin → সিস্টেম → ইমেইল টেমপ্লেট, `Admin\MailTemplateController`, audited): every student mail and
+  the staff sign-up / new-device alerts, grouped (course, account, exam, zakat, staff) — 19 in all, incl. the five registration
   mails (received, scholarship, approved/receipt, rejected, revoked) — when each goes, a live preview with sample data (iframe
   `srcdoc`, nothing sent), and the editable subject / headline / body / button. `App\Support\MailTemplates` holds the defaults and
   the placeholders (`{name}`, `{course}`, `{roll}`, `{receipt_no}`, `{percent}`, `{amount_due}`, `{status_note}`, `{payment_note}`,
   `{scholarship_note}`); a `mail_templates` row overrides a default, deleting it = back to the default. Plain text, always escaped;
-  the tables, receipt box and links stay automatic. A new editable mail = an entry in `MailTemplates::all()` + its mailable reading it.
+  the tables, receipt box and links stay automatic. Each mail also has an editable footnote (small print). Codes, passwords, receipt boxes and tables stay fixed.
+  A new editable mail = an entry in `MailTemplates::all()` (with its `group`) + its call site using `MailTemplates::compose()`
+  + a sample in the controller's preview. Not templated on purpose: technical staff alerts (backup, errors, advisories, monthly
+  report), announcements (written each time), Ask Ustaz / contact forwards.
+  The staff new-device alert goes to `resetAddress()` (the recovery email), since staff `email` is a login name.
 - **Staff recovery email**: staff sign in with a login name kept in `users.email` (no "@"), so password reset had nowhere to send
   the code. `users.recovery_email` (account page card, `Admin\RecoveryEmailController`) is saved only after a code mailed to it is
   typed back. `User::resetAddress()` = the real email, else the recovery email; the forgot-password page accepts a staff login

@@ -82,7 +82,7 @@ return [
 
     // Round 2 (owner 2026-12-21)
     'mt_title' => 'Email templates',
-    'mt_intro' => 'Which mail students get when, and how it looks — see and change the wording here. Saved wording is used from the next mail. The student, payment and course tables, the receipt number and the links are filled in by the site.',
+    'mt_intro' => 'Which mail the site sends when, and how it looks — see and change the wording here. Saved wording is used from the next mail. Tables, codes, receipt numbers, passwords and links are filled in by the site.',
     'mt_when' => 'Sent',
     'mt_subject' => 'Subject',
     'mt_headline' => 'Headline',
@@ -105,4 +105,8 @@ return [
     // Round 2 (owner 2026-12-21)
     'gender_pick' => 'Your picture icon',
     'gender_saved' => 'Saved.',
+
+    // Round 2 (owner 2026-12-21)
+    'mt_footnote' => 'Small print',
+    'mt_footnote_hint' => 'Goes at the very bottom in small type. Leave empty for none.',
 ];

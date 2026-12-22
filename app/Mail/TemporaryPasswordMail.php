@@ -26,11 +26,22 @@ class TemporaryPasswordMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'আপনার নতুন অস্থায়ী পাসওয়ার্ড · মাসউদ আলিমী');
+        return new Envelope(subject: $this->wording()['subject']);
     }
 
     public function content(): Content
     {
-        return new Content(markdown: 'emails.temporary-password');
+        return new Content(markdown: 'emails.temporary-password', with: ['text' => $this->wording()]);
+    }
+
+    /** Wording from admin → ইমেইল টেমপ্লেট; the roll / password table and the warning stay fixed. */
+    private function wording(): array
+    {
+        return \App\Support\MailTemplates::compose('account.temp_password', [
+            'name' => $this->recipientName, 'roll' => bn($this->roll),
+            'next_step' => $this->link
+                ? 'নিচের বোতামে চাপ দিলেই সরাসরি নিজের নতুন পাসওয়ার্ড দেওয়ার পেজ খুলবে।'
+                : 'নিচের অস্থায়ী পাসওয়ার্ড দিয়ে লগইন করুন — লগইনের পরপরই নিজের একটি নতুন পাসওয়ার্ড ঠিক করতে বলা হবে।',
+        ]);
     }
 }

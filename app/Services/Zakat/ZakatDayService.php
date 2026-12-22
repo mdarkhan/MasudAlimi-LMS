@@ -164,7 +164,11 @@ class ZakatDayService
                 continue;
             }
             try {
-                Mail::to($row->user->email)->send(new ZakatDayReminder($title, $line, $url, $row->user->name));
+                $t = \App\Support\MailTemplates::compose('zakat.reminder', [
+                    'name' => $row->user->name, 'title' => $title, 'when_line' => $this->whenLine($next, $daysLeft),
+                ]);
+                Mail::to($row->user->email)->send(new ZakatDayReminder($t['headline'], implode("\n\n", $t['lines']), $url, $row->user->name,
+                    $t['subject'], $t['button'], $t['footnote']));
                 DB::table('zakat_day_sends')->where('id', $sendId)->update(['emailed' => true]);
                 $stats['emailed']++;
             } catch (\Throwable $e) {
@@ -177,6 +181,14 @@ class ZakatDayService
     }
 
     /** @return array{0: string, 1: string} [title, line] — Bengali, like every notification on this site. */
+    /** "আজ, ১০ রমজান ১৪৪৮, আপনার যাকাত দিবস।" — the {when_line} of the mail template. */
+    private function whenLine(CarbonImmutable $next, int $daysLeft): string
+    {
+        $when = $this->hijriLabel($this->calendar->hijriOfDate($next), 'bn');
+
+        return $daysLeft === 0 ? 'আজ, '.$when.', আপনার যাকাত দিবস।' : $when.' আপনার যাকাত দিবস।';
+    }
+
     private function copy(CarbonImmutable $next, int $daysLeft): array
     {
         $when = $this->hijriLabel($this->calendar->hijriOfDate($next), 'bn');

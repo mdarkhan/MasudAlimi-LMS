@@ -65,21 +65,16 @@ class NewDeviceAlertService
         $url = route('admin.account.edit');
         $this->notifications->notify($user, 'new_device', 'নতুন ডিভাইস থেকে লগইন', $label.' · '.$when, $url);
 
-        if (blank($user->email)) {
+        // Staff sign in with a login name: the alert goes to a real address — the email, else the recovery email.
+        $address = $user->resetAddress();
+        if (blank($address)) {
             return;
         }
         try {
-            Mail::to($user->email)->send(new AccountMail(
-                'নতুন ডিভাইস থেকে আপনার অ্যাকাউন্টে লগইন',
-                'নতুন ডিভাইস থেকে লগইন হয়েছে',
-                $user->name,
-                [
-                    'আপনার মাসউদ আলিমী অ্যাডমিন অ্যাকাউন্টে এমন একটি ব্রাউজার থেকে লগইন হয়েছে, যেটি থেকে আগে কখনো হয়নি।',
-                    'এটি আপনি হলে কিছু করতে হবে না। আপনি না হলে এখনই পাসওয়ার্ড বদলান এবং ডেভেলপারকে জানান।',
-                ],
-                $url,
-                'পাসওয়ার্ড বদলান',
-                ['সময়' => $when, 'ডিভাইস' => $label, 'আইপি ঠিকানা' => $ip],
+            $t = \App\Support\MailTemplates::compose('staff.new_device', ['name' => $user->name]);
+            Mail::to($address)->send(new AccountMail(
+                $t['subject'], $t['headline'], $user->name, $t['lines'], $url, $t['button'],
+                ['সময়' => $when, 'ডিভাইস' => $label, 'আইপি ঠিকানা' => $ip], $t['footnote'],
             ));
         } catch (\Throwable $e) {
             Log::warning('New-device alert mail failed', ['user_id' => $user->getKey(), 'error' => $e::class]);

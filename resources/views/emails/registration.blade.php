@@ -67,7 +67,9 @@
 {{ $buttonLabel }}
 </x-mail::button>
 
+@if ($footnote)
 <x-mail::subcopy>
-এটি একটি স্বয়ংক্রিয় ইমেইল। কোনো তথ্য ভুল মনে হলে ওয়েবসাইটের বার্তা অংশে উস্তাযকে জানান।
+{{ $footnote }}
 </x-mail::subcopy>
+@endif
 </x-mail::message>

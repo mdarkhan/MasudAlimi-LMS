@@ -111,7 +111,7 @@ class ExamNotificationService
             ->limit($budget)
             ->get();
 
-        [$mailSubject, $headline, $line, $url, $button, $bellTitle] = $this->copy($quiz, $kind);
+        [$mailSubject, $headline, $line, $url, $button, $bellTitle, $footnote] = $this->copy($quiz, $kind);
 
         foreach ($recipients as $student) {
             try {
@@ -128,7 +128,7 @@ class ExamNotificationService
             }
 
             try {
-                Mail::to($student->email)->send(new ExamNotification($mailSubject, $headline, $line, $url, $button, $student->name));
+                Mail::to($student->email)->send(new ExamNotification($mailSubject, $headline, $line, $url, $button, $student->name, $footnote));
                 $delivery->forceFill(['emailed' => true])->save();
                 $stats['emailed']++;
             } catch (\Throwable $e) {
@@ -139,32 +139,24 @@ class ExamNotificationService
     }
 
     /** @return array{0: string, 1: string, 2: string, 3: string, 4: string, 5: string} */
+    /** Subject, headline, line, link, button and bell title. The mail wording comes from admin → ইমেইল টেমপ্লেট. */
     private function copy(Quiz $quiz, string $kind): array
     {
         $exams = route('student.exams.index');
         $when = fn ($t) => bn($t->format('d/m/Y')).', '.bn($t->format('H:i'));
-
-        return match ($kind) {
-            'exam_soon' => [
-                'পরীক্ষার রিমাইন্ডার: '.$quiz->title,
-                'পরীক্ষা শীঘ্রই শুরু হচ্ছে',
-                '"'.$quiz->title.'" পরীক্ষা শুরু হবে '.$when($quiz->starts_at).'-এ।'
-                    .($quiz->duration_seconds ? ' সময়: '.bn((int) ceil($quiz->duration_seconds / 60)).' মিনিট।' : '')
-                    .' প্রস্তুত থাকুন।',
-                $exams, 'পরীক্ষার তালিকা দেখুন', 'শীঘ্রই পরীক্ষা শুরু',
-            ],
-            'exam_closing' => [
-                'পরীক্ষার সময় শেষ হয়ে আসছে: '.$quiz->title,
-                'পরীক্ষার সময় প্রায় শেষ',
-                '"'.$quiz->title.'" পরীক্ষা শেষ হবে '.$when($quiz->ends_at).'-এ, আপনি এখনো শুরু করেননি।',
-                $exams, 'এখনই পরীক্ষা দিন', 'পরীক্ষার সময় শেষ হয়ে আসছে',
-            ],
-            default => [
-                'ফলাফল প্রকাশিত: '.$quiz->title,
-                'ফলাফল প্রকাশিত হয়েছে',
-                '"'.$quiz->title.'" পরীক্ষার ফলাফল এখন দেখা যাচ্ছে। লগইন করে আপনার ফলাফল ও উত্তরপত্র দেখুন।',
-                route('student.results.index'), 'ফলাফল দেখুন', 'ফলাফল প্রকাশিত হয়েছে',
-            ],
+        $vars = [
+            'exam' => $quiz->title,
+            'start' => $quiz->starts_at ? $when($quiz->starts_at) : '',
+            'end' => $quiz->ends_at ? $when($quiz->ends_at) : '',
+            'duration_note' => $quiz->duration_seconds ? 'সময়: '.bn((int) ceil($quiz->duration_seconds / 60)).' মিনিট।' : '',
+        ];
+        [$key, $url, $bell] = match ($kind) {
+            'exam_soon' => ['exam.soon', $exams, 'শীঘ্রই পরীক্ষা শুরু'],
+            'exam_closing' => ['exam.closing', $exams, 'পরীক্ষার সময় শেষ হয়ে আসছে'],
+            default => ['exam.results', route('student.results.index'), 'ফলাফল প্রকাশিত হয়েছে'],
         };
+        $t = \App\Support\MailTemplates::compose($key, $vars);
+
+        return [$t['subject'], $t['headline'], implode("\n\n", $t['lines']), $url, $t['button'], $bell, $t['footnote']];
     }
 }

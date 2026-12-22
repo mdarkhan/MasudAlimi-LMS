@@ -134,17 +134,10 @@ class RegisterController extends Controller
                     'purpose' => EmailCode::SIGNUP, 'email' => $data['email'], 'code_hash' => Hash::make(bin2hex(random_bytes(16))),
                     'expires_at' => now()->addMinutes(EmailCodeService::TTL_MINUTES), 'consumed_at' => now(),
                 ]);
+                $t = \App\Support\MailTemplates::compose('account.exists', ['name' => $data['name']]);
                 Mail::to($data['email'])->send(new AccountMail(
-                    mailSubject: 'এই ইমেইলে আগে থেকেই অ্যাকাউন্ট আছে · মাসউদ আলিমী',
-                    headline: 'আপনার অ্যাকাউন্ট আগে থেকেই আছে',
-                    recipientName: $data['name'],
-                    lines: [
-                        'কেউ (সম্ভবত আপনি) এই ইমেইল দিয়ে নতুন অ্যাকাউন্ট খোলার চেষ্টা করেছেন। কিন্তু এই ইমেইলে মাসউদ আলিমী-তে আগে থেকেই একটি অ্যাকাউন্ট আছে, তাই নতুন অ্যাকাউন্ট খোলা হয়নি।',
-                        'রোল নম্বর বা এই ইমেইল দিয়ে লগইন করুন। পাসওয়ার্ড মনে না থাকলে লগইন পেজের "পাসওয়ার্ড ভুলে গেছেন?" ব্যবহার করুন।',
-                    ],
-                    buttonUrl: route('login'),
-                    buttonLabel: 'লগইন করুন',
-                    footnote: 'আপনি এই চেষ্টা না করে থাকলে কিছু করার দরকার নেই; আপনার অ্যাকাউন্ট নিরাপদ আছে।',
+                    mailSubject: $t['subject'], headline: $t['headline'], recipientName: $data['name'], lines: $t['lines'],
+                    buttonUrl: route('login'), buttonLabel: $t['button'], footnote: $t['footnote'],
                 ));
 
                 return true;

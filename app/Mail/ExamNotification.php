@@ -23,6 +23,7 @@ class ExamNotification extends Mailable
         public string $url,
         public string $buttonLabel,
         public string $recipientName,
+        public ?string $footnote = null,
     ) {}
 
     public function envelope(): Envelope

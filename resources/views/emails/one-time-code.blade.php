@@ -1,20 +1,17 @@
 @php($signup = in_array($purpose, [\App\Models\EmailCode::SIGNUP, \App\Models\EmailCode::VERIFY], true))
 <x-mail::message>
-# {{ $signup ? 'আপনার ইমেইল যাচাই করুন' : 'পাসওয়ার্ড রিসেট করুন' }}
+# {{ $text['headline'] }}
 
 <p class="greeting">আসসালামু আলাইকুম {{ $recipientName }},</p>
 
-@if ($purpose === \App\Models\EmailCode::VERIFY)
-আপনার মাসউদ আলিমী অ্যাকাউন্টে এই ইমেইল ঠিকানা যোগ করতে নিচের কোডটি সাইটে লিখুন। এরপর পরীক্ষা, ফলাফল ও ঘোষণার খবর এই ঠিকানায় পাবেন।
-@elseif ($signup)
-মাসউদ আলিমী-তে অ্যাকাউন্ট খোলার শেষ ধাপ — নিচের কোডটি সাইটের যাচাই পেজে লিখুন।
-@else
-আপনার অ্যাকাউন্টের পাসওয়ার্ড রিসেটের অনুরোধ পেয়েছি। নিচের বোতামে চাপ দিলেই সরাসরি নতুন পাসওয়ার্ড দেওয়ার পেজ খুলবে।
-@endif
+@foreach ($text['lines'] as $line)
+{{ $line }}
+
+@endforeach
 
 @if ($link)
 <x-mail::button :url="$link">
-নতুন পাসওয়ার্ড দিন
+{{ $text['button'] ?: 'নতুন পাসওয়ার্ড দিন' }}
 </x-mail::button>
 
 <p class="or-line">অথবা সাইটের পেজে এই কোডটি লিখুন</p>
@@ -31,7 +28,7 @@
 </x-mail::panel>
 
 <x-mail::subcopy>
-আপনি এই অনুরোধ না করে থাকলে ইমেইলটি উপেক্ষা করুন — আপনার অ্যাকাউন্টে কোনো পরিবর্তন হবে না।
+{{ $text['footnote'] }}
 @if ($link)
 বোতাম কাজ না করলে এই ঠিকানাটি ব্রাউজারে খুলুন: <span class="link-fallback">{{ $link }}</span>
 @endif

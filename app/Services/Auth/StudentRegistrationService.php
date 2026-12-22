@@ -117,18 +117,12 @@ class StudentRegistrationService
     private function welcome(User $student): void
     {
         try {
+            $t = \App\Support\MailTemplates::compose('account.welcome', ['name' => $student->name, 'roll' => (string) $student->roll, 'email' => $student->email]);
             Mail::to($student->email)->send(new AccountMail(
-                mailSubject: 'স্বাগতম — আপনার অ্যাকাউন্ট তৈরি হয়েছে · মাসউদ আলিমী',
-                headline: 'আপনার অ্যাকাউন্ট তৈরি হয়েছে',
-                recipientName: $student->name,
-                lines: [
-                    'মাসউদ আলিমী-তে আপনাকে স্বাগতম। আপনি রোল নম্বর অথবা এই ইমেইল দিয়ে লগইন করতে পারবেন।',
-                    'কোর্সের পাঠ ও পরীক্ষায় অংশ নিতে "কোর্স" পেজ থেকে ভর্তির আবেদন করুন। অনুমোদনের পর সেই কোর্স আপনার জন্য খুলে যাবে। ততক্ষণ অনুশীলন করতে পারবেন।',
-                ],
-                buttonUrl: route('student.courses.index'),
-                buttonLabel: 'কোর্স দেখুন ও ভর্তির আবেদন করুন',
+                mailSubject: $t['subject'], headline: $t['headline'], recipientName: $student->name, lines: $t['lines'],
+                buttonUrl: route('student.courses.index'), buttonLabel: $t['button'],
                 facts: ['রোল নম্বর' => $student->roll, 'ইমেইল' => $student->email],
-                footnote: 'পাসওয়ার্ড ভুলে গেলে লগইন পেজের "পাসওয়ার্ড ভুলে গেছেন?" থেকে এই ইমেইলে কোড নিয়ে নতুন পাসওয়ার্ড দিতে পারবেন।',
+                footnote: $t['footnote'],
             ));
         } catch (\Throwable $e) {
             Log::warning('Welcome mail could not be sent', ['user_id' => $student->id, 'error' => $e::class]);
@@ -147,10 +141,11 @@ class StudentRegistrationService
             );
         }
 
+        $t = \App\Support\MailTemplates::compose('staff.new_signup', ['name' => $student->name, 'roll' => (string) $student->roll]);
         $this->mailStaff(
-            'নতুন শিক্ষার্থী নিবন্ধন — রোল '.$student->roll,
-            'নতুন শিক্ষার্থী নিবন্ধন করেছেন',
-            ['একজন শিক্ষার্থী নিজে অ্যাকাউন্ট খুলেছেন। কোনো কোর্সে ভর্তির আবেদন করলে আলাদা মেইল আসবে।'],
+            $t['subject'],
+            $t['headline'],
+            $t['lines'],
             [
                 'রোল' => $student->roll,
                 'নাম' => $student->name.' / '.$student->name_en,
@@ -160,7 +155,7 @@ class StudentRegistrationService
                 'মাধ্যম' => $student->signup_method === User::SIGNUP_GOOGLE ? 'Google' : 'ইমেইল',
             ],
             route('admin.students.show', $student),
-            'শিক্ষার্থীর প্রোফাইল দেখুন',
+            $t['button'],
         );
     }
 

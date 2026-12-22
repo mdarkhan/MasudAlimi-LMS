@@ -18,11 +18,14 @@ class ZakatDayReminder extends Mailable
         public string $line,
         public string $url,
         public string $recipientName,
+        public ?string $mailSubject = null,
+        public ?string $buttonLabel = null,
+        public ?string $footnote = null,
     ) {}
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: $this->headline);
+        return new Envelope(subject: $this->mailSubject ?: $this->headline);
     }
 
     public function content(): Content
