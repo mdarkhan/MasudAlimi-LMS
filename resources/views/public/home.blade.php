@@ -187,31 +187,22 @@
         <section id="courses" data-reveal class="scroll-mt-20">
             <div class="flex items-center gap-3 mb-6">
                 <span class="w-1.5 h-8 rounded-full bg-brand shrink-0" aria-hidden="true"></span>
-                <div>
-                    <h2 class="text-2xl sm:text-3xl font-black text-ink">{{ __('public.courses_heading') }}</h2>
-                    <p class="text-sm text-muted mt-0.5">{{ __('public.courses_intro') }}</p>
-                </div>
+                <h2 class="text-2xl sm:text-3xl font-black text-ink">{{ __('public.courses_heading') }}</h2>
             </div>
             {{-- Each card opens the course's public page (owner 2026-12-19): its first `free_lessons` classes are open to
                  anyone, the rest ask the visitor to register. The background is the staff-uploaded image (admin → course),
                  or the palette's panel colours until one is set. A course with no class yet is not a link. --}}
-            @foreach (['free' => $courses->where('is_free', true), 'paid' => $courses->where('is_free', false)] as $kind => $group)
+            @foreach (['paid' => $courses->where('is_free', false), 'free' => $courses->where('is_free', true)] as $kind => $group)
                 @continue($group->isEmpty())
-                <div @class(['mt-10' => ! $loop->first && $courses->where('is_free', true)->isNotEmpty()])>
-                    <div class="mb-4 flex flex-wrap items-baseline gap-x-3">
-                        <h3 class="text-lg sm:text-xl font-black text-ink">{{ __('courses.section_'.$kind) }}</h3>
-                        <p class="text-sm text-muted">{{ __('public.courses_'.$kind.'_note') }}</p>
-                    </div>
-                    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                <div class="mb-8 last:mb-0">
+                    <h3 class="mb-3 text-lg sm:text-xl font-black text-ink">{{ __('courses.section_'.$kind) }}</h3>
+                    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         @foreach ($group as $course)
                             @include('public.courses._card')
                         @endforeach
                     </div>
                 </div>
             @endforeach
-            <p class="text-xs text-muted mt-5 flex items-center gap-1.5">
-                <x-ui.icon name="key" class="w-3.5 h-3.5 shrink-0" /> {{ __('public.courses_login_note') }}
-            </p>
         </section>
 
         {{-- Books --}}

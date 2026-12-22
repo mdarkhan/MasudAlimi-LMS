@@ -10,13 +10,7 @@
 
 @endforeach
 @if ($facts)
-<x-mail::table>
-| | |
-|:--|:--|
-@foreach ($facts as $label => $value)
-| {{ $label }} | **{{ str_replace('|', '/', $value) }}** |
-@endforeach
-</x-mail::table>
+<x-mail::details :sections="['তথ্য' => $facts]" />
 @endif
 
 @if ($buttonUrl)

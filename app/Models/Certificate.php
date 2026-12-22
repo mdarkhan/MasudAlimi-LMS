@@ -12,7 +12,7 @@ class Certificate extends Model
 {
     protected function casts(): array
     {
-        return ['issued_at' => 'datetime', 'revoked_at' => 'datetime'];
+        return ['issued_at' => 'datetime', 'revoked_at' => 'datetime', 'mailed_at' => 'datetime'];
     }
 
     public function user(): BelongsTo
@@ -28,6 +28,12 @@ class Certificate extends Model
     public function isValid(): bool
     {
         return $this->revoked_at === null;
+    }
+
+    /** The signed link in the congratulation mail: opens the certificate without a login (a revoked one is a 404). */
+    public function mailUrl(): string
+    {
+        return \Illuminate\Support\Facades\URL::signedRoute('certificates.open', ['code' => $this->code]);
     }
 
     public function verifyUrl(): string

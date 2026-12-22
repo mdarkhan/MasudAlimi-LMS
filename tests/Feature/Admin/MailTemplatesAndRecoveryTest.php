@@ -84,7 +84,7 @@ class MailTemplatesAndRecoveryTest extends TestCase
 
         $this->actingAs($super)->delete(route('admin.mail-templates.reset', 'registration.approved'))->assertSessionHas('success');
         $this->assertSame(0, MailTemplate::query()->count());
-        $this->assertSame('রেজিস্ট্রেশন সম্পন্ন ও পেমেন্ট রসিদ — পরীক্ষার কোর্স', (new RegistrationMail($row, 'approved'))->envelope()->subject);
+        $this->assertSame('অভিনন্দন! রেজিস্ট্রেশন সম্পন্ন — পরীক্ষার কোর্স', (new RegistrationMail($row, 'approved'))->envelope()->subject);
         $this->assertDatabaseHas('audit_logs', ['action' => 'mail_template.updated']);
     }
 

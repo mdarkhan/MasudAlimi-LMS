@@ -91,7 +91,7 @@ class CourseController extends Controller
     {
         $this->enrollment->join($request->user(), $course);
 
-        return redirect()->route('student.courses.index', ['course' => $course->slug])->with('success', __('enrollment.joined', ['course' => $course->title]));
+        return redirect()->route('student.courses.index', ['course' => $course->slug])->with('joined_course', $course->title);
     }
 
     /** Free course: leave it. Progress, results and certificates stay. */

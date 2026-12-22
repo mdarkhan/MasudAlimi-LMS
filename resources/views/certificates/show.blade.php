@@ -35,11 +35,13 @@
         .cert-seal { width: 9cqw; height: 9cqw; border-radius: 50%; display: grid; place-items: center; text-align: center;
                      background: radial-gradient(circle at 35% 30%, #f1d68f, #c99a3f 60%, #a27a28); color: #fff; font-weight: 800; font-size: 1.05cqw; line-height: 1.25;
                      box-shadow: inset 0 0 0 .35cqw rgb(255 255 255 / .35), 0 .4cqw 1cqw -.3cqw rgb(0 0 0 / .4); }
-        .cert-sign { text-align: end; font-size: 1.1cqw; color: #4b5753; }
+        .cert-sign { justify-self: end; text-align: center; font-size: 1.1cqw; color: #4b5753; }
+        .cert-sign img { display: block; width: 15cqw; height: 6cqw; object-fit: contain; margin: 0 auto -.7cqw; }
         .cert-sign-name { font-size: 1.7cqw; font-weight: 800; color: #1F2A26; display: inline-block; border-top: .12cqw solid #1F2A26; padding-top: .4cqw; min-width: 16cqw; text-align: center; }
         .cert-qr { display: flex; align-items: center; gap: 1cqw; margin-top: .6cqw; }
         .cert-qr svg { width: 6.5cqw; height: 6.5cqw; background: #fff; padding: .25cqw; border-radius: .4cqw; }
         .cert-qr span { font-size: .95cqw; color: #6a7672; direction: ltr; }
+        @media screen and (max-width: 640px) { .cert-page { min-height: 0; } }
         @media print {
             html, body { background: #fff !important; }
             .no-print { display: none !important; }
@@ -49,7 +51,7 @@
     </style>
 
     <div class="no-print flex flex-wrap items-center justify-center gap-3 px-4 pt-5">
-        <x-ui.button :href="route('student.certificates.index')" variant="secondary" size="sm"><x-ui.icon name="chevron" class="w-4 h-4 rotate-180" /> {{ __('certificates.back') }}</x-ui.button>
+        @if (auth()->user()?->isStudent())<x-ui.button :href="route('student.certificates.index')" variant="secondary" size="sm"><x-ui.icon name="chevron" class="w-4 h-4 rotate-180" /> {{ __('certificates.back') }}</x-ui.button>@endif
         <x-ui.button type="button" size="sm" onclick="window.print()"><x-ui.icon name="download" class="w-4 h-4" /> {{ __('certificates.print') }}</x-ui.button>
         <p class="w-full text-center text-xs text-muted">{{ __('certificates.print_hint') }}</p>
     </div>
@@ -91,6 +93,8 @@
                     </div>
                     <div class="cert-seal">মাসউদ<br>আলিমী<br>✦</div>
                     <div class="cert-sign">
+                        {{-- The ustaz's signature: the one set under Admin → যাকাত --}}
+                        <img src="{{ $signature }}" alt="">
                         <span class="cert-sign-name">মাসউদ আলিমী</span>
                     </div>
                 </div>

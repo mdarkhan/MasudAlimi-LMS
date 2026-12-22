@@ -54,6 +54,8 @@ Route::get('search', [SearchController::class, 'index'])->name('search.index');
 Route::get('zakat-calculator', [ZakatController::class, 'index'])->name('zakat.index');
 // Anyone can check a certificate (stays on even if the certificates feature is hidden — issued ones must verify).
 Route::get('verify/{code?}', [\App\Http\Controllers\CertificateVerifyController::class, 'show'])->middleware('throttle:60,1')->name('certificates.verify');
+// The link in the congratulation mail: the certificate itself, signed, no login needed.
+Route::get('certificate/{code}', [Student\CertificateController::class, 'show'])->middleware(['signed', 'feature:certificates', 'throttle:60,1'])->name('certificates.open');
 // Hadith (owner 2026-12-08): eight collections in Arabic + Bengali. Like the Quran reader, the browser fetches every
 // hadith from the public-domain fawazahmed0/hadith-api on jsDelivr; the server only knows names and counts (HadithMeta).
 Route::middleware('feature:hadith')->group(function () {
@@ -342,10 +344,15 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
 
     // Lessons
     Route::middleware('perm:lessons.manage')->group(function () {
+        // Many classes at once (declared before the resource). Each finished recording is saved as one class.
+        Route::get('lessons/bulk', [Admin\BulkLessonController::class, 'create'])->name('lessons.bulk');
+        Route::post('lessons/bulk', [Admin\BulkLessonController::class, 'store'])->middleware('throttle:120,1')->name('lessons.bulk.store');
+        Route::post('lessons/bulk/youtube', [Admin\BulkLessonController::class, 'youtube'])->middleware('throttle:10,1')->name('lessons.bulk.youtube');
+        Route::post('lessons/bulk/publish', [Admin\BulkLessonController::class, 'publish'])->name('lessons.bulk.publish');
         Route::put('lessons/{lesson}/publish', [Admin\LessonController::class, 'togglePublish'])->name('lessons.publish');
         Route::resource('lessons', Admin\LessonController::class)->except(['show']);
         // Lesson audio → Cloudflare R2 (the browser uploads straight to the bucket; these reserve/confirm/cancel).
-        Route::post('audio-uploads', [Admin\AudioUploadController::class, 'store'])->middleware('throttle:30,1')->name('audio-uploads.store');
+        Route::post('audio-uploads', [Admin\AudioUploadController::class, 'store'])->middleware('throttle:120,1')->name('audio-uploads.store');
         Route::post('audio-uploads/{media}/complete', [Admin\AudioUploadController::class, 'complete'])->name('audio-uploads.complete');
         Route::delete('audio-uploads/{media}', [Admin\AudioUploadController::class, 'destroy'])->name('audio-uploads.destroy');
     });

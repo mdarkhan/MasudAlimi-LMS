@@ -25,7 +25,8 @@
                 <div class="min-w-0">
                     <h1 class="text-3xl sm:text-5xl font-black text-white leading-tight drop-shadow-sm">{{ $course->title }}</h1>
                     @if ($course->description)
-                        <p class="mt-2 max-w-2xl text-white/85 leading-relaxed">{{ $course->description }}</p>
+                        {{-- A registration course's details follow in full below, so a phone shows only the first lines here. --}}
+                        <p class="mt-2 max-w-2xl text-white/85 leading-relaxed {{ $course->requiresEnrollment() ? 'max-sm:line-clamp-3' : '' }}">{{ $course->description }}</p>
                     @endif
                 </div>
             </div>
@@ -40,7 +41,7 @@
                 @endif
                 @if ($free > 0)
                     <span class="rounded-full bg-white/95 px-3.5 py-1.5 font-bold text-emerald-800 flex items-center gap-1.5">
-                        <x-ui.icon name="volume" class="w-4 h-4" /> {{ __('public.course_free_summary', ['count' => bn($free)]) }}
+                        <x-ui.icon name="check" class="w-4 h-4" /> {{ __('public.course_free_summary', ['count' => bn($free)]) }}
                     </span>
                 @endif
                 @if ($course->registrationOpenAt())
@@ -65,21 +66,25 @@
             <x-ui.alert type="warning" class="mb-6">{{ session('error') }}</x-ui.alert>
         @endif
 
-        <div class="grid gap-6 lg:grid-cols-[1fr_20rem] items-start">
+        {{-- The first heading has a row of its own, so on a wide screen the join card starts level with the box under it;
+             on a phone the join card comes first (owner 2026-12-22). --}}
+        @php $detailsHtml = $course->requiresEnrollment() ? $course->detailsHtml() : ''; @endphp
+        <div class="grid gap-x-6 gap-y-4 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_20rem] items-start">
+            <h2 class="lg:col-start-1 lg:row-start-1 text-xl font-black text-ink flex items-center gap-2">
+                <span class="w-1.5 h-6 rounded-full bg-brand" aria-hidden="true"></span>{{ $detailsHtml !== '' ? __('registration.details') : __('public.course_classes') }}
+            </h2>
             {{-- Class list (and, for a course that takes registrations, its details first) --}}
-            <section>
-                @php $detailsHtml = $course->requiresEnrollment() ? $course->detailsHtml() : ''; @endphp
+            <section class="min-w-0 lg:col-start-1 lg:row-start-2">
                 @if ($detailsHtml !== '')
-                    <h2 class="text-xl font-black text-ink mb-4 flex items-center gap-2">
-                        <span class="w-1.5 h-6 rounded-full bg-brand" aria-hidden="true"></span>{{ __('registration.details') }}
-                    </h2>
                     <div class="mb-8 rounded-2xl border border-line bg-card p-5 sm:p-6">
                         <div class="rich-text reg-details reg-details--cols">{!! $detailsHtml !!}</div>
                     </div>
                 @endif
-                <h2 class="text-xl font-black text-ink mb-4 flex items-center gap-2">
-                    <span class="w-1.5 h-6 rounded-full bg-brand" aria-hidden="true"></span>{{ __('public.course_classes') }}
-                </h2>
+                @if ($detailsHtml !== '')
+                    <h2 class="text-xl font-black text-ink mb-4 flex items-center gap-2">
+                        <span class="w-1.5 h-6 rounded-full bg-brand" aria-hidden="true"></span>{{ __('public.course_classes') }}
+                    </h2>
+                @endif
                 @if ($lessons->isEmpty())
                     <x-ui.empty :title="$course->requiresEnrollment() ? __('registration.no_lessons_yet') : __('public.course_no_lessons')" />
                 @else
@@ -124,7 +129,7 @@
             </section>
 
             {{-- Join card --}}
-            <aside id="join" class="lg:sticky lg:top-24 scroll-mt-24">
+            <aside id="join" class="order-first mb-4 lg:order-none lg:mb-0 lg:col-start-2 lg:row-start-2 lg:sticky lg:top-24 scroll-mt-24">
                 @include('public.courses._join')
             </aside>
         </div>

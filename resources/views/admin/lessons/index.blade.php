@@ -8,6 +8,14 @@
                 @endforeach
             </x-ui.select>
         </form>
+        @if (count($drafts))
+            <form method="POST" action="{{ route('admin.lessons.bulk.publish') }}" data-confirm="{{ __('lessons.bulk_publish_confirm') }}">
+                @csrf
+                @foreach ($drafts as $id)<input type="hidden" name="ids[]" value="{{ $id }}">@endforeach
+                <x-ui.button type="submit" variant="ghost">{{ __('lessons.bulk_publish_all', ['n' => bn(count($drafts))]) }}</x-ui.button>
+            </form>
+        @endif
+        <x-ui.button :href="route('admin.lessons.bulk', array_filter(['course' => $courseFilter]))" variant="secondary"><x-ui.icon name="import" class="w-4 h-4" /> {{ __('lessons.bulk_button') }}</x-ui.button>
         <x-ui.button :href="route('admin.lessons.create')"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('lessons.new_lesson') }}</x-ui.button>
     </div>
 

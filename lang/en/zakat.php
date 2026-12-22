@@ -256,7 +256,7 @@ return [
     'admin_sign_label_hint' => 'For example: Ustaz\'s signature, Scholar\'s signature, Mufti\'s signature. Leave blank for the suggested text.',
     'seal_bottom' => 'Zakat Statement',
     'admin_sign_image' => 'Show the ustaz’s signature image',
-    'admin_sign_image_hint' => 'When on, this image is printed over the signature line. When off, the box stays blank for a hand signature.',
+    'admin_sign_image_hint' => 'When on, this image is printed over the signature line. When off, the box stays blank for a hand signature. Course certificates carry this signature too.',
     'admin_sign_upload_hint' => 'A new image replaces the current one. A signature in dark ink on white paper, cropped close (PNG/JPG/WebP, up to 2 MB). White blends into the paper when printed.',
     'admin_sign_reset' => 'Go back to the original signature',
     'admin_sign_seal' => 'Show the date seal',

@@ -8,10 +8,10 @@
 
 @endforeach
 <x-mail::panel>
+**অবস্থা:** {{ $statusLabel }}<br>
 @if ($receiptNo)
 **রসিদ নং:** {{ $receiptNo }}<br>
 @endif
-**অবস্থা:** {{ $statusLabel }}<br>
 @if ($decidedAt)
 **তারিখ:** {{ $decidedAt }}
 @else
@@ -23,41 +23,7 @@
 **মন্তব্য:** {{ $note }}
 
 @endif
-@if ($studentRows)
-## শিক্ষার্থীর তথ্য
-
-<x-mail::table>
-| | |
-|:--|:--|
-@foreach ($studentRows as $label => $value)
-| {{ $label }} | **{{ str_replace('|', '/', $value) }}** |
-@endforeach
-</x-mail::table>
-@endif
-
-@if ($paymentRows)
-## পেমেন্টের বিবরণ
-
-<x-mail::table>
-| | |
-|:--|:--|
-@foreach ($paymentRows as $label => $value)
-| {{ $label }} | **{{ str_replace('|', '/', $value) }}** |
-@endforeach
-</x-mail::table>
-@endif
-
-@if ($courseRows)
-## কোর্সের বিবরণ
-
-<x-mail::table>
-| | |
-|:--|:--|
-@foreach ($courseRows as $label => $value)
-| {{ $label }} | **{{ str_replace('|', '/', $value) }}** |
-@endforeach
-</x-mail::table>
-@endif
+<x-mail::details :sections="['শিক্ষার্থীর তথ্য' => $studentRows, 'পেমেন্টের বিবরণ' => $paymentRows, 'কোর্সের বিবরণ' => $courseRows]" />
 
 @if ($groupLink)
 কোর্সের গ্রুপে যোগ দিন: [{{ $groupLink }}]({{ $groupLink }})

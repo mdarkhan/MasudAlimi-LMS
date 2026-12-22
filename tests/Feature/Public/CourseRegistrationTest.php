@@ -179,7 +179,8 @@ class CourseRegistrationTest extends TestCase
             $html = $m->render();
 
             return $m->kind === 'approved' && str_contains($html, 'https://chat.whatsapp.com/example') && str_contains($html, 'ABC123XYZ')
-                && str_contains($html, $row->receiptNo()) && str_contains($html, '01722222222');
+                && str_contains($html, $row->receiptNo()) && str_contains($html, '01722222222')
+                && str_contains($html, 'অভিনন্দন') && str_contains($html, 'উপকারী ইলম দান করুন') && ! str_contains($html, 'যাচাই করে সঠিক');
         });
         $this->actingAs($s->fresh())->get(route('courses.register', $this->course))->assertOk()
             ->assertSee(__('registration.enrolled_title'))->assertSee('https://chat.whatsapp.com/example');
@@ -232,7 +233,7 @@ class CourseRegistrationTest extends TestCase
         $this->course->update(['seats' => null, 'seats_female' => 1, 'seats_male' => 1]);
         [$w1, $w2, $m1] = [$this->makeStudent(['gender' => 'female']), $this->makeStudent(['gender' => 'female']), $this->makeStudent(['gender' => 'male'])];
 
-        $this->get(route('courses.show', $this->course))->assertSee(__('registration.seats_label_female'))->assertSee(__('registration.seats_label_male'));
+        $this->get(route('courses.show', $this->course))->assertSeeInOrder(['#av-male', __('registration.gender_male').':', '#av-female', __('registration.gender_female').':'], false);
         $this->actingAs($w1)->post(route('student.courses.register', $this->course), $this->paid(['trx_id' => 'WOMAN1']));
         $this->actingAs($w2)->post(route('student.courses.register', $this->course), $this->paid(['trx_id' => 'WOMAN2']));
         $this->actingAs($m1)->post(route('student.courses.register', $this->course), $this->paid(['trx_id' => 'MAN111']));

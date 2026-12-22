@@ -808,11 +808,28 @@ readable white text; without an upload it falls back to the site's own drawing `
 - Making a course free is refused while an unchecked payment waits on it; otherwise whoever is waiting joins at once
   (`settleFreeCourse`). The migration did the same for courses with no registration and no fee. A non-free course with registration
   `none` keeps the old one-line application. Students with `course_access = open` still see ordinary courses without joining.
-- **Automatic certificate** (`courses.auto_certificate`, free courses only, `CertificateService::issueForCompletion()`): issued once when
-  every class published at that moment is done; a revoked one stays revoked; earlier finishers are not back-filled. The admin can switch
-  it off for a course that grows weekly.
-- **Free and paid are listed in separate sections everywhere** (homepage, student courses page, admin list); the order arrows move a
-  course within its own section. Homepage card = `public/courses/_card`.
+- **Certificate per course = the ustaz's choice** (`courses.auto_certificate`, free courses, OFF until ticked; `certificate_lessons` = after how
+  many classes, empty = every published one; jummah / halakah are ongoing). `CertificateService::issueForCompletion()` issues it once; a revoked
+  one stays revoked; `certificates:issue-completed` (every 5 min) issues those owed since it was switched on and mails certificates staff gave
+  by hand (`certificates.mailed_at` = once-only guard). The certificate carries the ustaz's signature (`ZakatSignature::previewUrl()`).
+  The student also gets a congratulation mail (`certificate.issued`, facts + a signed no-login link `certificates.open`). No PDF is attached: the
+  server cannot shape Bengali; the certificate page's button saves the PDF in the browser.
+- **Paid and free are listed in separate sections everywhere, paid first** (homepage, student courses page, admin list); the order arrows
+  move a course within its own section. Homepage card = `public/courses/_card`: picture + name, one slim row, no description, and NO
+  explaining lines under the headings (owner removed them all; the badge says just "ফ্রি", never "১০০% ফ্রি", and nothing says "no fee /
+  no approval"). The `.course-card` link stays still and only its inner box lifts, no picture zoom or blur (that flickered).
+- Class wording never says "listen" (a class may be video): "ফ্রি ক্লাস করুন", "সম্পন্ন". The card button's arrow nudges while the card is raised.
+- Course page: the join card starts level with the first box under the heading (the heading has its own grid row); on a phone the
+  card comes before the details (no second register button in the hero — the owner removed it).
+- Seats per gender: men first, always (`Course::seatRows()`), one line each with the small avatar (`public/courses/_seat-line`,
+  `x-ui.avatar bare`): "পুরুষ: ১০০টির মধ্যে ৯৯টি বাকি". The green join card shows icon + fee on one row — no "registration open" title, no
+  scholarship line (owner removed both).
+- Approval says "অভিনন্দন" with the ustaz's du'a (ইলম বৃদ্ধি / উপকারী ইলম) in the mail; joining a free course sends NO mail, only the bell and
+  a one-time pop-up with the same du'a (`joined_course` flash on the student courses page).
+- **Mails are compact**: facts go through `<x-mail::details :sections>` (html + text copies in `vendor/mail`), two in a row, long values
+  last on their own row. Use it, not one-row-per-fact tables. "Go to the course" opens the student class list, or the public course page
+  while the course has no class yet.
+- **Bengali copy (owner 2026-12-22): short, natural, formal.** Say a thing once; no explaining what the visitor can already see.
 - **Online / offline**: `courses.attendance_choice` asks it on the registration form, `online_needs_reason` makes online an application
   with a reason. `course_enrollment_requests.attendance` / `attendance_reason` keep what was asked, `attendance_granted` what staff gave
   (approve form), `course_user.attendance` the mode in force — changed only by `setAttendance()`. Staff filter, count and export by it in
@@ -871,6 +888,21 @@ links still work; a lesson's source is `media_provider` = `r2` | `google_drive` 
   10 = R2's free tier) counts ready + in-flight files; super admins get ONE bell alert per level (80/95/100%,
   `r2_alert_level`). Do NOT add multi-account "overflow" across several Cloudflare accounts (the owner asked, was advised against it —
   likely against Cloudflare's terms and would risk the account that also runs the domain).
+
+## Many classes at once (owner 2026-12-22)
+
+Admin → ক্লাস → "একসাথে অনেক ক্লাস" (`admin.lessons.bulk`, `BulkLessonController`, `BulkLessonService` = the only writer, `resources/js/bulk-lessons.js`).
+Pick the course, drop audio files and/or paste YouTube links (≤60 at a time), check the list, upload.
+
+- **Names are read in the browser** (`resources/js/lesson-names.js`, pure, tested by `npm test`): number, date, topic → title "prefix-২৬: topic"
+  (prefix = what the course's existing titles start with). Only a suggestion the admin sees. A phone-made name (WhatsApp, Recording 5) never gives
+  a number; such rows get the next free one with a warning. The course is always chosen by hand, never created from a file name.
+- A number the course already has goes INTO that class (audio replaces the Drive link; title, date and published state stay) unless it already has
+  an uploaded recording / video: then it is left out by default. This is how the old Drive classes are moved to R2.
+- Two uploads run side by side and **each class is saved as soon as its own file has arrived**, one call per class. Saving the same file or
+  video twice returns the class already made. `makeRoom()` puts it in number order under a lock on the course, whatever order uploads finish in.
+- New classes are drafts unless "publish as soon as uploaded" is ticked; drafts of a chosen course are published in one click on the class list.
+- Video files are never stored (space): YouTube links only; titles come from YouTube's public oEmbed address, fetched by the server.
 
 ## Security updates (owner decision 2026-12-08)
 
@@ -1185,6 +1217,8 @@ common header (`x-layout.app`) — never a role-specific copy.
   not `notifications` — Laravel's own `Notifiable` trait (already on `User`, unused elsewhere)
   expects a `notifications` table with a different (polymorphic, uuid) shape; a same-named table
   here would collide with that convention.
+- **The whole text is readable from the bell (owner 2026-12-22)**: the body is stored up to 490 characters (a push is cut at 140); a row
+  cut in the list shows in full under the mouse (`data-peek` / `data-peek-text`, app.js + `.peek-tip`), and touch screens show it whole.
 - **Upserted by `(user_id, subject_type, subject_id)`, not inserted per event.** Three quick
   messages in one conversation, or two saves of the same day's amol note, refresh ONE row (latest
   title/body/`updated_at`, `read_at` reset to null) instead of piling up duplicates. A

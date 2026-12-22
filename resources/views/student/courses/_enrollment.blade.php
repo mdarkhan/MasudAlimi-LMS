@@ -1,6 +1,6 @@
 {{-- Courses with the student's own state, free and paid apart (owner 2026-12-22). A free course is joined and left with
      one click; a course that takes registrations links to its form; any other paid course keeps the one-line application. --}}
-@foreach (['free' => $panelCourses->where('is_free', true), 'paid' => $panelCourses->where('is_free', false)] as $kind => $group)
+@foreach (['paid' => $panelCourses->where('is_free', false), 'free' => $panelCourses->where('is_free', true)] as $kind => $group)
     @continue($group->isEmpty())
     <section class="mb-8" aria-labelledby="enroll-{{ $kind }}">
         <div class="flex items-start gap-3 mb-4">

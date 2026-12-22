@@ -7,11 +7,11 @@
     $appMethods = array_values(array_diff($methods, [\App\Models\CourseEnrollmentRequest::CASH]));
     $check = '<span class="pay-check" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg></span>';
 @endphp
-<div class="space-y-5">
+<div class="space-y-4">
     {{-- Step 1 --}}
     <div>
         <p class="text-sm font-semibold text-ink mb-1">{{ __('registration.pay_step_1') }}</p>
-        <p class="text-xs text-muted mb-3">{{ __('registration.pay_step_1_pick') }}</p>
+        <p class="text-xs text-muted mb-2">{{ __('registration.pay_step_1_pick') }}</p>
         <div class="flex flex-wrap gap-2 mb-3" role="radiogroup" aria-label="{{ __('registration.pay_channel') }}">
             @foreach ($accounts as $a)
                 @php $appOf = in_array($a->kind, $appMethods, true) ? "'".$a->kind."'" : "(method === 'cash' ? 'bkash' : method)"; @endphp
@@ -38,9 +38,9 @@
 
     {{-- Step 2 --}}
     <div>
-        <p class="text-sm font-semibold text-ink mb-3">{{ __('registration.pay_step_2') }}</p>
+        <p class="text-sm font-semibold text-ink mb-2">{{ __('registration.pay_step_2') }}</p>
         <input type="hidden" name="payment_method" value="cash" :disabled="method !== 'cash'" @disabled(old('payment_method') !== 'cash')>
-        <fieldset class="mb-4" x-show="method !== 'cash'" :disabled="method === 'cash'">
+        <fieldset class="mb-3" x-show="method !== 'cash'" :disabled="method === 'cash'">
             <legend class="text-sm font-medium text-ink mb-2">{{ __('registration.method') }}</legend>
             <div class="flex flex-wrap gap-2">
                 @foreach ($appMethods as $m)

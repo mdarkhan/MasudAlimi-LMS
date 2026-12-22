@@ -18,11 +18,12 @@ class CertificateController extends Controller
         ]);
     }
 
-    public function show(Request $request, string $code, TwoFactorService $qr): View
+    /** Also `certificates.open`, the signed link of the mail: the signature stands in for the login. */
+    public function show(Request $request, string $code, TwoFactorService $qr, \App\Services\Zakat\ZakatSignature $signature): View
     {
         $cert = Certificate::query()->where('code', $code)->whereNull('revoked_at')->firstOrFail();
-        abort_unless($cert->user_id === $request->user()->id || $request->user()->isAdmin(), 404);
+        abort_unless($request->routeIs('certificates.open') || $cert->user_id === $request->user()->id || $request->user()->isAdmin(), 404);
 
-        return view('certificates.show', ['cert' => $cert, 'qr' => $qr->qrSvg($cert->verifyUrl())]);
+        return view('certificates.show', ['cert' => $cert, 'qr' => $qr->qrSvg($cert->verifyUrl()), 'signature' => $signature->previewUrl()]);
     }
 }

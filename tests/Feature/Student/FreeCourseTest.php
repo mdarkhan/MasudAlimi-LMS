@@ -29,7 +29,7 @@ class FreeCourseTest extends TestCase
         parent::setUp();
         Mail::fake();
         $this->withoutMiddleware(ThrottleRequests::class);
-        $this->course = Course::factory()->create(['title' => 'জুমার বয়ান', 'is_free' => true]);
+        $this->course = Course::factory()->create(['title' => 'জুমার বয়ান', 'is_free' => true, 'auto_certificate' => true]);
     }
 
     private function signup(): User
@@ -55,6 +55,9 @@ class FreeCourseTest extends TestCase
         $this->actingAs($s)->get(route('student.courses.index'))->assertOk()->assertSee(__('enrollment.join'))->assertDontSee(__('enrollment.apply'));
 
         $this->actingAs($s)->post(route('student.courses.join', $this->course))->assertSessionHasNoErrors()->assertRedirect();
+        $this->actingAs($s)->get(route('student.courses.index', ['course' => $this->course->slug]))->assertOk()
+            ->assertSee(__('enrollment.joined_title'))->assertSee(__('enrollment.joined_dua'));   // the pop-up, once
+        $this->actingAs($s)->get(route('student.courses.index', ['course' => $this->course->slug]))->assertDontSee(__('enrollment.joined_dua'));
         $this->actingAs($s)->post(route('student.courses.join', $this->course))->assertSessionHasNoErrors();   // twice changes nothing
 
         $this->assertSame(1, DB::table('course_user')->where('user_id', $s->id)->count());
@@ -110,13 +113,21 @@ class FreeCourseTest extends TestCase
         $cert = Certificate::query()->sole();
         $this->assertSame(route('student.certificates.show', $cert->code), $url);
         $this->assertNull($cert->issued_by);
+        // The congratulation mail, once; its signed link opens the certificate without a login.
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\AccountMail::class, fn ($m) => $m->hasTo($s->email) && $m->buttonUrl === $cert->mailUrl()
+            && str_contains($m->render(), 'অভিনন্দন') && str_contains($m->render(), $cert->serial));
+        auth()->logout();
+        $this->get($cert->mailUrl())->assertOk()->assertSee($cert->serial)->assertSee('signature-default.png');
+        $this->get(route('certificates.open', $cert->code))->assertForbidden();
         $this->actingAs($s)->get($url)->assertOk();
         $this->get(route('certificates.verify', $cert->code))->assertOk()->assertSee(__('certificates.valid'));
 
         app(CertificateService::class)->revoke($cert);
+        $this->get($cert->mailUrl())->assertNotFound();
         $c = $this->lesson('৩');   // next week's class
         $this->actingAs($s)->postJson(route('student.lessons.done', $c->slug), ['done' => true])->assertJson(['certificate' => null]);
         $this->assertNotNull(Certificate::query()->sole()->revoked_at);
+        \Illuminate\Support\Facades\Mail::assertSentCount(1);
     }
 
     public function test_no_automatic_certificate_when_switched_off_or_for_a_paid_course(): void
@@ -132,16 +143,60 @@ class FreeCourseTest extends TestCase
         $this->assertSame(0, Certificate::query()->count());
     }
 
+    public function test_the_ustaz_decides_which_course_gives_a_certificate_and_after_how_many_classes(): void
+    {
+        $lessons = [$this->lesson('১'), $this->lesson('২'), $this->lesson('৩')];
+        $this->assertFalse(Course::factory()->create(['is_free' => true])->fresh()->auto_certificate);   // off until chosen
+        $post = ['title' => 'জুমার বয়ান', 'is_published' => '1', 'is_free' => '1', 'registration' => 'none'];
+        $this->actingAs($this->makeAdmin())->put(route('admin.courses.update', $this->course), $post)->assertSessionHasNoErrors();
+        $this->assertFalse($this->course->fresh()->auto_certificate);
+
+        $s = $this->signup();
+        $this->actingAs($s)->post(route('student.courses.join', $this->course));
+        foreach ([0, 1] as $i) {
+            $this->actingAs($s)->postJson(route('student.lessons.done', $lessons[$i]->slug), ['done' => true])->assertJson(['certificate' => null]);
+        }
+        $this->artisan('certificates:issue-completed')->assertSuccessful();
+        $this->assertSame(0, Certificate::query()->count());
+
+        // Switched on for two classes: the student who already did two gets it, with one mail, once.
+        $this->actingAs($this->makeAdmin())->put(route('admin.courses.update', $this->course), $post + ['auto_certificate' => '1', 'certificate_lessons' => '2'])->assertSessionHasNoErrors();
+        $this->artisan('certificates:issue-completed')->assertSuccessful();
+        $this->artisan('certificates:issue-completed')->assertSuccessful();
+        $this->assertSame($s->id, Certificate::query()->sole()->user_id);
+        Mail::assertSentCount(1);
+
+        // One class is not enough, the second one is.
+        $t = $this->signup();
+        $this->actingAs($t)->postJson(route('student.lessons.done', $lessons[0]->slug), ['done' => true]);
+        $this->assertSame(1, Certificate::query()->count());
+        $this->actingAs($t)->post(route('student.courses.join', $this->course));
+        $this->actingAs($t)->postJson(route('student.lessons.done', $lessons[0]->slug), ['done' => true])->assertJson(['certificate' => null]);
+        $this->assertNotNull($this->actingAs($t)->postJson(route('student.lessons.done', $lessons[2]->slug), ['done' => true])->json('certificate'));
+        Mail::assertSentCount(2);
+    }
+
+    public function test_a_certificate_given_by_hand_is_mailed_by_the_sweep_once(): void
+    {
+        $s = $this->makeStudent();
+        $paid = Course::factory()->create();
+        $this->actingAs($this->makeAdmin())->post(route('admin.courses.certificates.issue', $paid), ['user_ids' => [$s->id]])->assertSessionHas('success');
+        Mail::assertNothingSent();
+        $this->artisan('certificates:issue-completed')->assertSuccessful();
+        $this->artisan('certificates:issue-completed')->assertSuccessful();
+        Mail::assertSentCount(1);
+    }
+
     public function test_free_and_paid_courses_are_listed_apart_and_a_guest_comes_back_after_signing_up(): void
     {
         $this->lesson('১');
         Course::factory()->create(['title' => 'সূরা নূর', 'registration' => Course::REGISTRATION_OPEN, 'fee' => 700]);
 
-        $this->get(route('home'))->assertOk()->assertSeeInOrder([__('courses.section_free'), 'জুমার বয়ান', __('courses.section_paid'), 'সূরা নূর']);
+        $this->get(route('home'))->assertOk()->assertSeeInOrder([__('courses.section_paid'), 'সূরা নূর', __('courses.section_free'), 'জুমার বয়ান']);
         $this->actingAs($this->makeStudent())->get(route('student.courses.index'))->assertOk()
-            ->assertSeeInOrder([__('courses.section_free'), 'জুমার বয়ান', __('enrollment.heading'), 'সূরা নূর']);
+            ->assertSeeInOrder([__('enrollment.heading'), 'সূরা নূর', __('courses.section_free'), 'জুমার বয়ান']);
         $this->actingAs($this->makeAdmin())->get(route('admin.courses.index'))->assertOk()
-            ->assertSeeInOrder([__('courses.section_free'), 'জুমার বয়ান', __('courses.section_paid'), 'সূরা নূর']);
+            ->assertSeeInOrder([__('courses.section_paid'), 'সূরা নূর', __('courses.section_free'), 'জুমার বয়ান']);
         auth()->logout();
 
         $this->get(route('courses.show', $this->course))->assertOk()->assertSee(__('public.course_free_signup'));

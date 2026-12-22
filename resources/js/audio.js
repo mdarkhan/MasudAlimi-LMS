@@ -8,14 +8,14 @@ import Alpine from 'alpinejs';
  * bytes, so a two-hour phone recording uploads the same as a short one.
  */
 
-const fmtBytes = (b) => {
+export const fmtBytes = (b) => {
     const u = ['B', 'KB', 'MB', 'GB'];
     let i = 0;
     while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
     return (i === 0 ? Math.round(b) : b.toFixed(b >= 100 ? 0 : 1)) + ' ' + u[i];
 };
 
-const fmtTime = (s) => {
+export const fmtTime = (s) => {
     if (!isFinite(s) || s < 0) s = 0;
     s = Math.floor(s);
     const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
@@ -23,12 +23,12 @@ const fmtTime = (s) => {
     return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
 };
 
-const bnDigits = (str) => document.documentElement.lang === 'en'
+export const bnDigits = (str) => document.documentElement.lang === 'en'
     ? String(str)
     : String(str).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
 
 /** Read an audio file's length locally (no upload needed); null when the browser can't tell. */
-const readDuration = (file) => new Promise((resolve) => {
+export const readDuration = (file) => new Promise((resolve) => {
     const url = URL.createObjectURL(file);
     const a = new Audio();
     const done = (v) => { URL.revokeObjectURL(url); resolve(v); };
@@ -37,6 +37,19 @@ const readDuration = (file) => new Promise((resolve) => {
     a.onloadedmetadata = () => { clearTimeout(timer); done(isFinite(a.duration) ? a.duration : null); };
     a.onerror = () => { clearTimeout(timer); done(null); };
     a.src = url;
+});
+
+/** PUT a file to its signed bucket URL. Resolves true (stored), false (failed) or null (aborted). */
+export const putFile = (signed, file, onProgress, onStart) => new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    onStart(xhr);
+    xhr.open('PUT', signed.url);
+    Object.entries(signed.headers || {}).forEach(([k, v]) => xhr.setRequestHeader(k, v));
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e); };
+    xhr.onload = () => resolve(xhr.status >= 200 && xhr.status < 300);
+    xhr.onerror = () => resolve(false);
+    xhr.onabort = () => resolve(null);
+    xhr.send(file);
 });
 
 Alpine.data('audioUploader', (cfg) => ({
@@ -118,25 +131,14 @@ Alpine.data('audioUploader', (cfg) => ({
 
         this.state = 'uploading';
         const started = performance.now();
-        const ok = await new Promise((resolve) => {
-            const xhr = new XMLHttpRequest();
-            this.xhr = xhr;
-            xhr.open('PUT', begin.url);
-            Object.entries(begin.headers || {}).forEach(([k, v]) => xhr.setRequestHeader(k, v));
-            xhr.upload.onprogress = (e) => {
-                if (!e.lengthComputable) return;
-                this.progress = Math.round((e.loaded / e.total) * 100);
-                const secs = (performance.now() - started) / 1000;
-                const rate = secs > 0.5 ? e.loaded / secs : 0;
-                this.loadedLabel = bnDigits(`${fmtBytes(e.loaded)} / ${fmtBytes(e.total)}`);
-                this.speedLabel = rate ? bnDigits(`${fmtBytes(rate)}/s`) : '';
-                this.etaLabel = rate ? bnDigits(fmtTime((e.total - e.loaded) / rate)) : '';
-            };
-            xhr.onload = () => resolve(xhr.status >= 200 && xhr.status < 300);
-            xhr.onerror = () => resolve(false);
-            xhr.onabort = () => resolve(null);
-            xhr.send(file);
-        });
+        const ok = await putFile(begin, file, (e) => {
+            this.progress = Math.round((e.loaded / e.total) * 100);
+            const secs = (performance.now() - started) / 1000;
+            const rate = secs > 0.5 ? e.loaded / secs : 0;
+            this.loadedLabel = bnDigits(`${fmtBytes(e.loaded)} / ${fmtBytes(e.total)}`);
+            this.speedLabel = rate ? bnDigits(`${fmtBytes(rate)}/s`) : '';
+            this.etaLabel = rate ? bnDigits(fmtTime((e.total - e.loaded) / rate)) : '';
+        }, (xhr) => { this.xhr = xhr; });
         this.xhr = null;
 
         if (ok === null) return; // cancelled — cancel() already cleaned up

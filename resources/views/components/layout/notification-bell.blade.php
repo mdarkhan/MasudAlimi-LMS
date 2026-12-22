@@ -39,11 +39,11 @@
             <p x-show="notifications.length === 0" class="text-sm text-muted text-center py-8">{{ __('notifications.empty') }}</p>
             <template x-for="n in notifications" :key="n.id">
                 <div class="group/n flex items-start rounded-xl hover:bg-ink/[0.05] transition-colors" :class="n.read ? '' : 'bg-brand/[0.07]'">
-                    <a :href="n.openUrl" class="flex-1 min-w-0 flex gap-3 px-2.5 py-2.5" @click="n.read = true">
+                    <a :href="n.openUrl" class="flex-1 min-w-0 flex gap-3 px-2.5 py-2.5" data-peek @click="n.read = true">
                         <span class="mt-1.5 size-2 shrink-0 rounded-full" :class="n.read ? 'bg-transparent' : 'bg-brand'" aria-hidden="true"></span>
                         <span class="min-w-0">
-                        <p class="text-sm font-semibold text-ink truncate" x-text="n.title"></p>
-                        <p class="text-xs text-muted truncate mt-0.5" x-show="n.body" x-text="n.body"></p>
+                        <p class="text-sm font-semibold text-ink truncate" data-peek-text x-text="n.title"></p>
+                        <p class="text-xs text-muted line-clamp-2 mt-0.5" data-peek-text x-show="n.body" x-text="n.body"></p>
  
                         <p class="text-xs text-muted mt-1" x-text="n.at"></p>
                         </span>

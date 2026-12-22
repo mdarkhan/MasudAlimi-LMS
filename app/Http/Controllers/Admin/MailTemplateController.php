@@ -107,6 +107,7 @@ class MailTemplateController extends Controller
             'account.reset_code' => new \App\Mail\OneTimeCode(\App\Models\EmailCode::RESET, $name, '123456', 10, $link),
             'account.temp_password' => new \App\Mail\TemporaryPasswordMail($name, '123', 'Ab3xY9kQ', $link),
             'account.welcome' => $account(['রোল নম্বর' => '123', 'ইমেইল' => 'student@example.com']),
+            'certificate.issued' => $account(['কোর্স' => $vars['course'], 'প্রদানের তারিখ' => now()->format('d-m-Y'), 'ক্রমিক নং' => 'MA-2026-00042', 'যাচাই কোড' => 'AB23CD45EF']),
             'staff.new_device' => $account(['সময়' => now()->format('d/m/Y, h:i A'), 'ডিভাইস' => 'Chrome · Windows', 'আইপি ঠিকানা' => '203.0.113.7']),
             'staff.new_signup' => $account(['রোল' => '123', 'নাম' => $name.' / Sample Student', 'ইমেইল' => 'student@example.com']),
             'exam.soon', 'exam.closing', 'exam.results' => (function () use ($key, $vars, $name, $link) {
@@ -127,12 +128,12 @@ class MailTemplateController extends Controller
     {
         $kind = substr($key, strlen('registration.'));
         $course = (new Course)->forceFill([
-            'id' => 0, 'slug' => 'sample-course', 'title' => 'সূরা নূর থেকে নূর অর্জন', 'fee' => 700,
+            'id' => 0, 'slug' => Course::query()->where('is_published', true)->orderByRaw("registration = 'none'")->orderBy('sort_order')->value('slug') ?? 'sample-course', 'title' => 'সূরা নূর থেকে নূর অর্জন', 'fee' => 700,
             'class_starts_on' => now()->addDays(10), 'class_ends_on' => now()->addMonths(3),
             'class_schedule' => 'প্রতি শনি ও মঙ্গলবার, বাদ এশা', 'class_mode' => 'অফলাইন',
             'group_link' => 'https://chat.whatsapp.com/example',
         ]);
-        $student = (new User)->forceFill(['id' => 0, 'name' => 'নমুনা শিক্ষার্থী', 'roll' => '123']);
+        $student = (new User)->forceFill(['id' => 0, 'name' => 'নমুনা শিক্ষার্থী', 'guardian_name' => 'নমুনা অভিভাবক', 'roll' => '123']);
         $account = (new PaymentAccount)->forceFill(['kind' => 'bkash', 'label' => 'বিকাশ (সেন্ড মানি)', 'number' => '01XXXXXXXXX']);
         $scholarship = $kind === 'scholarship';
 

@@ -53,6 +53,8 @@ class LessonController extends Controller
             'sort' => $sort,
             'courses' => Course::query()->orderBy('sort_order')->get(),
             'courseFilter' => $courseFilter,
+            // One click for the drafts a bulk upload left behind — only when one course is chosen.
+            'drafts' => $courseFilter ? $all->where('is_published', false)->take(500)->pluck('id')->all() : [],
             // The denominator for each lesson's "viewed by" figure — how many active
             // students exist to view it at all.
             'activeStudentCount' => User::query()->students()->where('status', User::STATUS_ACTIVE)->count(),

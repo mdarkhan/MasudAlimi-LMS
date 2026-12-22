@@ -24,7 +24,7 @@ size-adjust: 112%;
 width: 100% !important;
 }
 .content-cell {
-padding: 28px 22px !important;
+padding: 20px 16px !important;
 }
 .code-digits {
 font-size: 32px !important;

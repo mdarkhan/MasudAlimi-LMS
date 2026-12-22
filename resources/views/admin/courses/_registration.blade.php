@@ -26,11 +26,19 @@
         @error('is_free')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
     </div>
 
-    <label class="flex items-start gap-3 rounded-xl border border-line p-3 cursor-pointer" x-show="free" x-cloak>
-        <input type="checkbox" name="auto_certificate" value="1" @checked((bool) $v('auto_certificate', true)) class="mt-0.5 rounded border-line text-brand">
-        <span><span class="block text-sm font-semibold text-ink">{{ __('courses.auto_certificate') }}</span>
-            <span class="block text-xs text-muted">{{ __('courses.auto_certificate_hint') }}</span></span>
-    </label>
+    {{-- The ustaz decides per free course whether a certificate is given, and after how many classes --}}
+    <div class="rounded-xl border border-line p-3" x-show="free" x-cloak x-data="{ cert: @js((bool) $v('auto_certificate', false)) }">
+        <label class="flex items-start gap-3 cursor-pointer">
+            <input type="checkbox" name="auto_certificate" value="1" x-model="cert" class="mt-0.5 rounded border-line text-brand">
+            <span><span class="block text-sm font-semibold text-ink">{{ __('courses.auto_certificate') }}</span>
+                <span class="block text-xs text-muted">{{ __('courses.auto_certificate_hint') }}</span></span>
+        </label>
+        <div x-show="cert" x-cloak class="mt-3 max-w-xs sm:ml-7">
+            <x-ui.field :label="__('courses.certificate_lessons')" name="certificate_lessons" :hint="__('courses.certificate_lessons_hint')">
+                <x-ui.input type="number" name="certificate_lessons" min="1" max="1000" :value="$v('certificate_lessons')" :placeholder="__('courses.certificate_lessons_ph')" />
+            </x-ui.field>
+        </div>
+    </div>
 
     <div x-show="! free" x-cloak class="space-y-4">
     <div>
@@ -113,8 +121,8 @@
                 <x-ui.input type="number" name="seats" min="1" :value="$v('seats')" :placeholder="__('registration.admin_seats_ph')" />
             </div>
             <div x-show="byGender" x-cloak class="grid gap-3 grid-cols-2 max-w-md">
-                <x-ui.field :label="__('registration.seats_label_female')" name="seats_female"><x-ui.input type="number" name="seats_female" min="1" :value="$v('seats_female')" /></x-ui.field>
                 <x-ui.field :label="__('registration.seats_label_male')" name="seats_male"><x-ui.input type="number" name="seats_male" min="1" :value="$v('seats_male')" /></x-ui.field>
+                <x-ui.field :label="__('registration.seats_label_female')" name="seats_female"><x-ui.input type="number" name="seats_female" min="1" :value="$v('seats_female')" /></x-ui.field>
             </div>
             <p class="text-xs text-muted">{{ __('registration.admin_seats_hint') }}</p>
         </fieldset>

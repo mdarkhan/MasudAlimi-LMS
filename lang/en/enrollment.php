@@ -21,7 +21,7 @@ return [
     'exam_locked' => 'Enrol in the course first to sit this exam.',
     'apply_to_sit' => 'Enrol to sit this exam',
     'no_lessons_yet' => 'You are not enrolled in any course yet',
-    'no_lessons_hint' => 'Pick a course above — free courses are joined with one click.',
+    'no_lessons_hint' => 'Pick a course from the list above.',
 
     // Admin
     'admin_title' => 'Enrolment requests',
@@ -69,15 +69,19 @@ return [
     'grant_hint' => 'Pre-filled with what the student asked — change it if needed. 100% enrols at once; less means the student pays the rest (course fee ৳:fee) and you approve that payment.',
 
     // Free courses, online / offline (owner 2026-12-22)
-    'free_intro' => 'No application and no fee — join and every class opens. You can leave at any time.',
-    'free_badge' => '100% free',
+    'free_intro' => 'Join a course to take all its classes.',
+    'free_badge' => 'Free',
     'joined_badge' => 'Joined',
     'join' => 'Join the course',
     'joined' => 'You have joined ":course". Every class is now open to you.',
+    'joined_title' => 'Congratulations!',
+    'joined_dua' => 'May Allah increase you in knowledge and grant you knowledge that benefits. Ameen.',
+    'joined_start' => 'Start the classes',
+    'joined_ok' => 'OK',
     'leave' => 'Leave the course',
     'leave_confirm' => 'Leave ":course"? The classes you finished, your exam results and certificates stay; you can join again later.',
     'left' => 'You have left ":course".',
-    'free_join' => 'This is a free course — no application needed, just join.',
+    'free_join' => 'This is a free course. Just join.',
     'join_refused' => 'This course cannot be joined this way.',
     'leave_refused' => 'Message the ustaz to leave this course.',
 ];

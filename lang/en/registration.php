@@ -9,11 +9,9 @@ return [
     'cta_waitlist' => 'Join the waiting list',
     'my_status' => 'See my registration',
     'open_badge' => 'Registration open',
-    'join_title' => 'Registration is open for this course',
     'starts_on' => 'Starts :date',
     'closes_on' => 'Registration closes: :date',
     'no_lessons_yet' => 'Classes will appear here once the course begins.',
-    'scholarship_available' => 'Scholarships available for those in need',
 
     'fact_starts' => 'Classes start',
     'fact_schedule' => 'Days & time',
@@ -25,6 +23,7 @@ return [
     'fee_amount' => ':amount Tk',
     'free' => 'Free',
     'seats_left' => ':left of :total seats left',
+    'seats_left_short' => ':left of :total left',
     'seats_full' => 'All seats taken',
     'details' => 'Course details',
 
@@ -115,7 +114,7 @@ return [
 
     // Round 2 (owner 2026-12-21)
     'fact_ends' => 'Classes end',
-    'audience_both' => 'Women and men',
+    'audience_both' => 'Men and women',
     'audience_female_only' => 'Women only',
     'audience_male_only' => 'Men only',
     'audience_children' => 'Children',
@@ -214,10 +213,10 @@ return [
     'attendance_offline' => 'Offline',
     'attendance_unset' => 'Not stated',
     'section_attendance' => 'How will you attend',
-    'attendance_intro' => 'Choose whether you will attend offline or online.',
-    'attendance_intro_reason' => 'Choose whether you will attend offline or online. For online, give your reason; you can attend online once the ustaz allows it.',
-    'attendance_offline_hint' => 'In person',
-    'attendance_online_hint' => 'Remotely, over the internet',
+    'attendance_intro' => 'Choose how you will attend.',
+    'attendance_intro_reason' => 'Choose how you will attend. Online needs the permission of the ustaz.',
+    'attendance_offline_hint' => 'Attend class in person',
+    'attendance_online_hint' => 'Live / recorded classes',
     'attendance_reason' => 'Reason for attending online',
     'attendance_reason_ph' => 'e.g. I live outside Dhaka, I cannot come because of illness',
     'attendance_reason_hint' => 'The ustaz decides after reading this.',

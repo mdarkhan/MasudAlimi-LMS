@@ -9,18 +9,22 @@
             @if ($course->requiresEnrollment() && $access !== 'student')
                 {{-- A course that takes registrations (owner 2026-12-20) --}}
                 @php $left = $course->seatsLeft(); $open = $course->registrationOpenAt(); @endphp
-                <span class="w-11 h-11 rounded-2xl bg-white/15 ring-1 ring-white/25 grid place-items-center mb-4"><x-ui.icon name="user-plus" class="w-6 h-6" /></span>
-                <h3 class="text-lg font-black">{{ $open ? __('registration.join_title') : __('registration.closed_title') }}</h3>
-                @if ($course->hasFee())
-                    <p class="mt-3 text-3xl font-black tabular-nums">{{ __('registration.fee_amount', ['amount' => bn(number_format($course->fee))]) }}</p>
-                    <p class="text-xs text-white/75">{{ __('registration.scholarship_available') }}</p>
-                @endif
+                {{-- Icon and fee on one row; no title or scholarship line (owner 2026-12-22) --}}
+                <div class="flex items-center gap-3">
+                    <span class="w-11 h-11 shrink-0 rounded-2xl bg-white/15 ring-1 ring-white/25 grid place-items-center"><x-ui.icon name="user-plus" class="w-6 h-6" /></span>
+                    <h3 class="font-black leading-tight">
+                        @if (! $open)<span class="block text-lg">{{ __('registration.closed_title') }}</span>@endif
+                        @if ($course->hasFee())
+                            <span @class(['block tabular-nums', 'text-3xl' => $open, 'text-xl' => ! $open])>{{ __('registration.fee_amount', ['amount' => bn(number_format($course->fee))]) }}</span>
+                        @elseif ($open)
+                            <span class="block text-lg">{{ __('registration.open_badge') }}</span>
+                        @endif
+                    </h3>
+                </div>
                 @if ($open)
                     @foreach ($course->seatRows() as $row)
                         <div class="mt-4">
-                            <div class="flex justify-between text-xs text-white/80 mb-1">
-                                <span>@if ($row['key'] !== 'all'){{ __('registration.seats_label_'.$row['key']) }}: @endif{{ $row['left'] > 0 ? __('registration.seats_left', ['left' => bn($row['left']), 'total' => bn($row['total'])]) : __('registration.seats_full') }}</span>
-                            </div>
+                            <div class="mb-1.5 text-sm font-semibold text-white/90">@include('public.courses._seat-line')</div>
                             <div class="h-2 rounded-full bg-white/20 overflow-hidden"><div class="h-full rounded-full bg-amber-300" style="width: {{ min(100, round(($row['total'] - $row['left']) / $row['total'] * 100)) }}%"></div></div>
                         </div>
                     @endforeach

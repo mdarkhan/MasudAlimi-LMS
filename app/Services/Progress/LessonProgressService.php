@@ -42,9 +42,12 @@ class LessonProgressService
         $view->completed_at = $done ? ($view->completed_at ?? now()) : null;
         $view->save();
 
-        return $done && $this->maybeMarkCourseComplete($user, $lesson->course)
-            ? $this->certificates->issueForCompletion($user, $lesson->course)
-            : null;
+        if (! $done) {
+            return null;
+        }
+        $this->maybeMarkCourseComplete($user, $lesson->course);
+
+        return $this->certificates->issueForCompletion($user, $lesson->course);   // the service checks the class count
     }
 
     public function isCompleted(User $user, Lesson $lesson): bool

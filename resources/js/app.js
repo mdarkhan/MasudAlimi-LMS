@@ -1,5 +1,6 @@
 import Alpine from 'alpinejs';
 import './audio';
+import './bulk-lessons';
 import './datepicker';
 import { quranIndex, quranReader } from './quran';
 import { hadithBook, hadithChapter } from './hadith';
@@ -521,3 +522,50 @@ window.ringBell = (el) => {
     el.classList.add('bell-ring');
 };
 
+
+// Full text of a shortened row (the bell's notifications, owner 2026-12-22): resting the mouse on a `[data-peek]` element
+// whose `[data-peek-text]` lines are cut shows them whole in a small card under the pointer; keyboard focus shows it under
+// the row. It lives in <body>, because the bell's glass panel clips what is inside it. Touch screens show the text whole (CSS).
+(() => {
+    let tip = null;
+    let row = null;
+
+    const hide = () => { row = null; tip?.classList.remove('is-on'); };
+    const cut = (el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2;
+    const place = (x, y) => {
+        const { offsetWidth: w, offsetHeight: h } = tip;
+        const top = y + 20 + h > window.innerHeight - 8 ? y - h - 12 : y + 20;
+        tip.style.left = Math.max(8, Math.min(x - 24, window.innerWidth - w - 8)) + 'px';
+        tip.style.top = Math.max(8, top) + 'px';
+    };
+    const show = (el, x, y) => {
+        const lines = [...el.querySelectorAll('[data-peek-text]')].filter((l) => l.textContent.trim() !== '');
+        if (! lines.some(cut)) return hide();
+        if (! tip) {
+            tip = document.createElement('div');
+            tip.className = 'peek-tip';
+            tip.setAttribute('aria-hidden', 'true');   // the row itself already holds the whole text
+            document.body.append(tip);
+        }
+        tip.replaceChildren(...lines.map((l) => Object.assign(document.createElement('p'), { textContent: l.textContent })));
+        row = el;
+        place(x, y);
+        tip.classList.add('is-on');
+    };
+
+    document.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        const el = e.target.closest?.('[data-peek]');
+        if (! el) { if (row) hide(); return; }
+        if (el === row) place(e.clientX, e.clientY); else show(el, e.clientX, e.clientY);
+    }, { passive: true });
+    document.addEventListener('focusin', (e) => {
+        if (! e.target.matches?.('[data-peek]:focus-visible')) return;
+        const box = e.target.getBoundingClientRect();
+        show(e.target, box.left + 24, box.bottom - 14);
+    });
+    document.addEventListener('focusout', hide);
+    document.addEventListener('click', hide);
+    document.addEventListener('scroll', hide, { capture: true, passive: true });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+})();

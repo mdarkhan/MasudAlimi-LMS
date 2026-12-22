@@ -34,7 +34,9 @@ class NotificationService
         ?string $subjectType = null,
         ?int $subjectId = null,
     ): AppNotification {
-        $body = $body !== null ? Str::limit(trim($body), 140) : null;
+        // Kept whole up to the column's size: the bell shows it all under the mouse (owner 2026-12-22). A push stays short.
+        $body = $body !== null ? Str::limit(trim($body), 490) : null;
+        $pushBody = $body !== null ? Str::limit($body, 140) : null;
 
         if ($subjectType !== null && $subjectId !== null) {
             $notification = AppNotification::query()->firstOrNew([
@@ -56,7 +58,7 @@ class NotificationService
 
         // The same notice on the recipient's phone/computer, if they allowed push (sent by `push:send`).
         try {
-            app(\App\Services\Push\PushService::class)->queue((int) $recipient->getKey(), $title, $body, route('notifications.open', $notification), $type.':'.($subjectId ?? $notification->getKey()));
+            app(\App\Services\Push\PushService::class)->queue((int) $recipient->getKey(), $title, $pushBody, route('notifications.open', $notification), $type.':'.($subjectId ?? $notification->getKey()));
         } catch (\Throwable $e) {
             report($e);
         }

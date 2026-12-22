@@ -29,6 +29,7 @@ class CourseRequest extends FormRequest
                 }
             }],
             'auto_certificate' => ['sometimes', 'boolean'],
+            'certificate_lessons' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'attendance_choice' => ['sometimes', 'boolean'],
             'online_needs_reason' => ['sometimes', 'boolean'],
 
@@ -77,8 +78,10 @@ class CourseRequest extends FormRequest
             $data[$key] = is_string($value) ? (trim($value) === '' ? null : trim($value)) : $value;
         }
         $data['is_free'] = $this->boolean('is_free');
-        // Only shown (and so only posted) for a free course; a paid one keeps the default for the day it becomes free.
-        $data['auto_certificate'] = $data['is_free'] ? $this->boolean('auto_certificate') : true;
+        // The ustaz's choice per free course (off until ticked); the class count only together with it, empty = every class.
+        $data['auto_certificate'] = $data['is_free'] && $this->boolean('auto_certificate');
+        $needed = $this->validated()['certificate_lessons'] ?? null;
+        $data['certificate_lessons'] = $data['auto_certificate'] && filled($needed) ? (int) $needed : null;
         foreach (['attendance_choice', 'online_needs_reason', 'audience_female', 'audience_male', 'audience_children'] as $key) {
             $data[$key] = $this->boolean($key);
         }

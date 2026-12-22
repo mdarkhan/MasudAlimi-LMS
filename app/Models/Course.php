@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['slug', 'title', 'description', 'sort_order', 'is_published', 'is_free', 'auto_certificate', 'free_lessons', 'cover_path', 'topper_rewards',
+#[Fillable(['slug', 'title', 'description', 'sort_order', 'is_published', 'is_free', 'auto_certificate', 'certificate_lessons', 'free_lessons', 'cover_path', 'topper_rewards',
     'registration', 'class_starts_on', 'class_ends_on', 'class_schedule', 'class_mode', 'attendance_choice', 'online_needs_reason', 'fee', 'seats', 'seats_female', 'seats_male',
     'registration_closes_at', 'eligibility', 'audience_female', 'audience_male', 'audience_children', 'payment_info',
     'payment_account_ids', 'details', 'group_link'])]
@@ -26,6 +26,7 @@ class Course extends Model
             'is_published' => 'boolean',
             'is_free' => 'boolean',
             'auto_certificate' => 'boolean',
+            'certificate_lessons' => 'integer',
             'attendance_choice' => 'boolean',
             'online_needs_reason' => 'boolean',
             'sort_order' => 'integer',
@@ -175,7 +176,7 @@ class Course extends Model
 
     /**
      * Seat lines for display: one per gender with a limit when seats are counted per gender, else one line for the
-     * whole course. Each row: key (all|female|male), total, left.
+     * whole course. Men first (owner). Each row: key (all|male|female), total, left.
      *
      * @return list<array{key: string, total: int, left: int}>
      */
@@ -186,7 +187,7 @@ class Course extends Model
         }
 
         $rows = [];
-        foreach ([User::GENDER_FEMALE => $this->seats_female, User::GENDER_MALE => $this->seats_male] as $gender => $total) {
+        foreach ([User::GENDER_MALE => $this->seats_male, User::GENDER_FEMALE => $this->seats_female] as $gender => $total) {
             if ($total) {
                 $rows[] = ['key' => $gender, 'total' => $total, 'left' => max(0, $total - $this->seatsTaken($gender))];
             }

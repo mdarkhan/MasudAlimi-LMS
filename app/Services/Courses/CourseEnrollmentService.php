@@ -516,7 +516,7 @@ class CourseEnrollmentService
             $student,
             'enrollment_decision',
             match ($kind) {
-                'approved' => '"'.$course->title.'" কোর্সে আপনার ভর্তি অনুমোদিত হয়েছে'
+                'approved' => 'অভিনন্দন! "'.$course->title.'" কোর্সে আপনার ভর্তি অনুমোদিত হয়েছে'
                     .($request->attendanceMode() ? ' ('.__('registration.attendance_'.$request->attendanceMode(), [], 'bn').')' : ''),
                 'scholarship' => '"'.$course->title.'" — আপনার '.bn($request->scholarship_granted).'% বৃত্তি মঞ্জুর হয়েছে, বাকি ফি পরিশোধ করুন',
                 'revoked' => '"'.$course->title.'" কোর্সে আপনার রেজিস্ট্রেশন বাতিল করা হয়েছে',

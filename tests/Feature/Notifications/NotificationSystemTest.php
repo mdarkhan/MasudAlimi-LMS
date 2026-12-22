@@ -55,6 +55,18 @@ class NotificationSystemTest extends TestCase
         $this->assertDatabaseMissing('app_notifications', ['user_id' => $blindAdmin->id]);
     }
 
+    public function test_a_long_notification_keeps_its_whole_text_for_the_bell(): void
+    {
+        $body = str_repeat('দীর্ঘ লেখা ', 35).'শেষ কথা';
+
+        $n = app(NotificationService::class)->notify($this->makeStudent(), 'x', 'শিরোনাম', $body, '/dashboard');
+        $this->assertSame($body, $n->fresh()->body);
+
+        // Longer than the column: shortened, never an error.
+        $long = app(NotificationService::class)->notify($this->makeStudent(), 'x', 'শিরোনাম', str_repeat('ক', 900), '/dashboard');
+        $this->assertLessThanOrEqual(500, mb_strlen($long->fresh()->body));
+    }
+
     public function test_an_ustaz_reply_notifies_only_that_one_student(): void
     {
         $admin = $this->makeAdmin();

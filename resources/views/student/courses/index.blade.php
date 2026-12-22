@@ -1,5 +1,25 @@
 <x-layout.student :title="__('nav.courses')" :heading="__('courses.heading')">
     @error('course')<x-ui.alert type="error" class="mb-6">{{ $message }}</x-ui.alert>@enderror
+    {{-- Just joined a free course: a congratulation in place of a mail (owner 2026-12-22) --}}
+    @if (session('joined_course'))
+        @php $first = $lessons->first(); @endphp
+        <div x-data x-init="setTimeout(() => $dispatch('open-modal', 'course-joined'), 150)">
+            <x-ui.modal name="course-joined">
+                <div class="text-center" role="status">
+                    <span class="mx-auto grid w-16 h-16 place-items-center rounded-full bg-brand text-brand-ink ring-8 ring-brand/15"><x-ui.icon name="check" class="w-8 h-8" /></span>
+                    <p class="mt-5 text-2xl font-black text-ink">{{ __('enrollment.joined_title') }}</p>
+                    <p class="mt-1 font-semibold text-ink">{{ __('enrollment.joined', ['course' => session('joined_course')]) }}</p>
+                    <p class="mt-3 text-sm leading-relaxed text-muted">{{ __('enrollment.joined_dua') }}</p>
+                    <div class="mt-6 flex justify-center gap-2">
+                        @if ($first)
+                            <x-ui.button :href="route('student.courses.show', $first->slug)">{{ __('enrollment.joined_start') }}</x-ui.button>
+                        @endif
+                        <x-ui.button type="button" variant="secondary" x-on:click="$dispatch('close-modal')">{{ __('enrollment.joined_ok') }}</x-ui.button>
+                    </div>
+                </div>
+            </x-ui.modal>
+        </div>
+    @endif
     {{-- One course opened: only its lessons, so the list is not pushed far down the page --}}
     @if ($panelCourses->isNotEmpty() && ! $courseFilter)
         @include('student.courses._enrollment')
@@ -52,7 +72,7 @@
     @endif
 
     @if ($lessons->isEmpty())
-        <x-ui.card><x-ui.empty :title="__('courses.none_found')">{{ __('courses.none_found_hint') }}</x-ui.empty></x-ui.card>
+        <x-ui.card>@if ($courseFilter && $search === '')<x-ui.empty :title="__('registration.no_lessons_yet')" />@else<x-ui.empty :title="__('courses.none_found')">{{ __('courses.none_found_hint') }}</x-ui.empty>@endif</x-ui.card>
     @else
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             @foreach ($lessons as $lesson)

@@ -1588,3 +1588,38 @@ html.dark .hero-cta-quran .hero-cta-icon { color: #0b5640; }
     border-radius: 999px; background: var(--color-brand); color: var(--color-brand-ink);
 }
 .gender-tile:has(:checked) .gender-check { display: grid; }
+
+/* Homepage course card (owner 2026-12-22). Only the inner box lifts: the link itself stays still, so a pointer resting on
+   the bottom edge never loses it (that made the card tremble). The picture is not scaled and nothing inside is blurred,
+   which is what flickered along the picture's lower edge. */
+.course-card > .course-card-box { transition: transform .25s ease-out, box-shadow .25s ease-out, border-color .25s ease-out; }
+a.course-card:hover > .course-card-box { transform: translateY(-4px); }
+/* The button's arrow keeps nudging forward while the card is raised. */
+@keyframes course-arrow { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
+a.course-card:hover .course-card-arrow, a.course-card:focus-visible .course-card-arrow { animation: course-arrow .8s ease-in-out infinite; }
+.course-card-foot { background-color: var(--card); border-top: 1px solid var(--line); }
+/* Dark: the foot takes the palette's own colour, so it reads as a separate band below the dark picture. */
+.dark .course-card-foot {
+    background-color: color-mix(in srgb, var(--brand) 16%, var(--card));
+    border-top-color: color-mix(in srgb, var(--brand) 38%, var(--card));
+}
+.dark .course-card-foot .text-muted { color: color-mix(in srgb, var(--ink) 80%, var(--card)); }
+@media (prefers-reduced-motion: reduce) { a.course-card:hover > .course-card-box { transform: none; } }
+
+/* The registration form's sections sit closer than ordinary cards. */
+.reg-form > .bg-card { padding: 1rem; }
+@media (min-width: 640px) { .reg-form > .bg-card { padding: 1.125rem 1.25rem; } }
+
+/* Whole text of a cut row, under the mouse (app.js, [data-peek]). */
+.peek-tip {
+    position: fixed; z-index: 90; max-width: min(24rem, calc(100vw - 16px)); padding: .6rem .8rem; pointer-events: none;
+    border-radius: .75rem; border: 1px solid var(--line); background-color: var(--surface-raised); color: var(--ink);
+    box-shadow: 0 12px 32px -8px rgb(0 0 0 / .35); font-size: .8125rem; line-height: 1.6; overflow-wrap: anywhere;
+    opacity: 0; visibility: hidden; transition: opacity .12s ease-out;
+}
+.peek-tip.is-on { opacity: 1; visibility: visible; }
+.peek-tip p { white-space: pre-line; }
+.peek-tip p:first-child:not(:only-child) { font-weight: 700; }
+@media (hover: none) {
+    [data-peek] [data-peek-text] { display: block; overflow: visible; white-space: normal; -webkit-line-clamp: none; }
+}

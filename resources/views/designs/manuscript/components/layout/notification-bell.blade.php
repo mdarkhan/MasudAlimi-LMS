@@ -36,9 +36,9 @@
             <p x-show="notifications.length === 0" class="text-sm text-muted text-center py-8">{{ __('notifications.empty') }}</p>
             <template x-for="n in notifications" :key="n.id">
                 <div class="flex items-start" :class="n.read ? '' : 'bg-brand-tint/30'">
-                    <a :href="n.openUrl" class="flex-1 min-w-0 px-4 py-3" @click="n.read = true">
-                        <p class="text-sm font-semibold text-ink truncate" x-text="n.title"></p>
-                        <p class="text-xs text-muted truncate mt-0.5" x-show="n.body" x-text="n.body"></p>
+                    <a :href="n.openUrl" class="flex-1 min-w-0 px-4 py-3" data-peek @click="n.read = true">
+                        <p class="text-sm font-semibold text-ink truncate" data-peek-text x-text="n.title"></p>
+                        <p class="text-xs text-muted line-clamp-2 mt-0.5" data-peek-text x-show="n.body" x-text="n.body"></p>
                         <p class="text-xs text-muted mt-1" x-text="n.at"></p>
                     </a>
                     <button type="button" @click="remove(n)" class="p-3 text-muted hover:text-rose-600 shrink-0" aria-label="{{ __('notifications.delete') }}">

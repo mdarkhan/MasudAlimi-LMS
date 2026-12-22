@@ -48,7 +48,7 @@ class RegistrationMail extends Mailable
             'status_note' => $r->status === CourseEnrollmentRequest::WAITLISTED
                 ? 'সব আসন এখন পূর্ণ, তাই আপনি অপেক্ষমাণ তালিকায় আছেন — আসন খালি হলেই জানানো হবে।'
                 : 'আমরা তথ্য যাচাই করে অনুমোদনের পর আপনাকে নিশ্চিতকরণ ইমেইল ও রসিদ পাঠাব।',
-            'payment_note' => $paid ? 'আপনার পাঠানো ফি যাচাই করে সঠিক পাওয়া গেছে — এই ইমেইলটি আপনার পেমেন্টের রসিদ হিসেবে সংরক্ষণ করুন।' : '',
+            'payment_note' => $paid ? 'এই ইমেইলটি আপনার পেমেন্টের রসিদ হিসেবে সংরক্ষণ করুন।' : '',
             'scholarship_note' => $r->scholarship && $r->scholarship_granted !== null ? 'আপনাকে '.$r->scholarship_granted.'% বৃত্তি দেওয়া হয়েছে।' : '',
         ];
     }
@@ -72,6 +72,7 @@ class RegistrationMail extends Mailable
 
         $student_rows = array_filter([
             'শিক্ষার্থী' => $student->name,
+            'অভিভাবক' => $student->guardian_name,
             'রোল নম্বর' => (string) $student->roll,
             'টেলিগ্রাম / হোয়াটসঅ্যাপ' => $r->phone,
         ], 'filled');
@@ -129,10 +130,20 @@ class RegistrationMail extends Mailable
             'courseRows' => $courseRows,
             'note' => $r->decision_note && $this->kind !== 'received' ? $r->decision_note : null,
             'groupLink' => $this->kind === 'approved' ? $course->group_link : null,
-            'buttonUrl' => $this->kind === 'approved' ? route('student.courses.index', ['course' => $course->slug]) : route('courses.register', $course),
+            'buttonUrl' => $this->kind === 'approved' ? $this->courseUrl() : route('courses.register', $course),
             'buttonLabel' => \App\Support\MailTemplates::fill($tpl['button'], $vars),
             'footnote' => \App\Support\MailTemplates::fill($tpl['footnote'], $vars),
         ]);
+    }
+
+    /** "Go to the course": its classes in the student panel; until the first class is there, the course page itself. */
+    private function courseUrl(): string
+    {
+        $course = $this->registration->course;
+
+        return $course->publishedLessons()->isNotEmpty()
+            ? route('student.courses.index', ['course' => $course->slug])
+            : route('courses.show', $course);
     }
 
     private static function taka(int $amount): string

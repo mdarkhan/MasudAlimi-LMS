@@ -66,5 +66,9 @@ Schedule::command('backup:run')->dailyAt('03:30')->withoutOverlapping();
 Schedule::command('prayers:remind')->everyMinute()->withoutOverlapping();
 Schedule::command('push:send')->everyMinute()->withoutOverlapping();
 
+// Course certificates (owner 2026-12-22): those owed since the ustaz switched the option on, and the mails of certificates
+// staff issued by hand — a small batch each run.
+Schedule::command('certificates:issue-completed')->everyFiveMinutes()->withoutOverlapping();
+
 // Monthly report for the ustaz (owner 2026-12-08): last month's figures on the 1st at 08:00, once.
 Schedule::command('reports:monthly')->monthlyOn(1, '08:00')->withoutOverlapping();
