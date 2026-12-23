@@ -3,9 +3,7 @@
     $lessonsByCourse = $lessons->groupBy('course_id')->map(fn ($g) => $g->map(fn ($l) => ['id' => $l->id, 'title' => $l->title])->values());
     $banglaIndices = ['ক', 'খ', 'গ', 'ঘ', 'ঙ', 'চ', 'ছ', 'জ', 'ঝ', 'ঞ', 'ট', 'ঠ'];
 @endphp
-<x-layout.admin :title="__('quizzes.import_preview_heading')" :heading="__('quizzes.import_preview_heading')">
-    <x-ui.breadcrumbs :items="[__('nav.quizzes') => route('admin.quizzes.index'), __('dashboard.import') => route('admin.quizzes.import.form'), __('ui.view') => null]" class="mb-5" />
-
+<x-layout.admin :title="__('quizzes.import_preview_heading')" :heading="__('quizzes.import_preview_heading')" :crumbs="[__('dashboard.import') => route('admin.quizzes.import.form')]">
     {{-- Sheet-level errors / warnings --}}
     @foreach ($parsed['errors'] as $error)
         <x-ui.alert type="error" class="mb-3">{{ $error }}</x-ui.alert>

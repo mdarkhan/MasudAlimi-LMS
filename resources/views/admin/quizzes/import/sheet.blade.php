@@ -1,6 +1,4 @@
-<x-layout.admin :title="__('quizzes.import_worksheet_heading')" :heading="__('quizzes.import_worksheet_heading')">
-    <x-ui.breadcrumbs :items="[__('nav.quizzes') => route('admin.quizzes.index'), __('dashboard.import') => route('admin.quizzes.import.form'), __('quizzes.import_worksheet_heading') => null]" class="mb-5" />
-
+<x-layout.admin :title="__('quizzes.import_worksheet_heading')" :heading="__('quizzes.import_worksheet_heading')" :crumbs="[__('dashboard.import') => route('admin.quizzes.import.form')]">
     <x-ui.card class="max-w-lg">
         <p class="text-sm text-muted mb-4">{{ __('quizzes.import_worksheet_prompt') }}</p>
         <div class="space-y-2">

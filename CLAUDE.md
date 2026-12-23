@@ -297,7 +297,20 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
   screen must not change when someone prints (owner).
 - **Logo in dark mode**: `x-ui.brand` shows `mark-dark.webp` (green → `#34c08e`, gold untouched), made by `php scripts/logo-dark.php`; a new image
   logo needs one too. Avatars (`x-ui.avatar`) are white in dark mode.
-- Admin tables on phones: status and actions go under the title (`admin/courses/_actions`, `admin/books/_actions`), never off to the right.
+- Admin tables on phones: status and actions go under the title (`admin/courses/_actions`, `admin/books/_actions`, `admin/lessons/_actions`), never off to the right.
+
+### Design review round (owner 2026-12-24)
+
+- **Bengali UI says পরীক্ষা, never কুইজ, and আর্কাইভ, never সংরক্ষণাগার / আর্কাইভকৃত.** Prefer the English word in Bengali letters where the literal
+  translation is not in common use, but ask the owner before changing existing wording. Settled by the owner (2026-12-24): আপডেট, রিভিউ,
+  রিগ্রেড, ড্রাফট, ইডিট (this spelling, not এডিট), সেভ, বাটন, বন্ধ (not নিষ্ক্রিয়), স্কলারশিপ, পেন্ডিং, ওয়েটিং লিস্ট, মেসেজ, সার্চ, রেজিস্ট্রেশন,
+  লেটেস্ট ভার্সন, শেষ. Kept on purpose: সংযোগ বিচ্ছিন্ন, প্রাপক ইমেইল, বিদ্যমান, and a book's সংস্করণ. A test checks the wording.
+- **One trail per page**: the header trail. Extra steps go in the layout's `:crumbs` prop, never an `x-ui.breadcrumbs` inside an admin page.
+- **Student amol page order**: verse → prayer times → date → checklist → ustaz's note → prayer reminder → figures. The reminder switch shows the
+  real state (off and disabled while the browser blocks notifications); a blocked browser gets one small line, not a card.
+- **Leaderboards**: the circle is for the rank only; the roll is written out ("রোল ৪৩") under the name.
+- **A missing cover file** falls back to the drawn cover (`x-book.cover`, `x-course.cover`), never a broken image.
+- Zakat's four Nisab cases have no radio-like circle; only the matching one is marked.
 
 - **Student dashboard order**: welcome → "আজ" → notices, review, feedback, action items → app / notification / email cards → figures.
   Nothing goes between the welcome and "আজ" (only the one-time sign-up hello).
@@ -750,7 +763,7 @@ tajweed colour legend dropdown, settings drawer, bottom player) in the site's ow
 - Arabic font: Amiri Quran from Google Fonts, linked only on these pages (`quran/_font`, `@stack('head')` in base layout).
 - **Public header menu (owner 2026-12-23)** = `x-layout.public-nav`, one file for both designs: from `lg` the items marked `main` in the
   layouts' `$nav` (home, courses, Quran, Hadith, fatwa) sit in the bar and the rest under "আরও"; from `2xl` all sit in the bar; below
-  `lg` the ☰ menu. At most five `main` items — more do not fit at 1024px.
+  `lg` the ☰ menu. At most five `main` items — more do not fit at 1024px. Articles is `main` only while a public post exists.
 
 ## Hadith reader (owner request 2026-12-08)
 
@@ -792,7 +805,7 @@ rule** — the course page, the free-class page, the sitemap all use it. A stude
 (uploads disk, `Course::coverUrl()`) is the card/hero background, drawn by `x-course.cover` with a dark gradient for
 readable white text; without an upload it falls back to the site's own drawing `public/images/courses/{slug}.webp` (drawn by `scripts/course-covers.py`, rendered by `scripts/course-covers-render.sh`; no living beings), else the palette's panel colours + pattern. A new course's drawing = a new function in that script. The lesson player is the shared
 `courses/_lesson-media` partial (student and public pages) — change it there once.
-**Page hero (owner 2026-12-23)**: under the title only the first 20 words of the description (max 3 lines); the full text is in the
+**Page hero (owner 2026-12-23)**: under the title only the first 20 words of the description (max 3 lines), ended at the last full sentence within them when there is one (`Course::heroIntro()`); the full text is in the
 details box below. An uploaded cover in a hero is darkened (`x-course.cover backdrop`) and, when
 much text sits on it, also blurred (`blur`), because covers carry their own lettering.
 

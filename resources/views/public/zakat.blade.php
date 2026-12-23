@@ -166,7 +166,7 @@
             @csrf
             <div class="space-y-5 min-w-0">
                 {{-- Zakat year (always Hijri) + the ustaz's four Nisab cases (owner 2026-12-20). The case matching the
-                     entered assets is selected automatically and follows the assets as they change; the visitor may still pick another. --}}
+                     entered assets is marked automatically and follows the assets as they change. --}}
                 <x-ui.card>
                     <div class="flex items-center gap-3 rounded-xl bg-brand-tint/50 border border-brand/15 px-3.5 py-2.5">
                         <span class="grid place-items-center w-9 h-9 rounded-lg bg-brand text-brand-ink shrink-0" aria-hidden="true"><x-ui.icon name="calendar" class="w-5 h-5" /></span>
@@ -177,15 +177,14 @@
                     <fieldset class="mt-5">
                         <legend class="font-semibold text-ink">{{ __('zakat.basis') }}</legend>
                         <p class="text-xs text-muted mt-0.5">{{ __('zakat.basis_hint') }}</p>
-                        {{-- Display only (owner 2026-12-21): the case is chosen from the entered assets and cannot be picked by hand. --}}
+                        {{-- Display only (owner 2026-12-21): the case is chosen from the entered assets and cannot be picked by hand,
+                             so nothing here may look like a radio button; the matching one carries the check. --}}
                         @php $opt0 = $server && (float) $server['gross'] > 0 ? $server['rule'] : null; @endphp
                         <ul class="mt-3 grid gap-2.5 sm:grid-cols-2" role="list">
                             @foreach ($nisabOptions as $i => $opt)
-                                <li class="flex gap-3 rounded-xl border p-3.5 transition-colors {{ $opt0 === $opt ? 'border-brand bg-brand-tint/60 ring-1 ring-brand' : 'border-line bg-surface opacity-70' }}"
+                                <li class="rounded-xl border p-3.5 transition-colors {{ $opt0 === $opt ? 'border-brand bg-brand-tint/60 ring-1 ring-brand' : 'border-line bg-surface opacity-70' }}"
                                     :class="selected === '{{ $opt }}' ? 'border-brand bg-brand-tint/60 ring-1 ring-brand' : 'border-line bg-surface opacity-70'"
                                     :aria-current="selected === '{{ $opt }}' ? 'true' : null">
-                                    <span class="grid place-items-center w-5 h-5 mt-0.5 rounded-full shrink-0 border-2 {{ $opt0 === $opt ? 'border-brand bg-brand shadow-[inset_0_0_0_3px_var(--color-card)]' : 'border-line' }}"
-                                          :class="selected === '{{ $opt }}' ? 'border-brand bg-brand shadow-[inset_0_0_0_3px_var(--color-card)]' : 'border-line'" aria-hidden="true"></span>
                                     <span class="min-w-0">
                                         <span class="flex items-center gap-1.5 font-bold text-ink leading-snug">
                                             @if ($opt === 'gold_only')<svg viewBox="0 0 40 40" class="w-4 h-4 shrink-0" aria-hidden="true"><use href="#zc-coin-gold"/></svg>@else<svg viewBox="0 0 40 40" class="w-4 h-4 shrink-0" aria-hidden="true"><use href="#zc-coin-silver"/></svg>@endif

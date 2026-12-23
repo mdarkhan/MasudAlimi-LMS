@@ -3,7 +3,7 @@
 return [
     'admin_heading' => 'স্টাফ ব্যবস্থাপনা',
     'new_staff' => 'নতুন স্টাফ',
-    'edit_staff' => 'স্টাফ সম্পাদনা',
+    'edit_staff' => 'স্টাফ ইডিট',
     'no_staff' => 'কোনো স্টাফ নেই।',
     'name_col' => 'নাম',
     'email_col' => 'ইমেইল',

@@ -1,5 +1,4 @@
 <x-layout.admin :title="$course->title" :heading="$course->title">
-    <x-ui.breadcrumbs :items="[__('nav.courses') => route('admin.courses.index'), $course->title => null]" class="mb-5" />
     <x-ui.card class="max-w-2xl">
         <form method="POST" action="{{ route('admin.courses.update', $course) }}" enctype="multipart/form-data" class="space-y-5">
             @csrf @method('PUT')

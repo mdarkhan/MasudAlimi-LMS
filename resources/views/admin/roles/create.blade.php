@@ -1,6 +1,4 @@
 <x-layout.admin :title="__('roles.new_role')" :heading="__('roles.new_role')">
-    <x-ui.breadcrumbs :items="[__('nav.roles') => route('admin.roles.index'), __('ui.new') => null]" class="mb-5" />
-
     <x-ui.card class="max-w-3xl">
         <form method="POST" action="{{ route('admin.roles.store') }}" class="space-y-5">
             @csrf

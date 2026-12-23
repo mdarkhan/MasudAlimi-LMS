@@ -14,6 +14,7 @@ return [
     'start_again' => 'Practice again',
     'untimed_note' => 'Practice is untimed and costs no points.',
     'timed_note' => 'Timed practice — costs no points.',
+    'mixed_note' => 'Practice costs no points. Only the ones showing minutes are timed.',
     'unavailable' => 'Not available for practice',
 
     // Practice result

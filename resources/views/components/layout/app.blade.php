@@ -3,6 +3,7 @@
     'heading' => null,
     'nav' => [],
     'context' => null,   // small label under the brand, e.g. "শিক্ষার্থী" / "অ্যাডমিন"
+    'crumbs' => [],      // extra steps between the menu item and this page: [label => href|null]
     'searchRoute' => null,   // optional header search icon (admin-wide search)
     'bottomNav' => [],       // phones only: up to 5 top-level destinations in a bottom tab bar
 ])
@@ -23,9 +24,12 @@
         $trail[] = ['label' => __('nav.group_'.$activeItem['group']), 'href' => null];
     }
     // A crumb that would only link back to this very page (e.g. "ড্যাশবোর্ড" on the dashboard) is noise.
-    if ($activeItem && $activeItem['label'] !== ($heading ?: $title)
+    if ($activeItem && ($crumbs !== [] || $activeItem['label'] !== ($heading ?: $title))
         && rtrim((string) $activeItem['href'], '/') !== rtrim(url()->current(), '/')) {
         $trail[] = ['label' => $activeItem['label'], 'href' => $activeItem['href']];
+    }
+    foreach ($crumbs as $label => $href) {
+        $trail[] = ['label' => $label, 'href' => $href];
     }
 @endphp
 
@@ -71,7 +75,7 @@
                     <button @click="mobileNav = false" class="press size-11 -mr-2.5 grid place-items-center" aria-label="{{ __('nav.close_menu') }}"><span class="grid place-items-center size-8 rounded-full bg-ink/[0.07] text-muted"><x-ui.icon name="close" class="w-4 h-4" stroke-width="2.2" /></span></button>
                 </div>
                 <nav class="flex-1 p-3 overflow-y-auto pb-10 [mask-image:linear-gradient(to_bottom,black_calc(100%-2.5rem),transparent)]" aria-label="{{ __('nav.main_menu') }}">
-                    <x-layout.sidebar-nav :nav="$nav" />
+                    <x-layout.sidebar-nav :nav="$nav" prefix="drawer" />
                 </nav>
                 {{-- Language + theme live here on phones (the header hides them below sm). --}}
                 <div class="sm:hidden border-t border-line/70 px-4 py-3 flex items-center justify-between gap-3">

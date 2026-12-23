@@ -1,10 +1,4 @@
-<x-layout.admin :title="__('students.edit_student')" :heading="__('students.edit_student')">
-    <x-ui.breadcrumbs :items="[
-        __('nav.students') => route('admin.students.index'),
-        $student->display_name => route('admin.students.show', $student),
-        __('ui.edit') => null,
-    ]" class="mb-5" />
-
+<x-layout.admin :title="__('students.edit_student')" :heading="__('students.edit_student')" :crumbs="[$student->display_name => route('admin.students.show', $student)]">
     <x-ui.card class="max-w-2xl">
         <form method="POST" action="{{ route('admin.students.update', $student) }}" class="space-y-5">
             @csrf @method('PUT')

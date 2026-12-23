@@ -50,7 +50,7 @@ class RegradeRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'reason.required' => 'পুনর্মূল্যায়নের কারণ উল্লেখ করা আবশ্যক।',
+            'reason.required' => 'রিগ্রেডের কারণ উল্লেখ করা আবশ্যক।',
             'correct_option_ids.required' => 'কমপক্ষে একটি সঠিক উত্তর নির্বাচন করুন।',
         ];
     }

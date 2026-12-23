@@ -215,7 +215,7 @@ class StudentController extends Controller
         );
 
         return redirect()->route('admin.students.show', $student)
-            ->with('success', 'শিক্ষার্থীর তথ্য হালনাগাদ করা হয়েছে।');
+            ->with('success', 'শিক্ষার্থীর তথ্য আপডেট করা হয়েছে।');
     }
 
     /**

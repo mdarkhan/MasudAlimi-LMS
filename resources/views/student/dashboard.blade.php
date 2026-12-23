@@ -107,7 +107,7 @@
                 <div class="min-w-0">
                     <p class="text-sm text-muted">{{ __('amol.next_prayer') }}</p>
                     <p class="font-bold text-ink">{{ __('amol.group_'.$today['prayer']['next']) }}</p>
-                    <p class="text-sm text-brand-strong font-semibold tabular-nums">{{ bn($today['prayer']['next_at']->format('h:i')) }} {{ $today['prayer']['next_at']->format('A') }}</p>
+                    <p class="text-sm text-brand-strong font-semibold tabular-nums">{{ bn($today['prayer']['next_at']->format('g:i')) }} {{ $today['prayer']['next_at']->format('A') }}</p>
                 </div>
             </a>
 
@@ -138,7 +138,7 @@
         @php $reviewService = app(\App\Services\Review\ReviewService::class); $reviewService->sync(auth()->user()); $reviewDue = $reviewService->counts(auth()->user())['due']; @endphp
         @if ($reviewDue > 0)
             <a href="{{ route('student.review.index') }}" class="mb-6 flex items-center gap-4 rounded-2xl border border-lapis/30 bg-lapis-tint/50 p-4 hover:border-lapis/60 transition-colors">
-                <span class="w-11 h-11 rounded-xl bg-lapis text-white grid place-items-center shrink-0"><x-ui.icon name="practice" class="w-5 h-5" /></span>
+                <span class="w-11 h-11 rounded-xl bg-lapis text-white grid place-items-center shrink-0"><x-ui.icon name="review" class="w-5 h-5" /></span>
                 <span class="flex-1 min-w-0">
                     <span class="block font-bold text-ink">{{ __('review.card_title', ['n' => bn($reviewDue)]) }}</span>
                     <span class="block text-xs text-muted mt-0.5">{{ __('review.card_body') }}</span>

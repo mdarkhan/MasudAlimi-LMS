@@ -1,7 +1,5 @@
 @php $me = auth()->user(); @endphp
 <x-layout.admin :title="$student->display_name" :heading="$student->display_name">
-    <x-ui.breadcrumbs :items="[__('nav.students') => route('admin.students.index'), $student->display_name => null]" class="mb-5" />
-
     <x-temp-password />
 
     <div class="grid gap-6 lg:grid-cols-3">

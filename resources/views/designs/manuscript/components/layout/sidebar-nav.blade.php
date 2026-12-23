@@ -7,7 +7,8 @@
     In the desktop sidebar's collapsed "rail" mode (html.sidebar-collapsed, see app.css) the labels hide,
     section headers shrink to a short coloured bar, and only the icons remain (with tooltips).
 --}}
-@props(['nav' => [], 'context' => null])
+{{-- $prefix keeps the caption ids apart: the menu is on the page twice (desktop sidebar + phone drawer). --}}
+@props(['nav' => [], 'context' => null, 'prefix' => 'side'])
 
 @php
     // Section look: a header icon and a colour. Static class strings so Tailwind keeps them.
@@ -55,13 +56,13 @@
                 $meta = $sections[$block['group']] ?? ['icon' => 'dot', 'tone' => 'violet'];
                 $t = $tones[$meta['tone']];
             @endphp
-            <section class="nav-section pt-4" aria-labelledby="nav-sec-{{ $block['group'] }}-{{ $loop->index }}">
+            <section class="nav-section pt-4" aria-labelledby="nav-{{ $prefix }}-{{ $block['group'] }}-{{ $loop->index }}">
                 {{-- Header: icon tile, label, a fading rule. In the rail it becomes a short coloured bar. --}}
                 <div class="nav-section-head flex items-center gap-2 px-2 pb-1.5">
                     <span class="nav-label grid place-items-center w-6 h-6 rounded-md shrink-0 {{ $t['tile'] }}" aria-hidden="true">
                         <x-ui.icon :name="$meta['icon']" class="w-3.5 h-3.5" />
                     </span>
-                    <span id="nav-sec-{{ $block['group'] }}-{{ $loop->index }}" class="nav-label text-xs font-bold uppercase tracking-wider whitespace-nowrap {{ $t['label'] }}">{{ __('nav.group_'.$block['group']) }}</span>
+                    <span id="nav-{{ $prefix }}-{{ $block['group'] }}-{{ $loop->index }}" class="nav-label text-xs font-bold uppercase tracking-wider whitespace-nowrap {{ $t['label'] }}">{{ __('nav.group_'.$block['group']) }}</span>
                     <span class="nav-label flex-1 h-px bg-gradient-to-r {{ $t['rule'] }} to-transparent" aria-hidden="true"></span>
                     <span class="nav-rail-only mx-auto h-1 w-7 rounded-full {{ $t['bar'] }}" aria-hidden="true"></span>
                 </div>

@@ -20,6 +20,8 @@
         'exam'        => '<path class="ic-body" d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect width="8" height="4" x="8" y="2" rx="1"/><path d="m9 14 2 2 4-4"/>',
         'results'     => '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><rect class="ic-body" x="6.5" y="13" width="3" height="5" rx="1"/><rect class="ic-body" x="11.5" y="6" width="3" height="12" rx="1"/><rect class="ic-body" x="16.5" y="9.5" width="3" height="8.5" rx="1"/>',
         'practice'    => '<circle class="ic-body" cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+        'certificate' => '<path d="M15.48 12.89 17 22l-5-3-5 3 1.52-9.11"/><circle class="ic-body" cx="12" cy="8" r="6"/>',
+        'review'      => '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="m9.5 9.5 5 5M14.5 9.5l-5 5"/>',
         'leaderboard' => '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path class="ic-body" d="M18 2H6v7a6 6 0 0 0 12 0z"/>',
         'points'      => '<circle class="ic-body" cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/>',
         'profile'     => '<circle class="ic-body" cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3.5"/><path d="M18 19.5a6.5 6.5 0 0 0-12 0"/>',

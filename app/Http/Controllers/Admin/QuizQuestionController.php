@@ -22,7 +22,7 @@ use Illuminate\View\View;
  */
 class QuizQuestionController extends Controller
 {
-    private const LOCK_MESSAGE = 'এই কুইজে অফিসিয়াল পরীক্ষা জমা পড়েছে। সঠিক উত্তর/নম্বর পরিবর্তনের জন্য Regrade ব্যবস্থা ব্যবহার করতে হবে।';
+    private const LOCK_MESSAGE = 'এই পরীক্ষায় শিক্ষার্থীরা অংশ নিয়েছে। সঠিক উত্তর/নম্বর পরিবর্তনের জন্য রিগ্রেড ব্যবহার করতে হবে।';
 
     public function __construct(private readonly AuditLogger $audit) {}
 
@@ -91,7 +91,7 @@ class QuizQuestionController extends Controller
 
         $this->audit->log('question.updated', $question, after: ['quiz_id' => $quiz->id, 'marks' => $question->marks]);
 
-        return redirect()->route('admin.quizzes.edit', $quiz)->with('success', 'প্রশ্ন হালনাগাদ করা হয়েছে।');
+        return redirect()->route('admin.quizzes.edit', $quiz)->with('success', 'প্রশ্ন আপডেট করা হয়েছে।');
     }
 
     public function destroy(Quiz $quiz, QuizQuestion $question): RedirectResponse

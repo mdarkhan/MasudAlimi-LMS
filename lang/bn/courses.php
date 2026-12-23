@@ -45,7 +45,7 @@ return [
     'enrolled_title' => 'ভর্তি শিক্ষার্থী',
     'enrolled_empty' => 'এখনো কেউ ভর্তি নেই',
     'enrolled_empty_hint' => 'পাশ থেকে শিক্ষার্থী যোগ করুন, অথবা পরীক্ষার্থীদের একসাথে যোগ করুন।',
-    'inactive' => 'নিষ্ক্রিয়',
+    'inactive' => 'বন্ধ',
     'unenroll' => 'বাদ দিন',
     'unenroll_confirm' => ':name-কে এই কোর্স থেকে বাদ দেবেন?',
     'unenrolled_flash' => ':name-কে কোর্স থেকে বাদ দেওয়া হয়েছে।',
@@ -75,5 +75,5 @@ return [
     'students_hint_free' => 'ফ্রি কোর্সে শিক্ষার্থীরা নিজেরাই যুক্ত হন। প্রয়োজনে আপনিও এখান থেকে শিক্ষার্থী যোগ করতে পারবেন।',
     'attendance_all' => 'সবাই',
     'attendance_none' => 'এই তালিকায় কেউ নেই।',
-    'attendance_saved' => ':name — ক্লাসের ধরন সংরক্ষণ করা হয়েছে।',
+    'attendance_saved' => ':name — ক্লাসের ধরন সেভ করা হয়েছে।',
 ];

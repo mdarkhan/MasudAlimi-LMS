@@ -1,6 +1,4 @@
 <x-layout.admin :title="__('staff.new_staff')" :heading="__('staff.new_staff')">
-    <x-ui.breadcrumbs :items="[__('nav.staff') => route('admin.staff.index'), __('ui.new') => null]" class="mb-5" />
-
     <x-ui.card class="max-w-2xl">
         <form method="POST" action="{{ route('admin.staff.store') }}" class="space-y-5">
             @csrf

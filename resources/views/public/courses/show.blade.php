@@ -3,7 +3,7 @@
 @php
     $free = $freeIds->count();
     // Under the title only the first words (owner 2026-12-23); the full text is in the details below.
-    $intro = \Illuminate\Support\Str::words(trim((string) $course->description), 20, '…');
+    $intro = $course->heroIntro();
     $introCut = $intro !== trim((string) $course->description);
     $classLink = fn ($lesson) => match (true) {
         $access === 'student' => route('student.courses.show', $lesson->slug),
@@ -34,9 +34,11 @@
                 </div>
             </div>
             <div class="mt-6 flex flex-wrap gap-2 text-sm">
-                <span class="rounded-full bg-black/35 ring-1 ring-white/20 backdrop-blur-sm px-3.5 py-1.5 font-semibold text-white flex items-center gap-1.5">
-                    <x-ui.icon name="lessons" class="w-4 h-4" /> {{ __('public.courses_lessons', ['count' => bn($lessons->count())]) }}
-                </span>
+                @if ($lessons->isNotEmpty())
+                    <span class="rounded-full bg-black/35 ring-1 ring-white/20 backdrop-blur-sm px-3.5 py-1.5 font-semibold text-white flex items-center gap-1.5">
+                        <x-ui.icon name="lessons" class="w-4 h-4" /> {{ __('public.courses_lessons', ['count' => bn($lessons->count())]) }}
+                    </span>
+                @endif
                 @if ($course->is_free)
                     <span class="rounded-full bg-white/95 px-3.5 py-1.5 font-bold text-emerald-800 flex items-center gap-1.5">
                         <x-ui.icon name="check" class="w-4 h-4" /> {{ __('public.courses_fully_free') }}

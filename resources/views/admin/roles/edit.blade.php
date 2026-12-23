@@ -1,6 +1,4 @@
-<x-layout.admin :title="__('roles.edit_role')" :heading="__('roles.edit_role')">
-    <x-ui.breadcrumbs :items="[__('nav.roles') => route('admin.roles.index'), $role->label => null]" class="mb-5" />
-
+<x-layout.admin :title="__('roles.edit_role')" :heading="__('roles.edit_role')" :crumbs="[$role->label => null]">
     <x-ui.card class="max-w-3xl">
         <form method="POST" action="{{ route('admin.roles.update', $role) }}" class="space-y-5">
             @csrf @method('PUT')

@@ -15,6 +15,7 @@
         'book' => 'from-orange-400 to-orange-600', 'courses' => 'from-orange-400 to-orange-600', 'class' => 'from-orange-400 to-orange-600',
         'lessons' => 'from-violet-400 to-violet-600', 'exam' => 'from-sky-400 to-blue-600',
         'results' => 'from-indigo-400 to-indigo-600', 'practice' => 'from-pink-400 to-rose-600',
+        'certificate' => 'from-yellow-500 to-amber-600', 'review' => 'from-rose-400 to-red-600',
         'leaderboard' => 'from-amber-400 to-amber-600', 'points' => 'from-yellow-400 to-amber-500',
         'message' => 'from-green-400 to-green-600', 'inbox' => 'from-blue-400 to-blue-600',
         'checklist' => 'from-teal-400 to-teal-600', 'profile' => 'from-slate-400 to-slate-600',

@@ -42,8 +42,6 @@
 @endphp
 
 <x-layout.admin :title="__('lessons.bulk_heading')" :heading="__('lessons.bulk_heading')">
-    <x-ui.breadcrumbs :items="[__('nav.lessons') => route('admin.lessons.index'), __('lessons.bulk_button') => null]" class="mb-5" />
-
     <div x-data="bulkLessons(@js($cfg))" class="space-y-5">
         <x-ui.card>
             <div class="grid gap-4 sm:grid-cols-2">

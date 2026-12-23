@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 #[Fillable(['slug', 'title', 'description', 'sort_order', 'is_published', 'is_free', 'auto_certificate', 'certificate_lessons', 'free_lessons', 'cover_path', 'topper_rewards',
     'registration', 'class_starts_on', 'class_ends_on', 'class_schedule', 'class_mode', 'attendance_choice', 'online_needs_reason', 'fee', 'seats', 'seats_female', 'seats_male',
@@ -257,6 +258,22 @@ class Course extends Model
     public function icon(): string
     {
         return ['seerat' => 'courses', 'tafsir' => 'document', 'jummah' => 'microphone', 'halakah' => 'group'][$this->slug] ?? 'courses';
+    }
+
+    /**
+     * The line under the course name on its page: the first 20 words (owner 2026-12-23), ended at the last full
+     * sentence inside them when there is one (closing quotes and a [source] stay with it), so it does not stop in
+     * the middle of a thought.
+     */
+    public function heroIntro(): string
+    {
+        $text = trim((string) $this->description);
+        $intro = Str::words($text, 20, '…');
+        if ($intro !== $text && preg_match('/^.*[।?!]["”’»)]*(?:\s*\[[^\]]*\])?(?=\s|…)/us', $intro, $m) && count(preg_split('/\s+/u', trim($m[0]))) >= 4) {
+            return trim($m[0]);
+        }
+
+        return $intro;
     }
 
     /**

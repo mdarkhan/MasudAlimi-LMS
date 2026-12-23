@@ -9,7 +9,7 @@
             @csrf
             <div class="flex flex-wrap items-center gap-3 mb-3">
                 <button type="button" class="tap text-sm font-semibold text-brand" @click="picked = [...eligible]">{{ __('certificates.select_eligible') }}</button>
-                <x-ui.button type="submit" size="sm" ::disabled="picked.length === 0"><x-ui.icon name="results" class="w-4 h-4" /> {{ __('certificates.issue_selected') }} (<span x-text="picked.length"></span>)</x-ui.button>
+                <x-ui.button type="submit" size="sm" ::disabled="picked.length === 0"><x-ui.icon name="certificate" class="w-4 h-4" /> {{ __('certificates.issue_selected') }} (<span x-text="picked.length"></span>)</x-ui.button>
             </div>
             <div class="overflow-x-auto rounded-2xl border border-line bg-card">
                 <table class="w-full text-sm">

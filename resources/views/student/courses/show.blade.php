@@ -52,7 +52,7 @@
                         </div>
                         <template x-if="certificate">
                             <a :href="certificate" class="mt-3 flex items-center gap-3 rounded-xl border border-gold/40 bg-amber-50 dark:bg-amber-500/10 p-3 text-sm">
-                                <x-ui.icon name="results" class="w-6 h-6 shrink-0 text-gold-ink" />
+                                <x-ui.icon name="certificate" class="w-6 h-6 shrink-0 text-gold-ink" />
                                 <span><span class="block font-bold text-ink">{{ __('certificates.notify_title') }}</span>
                                     <span class="block font-semibold text-brand">{{ __('certificates.open') }} →</span></span>
                             </a>

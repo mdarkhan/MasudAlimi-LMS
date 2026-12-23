@@ -19,15 +19,8 @@
 
         {{-- Header --}}
         <section class="grid gap-6 sm:grid-cols-[auto_1fr]">
-            <div class="w-32 sm:w-40 aspect-[3/4] rounded-2xl overflow-hidden bg-brand-tint border border-line shrink-0">
-                @if ($book->coverUrl())
-                    <img src="{{ $book->coverUrl() }}" alt="{{ $book->title }}" class="w-full h-full object-cover">
-                @else
-                    <div class="relative w-full h-full">
-                        <div class="absolute inset-0 geo-accent opacity-60" aria-hidden="true"></div>
-                        <div class="absolute inset-0 grid place-items-center text-brand/70"><x-ui.icon name="book" class="w-12 h-12" /></div>
-                    </div>
-                @endif
+            <div class="relative w-32 sm:w-40 aspect-[3/4] rounded-2xl overflow-hidden bg-brand-tint border border-line shrink-0">
+                <x-book.cover :book="$book" eager />
             </div>
             <div>
                 <h1 class="text-2xl sm:text-3xl font-black text-ink leading-tight">{{ $book->title }}</h1>

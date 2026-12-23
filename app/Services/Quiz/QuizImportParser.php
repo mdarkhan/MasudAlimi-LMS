@@ -95,7 +95,7 @@ class QuizImportParser
             $warnings[] = 'একই প্রশ্ন একাধিকবার আছে (সারি '.implode(', ', array_map(fn ($r) => (string) $r, $duplicateRows)).')।';
         }
         if ($config['legacy_password_detected']) {
-            $warnings[] = 'পুরনো কুইজ পাসওয়ার্ড শনাক্ত হয়েছে, কিন্তু ইচ্ছাকৃতভাবে ইমপোর্ট করা হয়নি। নতুন সিস্টেমে শিক্ষার্থী অ্যাকাউন্ট ও পারমিশন ব্যবহৃত হয়।';
+            $warnings[] = 'পুরনো পরীক্ষার পাসওয়ার্ড শনাক্ত হয়েছে, কিন্তু ইচ্ছাকৃতভাবে ইমপোর্ট করা হয়নি। নতুন সিস্টেমে শিক্ষার্থী অ্যাকাউন্ট ও পারমিশন ব্যবহৃত হয়।';
         }
 
         return [
@@ -149,7 +149,7 @@ class QuizImportParser
         }
 
         $examName = $configCells ? $this->str($configCells, self::COL_EXAM_NAME) : '';
-        $title = $examName !== '' ? $examName : ($sheetName ?? 'নতুন কুইজ');
+        $title = $examName !== '' ? $examName : ($sheetName ?? 'নতুন পরীক্ষা');
 
         $timer = $configCells ? $this->str($configCells, self::COL_TIMER) : '';
         $durationSeconds = ($timer !== '' && is_numeric(BengaliText::toLatinDigits($timer)))

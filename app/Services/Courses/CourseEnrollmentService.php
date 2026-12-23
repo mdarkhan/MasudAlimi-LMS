@@ -323,8 +323,8 @@ class CourseEnrollmentService
     private function tellStaff(User $student, Course $course, CourseEnrollmentRequest $request): void
     {
         $kind = match (true) {
-            $request->status === CourseEnrollmentRequest::WAITLISTED => 'অপেক্ষমাণ তালিকায় রেজিস্ট্রেশন করেছেন',
-            $request->scholarship_granted !== null => 'বৃত্তির পর বাকি ফি পরিশোধ করেছেন',
+            $request->status === CourseEnrollmentRequest::WAITLISTED => 'ওয়েটিং লিস্টে রেজিস্ট্রেশন করেছেন',
+            $request->scholarship_granted !== null => 'স্কলারশিপের পর বাকি ফি পরিশোধ করেছেন',
             $course->requiresEnrollment() => 'কোর্সে রেজিস্ট্রেশন করেছেন',
             default => 'কোর্সে ভর্তির আবেদন করেছেন',
         };
@@ -342,7 +342,7 @@ class CourseEnrollmentService
         }
 
         $payment = implode(' · ', array_filter([
-            $request->scholarship ? 'বৃত্তির আবেদন '.($request->scholarship_percent ?? 100).'%' : null,
+            $request->scholarship ? 'স্কলারশিপের আবেদন '.($request->scholarship_percent ?? 100).'%' : null,
             filled($request->trx_id) ? implode(' · ', array_filter([
                 $request->amount ? '৳'.number_format($request->amount) : null,
                 $request->account?->label,
@@ -367,8 +367,8 @@ class CourseEnrollmentService
                 'ক্লাস করবেন' => $request->attendance ? __('registration.attendance_'.$request->attendance, [], 'bn') : null,
                 'অনলাইনের কারণ' => $request->attendance_reason,
                 'ফি' => $payment,
-                'অবস্থা' => $request->status === CourseEnrollmentRequest::WAITLISTED ? 'অপেক্ষমাণ তালিকা' : null,
-                'বার্তা' => $request->message,
+                'অবস্থা' => $request->status === CourseEnrollmentRequest::WAITLISTED ? 'ওয়েটিং লিস্ট' : null,
+                'মেসেজ' => $request->message,
             ]),
             route('admin.enrollment-requests.index', ['course' => $course->getKey()]),
             'আবেদন দেখুন',
@@ -518,7 +518,7 @@ class CourseEnrollmentService
             match ($kind) {
                 'approved' => 'অভিনন্দন! "'.$course->title.'" কোর্সে আপনার ভর্তি অনুমোদিত হয়েছে'
                     .($request->attendanceMode() ? ' ('.__('registration.attendance_'.$request->attendanceMode(), [], 'bn').')' : ''),
-                'scholarship' => '"'.$course->title.'" — আপনার '.bn($request->scholarship_granted).'% বৃত্তি মঞ্জুর হয়েছে, বাকি ফি পরিশোধ করুন',
+                'scholarship' => '"'.$course->title.'" — আপনার '.bn($request->scholarship_granted).'% স্কলারশিপ মঞ্জুর হয়েছে, বাকি ফি পরিশোধ করুন',
                 'revoked' => '"'.$course->title.'" কোর্সে আপনার রেজিস্ট্রেশন বাতিল করা হয়েছে',
                 default => '"'.$course->title.'" কোর্সে ভর্তির আবেদন গ্রহণ করা হয়নি',
             },

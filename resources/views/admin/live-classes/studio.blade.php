@@ -9,7 +9,6 @@
         'cap' => $class->starts_at->copy()->addHours(\App\Services\Live\LiveBroadcastService::MAX_HOURS)->getTimestampMs()];
 @endphp
 <x-layout.admin :title="$class->title" :heading="__('live.studio')">
-    <x-ui.breadcrumbs :items="[__('live.heading') => route('admin.live-classes.index'), $class->title => null]" class="mb-5" />
     <div class="max-w-2xl space-y-5">
         <x-ui.card>
             <h2 class="text-xl font-black text-ink">{{ $class->title }}</h2>

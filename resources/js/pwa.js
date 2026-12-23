@@ -49,6 +49,8 @@ export function appPrompts(opts = {}) {
         async init() {
             try { this.installDismissed = Number(localStorage.getItem('pwa:install-dismissed') || 0) > Date.now(); } catch { /* ignore */ }
             window.addEventListener('pwa-installable', () => { this.installable = true; });
+            // The prayer-reminder switch asks for notifications through this component (it holds the push key).
+            window.addEventListener('pwa-enable-push', (e) => { this.enablePush().finally(e.detail.done); });
             window.addEventListener('pwa-installed', () => { this.installable = false; this.standalone = true; });
             const reg = await registration;
             if (reg && this.pushSupported) {
@@ -61,7 +63,9 @@ export function appPrompts(opts = {}) {
         },
 
         get showInstall() { return this.canInstall && !this.standalone && !this.installDismissed && (this.installable || this.ios); },
-        get showPush() { return this.canPush && this.pushSupported && !this.subscribed && (!this.ios || this.standalone); },
+        get pushMissing() { return this.canPush && this.pushSupported && !this.subscribed && (!this.ios || this.standalone); },
+        get showPush() { return this.pushMissing && this.permission !== 'denied'; },
+        get pushBlocked() { return this.pushMissing && this.permission === 'denied'; },
 
         async install() {
             if (installEvent) {
@@ -118,18 +122,42 @@ export function appPrompts(opts = {}) {
     };
 }
 
-/** The amol page's prayer-reminder switch (needs push on this device). */
+/**
+ * The amol page's prayer-reminder switch. The choice belongs to the account, but a reminder only arrives where
+ * notifications are on: here (`pushOn`) or on another device of the same account (`elsewhere`). `active` is what
+ * really happens, so the switch never says "on" while nothing can arrive.
+ */
 export function prayerReminders(opts) {
     return {
         on: !!opts.on,
+        elsewhere: !!opts.elsewhere,
         pushOn: false,
         busy: false,
-        init() { window.addEventListener('pwa-push-state', (e) => { this.pushOn = !!e.detail.subscribed; }); },
+        permission: 'Notification' in window ? Notification.permission : 'unsupported',
+        init() {
+            window.addEventListener('pwa-push-state', (e) => {
+                this.pushOn = !!e.detail.subscribed;
+                if ('Notification' in window) this.permission = Notification.permission;
+            });
+        },
+        get reachable() { return this.pushOn || this.elsewhere; },
+        get active() { return this.on && this.reachable; },
+        get unavailable() {
+            return !this.reachable && (['denied', 'unsupported'].includes(this.permission) || !('PushManager' in window));
+        },
         async toggle() {
+            const want = !this.active;
             this.busy = true;
             try {
-                const res = await post(opts.url, { on: !this.on });
-                if (res.ok) this.on = !this.on;
+                if (want && !this.reachable) {
+                    await new Promise((done) => window.dispatchEvent(new CustomEvent('pwa-enable-push', { detail: { done } })));
+                    this.permission = Notification.permission;
+                    if (!this.pushOn) return;
+                }
+                if (this.on !== want) {
+                    const res = await post(opts.url, { on: want });
+                    if (res.ok) this.on = want;
+                }
             } finally {
                 this.busy = false;
             }

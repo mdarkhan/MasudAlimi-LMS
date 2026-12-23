@@ -65,10 +65,8 @@
                         <div class="{{ $footer }}"><x-ui.button type="submit">{{ __('settings.save') }}</x-ui.button></div>
                     </form>
                 </section>
-            </div>
 
-            {{-- ── General: homepage heading (shown in the same tab) ────────────── --}}
-            <div x-show="tab === 'general'" x-cloak class="divide-y divide-line border-t border-line">
+                {{-- Homepage heading --}}
                 <section class="{{ $section }}">
                     <div>
                         <h2 class="font-bold text-ink">{{ __('settings.hero_heading') }}</h2>

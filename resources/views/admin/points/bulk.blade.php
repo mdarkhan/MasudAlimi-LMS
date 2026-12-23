@@ -1,6 +1,4 @@
 <x-layout.admin :title="__('points.bulk_points')" :heading="__('points.bulk_points')">
-    <x-ui.breadcrumbs :items="[__('nav.points') => route('admin.points.index'), __('points.bulk_points') => null]" class="mb-5" />
-
     {{-- The search is its own form (forms cannot nest: a nested one is dropped, and Enter in the search box would send the
          points form); its box below joins it by id. --}}
     <form id="bulk-search" method="GET" action="{{ route('admin.points.bulk.form') }}"></form>

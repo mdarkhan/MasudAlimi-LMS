@@ -1,9 +1,7 @@
 @php
     $banglaIndices = ['ক', 'খ', 'গ', 'ঘ', 'ঙ', 'চ', 'ছ', 'জ', 'ঝ', 'ঞ', 'ট', 'ঠ'];
 @endphp
-<x-layout.admin :title="$quiz->title.' — '.__('quizzes.preview')" :heading="__('quizzes.preview_heading')">
-    <x-ui.breadcrumbs :items="[__('nav.quizzes') => route('admin.quizzes.index'), $quiz->title => route('admin.quizzes.edit', $quiz), __('quizzes.preview') => null]" class="mb-5" />
-
+<x-layout.admin :title="$quiz->title.' — '.__('quizzes.preview')" :heading="__('quizzes.preview_heading')" :crumbs="[$quiz->title => route('admin.quizzes.edit', $quiz)]">
     <x-ui.alert type="info" :title="__('quizzes.preview_banner_title')" class="mb-6">
         {{ __('quizzes.preview_banner_body') }}
     </x-ui.alert>

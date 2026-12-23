@@ -3,7 +3,7 @@
 return [
     'admin_heading' => 'বই ব্যবস্থাপনা',
     'new_book' => 'নতুন বই',
-    'edit_book' => 'বই সম্পাদনা',
+    'edit_book' => 'বই ইডিট',
     'no_books' => 'কোনো বই নেই।',
 
     'title' => 'শিরোনাম',
@@ -21,7 +21,7 @@ return [
     'purchase_links_heading' => 'কেনার লিংক',
     'purchase_links_hint' => 'একাধিক ওয়েবসাইটে বইটি পাওয়া গেলে প্রতিটির নাম ও লিংক আলাদাভাবে যোগ করুন।',
     'website_name' => 'ওয়েবসাইটের নাম',
-    'website_name_placeholder' => 'যেমনঃ Rokomari',
+    'website_name_placeholder' => 'যেমন: Rokomari',
     'url' => 'লিংক',
     'add' => '+ যোগ করুন',
     'remove' => 'মুছুন',

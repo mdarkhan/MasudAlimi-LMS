@@ -105,7 +105,7 @@ class BookController extends Controller
             after: $book->only(['slug', 'title', 'author', 'is_published']),
         );
 
-        return redirect()->route('admin.books.edit', $book)->with('success', 'বই হালনাগাদ করা হয়েছে।');
+        return redirect()->route('admin.books.edit', $book)->with('success', 'বই আপডেট করা হয়েছে।');
     }
 
     public function destroy(Book $book): RedirectResponse

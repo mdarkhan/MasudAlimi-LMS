@@ -131,7 +131,7 @@ class GoogleAuthController extends Controller
         if (! $user->isActive()) {
             return redirect()->route('login')->withErrors(['identifier' => $user->status === User::STATUS_SUSPENDED
                 ? 'আপনার অ্যাকাউন্টটি সাময়িকভাবে স্থগিত রয়েছে। অনুগ্রহ করে কর্তৃপক্ষের সাথে যোগাযোগ করুন।'
-                : 'আপনার অ্যাকাউন্টটি নিষ্ক্রিয় রয়েছে। অনুগ্রহ করে কর্তৃপক্ষের সাথে যোগাযোগ করুন।']);
+                : 'আপনার অ্যাকাউন্টটি বন্ধ রয়েছে। অনুগ্রহ করে কর্তৃপক্ষের সাথে যোগাযোগ করুন।']);
         }
 
         if ($user->google_id === null) {

@@ -1,9 +1,4 @@
 <x-layout.admin :title="__('staff.edit_staff')" :heading="__('staff.edit_staff')">
-    <x-ui.breadcrumbs :items="[
-        __('nav.staff') => route('admin.staff.index'),
-        $staff->display_name => null,
-    ]" class="mb-5" />
-
     <x-temp-password />
 
     <div class="grid gap-6 lg:grid-cols-3">

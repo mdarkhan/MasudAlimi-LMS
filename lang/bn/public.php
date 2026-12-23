@@ -20,7 +20,7 @@ return [
     'exam_banner_soon' => 'শীঘ্রই শুরু হচ্ছে',
     'exam_banner_cta' => 'লগইন করে অংশ নিন',
 
-    'search_heading' => 'অনুসন্ধান',
+    'search_heading' => 'সার্চ',
     'search_placeholder' => 'কোর্স, বই বা লেখা খুঁজুন…',
     'search_no_results' => 'কোনো ফলাফল পাওয়া যায়নি।',
     'search_courses' => 'কোর্স',
@@ -130,5 +130,5 @@ return [
     'course_free_text' => 'কোর্সে যুক্ত হয়ে সব ক্লাস করুন।',
     'course_free_text_guest' => 'একটি অ্যাকাউন্ট খুলে সরাসরি কোর্সে যুক্ত হোন।',
     'course_free_signup' => 'অ্যাকাউন্ট খুলুন',
-    'course_welcome' => 'আপনার অ্যাকাউন্ট তৈরি হয়েছে। রোল নম্বর :roll। এবার “কোর্সে যুক্ত হোন” বোতামে চাপুন।',
+    'course_welcome' => 'আপনার অ্যাকাউন্ট তৈরি হয়েছে। রোল নম্বর :roll। এবার “কোর্সে যুক্ত হোন” বাটনে চাপুন।',
 ];

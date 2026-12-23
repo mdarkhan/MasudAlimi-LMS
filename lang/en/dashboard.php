@@ -97,6 +97,7 @@ return [
     'task_exam_soon_title' => "Upcoming exam",
     'task_exam_soon_body' => ":title — opens :when",
     'task_requests_body' => ":count request(s) waiting for a decision.",
+    'task_enrollments_body' => ":count application(s) waiting for a decision.",
     'task_drafts_title' => "Draft quizzes",
     'task_drafts_body' => ":count quiz(zes) waiting for review before publishing.",
     'task_all_clear' => "Nothing urgent right now — all clear.",

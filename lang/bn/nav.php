@@ -7,7 +7,7 @@ return [
     'points' => 'পয়েন্ট',
     'courses' => 'কোর্স',
     'lessons' => 'ক্লাস',
-    'quizzes' => 'কুইজ',
+    'quizzes' => 'পরীক্ষা',
     'audit' => 'অডিট লগ',
     'exams' => 'পরীক্ষা',
     'results' => 'ফলাফল',

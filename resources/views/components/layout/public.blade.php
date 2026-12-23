@@ -14,7 +14,8 @@
         ['label' => __('nav.books'), 'href' => route('home').'#books'],
         ['main' => true, 'label' => __('nav.quran'), 'href' => route('quran.index'), 'active' => request()->routeIs('quran.*')],
         ...(\App\Support\Features::on('hadith') ? [['main' => true, 'label' => __('nav.hadith'), 'href' => route('hadith.index'), 'active' => request()->routeIs('hadith.*')]] : []),
-        ['main' => true, 'label' => __('nav.fatwa'), 'href' => route('blog.index'), 'active' => request()->routeIs('blog.*')],
+        // In the bar only once there is something to read; until then it waits under "More".
+        ['main' => \App\Models\Post::query()->public()->exists(), 'label' => __('nav.fatwa'), 'href' => route('blog.index'), 'active' => request()->routeIs('blog.*')],
         ['label' => __('nav.zakat'), 'href' => route('zakat.index'), 'active' => request()->routeIs('zakat.*')],
         ['label' => __('nav.ask_ustaz'), 'href' => route('ask-ustaz.show'), 'active' => request()->routeIs('ask-ustaz.*')],
         ['label' => __('nav.contact'), 'href' => route('contact.show'), 'active' => request()->routeIs('contact.*')],

@@ -1,4 +1,4 @@
-@props(['title' => null, 'heading' => null])
+@props(['title' => null, 'heading' => null, 'crumbs' => []])
 
 @php
     $user = auth()->user();
@@ -113,6 +113,6 @@
     ]));
 @endphp
 
-<x-layout.app :title="$title" :heading="$heading" :nav="$nav" :bottom-nav="$bottomNav" :context="$isSuper ? __('nav.context_super_admin') : __('nav.context_admin')" :search-route="route('admin.search.index')">
+<x-layout.app :title="$title" :heading="$heading" :crumbs="$crumbs" :nav="$nav" :bottom-nav="$bottomNav" :context="$isSuper ? __('nav.context_super_admin') : __('nav.context_admin')" :search-route="route('admin.search.index')">
     {{ $slot }}
 </x-layout.app>

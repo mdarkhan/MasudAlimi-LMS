@@ -5,13 +5,15 @@
      pictures often carry their own lettering. --}}
 @props(['course', 'eager' => false, 'backdrop' => false, 'blur' => false])
 <div {{ $attributes->merge(['class' => 'absolute inset-0 overflow-hidden']) }} aria-hidden="true">
-    @if ($course->coverUrl())
-        <img src="{{ $course->coverUrl() }}" alt="" decoding="async" @if (! $eager) loading="lazy" @endif
-             @class(['absolute inset-0 w-full h-full object-cover', 'scale-110 blur-xl' => $blur && $course->cover_path])>
-    @else
+    {{-- The drawn background also stands in when the picture cannot be loaded. --}}
+    <div @if ($course->coverUrl()) hidden @endif>
         <div class="absolute inset-0 bg-gradient-to-br from-panel to-panel-2"></div>
         <div class="absolute inset-0 geo-accent opacity-70"></div>
         <x-ui.icon :name="$course->icon()" class="absolute -right-6 -bottom-8 w-44 h-44 text-white/10" />
+    </div>
+    @if ($course->coverUrl())
+        <img src="{{ $course->coverUrl() }}" alt="" decoding="async" onerror="this.previousElementSibling.hidden = false; this.remove()" @if (! $eager) loading="lazy" @endif
+             @class(['absolute inset-0 w-full h-full object-cover', 'scale-110 blur-xl' => $blur && $course->cover_path])>
     @endif
     @if ($backdrop && $course->cover_path)<div class="absolute inset-0 bg-black/45"></div>@endif
     <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/5"></div>

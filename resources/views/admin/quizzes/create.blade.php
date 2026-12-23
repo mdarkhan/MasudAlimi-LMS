@@ -1,5 +1,4 @@
 <x-layout.admin :title="__('quizzes.new_quiz')" :heading="__('quizzes.new_quiz')">
-    <x-ui.breadcrumbs :items="[__('nav.quizzes') => route('admin.quizzes.index'), __('ui.new') => null]" class="mb-5" />
     <form method="POST" action="{{ route('admin.quizzes.store') }}">
         @csrf
         @include('admin.quizzes._form', ['quiz' => null])

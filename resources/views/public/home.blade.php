@@ -237,14 +237,7 @@
                     <div class="flex flex-col items-center text-center">
                         <a href="{{ route('books.show', $book) }}" target="_blank" rel="noopener" class="group flex flex-col items-center w-full">
                             <div class="book-spine-effect w-full aspect-[3/4.2] rounded-2xl border border-brand/25 shadow-(--shadow-soft) overflow-hidden relative bg-brand-tint">
-                                @if ($book->coverUrl())
-                                    <img src="{{ $book->coverUrl() }}" alt="{{ $book->title }}" class="absolute inset-0 w-full h-full object-cover" loading="lazy" decoding="async">
-                                @else
-                                    <div class="absolute inset-0 geo-accent opacity-60" aria-hidden="true"></div>
-                                    <div class="absolute inset-0 grid place-items-center text-brand/60">
-                                        <x-ui.icon name="book" class="w-10 h-10" />
-                                    </div>
-                                @endif
+                                <x-book.cover :book="$book" />
                             </div>
                             {{-- One line + ellipsis (like the author below), not line-clamp-2: a long
                                  title wrapping to two lines pushed that card's store links lower

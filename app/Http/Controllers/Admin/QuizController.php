@@ -109,7 +109,7 @@ class QuizController extends Controller
         $this->audit->log('quiz.created', $quiz, after: $quiz->only(['slug', 'title', 'status']));
 
         return redirect()->route('admin.quizzes.edit', $quiz)
-            ->with('success', 'কুইজ তৈরি হয়েছে। এবার প্রশ্ন যোগ করুন।');
+            ->with('success', 'পরীক্ষা তৈরি হয়েছে। এবার প্রশ্ন যোগ করুন।');
     }
 
     public function edit(Quiz $quiz): View
@@ -167,7 +167,7 @@ class QuizController extends Controller
 
         $this->audit->log('quiz.updated', $quiz, before: $before, after: $quiz->only(['title', 'status', 'point_cost']));
 
-        return back()->with('success', 'কুইজ হালনাগাদ করা হয়েছে।');
+        return back()->with('success', 'পরীক্ষা আপডেট করা হয়েছে।');
     }
 
     /**
@@ -193,7 +193,7 @@ class QuizController extends Controller
         };
         $this->audit->log($action, $quiz, after: ['status' => $quiz->status]);
 
-        return back()->with('success', 'কুইজের অবস্থা পরিবর্তন করা হয়েছে।');
+        return back()->with('success', 'পরীক্ষার অবস্থা পরিবর্তন করা হয়েছে।');
     }
 
     /**
@@ -216,7 +216,7 @@ class QuizController extends Controller
 
         $this->audit->log('quiz.duplicated', $copy, after: ['source_id' => $quiz->id, 'title' => $copy->title]);
 
-        return redirect()->route('admin.quizzes.edit', $copy)->with('success', 'কুইজের একটি কপি তৈরি করা হয়েছে।');
+        return redirect()->route('admin.quizzes.edit', $copy)->with('success', 'পরীক্ষার একটি কপি তৈরি করা হয়েছে।');
     }
 
     public function preview(Quiz $quiz): View
@@ -230,13 +230,13 @@ class QuizController extends Controller
     {
         // A quiz with official attempts is exam history and is never casually deleted.
         if ($quiz->hasOfficialAttempts()) {
-            return back()->with('error', 'এই কুইজে অফিসিয়াল পরীক্ষা জমা পড়েছে, তাই এটি মুছে ফেলা যাবে না।');
+            return back()->with('error', 'এই পরীক্ষায় শিক্ষার্থীরা অংশ নিয়েছে, তাই এটি মুছে ফেলা যাবে না।');
         }
 
         $this->audit->log('quiz.deleted', $quiz, before: $quiz->only(['slug', 'title']));
         $quiz->delete();   // questions/options cascade
 
-        return redirect()->route('admin.quizzes.index')->with('success', 'কুইজ মুছে ফেলা হয়েছে।');
+        return redirect()->route('admin.quizzes.index')->with('success', 'পরীক্ষা মুছে ফেলা হয়েছে।');
     }
 
     /**

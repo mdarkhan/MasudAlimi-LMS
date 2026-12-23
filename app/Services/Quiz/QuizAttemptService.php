@@ -54,7 +54,7 @@ class QuizAttemptService
         }
 
         if (! $quiz->isOpenAt($now)) {
-            throw new AttemptNotAllowedException('এই কুইজটি এখন চালু নেই।');
+            throw new AttemptNotAllowedException('এই পরীক্ষাটি এখন চালু নেই।');
         }
 
         return DB::transaction(function () use ($quiz, $user, $now) {
@@ -80,7 +80,7 @@ class QuizAttemptService
                 }
 
                 if ($existing->attempt_no >= $quiz->max_official_attempts) {
-                    throw new AttemptNotAllowedException('আপনি ইতিমধ্যে এই কুইজে অংশ নিয়েছেন।');
+                    throw new AttemptNotAllowedException('আপনি ইতিমধ্যে এই পরীক্ষায় অংশ নিয়েছেন।');
                 }
             }
 
@@ -141,7 +141,7 @@ class QuizAttemptService
         $now ??= CarbonImmutable::now();
 
         if (! $quiz->practice_enabled) {
-            throw new AttemptNotAllowedException('এই কুইজের জন্য অনুশীলন চালু নেই।');
+            throw new AttemptNotAllowedException('এই পরীক্ষার জন্য অনুশীলন চালু নেই।');
         }
 
         return DB::transaction(function () use ($quiz, $user, $now) {

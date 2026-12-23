@@ -87,7 +87,7 @@ class ErrorAlertService
 
         $facts = [
             'ধরন' => class_basename($e),
-            'বার্তা' => $message !== '' ? $message : '—',
+            'মেসেজ' => $message !== '' ? $message : '—',
             'কোডের জায়গা' => $file.':'.$e->getLine(),
             'পাতা' => $where,
             'অ্যাকাউন্ট আইডি' => Auth::id() ? (string) Auth::id() : 'লগইন নেই',

@@ -51,7 +51,7 @@ class RoleController extends Controller
 
     public function edit(Role $role): View
     {
-        abort_if($role->isProtected(), 403, 'এই রোল সম্পাদনাযোগ্য নয়।');
+        abort_if($role->isProtected(), 403, 'এই রোল ইডিট করা যাবে না।');
 
         $role->load('permissions:id');
 
@@ -64,7 +64,7 @@ class RoleController extends Controller
 
     public function update(RoleRequest $request, Role $role): RedirectResponse
     {
-        abort_if($role->isProtected(), 403, 'এই রোল সম্পাদনাযোগ্য নয়।');
+        abort_if($role->isProtected(), 403, 'এই রোল ইডিট করা যাবে না।');
 
         $data = $request->validated();
         $before = ['label' => $role->label, 'permissions' => $role->permissions()->count()];
@@ -77,7 +77,7 @@ class RoleController extends Controller
             after: ['label' => $role->label, 'permissions' => count($data['permissions'] ?? [])],
         );
 
-        return redirect()->route('admin.roles.index')->with('success', 'রোল হালনাগাদ করা হয়েছে।');
+        return redirect()->route('admin.roles.index')->with('success', 'রোল আপডেট করা হয়েছে।');
     }
 
     public function destroy(Role $role): RedirectResponse

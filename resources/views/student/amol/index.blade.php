@@ -6,42 +6,20 @@
 
     <x-ui.card class="mb-5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h3 class="font-bold text-ink flex items-center gap-2"><x-ui.icon name="clock" class="w-4 h-4 text-brand" /> {{ __('amol.prayer_times_heading') }}</h3>
+            <h2 class="font-bold text-ink flex items-center gap-2"><x-ui.icon name="clock" class="w-4 h-4 text-brand" /> {{ __('amol.prayer_times_heading') }}</h2>
             <span class="text-sm text-muted">{{ __('amol.next_prayer') }}:
-                <strong class="text-brand">{{ __('amol.group_'.$prayer['next']) }} · {{ bn($prayer['next_at']->format('h:i')) }}</strong></span>
+                <strong class="text-brand">{{ __('amol.group_'.$prayer['next']) }} · {{ bn($prayer['next_at']->format('g:i')) }} {{ $prayer['next_at']->format('A') }}</strong></span>
         </div>
         <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
             @foreach (\App\Services\Calendar\PrayerTimeService::PRAYERS as $key)
                 <div @class(['rounded-lg border px-2 py-2', 'border-brand bg-brand-tint/40' => $prayer['current'] === $key, 'border-line bg-surface' => $prayer['current'] !== $key])>
                     <p class="text-xs text-muted">{{ $key === 'sunrise' ? __('amol.sunrise') : __('amol.group_'.$key) }}</p>
-                    <p class="font-bold text-ink tabular-nums">{{ bn($prayer['times'][$key]->format('h:i')) }}</p>
+                    <p class="font-bold text-ink tabular-nums">{{ bn($prayer['times'][$key]->format('g:i')) }}</p>
                 </div>
             @endforeach
         </div>
         <p class="text-xs text-muted mt-2">{{ __('amol.prayer_times_note') }}</p>
-
-        @if (\App\Support\Features::on('prayer_reminders') && \App\Support\Features::on('push'))
-            {{-- Prayer-time reminders: a push at the start of each prayer (needs notifications on this device). --}}
-            <div class="mt-4 pt-4 border-t border-line" x-data="prayerReminders({ on: @js((bool) auth()->user()->prayer_reminders), url: @js(route('push.prayer')) })">
-                <div class="flex items-center gap-3">
-                    <span class="w-9 h-9 rounded-xl bg-brand-tint text-brand grid place-items-center shrink-0"><x-ui.icon name="bell" class="w-4 h-4" /></span>
-                    <div class="flex-1 min-w-0">
-                        <p class="font-semibold text-ink text-sm">{{ __('amol.reminders') }}</p>
-                        <p class="text-xs text-muted">{{ __('amol.reminders_hint') }}</p>
-                    </div>
-                    <button type="button" role="switch" :aria-checked="on" @click="toggle()" :disabled="busy"
-                            class="relative inline-flex h-7 w-12 shrink-0 rounded-full transition-colors" :class="on ? 'bg-brand' : 'bg-line'">
-                        <span class="sr-only">{{ __('amol.reminders') }}</span>
-                        <span class="absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform" :class="on && 'translate-x-5'"></span>
-                    </button>
-                </div>
-                <p class="text-xs text-amber-700 dark:text-amber-300 mt-2" x-show="on && !pushOn" x-cloak>{{ __('amol.reminders_need_push') }}</p>
-            </div>
-            <x-pwa.prompts class="mt-3 space-y-3" />
-        @endif
     </x-ui.card>
-
-    <x-amol.summary-strip :stats="$stats" />
 
     <x-amol.date-nav :date="$date" :today="$today" route="student.amol.index" />
 
@@ -53,7 +31,7 @@
 
     <x-ui.card>
         <div class="flex items-center gap-3 mb-4">
-            <h3 class="font-bold text-ink whitespace-nowrap">{{ date_label($date) }}</h3>
+            <h2 class="font-bold text-ink whitespace-nowrap">{{ date_label($date) }}</h2>
             <span id="amol-progress" class="flex-1 min-w-0 text-center text-sm font-semibold text-muted tabular-nums">
                 {{ __('amol.progress', ['done' => bn($checklist->where('is_done', true)->count()), 'total' => bn($checklist->count())]) }}
             </span>
@@ -79,9 +57,9 @@
     </x-ui.card>
 
     <x-ui.card class="mt-5">
-        <h3 class="font-bold text-ink mb-2 flex items-center gap-2">
+        <h2 class="font-bold text-ink mb-2 flex items-center gap-2">
             <x-ui.icon name="message" class="w-4 h-4 text-brand" /> {{ __('amol.note_heading') }}
-        </h3>
+        </h2>
         @if ($note && $note->note !== '')
             <p class="text-sm text-ink leading-relaxed whitespace-pre-wrap [&_strong]:font-extrabold">{!! chat_format($note->note) !!}</p>
             <p class="text-xs text-muted mt-2">
@@ -91,6 +69,30 @@
             <p class="text-sm text-muted italic">{{ __('amol.no_note') }}</p>
         @endif
     </x-ui.card>
+
+    @if (\App\Support\Features::on('prayer_reminders') && \App\Support\Features::on('push'))
+        {{-- Prayer-time reminders: a push at the start of each prayer. The switch shows what really happens: it is on
+             only while some device of this student can receive it; turning it on asks for notifications here first. --}}
+        <x-ui.card class="mt-5">
+            <div x-data="prayerReminders({ on: @js((bool) auth()->user()->prayer_reminders), elsewhere: @js(app(\App\Services\Push\PushService::class)->hasSubscription(auth()->user())), url: @js(route('push.prayer')) })">
+                <div class="flex items-center gap-3">
+                    <span class="w-9 h-9 rounded-xl bg-brand-tint text-brand grid place-items-center shrink-0"><x-ui.icon name="bell" class="w-4 h-4" /></span>
+                    <div class="flex-1 min-w-0">
+                        <p class="font-semibold text-ink text-sm">{{ __('amol.reminders') }}</p>
+                        <p class="text-xs text-muted">{{ __('amol.reminders_hint') }}</p>
+                    </div>
+                    <button type="button" role="switch" :aria-checked="active.toString()" @click="toggle()" :disabled="busy || unavailable"
+                            class="relative inline-flex h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50" :class="active ? 'bg-brand' : 'bg-line'">
+                        <span class="sr-only">{{ __('amol.reminders') }}</span>
+                        <span class="absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform" :class="active && 'translate-x-5'"></span>
+                    </button>
+                </div>
+            </div>
+            <x-pwa.prompts class="mt-3 space-y-3" />
+        </x-ui.card>
+    @endif
+
+    <div class="mt-5"><x-amol.summary-strip :stats="$stats" /></div>
 
     <div id="amol-stats" class="mt-5 scroll-mt-20">
         <x-amol.stats :stats="$stats" :analysis="true" />

@@ -40,7 +40,7 @@ class TemporaryPasswordMail extends Mailable
         return \App\Support\MailTemplates::compose('account.temp_password', [
             'name' => $this->recipientName, 'roll' => bn($this->roll),
             'next_step' => $this->link
-                ? 'নিচের বোতামে চাপ দিলেই সরাসরি নিজের নতুন পাসওয়ার্ড দেওয়ার পেজ খুলবে।'
+                ? 'নিচের বাটনে চাপ দিলেই সরাসরি নিজের নতুন পাসওয়ার্ড দেওয়ার পেজ খুলবে।'
                 : 'নিচের অস্থায়ী পাসওয়ার্ড দিয়ে লগইন করুন — লগইনের পরপরই নিজের একটি নতুন পাসওয়ার্ড ঠিক করতে বলা হবে।',
         ]);
     }

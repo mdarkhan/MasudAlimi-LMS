@@ -34,7 +34,7 @@ class ContactMessage extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'যোগাযোগ ফর্ম: '.($this->topic ?: 'সাধারণ বার্তা'),
+            subject: 'যোগাযোগ ফর্ম: '.($this->topic ?: 'সাধারণ মেসেজ'),
             replyTo: [new Address($this->email, $this->name)],
         );
     }

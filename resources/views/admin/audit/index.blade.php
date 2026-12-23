@@ -6,8 +6,8 @@
                 <option value="{{ $a }}" @selected($action === $a)>{{ \App\Models\AuditLog::actionLabel($a) }}</option>
             @endforeach
         </x-ui.select>
-        <x-ui.input type="date" name="date_from" :value="$dateFrom" :placeholder="__('admin.date_from')" onchange="this.form.submit()" />
-        <x-ui.input type="date" name="date_to" :value="$dateTo" :placeholder="__('admin.date_to')" onchange="this.form.submit()" />
+        <x-ui.input type="date" name="date_from" :value="$dateFrom" :aria-label="__('admin.date_from')" :placeholder="__('admin.date_from')" onchange="this.form.submit()" />
+        <x-ui.input type="date" name="date_to" :value="$dateTo" :aria-label="__('admin.date_to')" :placeholder="__('admin.date_to')" onchange="this.form.submit()" />
     </form>
 
     @if ($logs->isEmpty())

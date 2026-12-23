@@ -7,7 +7,6 @@
 @php
     $fmtTime = fn ($seconds) => duration_label($seconds === null ? null : (int) $seconds);
     $isMe = fn (array $row): bool => $me !== null && $row['user_id'] === $me['user_id'];
-    $rollBadge = fn (array $row): string => mb_strlen((string) $row['roll']) > 3 ? 'text-[10px]' : 'text-sm';
 @endphp
 
 @if ($rows->total() === 0)
@@ -31,7 +30,7 @@
                                 {{ $row['name'] }}
                                 @if ($mine)<span class="ms-1 inline-block rounded-full bg-brand px-2 py-0.5 align-middle text-xs font-bold text-brand-ink">{{ __('leaderboards.you') }}</span>@endif
                             </p>
-                            <p class="text-xs text-muted tabular-nums">{{ $row['roll'] ? bn($row['roll']) : '—' }}</p>
+                            @if ($row['roll'])<p class="text-xs text-muted tabular-nums">{{ __('leaderboards.col_roll') }} {{ bn($row['roll']) }}</p>@endif
                         </div>
                     </div>
                     <div class="text-end shrink-0">
@@ -74,14 +73,11 @@
                             <x-leaderboards.rank :rank="$row['rank']" />
                         </td>
                         <td class="px-4 py-3 align-middle">
-                            <div class="flex items-center gap-3 min-w-[12rem]">
-                                <span class="shrink-0 grid place-items-center size-9 rounded-full bg-gradient-to-br from-brand to-brand-strong text-brand-ink font-bold tabular-nums shadow-sm ring-[3px] ring-brand-tint {{ $rollBadge($row) }}">
-                                    {{ $row['roll'] ? bn($row['roll']) : '—' }}
-                                </span>
-                                <span @class(['font-semibold pl-1.5 -ml-1.5', 'text-brand-strong text-base' => $mine, 'text-ink' => ! $mine])>
-                                    {{ $row['name'] }}
-                                    @if ($mine)<span class="ms-1 inline-block rounded-full bg-brand px-2 py-0.5 align-middle text-xs font-bold text-brand-ink">{{ __('leaderboards.you') }}</span>@endif
-                                </span>
+                            {{-- Only the rank is a number in a circle; the roll is written out, so the two never look alike. --}}
+                            <div class="min-w-[12rem]">
+                                <span @class(['font-semibold', 'text-brand-strong text-base' => $mine, 'text-ink' => ! $mine])>{{ $row['name'] }}</span>
+                                @if ($mine)<span class="ms-1 inline-block rounded-full bg-brand px-2 py-0.5 align-middle text-xs font-bold text-brand-ink">{{ __('leaderboards.you') }}</span>@endif
+                                @if ($row['roll'])<p class="text-xs text-muted tabular-nums">{{ __('leaderboards.col_roll') }} {{ bn($row['roll']) }}</p>@endif
                             </div>
                         </td>
                         @if ($showTime)<td class="px-3 py-3 text-center align-middle text-muted tabular-nums whitespace-nowrap">{{ $fmtTime($row['time_taken_seconds']) }}</td>@endif

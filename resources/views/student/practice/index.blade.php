@@ -2,6 +2,10 @@
 
     @if ($byCourse->isEmpty())
         <x-ui.card><x-ui.empty :title="__('practice.library_none')">{{ __('practice.library_none_hint') }}</x-ui.empty></x-ui.card>
+    @else
+        {{-- Said once for the whole list; a timed practice also shows its minutes on its card. --}}
+        @php $timed = $byCourse->flatten(1)->map(fn ($quiz) => $quiz->practiceTimerActive())->unique(); @endphp
+        <p class="mb-5 text-sm text-muted">{{ $timed->count() > 1 ? __('practice.mixed_note') : ($timed->first() ? __('practice.timed_note') : __('practice.untimed_note')) }}</p>
     @endif
 
     @foreach ($byCourse as $courseTitle => $quizzes)
@@ -31,7 +35,6 @@
                                 <x-ui.icon name="practice" class="w-4 h-4" /> {{ __('practice.start') }}
                             </x-ui.button>
                         </form>
-                        <p class="text-xs text-muted text-center mt-1.5">{{ $quiz->practiceTimerActive() ? __('practice.timed_note') : __('practice.untimed_note') }}</p>
                     </x-ui.card>
                 @endforeach
             </div>

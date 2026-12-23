@@ -161,7 +161,7 @@ class LessonController extends Controller
             after: $lesson->only(['course_id', 'title', 'is_published']),
         );
 
-        return redirect()->route('admin.lessons.edit', $lesson)->with('success', 'ক্লাস হালনাগাদ করা হয়েছে।');
+        return redirect()->route('admin.lessons.edit', $lesson)->with('success', 'ক্লাস আপডেট করা হয়েছে।');
     }
 
     public function destroy(Lesson $lesson): RedirectResponse

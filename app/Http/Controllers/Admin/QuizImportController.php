@@ -138,7 +138,7 @@ class QuizImportController extends Controller
         }
 
         return redirect()->route('admin.quizzes.edit', $quiz)
-            ->with('success', 'কুইজ ইমপোর্ট হয়েছে (খসড়া হিসেবে)। প্রকাশের আগে যাচাই করে নিন।');
+            ->with('success', 'পরীক্ষা ইমপোর্ট হয়েছে (ড্রাফট হিসেবে)। প্রকাশের আগে যাচাই করে নিন।');
     }
 
     private function renderPreview(string $token, string $sheet): View|RedirectResponse

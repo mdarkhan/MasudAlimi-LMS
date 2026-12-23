@@ -32,12 +32,16 @@
             <span class="w-11 h-11 rounded-xl bg-lapis-tint text-lapis grid place-items-center shrink-0"><x-ui.icon name="bell" class="w-5 h-5" /></span>
             <div class="flex-1 min-w-[12rem]">
                 <p class="font-bold text-ink">{{ __('pwa.push_title') }}</p>
-                <p class="text-xs text-muted mt-0.5" x-show="permission !== 'denied'">{{ __('pwa.push_body') }}</p>
-                <p class="text-xs text-amber-700 dark:text-amber-300 mt-0.5" x-show="permission === 'denied'" x-cloak>{{ __('pwa.push_denied') }}</p>
+                <p class="text-xs text-muted mt-0.5">{{ __('pwa.push_body') }}</p>
                 <p class="text-xs text-danger mt-1" x-show="error" x-text="error" x-cloak></p>
             </div>
-            <x-ui.button type="button" size="sm" @click="enablePush()" ::disabled="busy || permission === 'denied'">{{ __('pwa.push_button') }}</x-ui.button>
+            <x-ui.button type="button" size="sm" @click="enablePush()" ::disabled="busy">{{ __('pwa.push_button') }}</x-ui.button>
         </div>
+
+        {{-- Blocked in the browser: the site cannot ask again, so one small line instead of a card with a dead button. --}}
+        <p x-show="pushBlocked" x-cloak class="flex items-start gap-1.5 text-xs text-muted">
+            <x-ui.icon name="bell" class="w-3.5 h-3.5 mt-0.5 shrink-0" /> <span>{{ __('pwa.push_denied') }}</span>
+        </p>
 
         @if ($compact)
             {{-- Settings row (profile / account): current state with an off switch --}}

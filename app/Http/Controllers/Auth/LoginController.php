@@ -79,7 +79,7 @@ class LoginController extends Controller
         if (! $user->isActive()) {
             $message = $user->status === User::STATUS_SUSPENDED
                 ? 'আপনার অ্যাকাউন্টটি সাময়িকভাবে স্থগিত রয়েছে। অনুগ্রহ করে কর্তৃপক্ষের সাথে যোগাযোগ করুন।'
-                : 'আপনার অ্যাকাউন্টটি নিষ্ক্রিয় রয়েছে। অনুগ্রহ করে কর্তৃপক্ষের সাথে যোগাযোগ করুন।';
+                : 'আপনার অ্যাকাউন্টটি বন্ধ রয়েছে। অনুগ্রহ করে কর্তৃপক্ষের সাথে যোগাযোগ করুন।';
 
             throw ValidationException::withMessages(['identifier' => $message]);
         }

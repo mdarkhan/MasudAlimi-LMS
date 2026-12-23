@@ -46,10 +46,10 @@ class RegistrationMail extends Mailable
             'percent' => (string) $r->scholarship_granted,
             'amount_due' => self::taka((int) $r->amountDue()),
             'status_note' => $r->status === CourseEnrollmentRequest::WAITLISTED
-                ? 'সব আসন এখন পূর্ণ, তাই আপনি অপেক্ষমাণ তালিকায় আছেন — আসন খালি হলেই জানানো হবে।'
+                ? 'সব আসন এখন পূর্ণ, তাই আপনি ওয়েটিং লিস্টে আছেন — আসন খালি হলেই জানানো হবে।'
                 : 'আমরা তথ্য যাচাই করে অনুমোদনের পর আপনাকে নিশ্চিতকরণ ইমেইল ও রসিদ পাঠাব।',
-            'payment_note' => $paid ? 'এই ইমেইলটি আপনার পেমেন্টের রসিদ হিসেবে সংরক্ষণ করুন।' : '',
-            'scholarship_note' => $r->scholarship && $r->scholarship_granted !== null ? 'আপনাকে '.$r->scholarship_granted.'% বৃত্তি দেওয়া হয়েছে।' : '',
+            'payment_note' => $paid ? 'এই ইমেইলটি আপনার পেমেন্টের রসিদ হিসেবে সেভ করুন।' : '',
+            'scholarship_note' => $r->scholarship && $r->scholarship_granted !== null ? 'আপনাকে '.$r->scholarship_granted.'% স্কলারশিপ দেওয়া হয়েছে।' : '',
         ];
     }
 
@@ -82,7 +82,7 @@ class RegistrationMail extends Mailable
             $payment['কোর্স ফি'] = self::taka($r->course_fee);
         }
         if ($r->scholarship) {
-            $payment['বৃত্তি'] = $r->scholarship_granted !== null
+            $payment['স্কলারশিপ'] = $r->scholarship_granted !== null
                 ? $r->scholarship_granted.'% (মঞ্জুর)'
                 : ($r->scholarship_percent ?? 100).'% (আবেদন)';
             if ($r->scholarship_granted !== null && $r->amountDue() > 0 && ! $paid) {
@@ -118,10 +118,10 @@ class RegistrationMail extends Mailable
             'receiptNo' => $this->kind === 'approved' ? $r->receiptNo() : null,
             'statusLabel' => match ($this->kind) {
                 'approved' => $paid ? 'পরিশোধিত ও যাচাইকৃত' : 'রেজিস্ট্রেশন সম্পন্ন',
-                'scholarship' => 'বৃত্তি মঞ্জুর — বাকি ফি পরিশোধের অপেক্ষায়',
+                'scholarship' => 'স্কলারশিপ মঞ্জুর — বাকি ফি পরিশোধের অপেক্ষায়',
                 'rejected' => 'গৃহীত হয়নি',
                 'revoked' => 'বাতিল',
-                default => $r->status === CourseEnrollmentRequest::WAITLISTED ? 'অপেক্ষমাণ তালিকা' : 'যাচাই চলছে',
+                default => $r->status === CourseEnrollmentRequest::WAITLISTED ? 'ওয়েটিং লিস্ট' : 'যাচাই চলছে',
             },
             'decidedAt' => in_array($this->kind, ['scholarship', 'approved', 'rejected', 'revoked'], true) ? $r->decided_at?->format('d-m-Y, h:i A') : null,
             'submittedAt' => $r->updated_at?->format('d-m-Y, h:i A'),

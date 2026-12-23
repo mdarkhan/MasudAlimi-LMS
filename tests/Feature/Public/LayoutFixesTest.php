@@ -52,14 +52,32 @@ class LayoutFixesTest extends TestCase
             $more = substr($more, 0, strpos($more, '</nav>'));
 
             $this->assertStringContainsString('hidden lg:flex', $bar);
-            foreach (['quran.index', 'hadith.index', 'blog.index'] as $route) {
+            foreach (['quran.index', 'hadith.index'] as $route) {
                 $this->assertStringContainsString('href="'.route($route).'"', $bar);
                 $this->assertStringNotContainsString('href="'.route($route).'"', $more);
             }
-            foreach (['zakat.index', 'ask-ustaz.show', 'contact.show'] as $route) {
+            foreach (['blog.index', 'zakat.index', 'ask-ustaz.show', 'contact.show'] as $route) {
                 $this->assertStringContainsString('href="'.route($route).'"', $more);
             }
             $this->assertStringContainsString('aria-current="page"', $more);
+        }
+    }
+
+    public function test_the_articles_link_joins_the_bar_only_once_an_article_is_public(): void
+    {
+        $post = \App\Models\Post::query()->create([
+            'title' => 'একটি লেখা', 'slug' => 'ekti-lekha', 'body' => '<p>লেখা</p>', 'author_id' => $this->makeAdmin()->id,
+            'post_category_id' => \App\Models\PostCategory::query()->firstOrCreate(['slug' => 'fatwa'], ['name' => 'ফতোয়া', 'is_active' => true])->id,
+            'status' => \App\Models\Post::STATUS_PUBLISHED, 'published_at' => now()->addDay(),
+        ]);
+        foreach (['glass', 'manuscript'] as $design) {
+            app(SettingService::class)->set(['ui_design' => $design]);
+            $bar = fn () => explode('id="more-menu"', $this->get(route('zakat.index'))->assertOk()->getContent(), 2)[0];
+
+            $post->forceFill(['published_at' => now()->addDay()])->save();
+            $scheduled = substr_count($bar(), 'class="hidden 2xl:block');
+            $post->forceFill(['published_at' => now()->subHour()])->save();
+            $this->assertSame($scheduled - 1, substr_count($bar(), 'class="hidden 2xl:block'), $design);
         }
     }
 

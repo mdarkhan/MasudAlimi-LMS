@@ -4,7 +4,7 @@ return [
     'sign_in' => 'অ্যাকাউন্টে প্রবেশ করুন',
     'sign_in_hint' => 'রোল নম্বর অথবা ইমেইল দিয়ে প্রবেশ করুন',
     'identifier' => 'রোল নম্বর / ইমেইল',
-    'identifier_placeholder' => 'যেমনঃ ১০১ অথবা email@example.com',
+    'identifier_placeholder' => 'যেমন: ১০১ অথবা email@example.com',
     'password' => 'পাসওয়ার্ড',
     'password_placeholder' => 'পাসওয়ার্ড লিখুন',
     'show_password' => 'পাসওয়ার্ড দেখান',

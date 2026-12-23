@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
+use App\Models\CourseEnrollmentRequest;
 use App\Models\FeedbackForm;
 use App\Models\Lesson;
 use App\Models\PointTransaction;
@@ -96,6 +97,16 @@ class DashboardController extends Controller
                 'body' => __('dashboard.attention_messages_body', ['count' => bn($unread)]),
                 'href' => route('admin.messages.index'), 'cta' => __('dashboard.task_reply'),
             ];
+        }
+        if ($user->hasPermission('courses.manage')) {
+            $enrollments = CourseEnrollmentRequest::query()->pending()->count();
+            if ($enrollments > 0) {
+                $tasks[] = [
+                    'icon' => 'user-plus', 'title' => __('nav.enrollment_requests'),
+                    'body' => __('dashboard.task_enrollments_body', ['count' => bn($enrollments)]),
+                    'href' => route('admin.enrollment-requests.index'), 'cta' => __('dashboard.task_view'),
+                ];
+            }
         }
         if ($user->hasPermission('students.update')) {
             $requests = app(ProfileChangeService::class)->pendingCount();

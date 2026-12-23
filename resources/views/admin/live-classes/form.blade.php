@@ -7,7 +7,6 @@
     $sendEmail = session()->hasOldInput() ? old('send_email') : ($class?->send_email ?? true);
 @endphp
 <x-layout.admin :title="$heading" :heading="$heading">
-    <x-ui.breadcrumbs :items="[__('live.heading') => route('admin.live-classes.index'), $heading => null]" class="mb-5" />
     <form method="POST" action="{{ $class ? route('admin.live-classes.update', $class) : route('admin.live-classes.store') }}" class="max-w-3xl">
         @csrf
         @if ($class) @method('PUT') @endif

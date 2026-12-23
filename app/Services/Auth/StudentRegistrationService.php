@@ -135,7 +135,7 @@ class StudentRegistrationService
             $this->notifications->notify(
                 $admin,
                 'student_signup',
-                'নতুন শিক্ষার্থী নিবন্ধন: '.$student->name.' (রোল '.$student->roll.')',
+                'নতুন শিক্ষার্থী রেজিস্ট্রেশন: '.$student->name.' (রোল '.$student->roll.')',
                 $student->guardian_name ? 'অভিভাবক: '.$student->guardian_name : null,
                 route('admin.students.show', $student),
             );

@@ -30,7 +30,7 @@
 <x-mail::subcopy>
 {{ $text['footnote'] }}
 @if ($link)
-বোতাম কাজ না করলে এই ঠিকানাটি ব্রাউজারে খুলুন: <span class="link-fallback">{{ $link }}</span>
+বাটন কাজ না করলে এই ঠিকানাটি ব্রাউজারে খুলুন: <span class="link-fallback">{{ $link }}</span>
 @endif
 </x-mail::subcopy>
 </x-mail::message>

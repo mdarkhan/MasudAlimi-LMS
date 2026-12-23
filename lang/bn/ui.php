@@ -2,11 +2,11 @@
 
 return [
     // Actions
-    'save' => 'সংরক্ষণ করুন',
+    'save' => 'সেভ করুন',
     'cancel' => 'বাতিল',
     'confirm' => 'নিশ্চিত করুন',
     'create' => 'তৈরি করুন',
-    'edit' => 'সম্পাদনা',
+    'edit' => 'ইডিট',
     'delete' => 'মুছুন',
     'back' => 'ফিরে যান',
     'search' => 'খুঁজুন',
@@ -40,7 +40,7 @@ return [
     'reason' => 'কারণ',
     'balance' => 'ব্যালেন্স',
     'type' => 'ধরন',
-    'save_failed' => ':count টি তথ্য ঠিক নয় — সংরক্ষণ হয়নি',
+    'save_failed' => ':count টি তথ্য ঠিক নয় — সেভ হয়নি',
     'developed_by' => 'ডেভেলপার:',
     'copyright' => 'সর্বস্বত্ব সংরক্ষিত © :year',
     // Month names for dt_label(). Keep য়/ড়/ঢ় precomposed (U+09DF/09DC/09DD) — see CLAUDE.md "Bengali text".

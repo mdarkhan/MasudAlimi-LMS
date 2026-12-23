@@ -116,7 +116,7 @@ class StaffController extends Controller
             after: ['name' => $staff->name, 'email' => $staff->email, 'role' => $newRole->name],
         );
 
-        return redirect()->route('admin.staff.index')->with('success', 'স্টাফের তথ্য হালনাগাদ করা হয়েছে।');
+        return redirect()->route('admin.staff.index')->with('success', 'স্টাফের তথ্য আপডেট করা হয়েছে।');
     }
 
     public function updateStatus(Request $request, User $staff): RedirectResponse

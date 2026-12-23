@@ -53,7 +53,7 @@ class MessagePresenter
             'at' => dt_label($message->created_at) ?? '',
             'day' => $message->created_at?->format('Y-m-d') ?? '',
             'day_label' => self::dayLabel($message),
-            'time' => $message->created_at ? bn($message->created_at->format('h:i')).' '.($message->created_at->format('A') === 'AM' ? __('messages.am') : __('messages.pm')) : '',
+            'time' => $message->created_at ? bn($message->created_at->format('g:i')).' '.($message->created_at->format('A') === 'AM' ? __('messages.am') : __('messages.pm')) : '',
             'read' => $message->read_at !== null,
             'edited' => $message->edited_at !== null,
         ];

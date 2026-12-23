@@ -100,7 +100,7 @@ class CourseController extends Controller
             after: $course->only(['slug', 'title', 'description', 'is_published', 'sort_order', 'free_lessons', 'cover_path', 'is_free', 'auto_certificate', 'attendance_choice', 'online_needs_reason', 'registration', 'fee', 'seats', 'seats_female', 'seats_male', 'audience_female', 'audience_male', 'payment_account_ids']),
         );
 
-        return redirect()->route('admin.courses.index')->with('success', 'কোর্স হালনাগাদ করা হয়েছে।');
+        return redirect()->route('admin.courses.index')->with('success', 'কোর্স আপডেট করা হয়েছে।');
     }
 
     public function destroy(Course $course): RedirectResponse
@@ -108,7 +108,7 @@ class CourseController extends Controller
         // RESTRICT on lessons AND quizzes: a course with content is never silently deleted
         // (deleting one with a linked quiz would otherwise fail on the foreign key).
         if ($course->lessons()->exists() || $course->quizzes()->exists()) {
-            return back()->with('error', 'এই কোর্সে ক্লাস বা কুইজ রয়েছে, তাই এটি মুছে ফেলা যাবে না। আগে সেগুলো সরান বা অন্য কোর্সে নিন।');
+            return back()->with('error', 'এই কোর্সে ক্লাস বা পরীক্ষা রয়েছে, তাই এটি মুছে ফেলা যাবে না। আগে সেগুলো সরান বা অন্য কোর্সে নিন।');
         }
 
         $this->audit->log('course.deleted', $course, before: $course->only(['slug', 'title']));

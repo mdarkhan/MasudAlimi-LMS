@@ -89,7 +89,7 @@ class MailTemplatesAndRecoveryTest extends TestCase
         $html = $mail->render();
         $this->assertStringContainsString('অভিনন্দন, আয়েশা!', $html);
         $this->assertStringContainsString('রোল 77', $html);
-        $this->assertStringContainsString('রসিদ হিসেবে সংরক্ষণ করুন', $html);   // {payment_note} filled
+        $this->assertStringContainsString('রসিদ হিসেবে সেভ করুন', $html);   // {payment_note} filled
         $this->assertStringContainsString('দারস শুরু করুন', $html);
         $this->assertStringNotContainsString('<b>নিরাপদ</b>', $html);          // always escaped
         $this->assertStringContainsString('TRX12345', $html);                   // the tables stay automatic

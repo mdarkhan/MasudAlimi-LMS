@@ -14,7 +14,7 @@
     </div>
 
     @if ($counts['learning'] === 0 && $counts['mastered'] === 0)
-        <x-ui.card><x-ui.empty icon="practice" :title="__('review.none_yet')" /></x-ui.card>
+        <x-ui.card><x-ui.empty icon="review" :title="__('review.none_yet')" /></x-ui.card>
     @elseif (empty($questions))
         <x-ui.card><x-ui.empty icon="check" :title="__('review.all_done')" /></x-ui.card>
     @else

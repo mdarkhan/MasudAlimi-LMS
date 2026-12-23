@@ -1,5 +1,4 @@
-<x-layout.admin :title="__('lessons.edit_lesson')" :heading="__('lessons.edit_lesson')">
-    <x-ui.breadcrumbs :items="[__('nav.lessons') => route('admin.lessons.index'), $lesson->title => null]" class="mb-5" />
+<x-layout.admin :title="__('lessons.edit_lesson')" :heading="__('lessons.edit_lesson')" :crumbs="[$lesson->title => null]">
     @if (\App\Support\Features::on('live_classes') && $lesson->liveClass?->isRecorded() && $lesson->liveClass->stateAt() === \App\Models\LiveClass::ENDED)
         <div class="mb-6">@include('admin.live-classes._recordings', ['class' => $lesson->liveClass, 'auto' => true])</div>
     @endif

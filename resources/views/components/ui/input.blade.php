@@ -14,7 +14,7 @@
             x-bind:type="show ? 'text' : 'password'"
             {{ $attributes->merge(['class' => $base]) }}
         />
-        <button type="button" @click="show = !show" tabindex="-1"
+        <button type="button" @click="show = !show" aria-label="{{ __('auth.show_password') }}"
                 class="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg text-muted hover:text-ink transition-colors"
                 x-bind:aria-label="show ? @js(__('auth.hide_password')) : @js(__('auth.show_password'))" x-bind:aria-pressed="show">
             <svg x-show="!show" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>

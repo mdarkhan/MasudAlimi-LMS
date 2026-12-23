@@ -24,7 +24,9 @@
                         <p class="text-sm mt-0.5 break-all {{ $user->email ? 'text-ink' : 'text-muted' }}" dir="ltr">{{ $user->email ?: __('email_verify.none') }}</p>
                     @endif
                 </div>
-                <button type="button" x-show="! open" class="tap text-sm font-semibold text-brand shrink-0" @click="open = true">{{ $user->email ? __('email_verify.change') : __('email_verify.add') }}</button>
+                @unless ($prompt)
+                    <button type="button" x-show="! open" class="tap text-sm font-semibold text-brand shrink-0" @click="open = true">{{ $user->email ? __('email_verify.change') : __('email_verify.add') }}</button>
+                @endunless
             </div>
 
             <div x-show="open" x-cloak class="mt-4">
@@ -49,7 +51,11 @@
                 @endif
             </div>
             @if ($prompt)
-                <button type="button" x-show="! open" class="tap mt-2 px-2 -ms-2 text-xs text-muted" @click="later()">{{ __('email_verify.later') }}</button>
+                {{-- Both choices side by side under the text, like the "install the app" card. --}}
+                <div x-show="! open" class="mt-3 flex items-center gap-3">
+                    <x-ui.button type="button" size="sm" @click="open = true">{{ __('email_verify.add') }}</x-ui.button>
+                    <button type="button" class="tap px-2 text-xs text-muted" @click="later()">{{ __('email_verify.later') }}</button>
+                </div>
             @endif
         </div>
     </div>

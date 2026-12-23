@@ -153,6 +153,6 @@ class AmolController extends Controller
         }
 
         return redirect()->route('admin.amol.show', ['student' => $student, 'date' => $data['date']])
-            ->with('success', 'মন্তব্য সংরক্ষণ করা হয়েছে।');
+            ->with('success', 'মন্তব্য সেভ করা হয়েছে।');
     }
 }

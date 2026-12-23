@@ -110,7 +110,7 @@ class PointController extends Controller
             'amount' => $tx->amount, 'balance_after' => $tx->balance_after, 'reason' => $data['reason'],
         ]);
 
-        return back()->with('success', 'পয়েন্ট সফলভাবে হালনাগাদ করা হয়েছে।');
+        return back()->with('success', 'পয়েন্ট সফলভাবে আপডেট করা হয়েছে।');
     }
 
     public function bulkForm(Request $request): View
@@ -173,6 +173,6 @@ class PointController extends Controller
         }
 
         return redirect()->route('admin.points.index')
-            ->with('success', $students->count().' জন শিক্ষার্থীর পয়েন্ট হালনাগাদ করা হয়েছে।');
+            ->with('success', $students->count().' জন শিক্ষার্থীর পয়েন্ট আপডেট করা হয়েছে।');
     }
 }

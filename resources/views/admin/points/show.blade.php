@@ -1,6 +1,4 @@
-<x-layout.admin :title="$student->display_name.' — '.__('nav.points')" :heading="__('points.ledger_heading')">
-    <x-ui.breadcrumbs :items="[__('nav.points') => route('admin.points.index'), $student->display_name => null]" class="mb-5" />
-
+<x-layout.admin :title="$student->display_name.' — '.__('nav.points')" :heading="__('points.ledger_heading')" :crumbs="[$student->display_name => null]">
     <div class="grid gap-6 lg:grid-cols-3">
         {{-- Adjust form --}}
         <div class="space-y-6">

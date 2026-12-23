@@ -6,9 +6,7 @@
         'error' => ['danger', __('students.status_error')],
     ];
 @endphp
-<x-layout.admin :title="__('students.preview_heading')" :heading="__('students.preview_heading')">
-    <x-ui.breadcrumbs :items="[__('nav.students') => route('admin.students.index'), __('dashboard.import') => route('admin.students.import.form'), __('ui.view') => null]" class="mb-5" />
-
+<x-layout.admin :title="__('students.preview_heading')" :heading="__('students.preview_heading')" :crumbs="[__('dashboard.import') => route('admin.students.import.form')]">
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
         <x-ui.stat :label="__('students.stat_will_import')" :value="bn($summary['import'])" tone="brand" />
         <x-ui.stat :label="__('students.stat_existing')" :value="bn($summary['exists'])" tone="amber" />

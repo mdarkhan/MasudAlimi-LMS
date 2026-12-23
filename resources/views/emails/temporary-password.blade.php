@@ -35,7 +35,7 @@
 <x-mail::subcopy>
 {{ $text['footnote'] }}
 @if ($link)
-বোতামটি {{ bn(\App\Http\Controllers\Auth\PasswordResetController::TEMP_LINK_HOURS) }} ঘণ্টা কার্যকর এবং একবারই ব্যবহার করা যাবে; এরপর অস্থায়ী পাসওয়ার্ড দিয়ে [লগইন করুন]({{ route('login') }})।
+বাটনটি {{ bn(\App\Http\Controllers\Auth\PasswordResetController::TEMP_LINK_HOURS) }} ঘণ্টা কার্যকর এবং একবারই ব্যবহার করা যাবে; এরপর অস্থায়ী পাসওয়ার্ড দিয়ে [লগইন করুন]({{ route('login') }})।
 @endif
 </x-mail::subcopy>
 </x-mail::message>

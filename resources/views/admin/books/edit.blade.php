@@ -1,5 +1,4 @@
-<x-layout.admin :title="__('books.edit_book')" :heading="__('books.edit_book')">
-    <x-ui.breadcrumbs :items="[__('nav.books') => route('admin.books.index'), $book->title => null]" class="mb-5" />
+<x-layout.admin :title="__('books.edit_book')" :heading="__('books.edit_book')" :crumbs="[$book->title => null]">
     <form method="POST" action="{{ route('admin.books.update', $book) }}" enctype="multipart/form-data">
         @csrf @method('PUT')
         @include('admin.books._form')

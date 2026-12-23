@@ -1,6 +1,4 @@
 <x-layout.admin :title="__('students.import_heading')" :heading="__('students.import_heading')">
-    <x-ui.breadcrumbs :items="[__('nav.students') => route('admin.students.index'), __('dashboard.import') => null]" class="mb-5" />
-
     @isset($parseError)
         <x-ui.alert type="error" :title="__('students.parse_error_title')" class="mb-6">{{ $parseError }}</x-ui.alert>
     @endisset

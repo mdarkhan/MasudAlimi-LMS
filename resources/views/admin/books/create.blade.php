@@ -1,5 +1,4 @@
 <x-layout.admin :title="__('books.new_book')" :heading="__('books.new_book')">
-    <x-ui.breadcrumbs :items="[__('nav.books') => route('admin.books.index'), __('ui.new') => null]" class="mb-5" />
     <form method="POST" action="{{ route('admin.books.store') }}" enctype="multipart/form-data">
         @csrf
         @include('admin.books._form', ['book' => null])

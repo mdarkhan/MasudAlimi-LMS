@@ -1,4 +1,4 @@
-@props(['title' => null, 'heading' => null])
+@props(['title' => null, 'heading' => null, 'crumbs' => []])
 
 @php
     // Unread ustaz replies / unseen amol comments — drive the sidebar badges so a
@@ -34,7 +34,7 @@
         $nav[] = ['label' => __('nav.live_classes'), 'group' => 'learning', 'href' => route('student.live.index'), 'icon' => 'video', 'active' => request()->routeIs('student.live.*'), 'badge' => $openLive ?: null];
     }
     if (\App\Support\Features::on('review')) {
-        $nav[] = ['label' => __('nav.review'), 'group' => 'learning', 'href' => route('student.review.index'), 'icon' => 'practice', 'active' => request()->routeIs('student.review.*')];
+        $nav[] = ['label' => __('nav.review'), 'group' => 'learning', 'href' => route('student.review.index'), 'icon' => 'review', 'active' => request()->routeIs('student.review.*')];
     }
     if (\App\Support\Features::on('quran_bookmarks')) {
         // Bookmarks + hifz progress (the page itself sits beside the public reader, /quran/mine).
@@ -50,7 +50,7 @@
         $nav[] = ['label' => __('nav.help'), 'group' => 'account', 'href' => route('student.help.index'), 'icon' => 'sparkles', 'active' => request()->routeIs('student.help.*')];
     }
     if (\App\Support\Features::on('certificates')) {
-        $nav[] = ['label' => __('nav.certificates'), 'group' => 'progress', 'href' => route('student.certificates.index'), 'icon' => 'results', 'active' => request()->routeIs('student.certificates.*')];
+        $nav[] = ['label' => __('nav.certificates'), 'group' => 'progress', 'href' => route('student.certificates.index'), 'icon' => 'certificate', 'active' => request()->routeIs('student.certificates.*')];
     }
     if (\App\Support\Features::on('announcements')) {
         $nav[] = ['label' => __('nav.announcements'), 'group' => 'connect', 'href' => route('student.announcements.index'), 'icon' => 'megaphone', 'active' => request()->routeIs('student.announcements.*')];
@@ -77,7 +77,7 @@
     ];
 @endphp
 
-<x-layout.app :title="$title" :heading="$heading" :nav="$nav" :bottom-nav="$bottomNav" :context="__('nav.context_student')">
+<x-layout.app :title="$title" :heading="$heading" :crumbs="$crumbs" :nav="$nav" :bottom-nav="$bottomNav" :context="__('nav.context_student')">
     {{ $slot }}
 
     @if ($pendingRewards->isNotEmpty())

@@ -1,5 +1,4 @@
 <x-layout.admin :title="__('courses.new_course')" :heading="__('courses.new_course')">
-    <x-ui.breadcrumbs :items="[__('nav.courses') => route('admin.courses.index'), __('ui.new') => null]" class="mb-5" />
     <x-ui.card class="max-w-2xl">
         <form method="POST" action="{{ route('admin.courses.store') }}" enctype="multipart/form-data" class="space-y-5">
             @csrf

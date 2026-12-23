@@ -84,9 +84,9 @@
                 <div class="rounded-2xl border border-line bg-card p-4">
                     <div class="flex items-center gap-3">
                         <x-leaderboards.rank :rank="$row['rank']" variant="card" />
-                        <span class="shrink-0 grid place-items-center size-9 rounded-full bg-gradient-to-br from-brand to-brand-strong text-brand-ink font-bold tabular-nums shadow-sm ring-[3px] ring-brand-tint {{ mb_strlen((string) $row['roll']) > 3 ? 'text-[10px]' : 'text-sm' }}">{{ $row['roll'] ? bn($row['roll']) : '—' }}</span>
                         <div class="min-w-0 flex-1">
                             <p class="font-semibold text-ink leading-snug pl-1.5 -ml-1.5">{{ $row['name'] }}</p>
+                            @if ($row['roll'])<p class="text-xs text-muted tabular-nums">{{ __('leaderboards.col_roll') }} {{ bn($row['roll']) }}</p>@endif
                             @if ($row['guardian'])<p class="text-xs text-muted truncate pl-1.5 -ml-1.5">{{ $row['guardian'] }}</p>@endif
                         </div>
                         <div class="text-end shrink-0">
@@ -131,11 +131,9 @@
                             </td>
                             <td class="px-4 py-3 align-middle">
                                 <div class="flex items-center gap-3 min-w-[13rem]">
-                                    <span class="shrink-0 grid place-items-center size-9 rounded-full bg-gradient-to-br from-brand to-brand-strong text-brand-ink font-bold tabular-nums shadow-sm ring-[3px] ring-brand-tint {{ mb_strlen((string) $row['roll']) > 3 ? 'text-[10px]' : 'text-sm' }}">
-                                        {{ $row['roll'] ? bn($row['roll']) : '—' }}
-                                    </span>
                                     <div class="min-w-0">
                                         <div class="font-semibold text-ink pl-1.5 -ml-1.5">{{ $row['name'] }}</div>
+                                        @if ($row['roll'])<div class="text-xs text-muted tabular-nums">{{ __('leaderboards.col_roll') }} {{ bn($row['roll']) }}</div>@endif
                                         @if ($row['guardian'])
                                             <div class="text-xs text-muted pl-1.5 -ml-1.5">{{ $row['guardian'] }}</div>
                                         @endif

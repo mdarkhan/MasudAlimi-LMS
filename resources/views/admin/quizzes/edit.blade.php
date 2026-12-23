@@ -5,9 +5,7 @@
     // Build swapped id-orders for move up/down (server-side reorder, no JS needed).
     $swap = function (array $a, int $i, int $j) { [$a[$i], $a[$j]] = [$a[$j], $a[$i]]; return $a; };
 @endphp
-<x-layout.admin :title="$quiz->title" :heading="__('quizzes.admin_heading')">
-    <x-ui.breadcrumbs :items="[__('nav.quizzes') => route('admin.quizzes.index'), $quiz->title => null]" class="mb-5" />
-
+<x-layout.admin :title="$quiz->title" :heading="$quiz->title">
     <div class="flex flex-wrap items-center gap-2 mb-5">
         <x-ui.button :href="route('admin.quizzes.preview', $quiz)" variant="secondary" size="sm"><x-ui.icon name="exam" class="w-4 h-4" /> {{ __('quizzes.preview') }}</x-ui.button>
         @if (auth()->user()->hasPermission('results.view'))
