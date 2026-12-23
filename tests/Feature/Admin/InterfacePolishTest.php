@@ -151,4 +151,14 @@ class InterfacePolishTest extends TestCase
 
         return new DOMXPath($dom);
     }
+
+    /** Dark mode has its own logo copy, for every image logo; printing leaves dark mode (owner 2026-12-23). */
+    public function test_dark_mode_has_its_own_logo_and_paper_is_light(): void
+    {
+        foreach (glob(public_path('images/logos/*/mark.webp')) as $mark) {
+            $this->assertFileExists(dirname($mark).'/mark-dark.webp');
+        }
+
+        $this->get('/')->assertOk()->assertSee('mark-dark.webp', false)->assertSee("addEventListener('beforeprint'", false);
+    }
 }

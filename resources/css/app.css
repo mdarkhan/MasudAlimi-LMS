@@ -1,7 +1,12 @@
 @import 'tailwindcss';
 
 /* Class-based dark mode: the toggle adds/removes `.dark` on <html>. */
-@custom-variant dark (&:where(.dark, .dark *));
+/* Dark is for the screen only: paper is always light (owner 2026-12-23; see also the print script in base.blade.php). */
+@custom-variant dark {
+    @media not print {
+        &:where(.dark, .dark *) { @slot; }
+    }
+}
 
 /*
  * Kalpurush is base64-inlined into this stylesheet (forced via vite.config.js's
@@ -150,6 +155,7 @@
     --dock-ring: rgb(255 255 255 / 0.08);
 }
 
+@media not print {
 .dark {
     /* Native controls (date/time pickers' calendar icon, scrollbars, select arrows) follow the theme;
        without this the date icon stays black on the dark surface and cannot be seen. */
@@ -178,6 +184,7 @@
     --dock-glow: var(--glow);
     --dock-ring: color-mix(in srgb, var(--glow) 35%, transparent);
 }
+}
 
 /*
  * DESIGNS (super admin → Appearance; App\Services\Settings\Appearance). <html data-design> is "glass"
@@ -197,10 +204,12 @@ html[data-design='glass'] {
     --dock-glow: var(--glow);
     --dock-ring: rgb(255 255 255 / 0.12);
 }
+@media not print {
 html.dark[data-design='glass'] {
     --dock: var(--panel-dark);
     --dock-active: color-mix(in srgb, var(--glow) 24%, transparent);
     --dock-ring: color-mix(in srgb, var(--glow) 32%, transparent);
+}
 }
 /* The dock's glass is nearly opaque so the labels keep their contrast over any page content. */
 .glass.dock-glass { background-color: color-mix(in srgb, var(--dock) 93%, transparent); }
@@ -218,64 +227,80 @@ html[data-palette='turquoise'] {
     --panel: #0a3639; --panel-2: #0b6e75; --glow: #3cc4cc; --panel-dark: #0f3d41;
     --dock-muted-light: #9cc8cb; --dock-muted-dark: #a3d9dc;
 }
+@media not print {
 html.dark[data-palette='turquoise'] {
     --brand: #3cc4cc; --brand-strong: #7fdde2; --brand-ink: #032326; --brand-tint: #0f3034; --accent: #3cc4cc;
+}
 }
 html[data-palette='sapphire'] {
     --brand: #1f57a6; --brand-strong: #17437f; --brand-tint: #e6eefa; --accent: #1f57a6;
     --panel: #0f2747; --panel-2: #1f57a6; --glow: #6ea6ef; --panel-dark: #142f55;
     --dock-muted-light: #a9bfdf; --dock-muted-dark: #b3cbec;
 }
+@media not print {
 html.dark[data-palette='sapphire'] {
     --brand: #6ea6ef; --brand-strong: #a8caf6; --brand-ink: #061a35; --brand-tint: #15263f; --accent: #6ea6ef;
+}
 }
 html[data-palette='amethyst'] {
     --brand: #6d3fa3; --brand-strong: #56318a; --brand-tint: #efe8f8; --accent: #6d3fa3;
     --panel: #2b1747; --panel-2: #6d3fa3; --glow: #b596ea; --panel-dark: #33204f;
     --dock-muted-light: #c2b2da; --dock-muted-dark: #cbbde3;
 }
+@media not print {
 html.dark[data-palette='amethyst'] {
     --brand: #b596ea; --brand-strong: #d4c2f4; --brand-ink: #1d0f35; --brand-tint: #261b3c; --accent: #b596ea;
+}
 }
 html[data-palette='indigo'] {
     --brand: #4338ca; --brand-strong: #3730a3; --brand-tint: #eceefd; --accent: #4338ca;
     --panel: #1e1b4b; --panel-2: #4338ca; --glow: #a5b4fc; --panel-dark: #262262;
     --dock-muted-light: #b7b9e6; --dock-muted-dark: #c0c4f0;
 }
+@media not print {
 html.dark[data-palette='indigo'] {
     --brand: #a5b4fc; --brand-strong: #c7d0fe; --brand-ink: #11113a; --brand-tint: #1d1f45; --accent: #a5b4fc;
+}
 }
 html[data-palette='ocean'] {
     --brand: #0b6aa2; --brand-strong: #08557f; --brand-tint: #e3f1f9; --accent: #0b6aa2;
     --panel: #0a3350; --panel-2: #0b6aa2; --glow: #5cb8ea; --panel-dark: #0e3c5d;
     --dock-muted-light: #a2c6dc; --dock-muted-dark: #acd2e8;
 }
+@media not print {
 html.dark[data-palette='ocean'] {
     --brand: #5cb8ea; --brand-strong: #9ad5f3; --brand-ink: #032236; --brand-tint: #0f2a3d; --accent: #5cb8ea;
+}
 }
 html[data-palette='olive'] {
     --brand: #4f6b1e; --brand-strong: #3e5617; --brand-tint: #edf2df; --accent: #4f6b1e;
     --panel: #26330c; --panel-2: #4f6b1e; --glow: #a9cf5e; --panel-dark: #2e3d10;
     --dock-muted-light: #bdcba0; --dock-muted-dark: #c5d6a5;
 }
+@media not print {
 html.dark[data-palette='olive'] {
     --brand: #a9cf5e; --brand-strong: #c8e294; --brand-ink: #1a2305; --brand-tint: #222c12; --accent: #a9cf5e;
+}
 }
 html[data-palette='ruby'] {
     --brand: #a61e4d; --brand-strong: #861840; --brand-tint: #fbe8ef; --accent: #a61e4d;
     --panel: #45081f; --panel-2: #a61e4d; --glow: #f493b6; --panel-dark: #521028;
     --dock-muted-light: #e0afc0; --dock-muted-dark: #eab9ca;
 }
+@media not print {
 html.dark[data-palette='ruby'] {
     --brand: #f28bb0; --brand-strong: #f8bdd2; --brand-ink: #3a0718; --brand-tint: #34151f; --accent: #f28bb0;
+}
 }
 html[data-palette='slate'] {
     --brand: #3e5368; --brand-strong: #2f4153; --brand-tint: #e8edf2; --accent: #3e5368;
     --panel: #1c2733; --panel-2: #3e5368; --glow: #9fb6cc; --panel-dark: #232f3d;
     --dock-muted-light: #aebccb; --dock-muted-dark: #b8c6d4;
 }
+@media not print {
 html.dark[data-palette='slate'] {
     --brand: #9fb6cc; --brand-strong: #c6d4e2; --brand-ink: #101a25; --brand-tint: #1c2836; --accent: #9fb6cc;
+}
 }
 
 /*
@@ -1057,10 +1082,12 @@ html.dp-open { overflow: hidden; }
     --tj-f: #9400a8; --tj-c: #d500b7; --tj-i: #1fa8e0; --tj-a: #169777; --tj-u: #169200; --tj-w: #58b800;
     --tj-d: #a1a1a1; --tj-h: #aaaaaa;
 }
+@media not print {
 .dark {
     --tj-n: #7da0ff; --tj-p: #8f99ff; --tj-o: #7b97f5; --tj-m: #9aa2ff; --tj-q: #ff6b6f; --tj-g: #ff9d52;
     --tj-f: #cf7be6; --tj-c: #f07fdc; --tj-i: #5fd3ff; --tj-a: #3fcca5; --tj-u: #58c853; --tj-w: #92dc52;
     --tj-d: #8a8a8a; --tj-h: #858585;
+}
 }
 .tj-n { color: var(--tj-n); } .tj-p { color: var(--tj-p); } .tj-o { color: var(--tj-o); } .tj-m { color: var(--tj-m); }
 .tj-q { color: var(--tj-q); } .tj-g { color: var(--tj-g); } .tj-f { color: var(--tj-f); } .tj-c { color: var(--tj-c); }
@@ -1636,3 +1663,18 @@ a.course-card:hover .course-card-arrow, a.course-card:focus-visible .course-card
 @media (hover: none) {
     [data-peek] [data-peek-text] { display: block; overflow: visible; white-space: normal; -webkit-line-clamp: none; }
 }
+
+/* While printing, base.blade.php takes the page out of dark mode; nothing may fade between the two. */
+html.print-light, html.print-light * { transition: none !important; }
+
+/* A row's action in an admin table: a small outlined button, so it is seen as one (owner 2026-12-23). */
+.row-action {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 2rem; padding: .25rem .75rem;
+    border: 1px solid var(--line); border-radius: 999px; background: var(--surface-raised); color: var(--ink);
+    font-size: .75rem; line-height: 1.25; font-weight: 600; white-space: nowrap; cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.row-action:hover { border-color: color-mix(in srgb, var(--brand) 50%, var(--line)); background: var(--brand-tint); color: var(--brand-strong); }
+.row-action.is-main { border-color: color-mix(in srgb, var(--brand) 40%, transparent); background: var(--brand-tint); color: var(--brand-strong); }
+.row-action.is-main:hover { border-color: var(--brand); background: var(--brand); color: var(--brand-ink); }
+@media (pointer: coarse) { .row-action { min-height: 2.25rem; } }

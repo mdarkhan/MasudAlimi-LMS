@@ -14,19 +14,19 @@
                     <span class="text-sm font-normal text-muted tabular-nums">({{ bn($group->count()) }})</span></h2>
         <x-ui.table>
             <x-slot:head>
-                <th class="px-4 py-3">{{ __('admin.order') }}</th>
+                <th class="px-4 py-3 text-center md:w-28">{{ __('admin.order') }}</th>
                 <th class="px-4 py-3">{{ __('courses.title') }}</th>
-                <th class="px-4 py-3 hidden xl:table-cell">{{ __('admin.slug') }}</th>
-                <th class="px-4 py-3 text-right hidden md:table-cell">{{ __('nav.lessons') }}</th>
-                <th class="px-4 py-3 text-right hidden md:table-cell">{{ __('courses.students_col') }}</th>
-                <th class="px-4 py-3 text-right hidden lg:table-cell">{{ __('courses.completions_col') }}</th>
-                <th class="px-4 py-3 hidden md:table-cell">{{ __('ui.status') }}</th>
-                <th class="px-4 py-3 hidden md:table-cell"></th>
+                <th class="px-4 py-3 text-center hidden xl:table-cell xl:w-28">{{ __('admin.slug') }}</th>
+                <th class="px-4 py-3 text-center hidden md:table-cell md:w-20">{{ __('nav.lessons') }}</th>
+                <th class="px-4 py-3 text-center hidden md:table-cell md:w-20">{{ __('courses.students_col') }}</th>
+                <th class="px-4 py-3 text-center hidden xl:table-cell xl:w-28">{{ __('courses.completions_col') }}</th>
+                <th class="px-4 py-3 text-center hidden md:table-cell md:w-24">{{ __('ui.status') }}</th>
+                <th class="px-4 py-3 hidden md:table-cell md:w-px"></th>
             </x-slot:head>
             @foreach ($group as $course)
                 <tr>
                     <td class="px-4 py-3" data-reorder>
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center justify-center gap-2">
                             <span class="text-muted tabular-nums w-4 text-center">{{ bn($loop->iteration) }}</span>
                             <div class="inline-flex items-center gap-0.5">
                                 <form method="POST" action="{{ route('admin.courses.move', [$course, 'up']) }}">
@@ -53,19 +53,19 @@
                         {{-- Phones: counts, status and actions sit under the title, so nothing hides off to the right. --}}
                         <div class="md:hidden">
                             <p class="mt-1 text-xs font-normal text-muted tabular-nums">{{ __('nav.lessons') }} {{ bn($course->lessons_count) }} · {{ __('courses.students_col') }} {{ bn($course->students_count) }} · {{ __('courses.completions_col') }} {{ bn($course->completions_count) }}</p>
-                            <div class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+                            <div class="mt-1.5 flex flex-wrap items-center gap-2">
                                 @include('admin.courses._status')
                                 @include('admin.courses._actions')
                             </div>
                         </div>
                     </td>
-                    <td class="px-4 py-3 text-muted hidden xl:table-cell font-mono text-xs">{{ $course->slug }}</td>
-                    <td class="px-4 py-3 text-right text-ink tabular-nums hidden md:table-cell">{{ bn($course->lessons_count) }}</td>
-                    <td class="px-4 py-3 text-right tabular-nums hidden md:table-cell"><a href="{{ route('admin.courses.students.index', $course) }}" class="tap font-semibold text-brand hover:underline">{{ bn($course->students_count) }}</a></td>
-                    <td class="px-4 py-3 text-right text-muted tabular-nums hidden lg:table-cell">{{ bn($course->completions_count) }}</td>
-                    <td class="px-4 py-3 hidden md:table-cell">@include('admin.courses._status')</td>
+                    <td class="px-4 py-3 text-center text-muted hidden xl:table-cell font-mono text-xs">{{ $course->slug }}</td>
+                    <td class="px-4 py-3 text-center text-ink tabular-nums hidden md:table-cell">{{ bn($course->lessons_count) }}</td>
+                    <td class="px-4 py-3 text-center tabular-nums hidden md:table-cell"><a href="{{ route('admin.courses.students.index', $course) }}" class="tap font-semibold text-brand hover:underline">{{ bn($course->students_count) }}</a></td>
+                    <td class="px-4 py-3 text-center text-muted tabular-nums hidden xl:table-cell">{{ bn($course->completions_count) }}</td>
+                    <td class="px-4 py-3 text-center hidden md:table-cell">@include('admin.courses._status')</td>
                     <td class="px-4 py-3 hidden md:table-cell">
-                        <div class="flex items-center justify-end gap-3">@include('admin.courses._actions')</div>
+                        <div class="grid grid-cols-[auto_auto] gap-1.5 [&_.row-action]:w-full xl:flex xl:justify-center xl:[&_.row-action]:w-auto">@include('admin.courses._actions')</div>
                     </td>
                 </tr>
             @endforeach

@@ -290,6 +290,12 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
 - **`.tap`** on every text link or text button that stands alone (24px, 36px on touch screens); not on links inside a sentence.
 - **Every field has a name**: `x-ui.field` with the same `name`, or an `aria-label`. A form repeated on one page passes `:for` / `:id` with a prefix.
 - **Never nest a form**: a search box inside another form joins its own form with the `form="…"` attribute (see `admin/points/bulk`).
+- **Admin course table (owner 2026-12-23)**: every column is centred, only the title is left-aligned; row actions are small outlined buttons
+  (`.row-action`, the main one `.is-main`), never bare text.
+- **Dark mode is for the screen only; paper is always light** with the official logo: `base.blade.php` drops `.dark` on `beforeprint` and puts it
+  back after, and the dark tokens and the `dark:` variant sit in `@media not print` in app.css. A new dark token block needs the same wrapper.
+- **Logo in dark mode**: `x-ui.brand` shows `mark-dark.webp` (green → `#34c08e`, gold untouched), made by `php scripts/logo-dark.php`; a new image
+  logo needs one too. Avatars (`x-ui.avatar`) are white in dark mode.
 - Admin tables on phones: status and actions go under the title (`admin/courses/_actions`, `admin/books/_actions`), never off to the right.
 
 - **Student dashboard order**: welcome → "আজ" → notices, review, feedback, action items → app / notification / email cards → figures.
