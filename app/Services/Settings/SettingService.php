@@ -112,6 +112,7 @@ class SettingService
         'feature_pwa' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_help' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_games' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
+        'feature_live_classes' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_push' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_prayer_reminders' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_email_prompt' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
@@ -193,6 +194,13 @@ class SettingService
         'r2_bucket_bytes' => ['default' => null, 'type' => 'integer', 'group' => 'r2'],
         'r2_bucket_objects' => ['default' => null, 'type' => 'integer', 'group' => 'r2'],
         'r2_cors_ok' => ['default' => false, 'type' => 'boolean', 'group' => 'r2'],
+
+        // The site's own live audio (Cloudflare Realtime, owner 2026-12-24). The app secret is encrypted and write-only.
+        'rtc_app_id' => ['default' => '', 'type' => 'string', 'group' => 'rtc'],
+        'rtc_app_secret' => ['default' => '', 'type' => 'secret', 'group' => 'rtc'],
+        // Recording a live audio class: ticked on a new class or not, and the quality (LiveRecordingService::KBPS).
+        'rtc_record_default' => ['default' => true, 'type' => 'boolean', 'group' => 'rtc'],
+        'rtc_record_kbps' => ['default' => 48, 'type' => 'integer', 'group' => 'rtc'],
     ];
 
     /** Typed value for a key, falling back to the registered default. */

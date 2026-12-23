@@ -84,9 +84,10 @@ class AudioStorageService
     /**
      * Step 1: reserve a key and hand back a signed upload URL.
      *
+     * @param  array{live_class_id?: int, recorded_at?: \DateTimeInterface}  $recording  set for a recording of a live class
      * @return array{file: MediaFile, url: string, headers: array<string, string>}
      */
-    public function begin(User $by, string $filename, int $size, ?int $durationSeconds): array
+    public function begin(User $by, string $filename, int $size, ?int $durationSeconds, array $recording = []): array
     {
         if (! $this->configured()) {
             throw ValidationException::withMessages(['file' => __('media.not_configured')]);
@@ -100,7 +101,8 @@ class AudioStorageService
         if ($size <= 0) {
             throw ValidationException::withMessages(['file' => __('media.empty_file')]);
         }
-        if ($size > $this->maxFileBytes()) {
+        // A recording is as long as the class was; only the free space limits it.
+        if (! $recording && $size > $this->maxFileBytes()) {
             throw ValidationException::withMessages(['file' => __('media.too_big', ['max' => MediaFile::formatBytes($this->maxFileBytes())])]);
         }
         if ($this->usedBytes() + $size > $this->quotaBytes()) {
@@ -120,6 +122,7 @@ class AudioStorageService
             'duration_seconds' => $durationSeconds && $durationSeconds > 0 ? min($durationSeconds, 86400) : null,
             'status' => MediaFile::STATUS_PENDING,
             'uploaded_by' => $by->getKey(),
+            ...$recording,
         ]);
 
         $signed = $this->bucket()->presignUpload($key, $type, self::UPLOAD_MINUTES);

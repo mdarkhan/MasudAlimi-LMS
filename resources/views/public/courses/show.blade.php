@@ -7,6 +7,7 @@
     $introCut = $intro !== trim((string) $course->description);
     $classLink = fn ($lesson) => match (true) {
         $access === 'student' => route('student.courses.show', $lesson->slug),
+        $lesson->activeLive()?->audience === 'public' => route('live.show', $lesson->activeLive()),
         $freeIds->has($lesson->id) => route('courses.lesson', [$course, $lesson]),
         default => null,
     };
@@ -107,6 +108,7 @@
                                     </span>
                                     <span class="min-w-0 flex-1">
                                         <span class="block font-semibold truncate {{ $href ? 'text-ink' : 'text-muted' }}">{{ $lesson->title }}</span>
+                                        @if ($live = $lesson->activeLive())<span class="mt-1 block">@include('live._state', ['class' => $live])</span>@endif
                                         @if ($lesson->date_label || $lesson->duration_label)
                                             <span class="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted">
                                                 @if ($lesson->date_label)<span class="flex items-center gap-1"><x-ui.icon name="calendar" class="w-3.5 h-3.5" />{{ $lesson->date_label }}</span>@endif

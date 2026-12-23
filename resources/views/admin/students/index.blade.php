@@ -99,7 +99,7 @@
                             <option value="suspended">{{ __('students.status_suspended') }}</option>
                             <option value="archived">{{ __('students.status_archived') }}</option>
                         </x-ui.select>
-                        <x-ui.button type="submit" size="sm" onclick="return confirm(@js(__('students.confirm_bulk_status')))">{{ __('students.apply_bulk') }}</x-ui.button>
+                        <x-ui.button type="submit" size="sm" data-message="{{ __('students.confirm_bulk_status') }}" @click.prevent="$dispatch('app-confirm', { message: $el.dataset.message, form: $el.form })">{{ __('students.apply_bulk') }}</x-ui.button>
                     @endif
                     @if ($canUpdate)
                         <span class="flex items-center gap-1.5 {{ $canBulkStatus ? 'sm:border-l sm:border-line sm:pl-3' : '' }}">

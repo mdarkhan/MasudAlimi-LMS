@@ -9,6 +9,15 @@ return [
 
     // What each logged action is called on the audit page (AuditLog::actionLabel). A new action needs a name in both files.
     'actions' => [
+        'live_class' => [
+            'created' => 'Live class created',
+            'updated' => 'Live class changed',
+            'cancelled' => 'Live class cancelled',
+            'ended' => 'Live class ended',
+            'deleted' => 'Live class deleted',
+            'recording_published' => 'Live class recording published',
+            'recording_deleted' => 'Live class recording deleted',
+        ],
         'account' => [
             'gender_set' => 'Own avatar chosen',
             'recovery_email_set' => 'Recovery email added',
@@ -173,6 +182,7 @@ return [
             'calendar_updated' => 'Calendar settings changed',
             'features_updated' => 'Features switched on/off',
             'general_updated' => 'General settings changed',
+            'live_audio_updated' => 'Live audio setup changed',
             'mail_tested' => 'Email tested',
             'mail_updated' => 'Email setup changed',
             'metal_prices_synced' => 'Gold and silver prices updated',
@@ -223,6 +233,7 @@ return [
         'Faq' => 'FAQ',
         'FaqSection' => 'FAQ section',
         'FeedbackForm' => 'Feedback form',
+        'LiveClass' => 'Live class',
         'Lesson' => 'Class',
         'MediaFile' => 'Audio file',
         'Message' => 'Message',

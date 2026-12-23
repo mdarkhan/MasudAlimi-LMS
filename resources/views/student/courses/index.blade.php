@@ -81,7 +81,9 @@
                     <div class="flex items-center justify-between mb-3">
                         <div class="flex items-center gap-1.5 min-w-0">
                             <x-ui.badge color="neutral">{{ $lesson->course->title }}</x-ui.badge>
-                            @if ($lesson->video_url)
+                            @if ($live = $lesson->activeLive())
+                                @include('live._state', ['class' => $live])
+                            @elseif ($lesson->video_url)
                                 <x-ui.badge color="brand"><x-ui.icon name="video" class="w-3 h-3" /></x-ui.badge>
                             @endif
                         </div>

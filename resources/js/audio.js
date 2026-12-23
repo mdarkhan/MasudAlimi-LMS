@@ -225,7 +225,7 @@ Alpine.data('audioPlayer', (cfg) => ({
         if (saved > 5) this.resumeAt = saved;
         this.rate = parseFloat(localStorage.getItem('audio-rate') || '1') || 1;
 
-        a.addEventListener('loadedmetadata', () => { this.duration = a.duration || this.duration; this.ready = true; });
+        a.addEventListener('loadedmetadata', () => { if (isFinite(a.duration)) this.duration = a.duration || this.duration; this.ready = true; });
         a.addEventListener('timeupdate', () => {
             this.current = a.currentTime;
             // Heard 90 %: the lesson page marks it "done listening" (once per page).

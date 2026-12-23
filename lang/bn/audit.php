@@ -9,6 +9,15 @@ return [
 
     // What each logged action is called on the audit page (AuditLog::actionLabel). A new action needs a name in both files.
     'actions' => [
+        'live_class' => [
+            'created' => 'লাইভ ক্লাস তৈরি',
+            'updated' => 'লাইভ ক্লাস পরিবর্তন',
+            'cancelled' => 'লাইভ ক্লাস বাতিল',
+            'ended' => 'লাইভ ক্লাস শেষ করা',
+            'deleted' => 'লাইভ ক্লাস মুছে ফেলা',
+            'recording_published' => 'লাইভ ক্লাসের রেকর্ডিং প্রকাশ',
+            'recording_deleted' => 'লাইভ ক্লাসের রেকর্ডিং মুছে ফেলা',
+        ],
         'account' => [
             'gender_set' => 'নিজের ছবি (নারী/পুরুষ) নির্বাচন',
             'recovery_email_set' => 'রিকভারি ইমেইল যোগ',
@@ -173,6 +182,7 @@ return [
             'calendar_updated' => 'ক্যালেন্ডারের সেটিংস পরিবর্তন',
             'features_updated' => 'ফিচার চালু/বন্ধ',
             'general_updated' => 'সাধারণ সেটিংস পরিবর্তন',
+            'live_audio_updated' => 'লাইভ অডিও সেটআপ পরিবর্তন',
             'mail_tested' => 'ইমেইল পরীক্ষা',
             'mail_updated' => 'ইমেইল সেটআপ পরিবর্তন',
             'metal_prices_synced' => 'সোনা-রুপার দাম হালনাগাদ',
@@ -223,6 +233,7 @@ return [
         'Faq' => 'প্রশ্নোত্তর',
         'FaqSection' => 'প্রশ্নোত্তরের বিভাগ',
         'FeedbackForm' => 'ফিডব্যাক ফর্ম',
+        'LiveClass' => 'লাইভ ক্লাস',
         'Lesson' => 'ক্লাস',
         'MediaFile' => 'অডিও ফাইল',
         'Message' => 'মেসেজ',

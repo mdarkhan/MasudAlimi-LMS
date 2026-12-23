@@ -10,6 +10,10 @@
         ['label' => __('nav.lessons'), 'group' => 'academic', 'href' => route('admin.lessons.index'), 'icon' => 'lessons', 'active' => request()->routeIs('admin.lessons.*')],
     ];
 
+    if (\App\Support\Features::on('live_classes') && $user?->hasPermission('lessons.manage')) {
+        $nav[] = ['label' => __('nav.live_classes'), 'group' => 'academic', 'href' => route('admin.live-classes.index'), 'icon' => 'video', 'active' => request()->routeIs('admin.live-classes.*')];
+    }
+
     // Students' name/guardian correction requests waiting for a decision.
     if ($user?->hasPermission('students.update')) {
         $pendingRequests = app(\App\Services\Profile\ProfileChangeService::class)->pendingCount();

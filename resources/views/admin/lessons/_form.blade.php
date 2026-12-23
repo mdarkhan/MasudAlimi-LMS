@@ -6,9 +6,14 @@
     if (empty($resourceRows)) {
         $resourceRows = [['label' => '', 'url' => '', 'kind' => 'link']];
     }
+    // A class is recorded, or held live (owner 2026-12-24). $live = its live class still to come or on now.
+    $liveOn = \App\Support\Features::on('live_classes');
+    $live = isset($lesson) ? $lesson->activeLive() : null;
+    $wasLive = $liveOn && ! $live && isset($lesson) && $lesson->liveClass?->stateAt() === \App\Models\LiveClass::ENDED ? $lesson->liveClass : null;
+    $classType = $liveOn ? old('class_type', $live ? 'live' : 'recorded') : 'recorded';
 @endphp
 
-<div class="grid gap-6 lg:grid-cols-3">
+<div class="grid gap-6 lg:grid-cols-3" x-data="{ type: @js($classType) }">
     <div class="lg:col-span-2 space-y-5">
         <x-ui.card>
             <div class="space-y-5">
@@ -31,7 +36,22 @@
             </div>
         </x-ui.card>
 
-        @include('admin.lessons._audio')
+        @if ($liveOn)
+            <x-ui.card>
+                <h3 class="font-bold text-ink mb-3">{{ __('live.type') }}</h3>
+                <input type="hidden" name="class_type" value="{{ $classType }}" :value="type">
+                <div class="segmented flex w-full">
+                    @foreach (['recorded', 'live'] as $t)
+                        <button type="button" @click="type = '{{ $t }}'" :aria-current="type === '{{ $t }}' ? 'true' : 'false'" class="segmented-item flex-1 !text-sm py-1.5">{{ __('live.type_'.$t) }}</button>
+                    @endforeach
+                </div>
+                <p class="mt-3 text-sm text-muted" x-show="type === 'recorded'" @if ($classType === 'live') x-cloak @endif>{{ $wasLive ? __('live.was_live', ['date' => dt_label($wasLive->starts_at)]) : __('live.type_recorded_hint') }}</p>
+                <p class="mt-3 text-sm text-muted" x-show="type === 'live'" @if ($classType !== 'live') x-cloak @endif>{{ __('live.type_live_hint') }}</p>
+                @if ($live)<x-ui.alert type="warning" class="mt-3" x-show="type === 'recorded'" x-cloak>{{ __('live.to_recorded_warning') }}</x-ui.alert>@endif
+            </x-ui.card>
+            <div x-show="type === 'live'" @if ($classType !== 'live') x-cloak @endif>@include('admin.lessons._live')</div>
+        @endif
+        <div x-show="type === 'recorded'" @if ($classType === 'live') x-cloak @endif>@include('admin.lessons._audio')</div>
 
         {{-- Resources --}}
         <x-ui.card x-data="{ rows: {{ Illuminate\Support\Js::from($resourceRows) }} }">
@@ -67,6 +87,7 @@
         <x-ui.card>
             <h3 class="font-bold text-ink mb-4">{{ __('lessons.info') }}</h3>
             <div class="space-y-4">
+                <div x-show="type === 'recorded'" @if ($classType === 'live') x-cloak @endif class="space-y-4">
                 <x-ui.field :label="__('lessons.date')" name="held_on" :hint="__('lessons.date_hint')">
                     <x-ui.input name="held_on" type="date" :value="old('held_on', optional($lesson->held_on ?? null)->format('Y-m-d'))" />
                 </x-ui.field>
@@ -81,6 +102,7 @@
                 <x-ui.field :label="__('lessons.video_url')" name="video_url" :hint="__('lessons.video_url_hint')">
                     <x-ui.input name="video_url" :value="old('video_url', $lesson->video_url ?? '')" placeholder="https://www.youtube.com/watch?v=..." />
                 </x-ui.field>
+                </div>
                 <label class="flex items-center gap-2 text-sm text-ink pt-1">
                     <input type="checkbox" name="is_published" value="1" @checked(old('is_published', $lesson->is_published ?? true)) class="rounded border-line text-brand focus:ring-brand">
                     {{ __('admin.published') }}

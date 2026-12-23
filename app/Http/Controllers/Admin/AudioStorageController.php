@@ -27,7 +27,7 @@ class AudioStorageController extends Controller
         private readonly AuditLogger $audit,
     ) {}
 
-    public function index(): View
+    public function index(LiveAudioSettingController $live): View
     {
         return view('admin.audio-storage', [
             'values' => collect(self::KEYS)->mapWithKeys(fn ($k) => [$k => $this->settings->get($k)])->all(),
@@ -36,6 +36,7 @@ class AudioStorageController extends Controller
             'corsOk' => (bool) $this->settings->get('r2_cors_ok'),
             'stats' => $this->storage->stats(),
             'origins' => $this->origins(),
+            'live' => $live->data($this->storage),
         ]);
     }
 

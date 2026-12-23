@@ -95,11 +95,7 @@ class ExamNotificationService
             ->where('status', User::STATUS_ACTIVE)
             // Self sign-ups hear about a course's exams only once enrolled in that course — and everyone, for a
             // course that uses registration (User::canAccessCourse).
-            ->when($quiz->course_id !== null, fn (Builder $q) => $q->where(fn (Builder $w) => $w
-                ->when(! in_array((int) $quiz->course_id, \App\Models\Course::gatedIds(), true),
-                    fn (Builder $open) => $open->where('course_access', '!=', User::ACCESS_ENROLLMENT),
-                    fn (Builder $none) => $none->whereRaw('0 = 1'))
-                ->orWhereHas('enrolledCourses', fn ($c) => $c->whereKey($quiz->course_id))))
+            ->when($quiz->course_id !== null, fn (Builder $q) => $q->mayTakeCourse((int) $quiz->course_id))
             ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('notification_deliveries as d')
                 ->whereColumn('d.user_id', 'users.id')->where('d.quiz_id', $quiz->getKey())->where('d.kind', $kind))
             ->when($kind === 'exam_closing', fn (Builder $q) => $q->whereDoesntHave('quizAttempts', fn ($a) => $a

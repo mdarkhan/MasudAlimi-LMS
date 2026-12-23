@@ -1,5 +1,8 @@
 <x-layout.admin :title="__('lessons.edit_lesson')" :heading="__('lessons.edit_lesson')">
     <x-ui.breadcrumbs :items="[__('nav.lessons') => route('admin.lessons.index'), $lesson->title => null]" class="mb-5" />
+    @if (\App\Support\Features::on('live_classes') && $lesson->liveClass?->isRecorded() && $lesson->liveClass->stateAt() === \App\Models\LiveClass::ENDED)
+        <div class="mb-6">@include('admin.live-classes._recordings', ['class' => $lesson->liveClass, 'auto' => true])</div>
+    @endif
     <form method="POST" action="{{ route('admin.lessons.update', $lesson) }}">
         @csrf @method('PUT')
         @include('admin.lessons._form')

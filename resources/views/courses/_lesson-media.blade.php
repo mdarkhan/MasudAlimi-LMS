@@ -1,5 +1,16 @@
 {{-- A lesson's video / audio (shared by the student lesson page and the public free-class page).
      Needs $lesson (with course + audioFile) and $audioUrl (R2 or direct link, or null). --}}
+{{-- Held live (owner 2026-12-24): countdown, then the live class itself. A free class's visitor without access to the course sees
+     it only when it is open to everyone. --}}
+@if ($live = $lesson->activeLive())
+    @php $mine = auth()->user()?->isStudent() && auth()->user()->canAccessCourse($lesson->course_id); @endphp
+    <div class="mt-5 flex flex-wrap items-center gap-2 text-sm text-muted">@include('live._state', ['class' => $live]) {{ dt_label($live->starts_at) }}</div>
+    @if ($mine || $live->audience === \App\Models\LiveClass::AUDIENCE_PUBLIC)
+        @include('live._player', ['class' => $live, 'joinUrl' => $mine ? route('student.live.join', $live) : null])
+    @else
+        <p class="mt-4 rounded-2xl border border-line bg-surface-raised p-5 text-center text-sm font-semibold text-ink">{{ __('live.students_only') }}</p>
+    @endif
+@endif
 {{-- Video (YouTube) --}}
 @if ($lesson->youtubeEmbedUrl())
     <div class="mt-5 rounded-2xl overflow-hidden border border-line shadow-sm bg-black">

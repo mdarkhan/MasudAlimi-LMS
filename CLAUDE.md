@@ -940,6 +940,57 @@ Pick the course, drop audio files and/or paste YouTube links (≤60 at a time), 
 - New classes are drafts unless "publish as soon as uploaded" is ticked; drafts of a chosen course are published in one click on the class list.
 - Video files are never stored (space): YouTube links only; titles come from YouTube's public oEmbed address, fetched by the server.
 
+## Live classes (owner 2026-12-23)
+
+Admin → লাইভ ক্লাস (`admin.live-classes.*`, `perm:lessons.manage`), student `/live-classes`, public `/live/{id}`, feature switch `live_classes`.
+A class is `mode` **link** (Google Meet, Zoom, YouTube Live) or **audio** (our own, below). This site keeps only the schedule and the link; no
+sound or picture is stored or proxied by our server, and there is no meeting or YouTube API (a stream is started in YouTube, its link pasted here).
+
+- **`LiveClassService` is the only writer** of `live_classes`; `LiveClassNotificationService` of `live_class_deliveries`.
+- **State follows the server clock** (`LiveClass::stateAt()`), no cron: joining opens 10 min before the start and stays open until `closes_at`, or
+  until staff press "ক্লাস শেষ". `scopeCurrent` / `scopeOpenAt` are the same rule in SQL — change them together.
+- **Length (owner 2026-12-24)**: `ends_at` null = no time limit (minutes left empty). With minutes, `may_run_over` (default on) lets the ustaz go past them;
+  off = an audio class ends at that minute, and the studio warns in the last 5 minutes with a "let it go on" button (`extend`). `closes_at` is derived on
+  save (`plannedClose()`: no length = start + 5 h, sharp = the end, else end + 30 min); while on air each beat moves it to now + 30 min (`keepOpen()`),
+  never past start + 5 h (`LiveBroadcastService::MAX_HOURS`, owner: a forgotten page stops there; the page stops itself too, even offline). Never write `closes_at` by hand.
+- **The Meet / Zoom link is never printed in a student page, notification, email or the audit log** (a Zoom link carries its passcode). Only
+  `student.live.join` gives it, after checking access and time. YouTube plays on our own page; afterwards the same video is the recording.
+- **Who it is for**: `course` (whoever may take the course — `User::scopeMayTakeCourse`, the query form of `canAccessCourse`, also used by the exam
+  notices), `students`, or `public`. `LiveClass::scopeVisibleTo` and `audienceQuery()` are the only two definitions. A public class is YouTube
+  or our own audio, never a Meet / Zoom room.
+- Links are checked (`LiveClass::linkError()`, used by both forms): https; no `meet.google.com/new` (everyone would get a different meeting); a YouTube video, not a channel.
+  A link may be added later; staff get one bell half an hour before a class that has none.
+- Weekly repeat = separate rows sharing `series_id` (at most 60); edit and cancel can cover the later ones, each keeping its own date.
+- **Reminders** `live:notify` (every minute, before `push:send`): within the last hour, and again when joining opens and there is a link (bell + push,
+  one refreshed row); one email per class (template `live.reminder`), 40 a run. Moving a class clears its deliveries and tells students; cancelling tells them.
+- Free limits (checked 2026-12): Meet 60 min / 100 people, Zoom 40 min / 100 people; the form warns above them, and the same button joins again.
+- **A course's class (lesson) can be live (owner 2026-12-24, mandatory)**: the lesson form has রেকর্ডেড | লাইভ, live has অডিও | ভিডিও, start time, minutes
+  and who may join (the course's students, or anyone without an account). It saves a `live_classes` row with `lesson_id` through
+  `LiveClassService::syncLesson()` and is edited only from the lesson form. `course_id` stays set even when public: only that course's students are
+  reminded. A draft lesson hides its live class everywhere (`scopeReleased`). Switching to recorded cancels a coming live class and tells students; an
+  existing recording is never touched by going live. A finished YouTube live is the lesson's video when it has none (`Lesson::youtubeVideoId()`, needs
+  `liveClass` loaded). `Lesson::activeLive()` = the live class to show; `live/_player` is the shared player. Pages without `class_type` leave it alone.
+- **Wording (owner 2026-12-24)**: short, formal, professional Bengali; never describe the mechanism ("press the button and the microphone turns on").
+- **Our own live audio = Cloudflare Realtime SFU** (`RealtimeSfu`, 1,000 GB / month free, then $0.05 / GB; ~30 MB per listener-hour). Keys: super admin → **অডিও স্টোরেজ**, section "লাইভ অডিও ও
+  রেকর্ডিং" (`admin/_live-audio`, one page for both setups, owner 2026-12-24; `rtc_app_id`, `rtc_app_secret` = `secret` setting, encrypted, write-only, never audited). The browser talks to Cloudflare by WebRTC;
+  our server only passes the SDP. **SDP must end with a line break — Laravel's TrimStrings removes it, `RealtimeSfu::whole()` puts it back.**
+  - The ustaz speaks from `admin.live-classes.studio` (the only page whose Permissions-Policy allows the microphone). `LiveBroadcastService` is the only
+    writer of `broadcast_*`: one tab holds the key, a second must take over on purpose; a beat every 20 s, on air = seen within 70 s; on air keeps the class
+    open past its end (see Length); PHP `onAir()` / `canJoin()` and the scopes `onAirAt` / `joinableAt` are one rule in two forms.
+  - Listeners (`LiveListenController`, `liveAudio` in live.js) need no account anywhere else, and none here for a public class. They get a sealed ticket, never a
+    Cloudflare session id. Nothing about them is stored. A lost connection mends itself on both sides.
+  - No TURN server: a very strict office network may block it.
+  - **Recording (owner 2026-12-24)**: Cloudflare keeps nothing, so the ustaz's own browser records (`live-recorder.js`: MediaRecorder → IndexedDB pieces every
+    4 s, so a refresh or crash loses seconds at most). After the class **nothing is sent until the ustaz presses "আপলোড করুন"; "মুছে ফেলুন" (not "বাতিল": the warning's own way back is called that) warns, then deletes it from the
+    device for good** (owner 2026-12-24). The takes are joined into one normal .m4a (`m4a.js`, tested by `npm test`; a browser
+    without AAC gives webm) and PUT straight to R2; the local copy goes only once the server has seen the file. Only audio classes of a course's class
+    (`lesson_id`), with `live_classes.record` on; default and quality (`rtc_record_default`, `rtc_record_kbps` 32–128, default 48 AAC-LC mono ≈ 22 MB an hour,
+    chosen for the 10 GB of free storage) in the same section. The size limit of ordinary uploads does not apply to recordings, the quota does. Needs the R2 audio storage. `LiveRecordingService` publishes / deletes: a recording (`media_files.live_class_id`) is heard by staff
+    first and **reaches students only when published**; publishing replaces the class's old audio (an upload is deleted, another recording is kept).
+  - **The screen stays on while on air** (`stayAwake()`, Screen Wake Lock, asked again whenever it is lost; a red line when the device refuses). A web page
+    cannot stop the power button, and with the screen off iPhones may cut its microphone, so never promise recording with the screen off.
+  - Local test without Cloudflare: `REALTIME_URL` points the server at another address.
+
 ## Security updates (owner decision 2026-12-08)
 
 Three layers that REPORT security problems; none of them updates or deploys on its own (an update that breaks

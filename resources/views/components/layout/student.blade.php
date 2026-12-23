@@ -28,6 +28,11 @@
         ['label' => __('nav.profile'), 'group' => 'account', 'href' => route('student.profile.edit'), 'icon' => 'profile', 'active' => request()->routeIs('student.profile.*')],
     ];
 
+    if (\App\Support\Features::on('live_classes')) {
+        // The badge says a class can be joined right now.
+        $openLive = auth()->check() ? app(\App\Services\Live\LiveClassService::class)->openCountFor(auth()->user()) : 0;
+        $nav[] = ['label' => __('nav.live_classes'), 'group' => 'learning', 'href' => route('student.live.index'), 'icon' => 'video', 'active' => request()->routeIs('student.live.*'), 'badge' => $openLive ?: null];
+    }
     if (\App\Support\Features::on('review')) {
         $nav[] = ['label' => __('nav.review'), 'group' => 'learning', 'href' => route('student.review.index'), 'icon' => 'practice', 'active' => request()->routeIs('student.review.*')];
     }

@@ -26,6 +26,7 @@ final class Features
         'announcements' => 'megaphone',
         'help' => 'sparkles',
         'games' => 'game',
+        'live_classes' => 'video',
         'monthly_report' => 'document',
         'two_factor' => 'shield',
         'backups' => 'archive',

@@ -124,7 +124,7 @@ class InterfacePolishTest extends TestCase
         foreach ([
             'admin.notices.index', 'admin.payment-accounts.index', 'admin.mail-templates.index', 'admin.books.create', 'admin.courses.create',
             'admin.lessons.create', 'admin.quizzes.index', 'admin.students.index', 'admin.students.create', 'admin.points.index',
-            'admin.points.bulk.form', 'admin.results.index', 'admin.posts.index', 'admin.zakat.edit',
+            'admin.points.bulk.form', 'admin.results.index', 'admin.posts.index', 'admin.zakat.edit', 'admin.live-classes.create', 'admin.live-classes.index',
         ] as $route) {
             $x = $this->page(route($route));
             $ids = [];
@@ -170,6 +170,14 @@ class InterfacePolishTest extends TestCase
             $css = preg_replace('~/\*.*?\*/~s', '', (string) file_get_contents($file));
             $css = preg_replace('/@media not print (\{(?:[^{}]++|(?1))*\})/', '', $css);
             $this->assertDoesNotMatchRegularExpression('/^[^\n@]*\.dark\b[^\n;]*[{,]\s*$|\.dark\b[^{};\n]*\{/m', $css, $file);
+        }
+    }
+
+    /** Blade does not compile @js() inside a component tag's attributes: the button then silently does nothing. Use a data-… attribute. */
+    public function test_no_component_tag_carries_js_in_its_attributes(): void
+    {
+        foreach (\Illuminate\Support\Facades\File::allFiles(resource_path('views')) as $file) {
+            $this->assertDoesNotMatchRegularExpression('/<x-[\w.:-]+(?=[\s>])(?:[^>"\']|"[^"]*"|\'[^\']*\')*?"[^"]*@js\(/', $file->getContents(), $file->getRelativePathname());
         }
     }
 }

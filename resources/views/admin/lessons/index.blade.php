@@ -36,6 +36,7 @@
                     <td class="px-4 py-3">
                         <p class="font-semibold text-ink">{{ $lesson->title }}</p>
                         <div class="flex items-center gap-2 mt-0.5">
+                            @if ($live = $lesson->activeLive())@include('live._state', ['class' => $live])<span class="text-xs text-muted">{{ dt_label($live->starts_at) }}</span>@endif
                             @if ($lesson->video_url)<span class="text-xs text-muted flex items-center gap-0.5"><x-ui.icon name="video" class="w-3 h-3" /> {{ __('lessons.video_url') }}</span>@endif
                             @if ($lesson->embedUrl() || $lesson->media_provider === 'r2')<span class="text-xs text-muted flex items-center gap-0.5"><x-ui.icon name="volume" class="w-3 h-3" /> {{ __('lessons.audio') }}</span>@endif
                         </div>
@@ -50,6 +51,7 @@
                                 @csrf @method('PUT')
                                 <button class="tap text-xs font-semibold text-muted hover:text-brand">{{ $lesson->is_published ? __('admin.unpublish') : __('admin.publish') }}</button>
                             </form>
+                            @if ($live?->isAudio())<a href="{{ route('admin.live-classes.studio', $live) }}" class="row-action is-main">{{ __('live.go_studio') }}</a>@endif
                             <a href="{{ route('admin.lessons.edit', $lesson) }}" class="tap text-brand font-semibold hover:underline text-sm">{{ __('ui.edit') }}</a>
                         </div>
                     </td>

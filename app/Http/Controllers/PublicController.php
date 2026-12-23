@@ -61,6 +61,7 @@ class PublicController extends Controller
             'hero' => $this->heroText(),
             'telegramUrl' => $this->settings->get('telegram_url'),
             'upcomingQuiz' => $this->nextOfficialQuiz(),
+            'liveClass' => \App\Support\Features::on('live_classes') ? app(\App\Services\Live\LiveClassService::class)->nextPublic() : null,
             'notices' => Notice::query()
                 ->activeAt()
                 ->forAudience(Notice::AUDIENCE_PUBLIC)

@@ -10,6 +10,7 @@ use App\Models\MediaFile;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Import\BengaliText;
+use App\Services\Live\LiveClassService;
 use App\Services\Media\AudioStorageService;
 use App\Services\Settings\SettingService;
 use App\Support\PerPage;
@@ -26,6 +27,7 @@ class LessonController extends Controller
         private readonly AuditLogger $audit,
         private readonly AudioStorageService $audioStorage,
         private readonly SettingService $settings,
+        private readonly LiveClassService $live,
     ) {}
 
     public function index(Request $request): View
@@ -34,7 +36,7 @@ class LessonController extends Controller
 
         $sort = TableSort::from($request, ['default', 'title', 'course', 'date', 'views', 'status'], 'default');
         $all = Lesson::query()
-            ->with('course')
+            ->with(['course', 'liveClass'])
             ->withCount(['resources', 'views'])
             ->when($courseFilter, fn ($q) => $q->whereHas('course', fn ($c) => $c->where('slug', $courseFilter)))
             ->orderBy('course_id')
@@ -65,6 +67,7 @@ class LessonController extends Controller
     {
         return view('admin.lessons.create', [
             'courses' => Course::query()->orderBy('sort_order')->get(),
+            ...$this->liveContext(),
             'audio' => $this->audioContext(null),
         ]);
     }
@@ -72,7 +75,7 @@ class LessonController extends Controller
     public function store(LessonRequest $request): RedirectResponse
     {
         $lesson = DB::transaction(function () use ($request) {
-            $data = $request->validated();
+            $data = $this->withLiveDate($request);
 
             $lesson = Lesson::query()->create([
                 'course_id' => $data['course_id'],
@@ -97,6 +100,9 @@ class LessonController extends Controller
 
             return $lesson;
         });
+        if ($request->saysClassType()) {
+            $this->live->syncLesson($lesson, $request->liveData(), $request->user());
+        }
 
         $this->audit->log('lesson.created', $lesson, after: $lesson->only(['slug', 'title', 'is_published']));
 
@@ -105,11 +111,12 @@ class LessonController extends Controller
 
     public function edit(Lesson $lesson): View
     {
-        $lesson->load('resources', 'audioFile');
+        $lesson->load('resources', 'audioFile', 'liveClass');
 
         return view('admin.lessons.edit', [
             'lesson' => $lesson,
             'courses' => Course::query()->orderBy('sort_order')->get(),
+            ...$this->liveContext(),
             'audio' => $this->audioContext($lesson),
         ]);
     }
@@ -120,7 +127,7 @@ class LessonController extends Controller
         $oldAudio = $lesson->audioFile;
 
         DB::transaction(function () use ($request, $lesson) {
-            $data = $request->validated();
+            $data = $this->withLiveDate($request);
 
             $lesson->fill([
                 'course_id' => $data['course_id'],
@@ -131,14 +138,18 @@ class LessonController extends Controller
                 'date_label' => BengaliText::formatDateLabel($data['held_on'] ?? null),
                 'duration_minutes' => $data['duration_minutes'] ?? null,
                 'duration_label' => $data['duration_label'] ?? null,
-                ...$this->mediaFields($data),
-                'video_url' => $data['video_url'] ?? null,
+                // Switched to live: a recording it already has stays with it.
+                ...($request->isLive() ? [] : [...$this->mediaFields($data), 'video_url' => $data['video_url'] ?? null]),
                 'is_published' => $request->boolean('is_published'),
                 'sort_order' => (int) ($data['sort_order'] ?? $lesson->sort_order),
             ])->save();
 
             $this->syncResources($lesson, $request->input('resources', []));
         });
+
+        if ($request->saysClassType()) {
+            $this->live->syncLesson($lesson, $request->liveData(), $request->user());
+        }
 
         // A replaced or removed upload frees its space in the bucket (kept if another lesson uses it).
         if ($oldAudio && $oldAudio->getKey() !== $lesson->audio_file_id) {
@@ -157,6 +168,7 @@ class LessonController extends Controller
     {
         $this->audit->log('lesson.deleted', $lesson, before: $lesson->only(['slug', 'title']));
         $audio = $lesson->audioFile;
+        $this->live->forgetLesson($lesson);
         $lesson->delete();   // resources cascade
 
         if ($audio) {
@@ -173,6 +185,20 @@ class LessonController extends Controller
         $this->audit->log('lesson.updated', $lesson, after: ['is_published' => $lesson->is_published]);
 
         return back()->with('success', $lesson->is_published ? 'ক্লাস প্রকাশ করা হয়েছে।' : 'ক্লাস আড়াল করা হয়েছে।');
+    }
+
+    /** A live class is held on the day it goes live, so that date is not asked for twice. */
+    private function withLiveDate(LessonRequest $request): array
+    {
+        $data = $request->validated();
+        if ($live = $request->liveData()) {
+            $data['held_on'] = $live['starts_at']->format('Y-m-d');
+            $data['duration_minutes'] = $live['duration'];
+            // Content, always Bengali. No fixed length = nothing to say until the recording gives the real one.
+            $data['duration_label'] = $live['duration'] === null ? null : strtr((string) $live['duration'], ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯']).' মিনিট';
+        }
+
+        return $data;
     }
 
     /**
@@ -221,6 +247,16 @@ class LessonController extends Controller
             'media_url' => $url,
             'media_file_id' => $this->driveFileId($url),
             'audio_file_id' => null,
+        ];
+    }
+
+    /** What the form's live part needs. @return array<string, mixed> */
+    private function liveContext(): array
+    {
+        return [
+            'liveReady' => app(\App\Services\Live\RealtimeSfu::class)->configured(),
+            'recordReady' => $this->audioStorage->configured(),
+            'recordDefault' => app(\App\Services\Live\LiveRecordingService::class)->byDefault(),
         ];
     }
 

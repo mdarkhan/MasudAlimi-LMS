@@ -36,6 +36,16 @@ Route::post('locale', [LocaleController::class, 'update'])->middleware('throttle
 /*
  * Public knowledge platform (Phase 9) — no login required.
  */
+// A live class open to everyone: YouTube, or our own live audio (owner 2026-12-23 / 24).
+Route::get('live/{liveClass}', [\App\Http\Controllers\LiveClassController::class, 'show'])->whereNumber('liveClass')->middleware('feature:live_classes')->name('live.show');
+// Hearing live audio: guests on a public class, students on theirs (LiveListenController checks). Generous limits,
+// because a whole class may sit behind one internet connection.
+Route::middleware('feature:live_classes')->controller(\App\Http\Controllers\LiveListenController::class)->group(function () {
+    Route::get('live/{liveClass}/status', 'status')->whereNumber('liveClass')->middleware('throttle:1200,1')->name('live.status');
+    Route::post('live/{liveClass}/listen', 'listen')->whereNumber('liveClass')->middleware('throttle:300,1')->name('live.listen');
+    Route::put('live/{liveClass}/listen', 'answer')->whereNumber('liveClass')->middleware('throttle:300,1')->name('live.answer');
+});
+
 Route::get('articles', [BlogController::class, 'index'])->name('blog.index');
 Route::get('articles/{post:slug}', [BlogController::class, 'show'])->name('blog.show');
 
@@ -181,6 +191,12 @@ Route::middleware(['auth', 'account.active', 'password.changed'])->group(functio
  */
 Route::middleware(['auth', 'account.active', 'password.changed', 'role:student'])->group(function () {
     Route::get('dashboard', [Student\DashboardController::class, 'index'])->name('student.dashboard');
+    // Live classes on Google Meet / Zoom / YouTube (owner 2026-12-23). `join` checks access and time, then opens the real link.
+    Route::middleware('feature:live_classes')->group(function () {
+        Route::get('live-classes', [Student\LiveClassController::class, 'index'])->name('student.live.index');
+        Route::get('live-classes/{liveClass}', [Student\LiveClassController::class, 'show'])->whereNumber('liveClass')->name('student.live.show');
+        Route::get('live-classes/{liveClass}/join', [Student\LiveClassController::class, 'join'])->whereNumber('liveClass')->name('student.live.join');
+    });
     Route::get('announcements', [Student\AnnouncementController::class, 'index'])->middleware('feature:announcements')->name('student.announcements.index');
     // Add / change the email: a code to the new address, saved only when typed back.
     Route::post('email/send', [Student\EmailController::class, 'send'])->middleware('throttle:6,10')->name('student.email.send');
@@ -351,6 +367,19 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         Route::post('lessons/bulk/publish', [Admin\BulkLessonController::class, 'publish'])->name('lessons.bulk.publish');
         Route::put('lessons/{lesson}/publish', [Admin\LessonController::class, 'togglePublish'])->name('lessons.publish');
         Route::resource('lessons', Admin\LessonController::class)->except(['show']);
+        // Live classes on Google Meet / Zoom / YouTube (owner 2026-12-23).
+        Route::middleware('feature:live_classes')->group(function () {
+            Route::put('live-classes/{live_class}/cancel', [Admin\LiveClassController::class, 'cancel'])->name('live-classes.cancel');
+            Route::put('live-classes/{live_class}/end', [Admin\LiveClassController::class, 'end'])->name('live-classes.end');
+            Route::get('live-classes/{live_class}/studio', [Admin\LiveStudioController::class, 'show'])->name('live-classes.studio');
+            Route::post('live-classes/{live_class}/studio', [Admin\LiveStudioController::class, 'start'])->middleware('throttle:30,1')->name('live-classes.studio.start');
+            Route::post('live-classes/{live_class}/studio/beat', [Admin\LiveStudioController::class, 'beat'])->middleware('throttle:60,1')->name('live-classes.studio.beat');
+            Route::put('live-classes/{live_class}/studio/extend', [Admin\LiveStudioController::class, 'extend'])->name('live-classes.studio.extend');
+            Route::post('live-classes/{live_class}/recordings', [Admin\LiveRecordingController::class, 'store'])->middleware('throttle:30,1')->name('live-recordings.store');
+            Route::put('live-recordings/{media}/publish', [Admin\LiveRecordingController::class, 'publish'])->name('live-recordings.publish');
+            Route::delete('live-recordings/{media}', [Admin\LiveRecordingController::class, 'destroy'])->name('live-recordings.destroy');
+            Route::resource('live-classes', Admin\LiveClassController::class)->except(['show']);
+        });
         // Lesson audio → Cloudflare R2 (the browser uploads straight to the bucket; these reserve/confirm/cancel).
         Route::post('audio-uploads', [Admin\AudioUploadController::class, 'store'])->middleware('throttle:120,1')->name('audio-uploads.store');
         Route::post('audio-uploads/{media}/complete', [Admin\AudioUploadController::class, 'complete'])->name('audio-uploads.complete');
@@ -557,6 +586,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         Route::post('audio-storage/test', [Admin\AudioStorageController::class, 'test'])->middleware('throttle:10,1')->name('audio-storage.test');
         Route::post('audio-storage/recount', [Admin\AudioStorageController::class, 'recount'])->middleware('throttle:10,1')->name('audio-storage.recount');
         Route::delete('audio-storage/files/{media}', [Admin\AudioStorageController::class, 'destroyFile'])->name('audio-storage.files.destroy');
+
+        // Live audio: the Cloudflare Realtime app (secret stored encrypted), shown on the audio storage page.
+        Route::get('live-audio', [Admin\LiveAudioSettingController::class, 'edit'])->name('live-audio.edit');
+        Route::put('live-audio/recording', [Admin\LiveAudioSettingController::class, 'recording'])->name('live-audio.recording');
+        Route::put('live-audio', [Admin\LiveAudioSettingController::class, 'update'])->middleware('throttle:20,1')->name('live-audio.update');
 
         Route::get('mail-settings', [Admin\MailSettingController::class, 'edit'])->name('mail-settings.edit');
         Route::put('mail-settings', [Admin\MailSettingController::class, 'update'])->name('mail-settings.update');

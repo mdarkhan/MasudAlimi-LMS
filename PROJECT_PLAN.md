@@ -502,6 +502,20 @@ Zakat live preview matching the server, dark mode.
 - Feature switch `games`. Feature tests: `tests/Feature/Games/GamesTest.php`.
 - Not built yet: সীরাত টাইমলাইন and কে আমি? (need a source-checked content bank), weekly leagues, push reminders.
 
+**Live classes, phase 1 (2026-12-23, built and tested locally; NOT yet deployed)**
+- Schedule (single or weekly), join button, automatic bell / push / email reminders for classes on Google Meet, Zoom or YouTube Live; YouTube plays
+  on the site, also as the recording. Feature switch `live_classes`. Feature tests: `tests/Feature/LiveClassTest.php`.
+- Deploying needs the migration `2026_12_24_000100` and the existing every-minute `schedule:run` cron.
+- Phase 2 (2026-12-24, built and tested locally, NOT deployed): live option inside every course's class (audio | video), our own live audio over Cloudflare
+  Realtime with a public no-account page, setup page. Tried in a browser against a stand-in for Cloudflare (sound reached a guest, reconnect, mute, end);
+  NOT yet tried with a real Cloudflare Realtime app or a real microphone.
+- Phase 3 (2026-12-24, built and tested locally, NOT deployed): classes without a time limit / allowed to run over / ending on time, and recording of audio
+  classes in the ustaz's browser with an upload to R2, listen-then-publish, quality setting. Migration `2026_12_24_000300`. Tests:
+  `tests/Feature/LiveTimingAndRecordingTest.php`, `tests/js/m4a.test.mjs`. Tried in Chrome with a generated sound and stand-ins for Cloudflare and R2 (refresh
+  mid-class, failed upload + retry, takeover, sharp end, publish; the file checked with ffmpeg and Apple's decoder). NOT yet tried: real microphone, real R2
+  upload, iPhone / Safari / Firefox, an hour-long class.
+- Not tried yet: a real Meet / Zoom / YouTube Live class on the live site.
+
 ### Not executed in production
 
 Phase 10 student/result tooling, exact quiz reconciliation, provenance, preflight and integrity

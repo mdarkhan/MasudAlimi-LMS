@@ -92,6 +92,7 @@ class MailTemplateController extends Controller
         $vars = [
             'name' => $name, 'roll' => '123', 'email' => 'student@example.com', 'course' => 'সূরা নূর থেকে নূর অর্জন',
             'note_line' => 'মন্তব্য: নমুনা মন্তব্য।', 'group_line' => 'কোর্সের গ্রুপে যোগ দিন: https://chat.whatsapp.com/example',
+            'class' => 'সূরা নূর — ক্লাস ৫', 'course_note' => 'কোর্স: সূরা নূর থেকে নূর অর্জন।',
             'exam' => 'সীরাত-৩৭', 'start' => '২৫/১২/২০২৬, ২০:০০', 'end' => '২৬/১২/২০২৬, ২২:০০', 'duration_note' => 'সময়: ২০ মিনিট।',
             'title' => 'আপনার যাকাত দিবস ৭ দিন পর', 'when_line' => '১০ রমজান ১৪৪৮ আপনার যাকাত দিবস।',
         ];
@@ -110,7 +111,7 @@ class MailTemplateController extends Controller
             'certificate.issued' => $account(['কোর্স' => $vars['course'], 'প্রদানের তারিখ' => now()->format('d-m-Y'), 'ক্রমিক নং' => 'MA-2026-00042', 'যাচাই কোড' => 'AB23CD45EF']),
             'staff.new_device' => $account(['সময়' => now()->format('d/m/Y, h:i A'), 'ডিভাইস' => 'Chrome · Windows', 'আইপি ঠিকানা' => '203.0.113.7']),
             'staff.new_signup' => $account(['রোল' => '123', 'নাম' => $name.' / Sample Student', 'ইমেইল' => 'student@example.com']),
-            'exam.soon', 'exam.closing', 'exam.results' => (function () use ($key, $vars, $name, $link) {
+            'live.reminder', 'exam.soon', 'exam.closing', 'exam.results' => (function () use ($key, $vars, $name, $link) {
                 $t = MailTemplates::compose($key, $vars);
 
                 return new \App\Mail\ExamNotification($t['subject'], $t['headline'], implode("\n\n", $t['lines']), $link, $t['button'], $name, $t['footnote']);

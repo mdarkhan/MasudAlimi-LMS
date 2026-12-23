@@ -47,7 +47,9 @@ class AddSecurityHeaders
             }
         }
 
-        $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+        // The microphone is for one page only: where the ustaz broadcasts a live audio class.
+        $microphone = $request->routeIs('admin.live-classes.studio') ? '(self)' : '()';
+        $response->headers->set('Permissions-Policy', 'camera=(), microphone='.$microphone.', geolocation=(), payment=(), usb=()');
 
         if (! Vite::isRunningHot()) {
             $response->headers->set('Content-Security-Policy', $this->policy($request));

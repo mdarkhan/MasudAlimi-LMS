@@ -70,7 +70,8 @@ class DashboardController extends Controller
             ->get();
 
         // "Today": ONE focus card — the single most useful next step — and three small facts.
-        $focus = $this->focus($resumableAttempts->first(), $upcomingExam, $continueLesson, $nextLesson);
+        $live = \App\Support\Features::on('live_classes') ? app(\App\Services\Live\LiveClassService::class)->nextFor($user) : null;
+        $focus = $this->focus($resumableAttempts->first(), $live, $upcomingExam, $continueLesson, $nextLesson);
 
         return view('student.dashboard', [
             'user' => $user,
@@ -115,21 +116,32 @@ class DashboardController extends Controller
     }
 
     /**
-     * The one thing to do next, in priority order: finish an attempt already running → sit an exam
-     * that is open now → the next scheduled exam → carry on with lessons. Title/schedule only —
-     * never marks, questions or the answer key.
+     * The one thing to do next, in priority order: finish an attempt already running (a practice waits
+     * for a live class) → join a live class that is open → sit an exam that is open now → a live class within the
+     * day → the next scheduled exam → carry on with lessons. Title/schedule only — never marks, questions or the answer key.
      *
      * @return array{kind: string, title: string, href: string, cta: string, meta: ?string}|null
      */
-    private function focus(?QuizAttempt $resume, ?array $exam, $continueLesson, $nextLesson): ?array
+    private function focus(?QuizAttempt $resume, ?\App\Models\LiveClass $live, ?array $exam, $continueLesson, $nextLesson): ?array
     {
-        if ($resume) {
+        $joinable = $live && $live->isOpen() && $live->canJoin();
+        // A half-done practice can wait; a class that is on now cannot.
+        if ($resume && ($resume->isOfficial() || ! $joinable)) {
             return [
                 'kind' => 'resume',
                 'title' => $resume->quiz->title,
                 'href' => $resume->isOfficial() ? route('student.attempts.show', $resume) : route('student.practice.show', $resume),
                 'cta' => __('dashboard.resume_button'),
                 'meta' => $resume->isOfficial() ? __('dashboard.resume_official') : __('dashboard.resume_practice'),
+            ];
+        }
+        if ($live && ($joinable || ($exam['state'] ?? null) !== Quiz::STATE_OPEN)) {
+            return [
+                'kind' => $joinable ? 'live_open' : 'live_upcoming',
+                'title' => $live->title,
+                'href' => route('student.live.show', $live),
+                'cta' => $joinable ? __('live.join') : __('live.details'),
+                'meta' => dt_label($live->starts_at),
             ];
         }
         if ($exam) {

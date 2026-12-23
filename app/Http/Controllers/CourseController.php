@@ -21,7 +21,7 @@ class CourseController extends Controller
 
         return view('public.courses.show', [
             'course' => $course,
-            'lessons' => $course->publishedLessons(),
+            'lessons' => $course->publishedLessons()->load('liveClass'),
             'freeIds' => $course->freeLessonIds()->flip(),
             'access' => $this->access($request, $course),
             'joined' => (bool) $request->user()?->enrolledCourses()->whereKey($course->getKey())->exists(),
@@ -59,7 +59,7 @@ class CourseController extends Controller
                 ->with('error', __('public.course_lesson_locked'));
         }
 
-        $lesson->setRelation('course', $course)->load('resources', 'audioFile');
+        $lesson->setRelation('course', $course)->load('resources', 'audioFile', 'liveClass');
         $lessons = $course->publishedLessons();
         $position = $lessons->search(fn (Lesson $l) => $l->getKey() === $lesson->getKey());
         $next = $lessons->get($position + 1);

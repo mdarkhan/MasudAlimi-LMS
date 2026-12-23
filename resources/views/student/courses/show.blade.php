@@ -16,7 +16,8 @@
                 <h1 class="text-2xl font-black text-ink">{{ $lesson->title }}</h1>
                 @if ($lesson->description)<p class="mt-2 text-sm text-muted leading-relaxed">{{ $lesson->description }}</p>@endif
 
-                @if ($progressOn)
+                {{-- A class that has not been held yet cannot be marked done. --}}
+                @if ($progressOn && $lesson->activeLive()?->stateAt() !== 'upcoming')
                     {{-- Progress: mark done (or the player marks it at 90 %), and how far the course is. --}}
                     <div class="mt-4 rounded-xl border border-line bg-surface-raised/60 p-3.5"
                          x-data="{ done: @js($isDone), busy: false, certificate: null, completed: @js($courseProgress['completed']), total: @js($courseProgress['total']),

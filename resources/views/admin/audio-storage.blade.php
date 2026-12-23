@@ -132,7 +132,7 @@
                         <li class="py-2.5 flex items-center gap-3">
                             <div class="min-w-0 flex-1">
                                 <p class="text-sm text-ink truncate">{{ $f->original_name }}</p>
-                                <p class="text-xs text-muted">{{ $f->sizeLabel() }} · {{ bn($f->completed_at?->diffForHumans()) }}</p>
+                                <p class="text-xs text-muted">{{ $f->sizeLabel() }} · {{ bn($f->completed_at?->diffForHumans()) }}@if ($f->live_class_id) · {{ __('live.rec_unpublished') }}@endif</p>
                             </div>
                             <form method="POST" action="{{ route('admin.audio-storage.files.destroy', $f) }}" data-confirm="{{ __('media.delete_confirm', ['name' => $f->original_name]) }}">
                                 @csrf @method('DELETE')
@@ -231,5 +231,8 @@
                 </ol>
             </details>
         </x-ui.card>
+
+        {{-- ── Live audio (Cloudflare Realtime) and recording ──────── --}}
+        @include('admin._live-audio', $live)
     </div>
 </x-layout.admin>

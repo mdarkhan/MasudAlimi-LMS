@@ -40,11 +40,13 @@
     @php
         $focusLabel = $focus ? [
             'resume' => __('dashboard.resume_heading'),
+            'live_open' => __('nav.live_classes').' — '.__('live.state_open'),
+            'live_upcoming' => __('nav.live_classes').' — '.__('live.state_upcoming'),
             'exam_open' => __('dashboard.exam_open_title'),
             'exam_upcoming' => __('dashboard.exam_upcoming_title'),
             'lesson' => $focus['meta'],   // "continue where you left off" / "up next"
         ][$focus['kind']] : null;
-        $focusIcon = $focus ? ['resume' => 'clock', 'exam_open' => 'exam', 'exam_upcoming' => 'calendar', 'lesson' => 'lessons'][$focus['kind']] : null;
+        $focusIcon = $focus ? ['resume' => 'clock', 'live_open' => 'video', 'live_upcoming' => 'video', 'exam_open' => 'exam', 'exam_upcoming' => 'calendar', 'lesson' => 'lessons'][$focus['kind']] : null;
         $amolToday = $today['amol'];
         $amolPct = $amolToday['total'] > 0 ? (int) round($amolToday['done'] * 100 / $amolToday['total']) : 0;
         $latest = $today['result'];

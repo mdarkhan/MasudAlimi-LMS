@@ -140,6 +140,20 @@ class User extends Authenticatable
         return $this->enrolledCourses()->whereKey($courseId)->exists();
     }
 
+    /**
+     * Students who may take this course — canAccessCourse() as a query, for telling a course's students something.
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeMayTakeCourse(Builder $query, int $courseId): void
+    {
+        $query->where(fn (Builder $w) => $w
+            ->when(! in_array($courseId, Course::gatedIds(), true),
+                fn (Builder $open) => $open->where('course_access', '!=', self::ACCESS_ENROLLMENT),
+                fn (Builder $none) => $none->whereRaw('0 = 1'))
+            ->orWhereHas('enrolledCourses', fn ($c) => $c->whereKey($courseId)));
+    }
+
     /** Ids of the courses this student may open, or null when every course is open. @return list<int>|null */
     public function accessibleCourseIds(): ?array
     {

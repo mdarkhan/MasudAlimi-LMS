@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
     'course_id', 'slug', 'title', 'description', 'summary', 'syllabus',
@@ -88,7 +90,10 @@ class Lesson extends Model
      */
     public function youtubeVideoId(): ?string
     {
-        return self::parseYoutubeId($this->video_url);
+        $id = self::parseYoutubeId($this->video_url);
+
+        // A class held live on YouTube is its own recording (only where the live class was loaded with it).
+        return $id ?? ($this->relationLoaded('liveClass') && $this->liveClass?->hasRecording() ? $this->liveClass->youtubeId() : null);
     }
 
     /** Google Drive FILE id from …/file/d/ID/…, open?id=ID or uc?id=ID. Null for folders and other links. */
@@ -137,6 +142,27 @@ class Lesson extends Model
         $path = strtolower((string) parse_url($this->media_url, PHP_URL_PATH));
 
         return preg_match('/\.(mp3|m4a|aac|ogg|oga|opus|wav|webm|flac)$/', $path) ? $this->media_url : null;
+    }
+
+    /** Its live class, when it is (or was) held live: the newest one. @return HasOne<LiveClass, $this> */
+    public function liveClass(): HasOne
+    {
+        return $this->hasOne(LiveClass::class)->latestOfMany();
+    }
+
+    /** Recordings of its live classes, newest class last. @return HasManyThrough<MediaFile, LiveClass, $this> */
+    public function recordings(): HasManyThrough
+    {
+        return $this->hasManyThrough(MediaFile::class, LiveClass::class, 'lesson_id', 'live_class_id')
+            ->where('media_files.status', MediaFile::STATUS_READY)->orderBy('media_files.recorded_at')->orderBy('media_files.id');
+    }
+
+    /** The live class to show on the class page: still to come or on now. */
+    public function activeLive(): ?LiveClass
+    {
+        $live = \App\Support\Features::on('live_classes') ? $this->liveClass : null;
+
+        return $live && in_array($live->stateAt(), [LiveClass::UPCOMING, LiveClass::OPEN], true) ? $live : null;
     }
 
     /** @return HasMany<LessonResource, $this> */

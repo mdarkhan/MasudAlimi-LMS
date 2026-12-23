@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'live_classes' => 'লাইভ ক্লাস',
     'dashboard' => 'ড্যাশবোর্ড',
     'students' => 'শিক্ষার্থী',
     'points' => 'পয়েন্ট',

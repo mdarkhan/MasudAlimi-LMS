@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 #[Fillable([
     'object_key', 'original_name', 'mime', 'size_bytes', 'duration_seconds',
-    'status', 'uploaded_by', 'completed_at',
+    'status', 'uploaded_by', 'completed_at', 'live_class_id', 'recorded_at',
 ])]
 class MediaFile extends Model
 {
@@ -26,6 +26,7 @@ class MediaFile extends Model
             'size_bytes' => 'integer',
             'duration_seconds' => 'integer',
             'completed_at' => 'datetime',
+            'recorded_at' => 'datetime',
         ];
     }
 
@@ -38,6 +39,12 @@ class MediaFile extends Model
     public function lessons(): HasMany
     {
         return $this->hasMany(Lesson::class, 'audio_file_id');
+    }
+
+    /** Set when it is the recording of a live class. @return BelongsTo<LiveClass, $this> */
+    public function liveClass(): BelongsTo
+    {
+        return $this->belongsTo(LiveClass::class);
     }
 
     /** @return BelongsTo<User, $this> */

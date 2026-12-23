@@ -40,7 +40,7 @@ class CourseController extends Controller
             ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
                 ->where('title', 'like', "%{$search}%")
                 ->orWhere('description', 'like', "%{$search}%")))
-            ->with('course')
+            ->with(['course', 'liveClass'])
             ->orderBy('course_id')
             ->orderBy('sort_order')
             ->paginate(PerPage::resolve($request))
@@ -120,7 +120,7 @@ class CourseController extends Controller
                 ->with('error', __('enrollment.lesson_locked'));
         }
 
-        $lesson->load('resources', 'course', 'audioFile');
+        $lesson->load('resources', 'course', 'audioFile', 'liveClass');
 
         $this->progress->recordView($request->user(), $lesson);
 

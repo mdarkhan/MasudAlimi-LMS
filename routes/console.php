@@ -64,6 +64,8 @@ Schedule::command('backup:run')->dailyAt('03:30')->withoutOverlapping();
 // Phone/computer push notifications (owner 2026-12-08): prayer-time reminders are queued first, then every waiting
 // push is delivered — both every minute on the existing scheduler, no queue worker.
 Schedule::command('prayers:remind')->everyMinute()->withoutOverlapping();
+// Live class reminders (owner 2026-12-23): an hour before, and when joining opens; queued before the push run below.
+Schedule::command('live:notify')->everyMinute()->withoutOverlapping();
 Schedule::command('push:send')->everyMinute()->withoutOverlapping();
 
 // Course certificates (owner 2026-12-22): those owed since the ustaz switched the option on, and the mails of certificates

@@ -22,4 +22,5 @@ return [
     'help' => 'Help & FAQ', 'help_hint' => 'The student panel\'s FAQ page, grouped by section, with search.',
     'backups' => 'Daily backups', 'backups_hint' => 'Every night an encrypted copy of the database goes to R2, kept 30 days.',
     'games' => 'Games (daily)', 'games_hint' => 'Daily “Daily 5” and “Name the Surah”, with streaks and a shareable result.',
+    'live_classes' => 'Live classes', 'live_classes_hint' => 'Schedule, reminders and a join button for classes on Google Meet, Zoom or YouTube Live.',
 ];

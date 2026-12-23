@@ -3,6 +3,10 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\Lesson;
+use App\Models\LiveClass;
+use App\Services\Live\RealtimeSfu;
+use App\Support\Features;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -42,6 +46,64 @@ class LessonRequest extends FormRequest
             $video = 'https://'.$video;
         }
         $this->merge(['video_url' => $video === '' ? null : $video]);
+
+        if ($this->isLive()) {
+            $audio = $this->input('live_mode') === LiveClass::MODE_AUDIO;
+            // The recorded parts of the form are hidden for a live class; whatever they hold must not get in the way.
+            $this->merge([
+                'media_provider' => 'none', 'audio_file_id' => null, 'media_url' => null, 'video_url' => null,
+                'live_url' => $audio ? null : (trim((string) $this->input('live_url')) ?: null),
+            ]);
+        }
+    }
+
+    public function isLive(): bool
+    {
+        return $this->input('class_type') === 'live' && Features::on('live_classes');
+    }
+
+    /** False for a page opened before this field existed: then the live class is left alone. */
+    public function saysClassType(): bool
+    {
+        return in_array($this->input('class_type'), ['live', 'recorded'], true) && Features::on('live_classes');
+    }
+
+    public function after(): array
+    {
+        return [function ($validator) {
+            if (! $this->isLive() || $validator->errors()->isNotEmpty()) {
+                return;
+            }
+            if ($this->input('live_mode') === LiveClass::MODE_AUDIO) {
+                if (! app(RealtimeSfu::class)->configured()) {
+                    $validator->errors()->add('live_mode', __('live.audio_not_ready'));
+                }
+            } elseif ($error = LiveClass::linkError($this->input('live_url'), $this->input('live_audience') === LiveClass::AUDIENCE_PUBLIC)) {
+                $validator->errors()->add('live_url', __('live.'.$error));
+            }
+            $start = CarbonImmutable::parse($this->input('live_starts_at'));
+            $lesson = $this->route('lesson');
+            $current = $lesson instanceof Lesson ? $lesson->activeLive() : null;
+            $kept = $current?->starts_at->format('Y-m-d H:i') === $start->format('Y-m-d H:i');
+            if (! $kept && $start->addMinutes((int) ($this->input('live_duration') ?: 60))->isPast()) {
+                $validator->errors()->add('live_starts_at', __('live.start_past'));
+            }
+        }];
+    }
+
+    /** What LiveClassService::syncLesson() saves; null for a recorded class. */
+    public function liveData(): ?array
+    {
+        return $this->isLive() ? [
+            'mode' => $this->validated('live_mode'),
+            'url' => $this->validated('live_url'),
+            'audience' => $this->validated('live_audience'),
+            'starts_at' => CarbonImmutable::parse($this->validated('live_starts_at'))->startOfMinute(),
+            'duration' => $this->filled('live_duration') ? (int) $this->validated('live_duration') : null,
+            'may_run_over' => $this->boolean('live_may_run_over', true),
+            'record' => $this->boolean('live_record'),
+            'send_email' => $this->boolean('live_send_email'),
+        ] : null;
     }
 
     public function rules(): array
@@ -74,6 +136,15 @@ class LessonRequest extends FormRequest
                 }
             }],
             'is_published' => ['sometimes', 'boolean'],
+            ...($this->isLive() ? [
+                'live_mode' => ['required', Rule::in([LiveClass::MODE_AUDIO, LiveClass::MODE_LINK])],
+                'live_audience' => ['required', Rule::in([LiveClass::AUDIENCE_COURSE, LiveClass::AUDIENCE_PUBLIC])],
+                'live_url' => ['nullable', 'string', 'max:1000', 'url:https'],
+                'live_starts_at' => ['required', 'date'],
+                'live_duration' => ['nullable', 'integer', 'between:10,'.($this->input('live_mode') === 'audio' ? 300 : 480)],   // empty = no fixed length
+                'live_may_run_over' => ['sometimes', 'boolean'],
+                'live_record' => ['sometimes', 'boolean'],
+            ] : []),
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:100000'],
 
             // Inline resources. A row with no label is dropped by the controller, so
@@ -83,6 +154,11 @@ class LessonRequest extends FormRequest
             'resources.*.url' => ['nullable', 'url', 'max:500'],
             'resources.*.kind' => ['nullable', Rule::in(['book', 'link', 'file', 'note'])],
         ];
+    }
+
+    public function attributes(): array
+    {
+        return ['live_url' => __('live.link'), 'live_starts_at' => __('live.starts_at'), 'live_duration' => __('live.duration'), 'live_audience' => __('live.target')];
     }
 
     public function messages(): array

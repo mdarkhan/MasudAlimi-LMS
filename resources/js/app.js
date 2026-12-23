@@ -8,6 +8,8 @@ import { hadithBook, hadithChapter } from './hadith';
 import { appPrompts, prayerReminders } from './pwa';
 import { faqAdmin, faqHelp } from './faq';
 import { gameScreen } from './games';
+import { liveAudio, liveCountdown, liveForm, liveStudio } from './live';
+import { liveRecording } from './live-recorder';
 
 // Theme: honour a stored choice, else the OS preference. Applied in the <head>
 // inline script too, to avoid a flash before this module loads.
@@ -307,6 +309,11 @@ Alpine.data('popMenu', () => ({
 Alpine.data('faqAdmin', faqAdmin);
 Alpine.data('faqHelp', faqHelp);
 Alpine.data('gameScreen', gameScreen);
+Alpine.data('liveCountdown', liveCountdown);
+Alpine.data('liveForm', liveForm);
+Alpine.data('liveAudio', liveAudio);
+Alpine.data('liveStudio', liveStudio);
+Alpine.data('liveRecording', liveRecording);
 
 Alpine.data('amolBoardNote', (cfg) => ({
     open: false,

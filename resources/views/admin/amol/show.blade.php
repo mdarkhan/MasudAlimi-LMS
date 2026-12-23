@@ -68,12 +68,12 @@
         <form method="POST" action="{{ route('admin.amol.note', $student) }}" x-show="editing" @if ($hasNote) x-cloak @endif>
             @csrf
             <input type="hidden" name="date" value="{{ $date->toDateString() }}">
-            <x-ui.textarea x-ref="noteBox" name="note" rows="3" placeholder="{{ __('amol.note_placeholder') }}" title="{{ __('messages.bold_hint') }}" @keydown="window.richKeys($event, () => $el.form.requestSubmit())">{{ old('note', $note?->note) }}</x-ui.textarea>
+            <x-ui.textarea x-ref="noteBox" data-saved="{{ $note?->note }}" name="note" rows="3" placeholder="{{ __('amol.note_placeholder') }}" title="{{ __('messages.bold_hint') }}" @keydown="window.richKeys($event, () => $el.form.requestSubmit())">{{ old('note', $note?->note) }}</x-ui.textarea>
             @error('note')<p class="text-xs font-medium text-danger mt-1">{{ $message }}</p>@enderror
 
             <div class="mt-3 flex justify-end gap-2">
                 @if ($hasNote)
-                    <x-ui.button type="button" variant="secondary" @click="editing = false; $refs.noteBox.value = @js($note->note)">{{ __('ui.cancel') }}</x-ui.button>
+                    <x-ui.button type="button" variant="secondary" @click="editing = false; $refs.noteBox.value = $refs.noteBox.dataset.saved">{{ __('ui.cancel') }}</x-ui.button>
                 @endif
                 <x-ui.button type="submit">{{ __('amol.save_note') }}</x-ui.button>
             </div>

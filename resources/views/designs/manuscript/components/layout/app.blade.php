@@ -100,7 +100,7 @@
                             @endif
                             <x-ui.icon name="chevron" class="w-3.5 h-3.5 shrink-0 opacity-60" />
                         @endforeach
-                        <span class="px-0.5 font-semibold text-ink truncate" aria-current="page">{{ $heading ?: $title }}</span>
+                        <span class="min-w-0 px-0.5 font-semibold text-ink truncate" aria-current="page">{{ $heading ?: $title }}</span>
                     </nav>
                 </div>
                 <div class="flex items-center gap-1 sm:gap-2">
