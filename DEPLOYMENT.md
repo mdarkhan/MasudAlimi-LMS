@@ -9,7 +9,7 @@ uploaded.
 
 | Requirement | Value |
 |---|---|
-| **PHP** | **8.3 or newer** (the framework requires it — verify in cPanel → MultiPHP Manager before starting) |
+| **PHP** | **8.4 or newer** (openspout requires it — verify in cPanel → MultiPHP Manager before starting) |
 | MySQL / MariaDB | MySQL 8.0+ or MariaDB 10.4+ |
 | Required extensions | `openssl`, `pdo_mysql`, `fileinfo`, `zip`, `tokenizer`, `dom`/`xmlreader`, `json`, `bcmath` |
 | Recommended native extensions | `mbstring`, `intl`, `ctype` (locked dependencies provide compatible polyfills) |
@@ -21,7 +21,7 @@ the lock file also provides a compatible polyfill. `bcmath` is **not optional** 
 arithmetic with it. The Hijri calendar and sunset use pure PHP + the core `date` extension
 (`date_sun_info`); no prayer-time API is required.
 
-> **If the host cannot offer PHP 8.3**, stop and say so before going further. The
+> **If the host cannot offer PHP 8.4**, stop and say so before going further. The
 > application would need to be pinned to an older Laravel release, which is a
 > deliberate decision, not a workaround to apply silently.
 

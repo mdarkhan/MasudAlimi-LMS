@@ -45,7 +45,7 @@ dealt with before this goes near production — see [SECURITY.md](SECURITY.md) �
 
 ## Stack
 
-Laravel 13 · PHP 8.3 · MySQL/MariaDB (`utf8mb4`) · Blade + Tailwind via Vite ·
+Laravel 13 · PHP 8.4 · MySQL/MariaDB (`utf8mb4`) · Blade + Tailwind via Vite ·
 Asia/Dhaka. No SPA framework, no Node runtime in production — built for ordinary
 cPanel hosting.
 
@@ -53,13 +53,13 @@ cPanel hosting.
 
 ## Local setup
 
-The development machine is a Mac with Homebrew. PHP 8.3 matches production (the
-lock file targets `^8.3`); MariaDB stands in for cPanel MySQL.
+The development machine is a Mac with Homebrew. PHP 8.4 matches production (the
+lock file targets `^8.4`); MariaDB stands in for cPanel MySQL.
 
 ```bash
 # 1. Toolchain
-brew install php@8.3 composer mariadb node
-brew link --overwrite --force php@8.3     # make `php` resolve to 8.3
+brew install php@8.4 composer mariadb node
+brew link --overwrite --force php@8.4     # make `php` resolve to 8.4
 brew services start mariadb               # starts now and at login
 
 # 2. Databases + a local-only user (put the same password in .env)

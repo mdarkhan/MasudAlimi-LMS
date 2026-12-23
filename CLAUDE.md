@@ -106,7 +106,7 @@ Existing migrated slugs are never regenerated (slug is set on create only).
 ## Local toolchain
 
 Development moved to a Mac on 2026-11-28 (the old Windows/XAMPP workstation is no longer
-available). Homebrew supplies everything: `php` is `php@8.3` (linked, matching production —
+available). Homebrew supplies everything: `php` is `php@8.4` (linked, matching production —
 a newer `php` formula may also be installed as a Composer dependency; keep it unlinked),
 `composer`, and MariaDB as a `brew services` background service. The DB user is
 `masudalimi` (password only in the gitignored `.env`). Setup steps are in README.md.
@@ -940,7 +940,7 @@ something must never reach live by itself — the owner approves, then it is dep
 
 - **GitHub Dependabot**: alerts + "security updates" switched on in the repository settings. `.github/dependabot.yml`
   sets `open-pull-requests-limit: 0`, so only SECURITY pull requests arrive, never routine version bumps.
-- **GitHub Actions**: `.github/workflows/tests.yml` runs the full suite (MariaDB service, PHP 8.3) on every pull request
+- **GitHub Actions**: `.github/workflows/tests.yml` runs the full suite (MariaDB service, PHP 8.4) on every pull request
   and push to main; `security-audit.yml` runs `composer audit --locked` + `npm audit --audit-level=high` daily (a
   failure emails the repo owner).
 - **In the site**: `security:check-advisories` (daily 09:00, `AdvisoryCheckService`) posts the production packages from

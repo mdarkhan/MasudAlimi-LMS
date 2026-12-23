@@ -3,7 +3,7 @@
   "configurations": [
     {
       "name": "masudalimi",
-      "runtimeExecutable": "/opt/homebrew/opt/php@8.3/bin/php",
+      "runtimeExecutable": "/opt/homebrew/opt/php@8.4/bin/php",
       "runtimeArgs": ["artisan", "serve", "--host=127.0.0.1", "--port=8000"],
       "port": 8000
     }
