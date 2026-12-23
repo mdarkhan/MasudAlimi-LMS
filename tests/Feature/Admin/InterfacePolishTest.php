@@ -152,13 +152,24 @@ class InterfacePolishTest extends TestCase
         return new DOMXPath($dom);
     }
 
-    /** Dark mode has its own logo copy, for every image logo; printing leaves dark mode (owner 2026-12-23). */
+    /** Dark mode has its own logo copy, for every image logo; printing never uses dark colours (owner 2026-12-23). */
     public function test_dark_mode_has_its_own_logo_and_paper_is_light(): void
     {
         foreach (glob(public_path('images/logos/*/mark.webp')) as $mark) {
             $this->assertFileExists(dirname($mark).'/mark-dark.webp');
         }
 
-        $this->get('/')->assertOk()->assertSee('mark-dark.webp', false)->assertSee("addEventListener('beforeprint'", false);
+        $this->get('/')->assertOk()->assertSee('mark-dark.webp', false);
+
+        // Paper is light by CSS alone: outside `@media not print { … }` there is no dark rule at all.
+        $files = [resource_path('css/app.css')];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(resource_path('views'), \FilesystemIterator::SKIP_DOTS)) as $file) {
+            $files[] = $file->getPathname();
+        }
+        foreach ($files as $file) {
+            $css = preg_replace('~/\*.*?\*/~s', '', (string) file_get_contents($file));
+            $css = preg_replace('/@media not print (\{(?:[^{}]++|(?1))*\})/', '', $css);
+            $this->assertDoesNotMatchRegularExpression('/^[^\n@]*\.dark\b[^\n;]*[{,]\s*$|\.dark\b[^{};\n]*\{/m', $css, $file);
+        }
     }
 }

@@ -292,8 +292,9 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
 - **Never nest a form**: a search box inside another form joins its own form with the `form="…"` attribute (see `admin/points/bulk`).
 - **Admin course table (owner 2026-12-23)**: every column is centred, only the title is left-aligned; row actions are small outlined buttons
   (`.row-action`, the main one `.is-main`), never bare text.
-- **Dark mode is for the screen only; paper is always light** with the official logo: `base.blade.php` drops `.dark` on `beforeprint` and puts it
-  back after, and the dark tokens and the `dark:` variant sit in `@media not print` in app.css. A new dark token block needs the same wrapper.
+- **Dark mode is for the screen only; paper is always light** with the official logo, by CSS alone: EVERY `.dark` rule (app.css and `<style>` in
+  views) and the `dark:` variant sit in `@media not print` (a test checks it). Never switch the page's theme from a print script — the
+  screen must not change when someone prints (owner).
 - **Logo in dark mode**: `x-ui.brand` shows `mark-dark.webp` (green → `#34c08e`, gold untouched), made by `php scripts/logo-dark.php`; a new image
   logo needs one too. Avatars (`x-ui.avatar`) are white in dark mode.
 - Admin tables on phones: status and actions go under the title (`admin/courses/_actions`, `admin/books/_actions`), never off to the right.

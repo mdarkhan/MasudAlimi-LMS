@@ -1,7 +1,8 @@
 @import 'tailwindcss';
 
 /* Class-based dark mode: the toggle adds/removes `.dark` on <html>. */
-/* Dark is for the screen only: paper is always light (owner 2026-12-23; see also the print script in base.blade.php). */
+/* Dark is for the screen only: paper is always light (owner 2026-12-23), so EVERY `.dark` rule sits in
+   `@media not print`. The page itself never leaves dark mode while printing. */
 @custom-variant dark {
     @media not print {
         &:where(.dark, .dark *) { @slot; }
@@ -602,9 +603,9 @@ table.is-sorted [data-reorder] { visibility: hidden; }
     border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 2px 6px rgb(0 0 0 / 0.05), 0 22px 50px -14px rgb(0 0 0 / 0.25);
 }
-.dark .glass-panel {
+@media not print { .dark .glass-panel {
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 2px 6px rgb(0 0 0 / 0.3), 0 22px 50px -14px rgb(0 0 0 / 0.6);
-}
+} }
 
 /* Pull-down menu (every dropdown/popover): a glass panel with rounded rows, like an iOS context menu.
    Use .menu-panel on the panel, .menu-item on each row (a, button), .menu-sep between groups. */
@@ -635,7 +636,7 @@ table.is-sorted [data-reorder] { visibility: hidden; }
 }
 .menu-item > svg { width: 1.05rem; height: 1.05rem; flex-shrink: 0; color: var(--muted); }
 .menu-item.is-danger, .menu-item.is-danger > svg { color: #e11d48; }
-.dark .menu-item.is-danger, .dark .menu-item.is-danger > svg { color: #fb7185; }
+@media not print { .dark .menu-item.is-danger, .dark .menu-item.is-danger > svg { color: #fb7185; } }
 .menu-sep { height: 1px; margin: 0.3rem 0.5rem; background-color: var(--line); }
 .menu-label { padding: 0.35rem 0.75rem 0.25rem; font-size: .75rem; font-weight: 700; color: var(--muted); }
 
@@ -672,7 +673,7 @@ table.is-sorted [data-reorder] { visibility: hidden; }
     color: var(--ink);
     box-shadow: 0 1px 3px rgb(0 0 0 / 0.12), 0 0 0 0.5px rgb(0 0 0 / 0.04);
 }
-.dark .segmented-item[aria-current='true'] { background-color: #334155; }
+@media not print { .dark .segmented-item[aria-current='true'] { background-color: #334155; } }
 
 /* Every single-choice <select> in the app looks like the text fields beside it and shows the same iOS
    up/down chevron — whether it is the x-ui.select component or a hand-written one. Unlayered on purpose,
@@ -687,9 +688,9 @@ select:not([multiple]):not([size]) {
     padding-right: 2.5rem;
     text-overflow: ellipsis;
 }
-.dark select:not([multiple]):not([size]) {
+@media not print { .dark select:not([multiple]):not([size]) {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5M7 9l5-5 5 5'/%3E%3C/svg%3E");
-}
+} }
 /* The opened option list follows the theme (Windows/Chrome draw it with these colours). */
 select option,
 select optgroup {
@@ -746,9 +747,9 @@ select optgroup {
         transform: none;
         transition: opacity 0.15s ease, transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.15), overlay 0.15s allow-discrete, display 0.15s allow-discrete;
     }
-    .dark select:not([multiple]):not([size])::picker(select) {
+    @media not print { .dark select:not([multiple]):not([size])::picker(select) {
         box-shadow: 0 2px 6px rgb(0 0 0 / 0.3), 0 18px 40px -12px rgb(0 0 0 / 0.65);
-    }
+    } }
     @starting-style {
         select:not([multiple]):not([size]):open::picker(select) { opacity: 0; transform: translateY(-4px) scale(0.98); }
     }
@@ -885,7 +886,7 @@ html[data-design='manuscript'] .menu-sep { margin: 0.25rem 0; }
 }
 /* The emblem in headers/footers: a soft lift so its gold edges don't melt into a light page, a faint glow on dark. */
 .site-logo-mark { filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / .14)); }
-.dark .site-logo-mark { filter: drop-shadow(0 0 6px rgb(255 255 255 / .08)); }
+@media not print { .dark .site-logo-mark { filter: drop-shadow(0 0 6px rgb(255 255 255 / .08)); } }
 
 /* Welcome entrance — once, on the first panel page after signing in (base.blade.php sets html.enter-anim).
    Sections and the cards inside them rise into place in a quick cascade. */
@@ -989,7 +990,7 @@ html.dp-open { overflow: hidden; }
     transform: translateY(10px) scale(.96); transition: transform .2s cubic-bezier(.2, .9, .3, 1.2);
 }
 .dp-in .dp { transform: none; }
-.dark .dp { box-shadow: 0 24px 60px -12px rgb(0 0 0 / .7), 0 0 0 1px var(--line); }
+@media not print { .dark .dp { box-shadow: 0 24px 60px -12px rgb(0 0 0 / .7), 0 0 0 1px var(--line); } }
 
 .dp-head { background: var(--brand); color: var(--brand-ink); padding: 1rem 1.4rem 1.1rem; }
 .dp-head button { color: inherit; opacity: .7; transition: opacity .15s; border-radius: .5rem; }
@@ -1122,8 +1123,8 @@ html.dp-open { overflow: hidden; }
 .qs-gold { fill: url(#qs-gold); }
 .qs-gold-a { stop-color: #f1d68f; }
 .qs-gold-b { stop-color: #c99a3f; }
-.dark .qs-gold-a { stop-color: #e2c072; }
-.dark .qs-gold-b { stop-color: #b88a33; }
+@media not print { .dark .qs-gold-a { stop-color: #e2c072; }
+.dark .qs-gold-b { stop-color: #b88a33; } }
 
 /* Reader: surah list (sticky sidebar on desktop, drawer on phones) */
 .quran-list {
@@ -1169,7 +1170,7 @@ html.dp-open { overflow: hidden; }
 .quran-hifz.is-on:hover { background: #047857; color: #fff; }
 .quran-hifz-tag { display: inline-flex; align-items: center; gap: .25rem; margin-bottom: .5rem; padding: .1rem .6rem .1rem .45rem;
     border-radius: 999px; font-size: .75rem; font-weight: 700; color: #047857; background: color-mix(in srgb, #10b981 14%, transparent); }
-html.dark .quran-hifz-tag { color: #6ee7b7; background: color-mix(in srgb, #10b981 18%, transparent); }
+@media not print { html.dark .quran-hifz-tag { color: #6ee7b7; background: color-mix(in srgb, #10b981 18%, transparent); } }
 .quran-hifz-bar { margin: .85rem auto 0; max-width: 26rem; }
 .quran-chip { display: inline-flex; align-items: center; gap: .35rem; height: 2rem; padding: 0 .8rem; border-radius: 999px;
     border: 1px solid var(--line); background: var(--card); color: var(--muted); font-size: .78rem; font-weight: 700;
@@ -1207,15 +1208,15 @@ html.dark .quran-hifz-tag { color: #6ee7b7; background: color-mix(in srgb, #10b9
 .ayah-mark > b > s { display: block; text-decoration: none; font-family: 'Scheherazade New', 'Amiri Quran', serif; font-weight: 700; font-size: .52em; letter-spacing: -.03em; color: #fbf1d6; transform: translateY(var(--digit-shift)); }
 .ayah-mark.is-3 > b > s { font-size: .33em; }
 .ayah-mark:not(.am-svg) { font-size: 1.3em; }
-.dark .ayah-mark > .am-o { color: #d9ae55; }
-.dark .ayah-mark > i { background: color-mix(in srgb, var(--brand) 40%, #04100c); }
+@media not print { .dark .ayah-mark > .am-o { color: #d9ae55; }
+.dark .ayah-mark > i { background: color-mix(in srgb, var(--brand) 40%, #04100c); } }
 
 /* Drawn marker designs (quran/_marks): the SVG fills the box, the number sits in its middle. */
 .amg { fill: url(#qs-gold); }
 .ams { fill: none; stroke: url(#qs-gold); }
 .amf { fill: var(--am-fill, color-mix(in srgb, var(--brand) 72%, #06140f)); }
 .amc { fill: #fbf3df; }
-.dark { --am-fill: color-mix(in srgb, var(--brand) 40%, #04100c); }   /* a variable, so it reaches inside <use> */
+@media not print { .dark { --am-fill: color-mix(in srgb, var(--brand) 40%, #04100c); } }   /* a variable, so it reaches inside <use> */
 .ayah-mark.am-svg { width: var(--mw); height: var(--mh); vertical-align: middle; }   /* --mf / --mf3 come from each design below */
 .ayah-mark.am-svg > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .ayah-mark.am-svg > b { top: 50%; }
@@ -1278,20 +1279,20 @@ html:has(.quran-reader.has-player) body { padding-bottom: calc(6rem + env(safe-a
 .kb-top { fill: #3a3a3c; }
 .kb-band { fill: #d6a840; }
 .kb-edge { stroke: #4a4a4d; stroke-width: .5; fill: none; }
-.dark .kb-side { fill: #0e0e10; stroke: #6b6b70; stroke-width: .6; stroke-linejoin: round; }
-.dark .kb-top { fill: #2c2c30; }
+@media not print { .dark .kb-side { fill: #0e0e10; stroke: #6b6b70; stroke-width: .6; stroke-linejoin: round; }
+.dark .kb-top { fill: #2c2c30; } }
 .md-dome { fill: #2f9a5b; }
 .md-tower, .md-base { fill: color-mix(in srgb, var(--muted) 75%, var(--card)); }
 .md-moon { fill: #d6a840; }
-.dark .md-dome { fill: #3fb86f; }
+@media not print { .dark .md-dome { fill: #3fb86f; } }
 
 /* quran.com-style gold for the big Arabic headings — super admin → ডিজাইন ও রং → কুরআন পাতার রং (quran_accent):
    gold_dark (default) = gold in dark mode only, gold = always (a deeper gold in light mode, ≥ 4.5:1), green = never. */
 .quran-accent-gold .quran-gold, .quran-accent-gold .quran-gold-text { color: #9a6b1c; }
 .quran-accent-gold .quran-gold-soft { color: #8a6420; }
-.dark .quran-accent-gold_dark .quran-gold, .dark .quran-accent-gold .quran-gold,
+@media not print { .dark .quran-accent-gold_dark .quran-gold, .dark .quran-accent-gold .quran-gold,
 .dark .quran-accent-gold_dark .quran-gold-text, .dark .quran-accent-gold .quran-gold-text { color: #e4ac5b; }
-.dark .quran-accent-gold_dark .quran-gold-soft, .dark .quran-accent-gold .quran-gold-soft { color: #ead1a2; }
+.dark .quran-accent-gold_dark .quran-gold-soft, .dark .quran-accent-gold .quran-gold-soft { color: #ead1a2; } }
 .quran-continue { padding-block: 1.1rem; }
 
 /* Bismillah banner at the top of a surah (owner 2026-12-07): the calligraphic U+FDFD sign in Scheherazade New (its
@@ -1300,7 +1301,7 @@ html:has(.quran-reader.has-player) body { padding-bottom: calc(6rem + env(safe-a
 .qb-row { display: flex; align-items: center; justify-content: center; gap: .9rem; }
 .qb-orn { flex: 1 1 0; max-width: 11rem; min-width: 2.5rem; height: 1.5rem; }
 .qb-orn .ams { stroke: #c99a3f; }           /* a solid colour: a gradient on a 0-height line would not paint */
-.dark .qb-orn .ams { stroke: #d9ae55; }
+@media not print { .dark .qb-orn .ams { stroke: #d9ae55; } }
 .qb-flip { transform: scaleX(-1); }
 .qb-text { margin: 0; font-family: 'Scheherazade New', 'Amiri Quran', serif; line-height: 1.25; color: var(--ink); white-space: nowrap; }
 .qb-tr { margin-top: .35rem; font-size: .82rem; color: var(--muted); }
@@ -1334,7 +1335,7 @@ html:has(.quran-reader.has-player) body { padding-bottom: calc(6rem + env(safe-a
     mix-blend-mode: multiply; opacity: .9;
     -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / .75) 45%, transparent 100%);
             mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / .75) 45%, transparent 100%); }
-html.dark .hero-girih { filter: invert(1); mix-blend-mode: screen; opacity: .5; }
+@media not print { html.dark .hero-girih { filter: invert(1); mix-blend-mode: screen; opacity: .5; } }
 @media (max-width: 640px) { .hero-girih { background-size: 720px auto; } }
 /* Homepage bismillah (owner 2026-12-09): the ﷽ calligraphy alone, no badge; sized to fit any phone. */
 /* the glyph is ~11.5× its font size wide: shrink with the screen so it always fits the column */
@@ -1386,7 +1387,7 @@ html.dark .hero-girih { filter: invert(1); mix-blend-mode: screen; opacity: .5; 
 
 /* Al-Quran icon keeps its light-mode green in dark mode too (owner 2026-12-09: the light brand colour was hard to see on the
    white tile). */
-html.dark .hero-cta-quran .hero-cta-icon { color: #0b5640; }
+@media not print { html.dark .hero-cta-quran .hero-cta-icon { color: #0b5640; } }
 .hero-cta-pair > .hero-cta { width: 100%; min-width: 0; padding-inline-end: .9rem; }
 .hero-cta-pair .hero-cta-arrow { margin-inline-start: auto; }
 /* Owner 2026-12-09: in the homepage pair the label sits in the middle of the WHOLE button, not just of the space after the
@@ -1446,7 +1447,7 @@ html.dark .hero-cta-quran .hero-cta-icon { color: #0b5640; }
 
 .qs-panel { border-radius: var(--radius-card); border: 1px solid var(--line); background: var(--card); padding: 1.25rem;
     box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 18px 34px -26px rgb(0 0 0 / .35), 0 2px 6px rgb(0 0 0 / .04); }
-.dark .qs-panel { box-shadow: inset 0 1px 0 rgb(255 255 255 / .04), 0 18px 34px -24px rgb(0 0 0 / .7); }
+@media not print { .dark .qs-panel { box-shadow: inset 0 1px 0 rgb(255 255 255 / .04), 0 18px 34px -24px rgb(0 0 0 / .7); } }
 
 /* bar chart: guide lines, a soft floor shadow, bars shaded left-light / right-dark with a bright top edge */
 .qs-plot { --c1: #6ee7b7; --c2: #10b981; --c3: #047857; position: relative; display: flex; align-items: flex-end; gap: 3px; height: 11rem;
@@ -1639,11 +1640,11 @@ a.course-card:hover > .course-card-box { transform: translateY(-4px); }
 a.course-card:hover .course-card-arrow, a.course-card:focus-visible .course-card-arrow { animation: course-arrow .8s ease-in-out infinite; }
 .course-card-foot { background-color: var(--card); border-top: 1px solid var(--line); }
 /* Dark: the foot takes the palette's own colour, so it reads as a separate band below the dark picture. */
-.dark .course-card-foot {
+@media not print { .dark .course-card-foot {
     background-color: color-mix(in srgb, var(--brand) 16%, var(--card));
     border-top-color: color-mix(in srgb, var(--brand) 38%, var(--card));
 }
-.dark .course-card-foot .text-muted { color: color-mix(in srgb, var(--ink) 80%, var(--card)); }
+.dark .course-card-foot .text-muted { color: color-mix(in srgb, var(--ink) 80%, var(--card)); } }
 @media (prefers-reduced-motion: reduce) { a.course-card:hover > .course-card-box { transform: none; } }
 
 /* The registration form's sections sit closer than ordinary cards. */
@@ -1664,8 +1665,8 @@ a.course-card:hover .course-card-arrow, a.course-card:focus-visible .course-card
     [data-peek] [data-peek-text] { display: block; overflow: visible; white-space: normal; -webkit-line-clamp: none; }
 }
 
-/* While printing, base.blade.php takes the page out of dark mode; nothing may fade between the two. */
-html.print-light, html.print-light * { transition: none !important; }
+/* Paper takes its light colours at once: nothing may be caught fading from the dark ones. */
+@media print { *, *::before, *::after { transition: none !important; } }
 
 /* A row's action in an admin table: a small outlined button, so it is seen as one (owner 2026-12-23). */
 .row-action {

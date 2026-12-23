@@ -89,14 +89,6 @@
             var t = localStorage.getItem('theme')
                 || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
             if (t === 'dark') document.documentElement.classList.add('dark');
-            // Paper is always light (owner 2026-12-23): dark mode steps aside while printing and comes back after.
-            var html = document.documentElement, wasDark = false;
-            function printing(on) {
-                if (on && html.classList.contains('dark')) { wasDark = true; html.classList.add('print-light'); html.classList.remove('dark'); }
-                if (! on && wasDark) { wasDark = false; html.classList.add('dark'); requestAnimationFrame(function () { html.classList.remove('print-light'); }); }
-            }
-            addEventListener('beforeprint', function () { printing(true); });
-            addEventListener('afterprint', function () { printing(false); });
             // Collapsed desktop sidebar (icon rail), applied before first paint so pages never jump.
             try { if (localStorage.getItem('sidebar') === 'collapsed') document.documentElement.classList.add('sidebar-collapsed'); } catch (e) {}
 
