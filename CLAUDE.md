@@ -279,7 +279,9 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
 ## Interface rules from the 2026-12-23 review (owner)
 
 - **Uploaded covers** (courses, books) go through `App\Services\Media\CoverImage` (WebP, at most 1600px wide, original kept only when it
-  cannot be read or is not larger). The migration `2026_12_23_000100` shrinks heavy course covers already uploaded; the originals stay on disk.
+  cannot be read or is not larger). The live
+  server could not convert a cover (probably no GD), so `resources/js/image-shrink.js` does it in the browser first, on every
+  `<input type="file" data-shrink>`; CoverImage is the second line. The migration `2026_12_23_000100` shrinks heavy course covers already uploaded; the originals stay on disk.
 - **No code names on screen**: every audited action needs `audit.actions.*`, every permission `roles.permissions.*` (+ its group), in bn AND en —
   `InterfacePolishTest` fails otherwise. The code stays as the `title` tooltip.
 - **Dates on pages: only `dt_label()` / `date_label()`** (mails, CSV and inputs keep their own formats). Never `format('d/m/Y')` in a view.

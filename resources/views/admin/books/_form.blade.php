@@ -68,7 +68,7 @@
                     </div>
                 @endif
                 <x-ui.field name="cover" :hint="__('books.cover_hint')">
-                    <input type="file" name="cover" aria-label="{{ __('books.cover') }}" accept="image/png,image/jpeg,image/webp"
+                    <input type="file" name="cover" data-shrink aria-label="{{ __('books.cover') }}" accept="image/png,image/jpeg,image/webp"
                            class="w-full text-sm text-ink file:me-3 file:rounded-lg file:border-0 file:bg-brand-tint file:text-brand-strong file:px-3 file:py-1.5 file:text-sm file:font-semibold">
                 </x-ui.field>
             </div>

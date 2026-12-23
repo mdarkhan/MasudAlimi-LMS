@@ -2,6 +2,7 @@ import Alpine from 'alpinejs';
 import './audio';
 import './bulk-lessons';
 import './datepicker';
+import './image-shrink';
 import { quranIndex, quranReader } from './quran';
 import { hadithBook, hadithChapter } from './hadith';
 import { appPrompts, prayerReminders } from './pwa';
