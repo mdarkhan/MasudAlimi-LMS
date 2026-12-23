@@ -26,7 +26,7 @@
                 </span>
                 <p class="flex-1 text-sm font-semibold text-ink">{{ $toastSuccess }}</p>
             @else
-                <span class="toast-badge shrink-0 w-9 h-9 rounded-full bg-rose-500 text-white grid place-items-center">
+                <span class="toast-badge shrink-0 w-9 h-9 rounded-full bg-rose-600 text-white grid place-items-center">
                     <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg>
                 </span>
                 <p class="flex-1 text-sm font-semibold text-ink">{{ __('ui.save_failed', ['count' => bn($toastErrors)]) }}</p>
@@ -40,7 +40,7 @@
     @if ($toastErrors)
         <script>
             document.addEventListener('DOMContentLoaded', () => {
-                const el = document.querySelector('[aria-invalid="true"], .text-rose-600[id$="-error"], p.text-rose-600');
+                const el = document.querySelector('[aria-invalid="true"], .text-danger[id$="-error"], p.text-danger');
                 if (el) el.closest('div')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
             });
         </script>
@@ -77,7 +77,7 @@
 @if (session('credentials_download'))
     <div class="mb-6 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/30 p-4">
         <div class="flex items-start gap-3">
-            <x-ui.icon name="key" class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+            <x-ui.icon name="key" class="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
             <div class="min-w-0 flex-1">
                 <p class="font-semibold text-amber-900 dark:text-amber-200">অস্থায়ী পাসওয়ার্ড ফাইল (একবারই ডাউনলোড করা যাবে)</p>
                 <p class="text-xs text-amber-800/80 dark:text-amber-300/80 mt-0.5">

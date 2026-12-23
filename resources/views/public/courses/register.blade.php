@@ -13,7 +13,7 @@
 <x-layout.public :title="__('registration.title', ['course' => $course->title])" :canonical="route('courses.register', $course)"
                  :ogImage="$course->coverUrl()" :description="$course->description">
     <section class="relative isolate overflow-hidden">
-        <x-course.cover :course="$course" eager class="-z-10" />
+        <x-course.cover :course="$course" eager backdrop blur class="-z-10" />
         <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
             <a href="{{ route('courses.show', $course) }}"
                class="group inline-flex items-center gap-2 rounded-full bg-white/15 ring-1 ring-white/25 backdrop-blur-sm py-1.5 pl-2 pr-4 text-sm font-semibold text-white hover:bg-white/25 transition-colors">
@@ -135,9 +135,9 @@
                                 </div>
                             </div>
                             <dl class="mt-5 grid grid-cols-3 gap-2 text-center">
-                                <div class="rounded-xl bg-surface-raised border border-line px-2 py-2"><dt class="text-[11px] text-muted">{{ __('registration.fact_fee') }}</dt><dd class="font-bold tabular-nums">৳ {{ bn(number_format((int) $existing->course_fee)) }}</dd></div>
-                                <div class="rounded-xl bg-surface-raised border border-line px-2 py-2"><dt class="text-[11px] text-muted">{{ __('registration.scholarship_granted') }}</dt><dd class="font-bold tabular-nums">{{ bn($existing->scholarship_granted) }}%</dd></div>
-                                <div class="rounded-xl bg-brand-tint/70 border border-brand/25 px-2 py-2"><dt class="text-[11px] text-muted">{{ __('registration.fee_payable') }}</dt><dd class="font-black text-brand-strong tabular-nums">৳ {{ bn(number_format($due)) }}</dd></div>
+                                <div class="rounded-xl bg-surface-raised border border-line px-2 py-2"><dt class="text-xs text-muted">{{ __('registration.fact_fee') }}</dt><dd class="font-bold tabular-nums">৳ {{ bn(number_format((int) $existing->course_fee)) }}</dd></div>
+                                <div class="rounded-xl bg-surface-raised border border-line px-2 py-2"><dt class="text-xs text-muted">{{ __('registration.scholarship_granted') }}</dt><dd class="font-bold tabular-nums">{{ bn($existing->scholarship_granted) }}%</dd></div>
+                                <div class="rounded-xl bg-brand-tint/70 border border-brand/25 px-2 py-2"><dt class="text-xs text-muted">{{ __('registration.fee_payable') }}</dt><dd class="font-black text-brand-strong tabular-nums">৳ {{ bn(number_format($due)) }}</dd></div>
                             </dl>
                         </x-ui.card>
                         <form method="POST" action="{{ route('student.courses.pay', $course) }}" novalidate
@@ -195,7 +195,7 @@
                             <h2 class="font-black text-ink mb-3 flex items-center gap-2"><span class="{{ $num }}">{{ bn(1) }}</span>{{ __('registration.section_you') }}</h2>
                             {{-- One compact strip: these come from the account, nothing to fill in. --}}
                             <dl class="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-line bg-surface-raised/60 px-3 py-2.5 text-sm">
-                                <div class="rounded-lg bg-brand px-3 py-1 text-center text-brand-ink"><dt class="text-[11px] leading-tight">{{ __('registration.your_roll') }}</dt><dd class="text-lg font-black leading-tight tabular-nums">{{ bn($user->roll) }}</dd></div>
+                                <div class="rounded-lg bg-brand px-3 py-1 text-center text-brand-ink"><dt class="text-xs leading-tight">{{ __('registration.your_roll') }}</dt><dd class="text-lg font-black leading-tight tabular-nums">{{ bn($user->roll) }}</dd></div>
                                 <div><dt class="text-xs text-muted">{{ __('registration.name') }}</dt><dd class="font-bold text-ink">{{ $user->display_name }}</dd></div>
                                 <div><dt class="text-xs text-muted">{{ __('registration.guardian') }}</dt><dd class="font-semibold text-ink">{{ $user->guardian_display_name ?: '—' }}</dd></div>
                                 @if ($user->gender)<div><dt class="text-xs text-muted">{{ __('registration.gender') }}</dt><dd class="font-semibold text-ink">{{ __('registration.gender_'.$user->gender) }}</dd></div>@endif
@@ -204,7 +204,7 @@
 
                             @if ($askGender)
                                 <fieldset class="mt-3">
-                                    <legend class="text-sm font-medium text-ink mb-2">{{ __('registration.gender') }} <span class="text-rose-600">*</span></legend>
+                                    <legend class="text-sm font-medium text-ink mb-2">{{ __('registration.gender') }} <span class="text-danger">*</span></legend>
                                     <div class="grid grid-cols-2 gap-2 max-w-sm">
                                         @foreach (\App\Models\User::GENDERS as $g)
                                             <label class="press cursor-pointer rounded-xl border border-line bg-card px-3 py-2.5 text-center text-sm font-semibold has-[:checked]:border-brand has-[:checked]:bg-brand-tint has-[:checked]:text-brand-strong">
@@ -213,7 +213,7 @@
                                         @endforeach
                                     </div>
                                     <p class="mt-1 text-xs text-muted">{{ __('registration.gender_once') }}</p>
-                                    @error('gender')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
+                                    @error('gender')<p class="mt-1 text-xs text-danger">{{ $message }}</p>@enderror
                                 </fieldset>
                             @endif
 
@@ -238,7 +238,7 @@
                                         </label>
                                     @endforeach
                                 </div>
-                                @error('attendance')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
+                                @error('attendance')<p class="mt-1 text-xs text-danger">{{ $message }}</p>@enderror
                                 @if ($course->online_needs_reason)
                                     <div x-show="attendance === 'online'" x-cloak class="mt-4">
                                         <x-ui.field :label="__('registration.attendance_reason')" name="attendance_reason" :required="true" :hint="__('registration.attendance_reason_hint')">
@@ -255,9 +255,9 @@
                                 <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
                                     <h2 class="font-black text-ink flex items-center gap-2"><span class="{{ $num }}">{{ bn($course->attendance_choice ? 3 : 2) }}</span>{{ __('registration.section_fee') }}</h2>
                                     <div class="rounded-2xl bg-brand-tint/70 border border-brand/25 px-3 py-1.5 text-right">
-                                        <p class="text-[11px] text-muted">{{ __('registration.fee_payable') }}</p>
+                                        <p class="text-xs text-muted">{{ __('registration.fee_payable') }}</p>
                                         <p class="text-xl font-black text-brand-strong tabular-nums">৳ {{ bn(number_format($fee)) }}</p>
-                                        <p class="text-[11px] text-muted" x-show="scholarship" x-cloak>{{ __('registration.fee_after_scholarship') }}</p>
+                                        <p class="text-xs text-muted" x-show="scholarship" x-cloak>{{ __('registration.fee_after_scholarship') }}</p>
                                     </div>
                                 </div>
 
@@ -316,7 +316,7 @@
                     </x-ui.card>
                 @endif
                 <p class="text-xs text-muted px-1">{{ __('registration.help') }}
-                    <a href="{{ route('contact.show') }}" class="font-semibold text-brand hover:underline">{{ __('registration.help_link') }}</a></p>
+                    <a href="{{ route('contact.show') }}" class="tap font-semibold text-brand hover:underline">{{ __('registration.help_link') }}</a></p>
             </aside>
         </div>
     </div>

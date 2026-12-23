@@ -11,7 +11,8 @@ return [
     'group_completed' => 'সম্পন্ন',
     'group_previous' => 'পূর্ববর্তী / আর্কাইভ',
 
-    'practice_available' => 'অনুশীলন উপলব্ধ',
+    'practice_go' => 'অনুশীলন করুন',
+    'practice_resume' => 'অনুশীলন চালিয়ে যান',
     'minutes' => ':count মিনিট',
     // Compact elapsed-time units (see duration_label()): ঘণ্টা / মিনিট / সেকেন্ড
     'dur_h' => ':count ঘঃ',
@@ -49,10 +50,11 @@ return [
     'live_unsaved_title' => 'কিছু উত্তর সংরক্ষণ হয়নি',
     'live_unsaved_body' => 'ইন্টারনেট সংযোগের সমস্যায় আপনার কিছু উত্তর সার্ভারে পৌঁছায়নি, তাই পরীক্ষা জমা দেওয়া হয়নি। সংযোগ ঠিক হলে উত্তরগুলো নিজে থেকেই সংরক্ষণ হবে — তারপর আবার জমা দিন।',
     'live_retry_submit' => 'আবার চেষ্টা করে জমা দিন',
-    'live_answered' => ':total-এর মধ্যে :count টি উত্তর দেওয়া হয়েছে',
+    'live_answered' => 'উত্তর :count/:total',
     'live_prev' => 'পূর্ববর্তী',
     'live_next' => 'পরবর্তী',
     'live_submit' => 'পরীক্ষা জমা দিন',
+    'live_submit_short' => 'জমা দিন',
     'live_submit_confirm_title' => 'পরীক্ষা জমা দেবেন?',
     'live_submit_confirm_body' => 'জমা দেওয়ার পর আর উত্তর পরিবর্তন করা যাবে না।',
     'live_unanswered_warning' => 'আপনার :count টি প্রশ্নের উত্তর দেওয়া হয়নি।',

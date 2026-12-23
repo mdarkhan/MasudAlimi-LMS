@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\CourseRequest;
 use App\Models\Course;
 use App\Services\Audit\AuditLogger;
 use App\Services\Courses\CourseEnrollmentService;
+use App\Services\Media\CoverImage;
 use App\Services\Rewards\RewardService;
 use App\Support\Slug;
 use Illuminate\Http\RedirectResponse;
@@ -16,7 +17,7 @@ use Illuminate\View\View;
 
 class CourseController extends Controller
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly CoverImage $covers) {}
 
     public function index(): View
     {
@@ -44,7 +45,7 @@ class CourseController extends Controller
             'description' => $data['description'] ?? null,
             'is_published' => $request->boolean('is_published'),
             'free_lessons' => (int) ($data['free_lessons'] ?? 2),
-            'cover_path' => $request->file('cover')?->store('courses', config('filesystems.uploads_disk')),
+            'cover_path' => $request->hasFile('cover') ? $this->covers->store($request->file('cover'), 'courses') : null,
             'sort_order' => (int) Course::query()->max('sort_order') + 1,
         ] + $request->registrationData());
 
@@ -80,7 +81,7 @@ class CourseController extends Controller
         // Background image: a new upload replaces it, "remove" clears it. The old file is deleted only
         // once the row points elsewhere.
         if ($request->hasFile('cover')) {
-            $course->cover_path = $request->file('cover')->store('courses', config('filesystems.uploads_disk'));
+            $course->cover_path = $this->covers->store($request->file('cover'), 'courses');
         } elseif ($request->boolean('remove_cover')) {
             $course->cover_path = null;
         }

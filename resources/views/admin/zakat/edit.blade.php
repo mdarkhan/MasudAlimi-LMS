@@ -1,9 +1,8 @@
 {{-- The Zakat control panel (owner 2026-12-20, Admin\ZakatSettingController): gold/silver prices and the Nisab karat,
      the selling %, what the printed statement shows, and the Zakat day status — everything Zakat-related in one place. --}}
 @php
-    $en = app()->getLocale() === 'en';
-    $when = fn ($d) => $d ? ($en ? $d->format('j M Y, g:i A') : bn($d->format('d/m/Y H:i'))) : null;
-    $section = 'grid gap-4 lg:grid-cols-[15rem_1fr] lg:gap-8 py-6 first:pt-0 last:pb-0';
+    $when = fn ($d) => dt_label($d);
+    $section = 'grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8 py-6 first:pt-0 last:pb-0';
     $footer = 'flex justify-end border-t border-line pt-4 mt-5';
     $print = [
         'name' => (bool) old('zakat_print_name', $zakat['zakat_print_name']),
@@ -24,7 +23,7 @@
     <div class="max-w-5xl space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <p class="text-sm text-muted max-w-2xl">{{ __('zakat.admin_intro') }}</p>
-            <a href="{{ route('zakat.index') }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline">
+            <a href="{{ route('zakat.index') }}" target="_blank" rel="noopener" class="tap gap-1.5 text-sm font-semibold text-brand hover:underline">
                 <x-ui.icon name="globe" class="w-4 h-4" /> {{ __('zakat.admin_open_page') }}
             </a>
         </div>
@@ -186,7 +185,7 @@
                                     <span class="block text-xs text-muted mt-0.5">{{ __('zakat.admin_print_sign_hint') }}</span>
                                 </span>
                             </label>
-                            <div x-show="p.sign" x-cloak class="grid gap-4 sm:grid-cols-[1fr_15rem] items-start">
+                            <div x-show="p.sign" x-cloak class="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-[minmax(0,1fr)_15rem] items-start">
                                 <div class="space-y-4">
                                     <x-ui.field :label="__('zakat.admin_sign_title')" name="zakat_sign_title" :hint="__('zakat.admin_blank_default')">
                                         <x-ui.input name="zakat_sign_title" maxlength="60" x-model="p.title" value="{{ $print['title'] }}" placeholder="{{ $print['titleDefault'] }}" />
@@ -209,9 +208,9 @@
                                             <span class="grid place-items-center h-16 w-44 rounded-lg border border-line bg-white px-2">
                                                 <img :src="p.reset ? @js(asset(\App\Services\Zakat\ZakatSignature::DEFAULT)) : p.img" alt="" class="max-h-14 max-w-full object-contain">
                                             </span>
-                                            <div class="space-y-1.5">
-                                                <input type="file" name="sign_image" accept="image/png,image/jpeg,image/webp" x-on:change="pick($event)"
-                                                       class="block text-sm text-muted file:me-3 file:rounded-lg file:border-0 file:bg-brand-tint file:px-3 file:py-1.5 file:font-semibold file:text-brand-strong">
+                                            <div class="min-w-0 max-w-full space-y-1.5">
+                                                <input type="file" name="sign_image" aria-label="{{ __('zakat.admin_sign_image') }}" accept="image/png,image/jpeg,image/webp" x-on:change="pick($event)"
+                                                       class="block w-full text-sm text-muted file:me-3 file:rounded-lg file:border-0 file:bg-brand-tint file:px-3 file:py-1.5 file:font-semibold file:text-brand-strong">
                                                 @error('sign_image')<p class="text-xs text-danger">{{ $message }}</p>@enderror
                                                 <p class="text-xs text-muted">{{ __('zakat.admin_sign_upload_hint') }}</p>
                                                 @if ($signCustom)
@@ -270,7 +269,7 @@
                     </span>
                     <span class="text-sm text-ink">{{ __('zakat.admin_day_count', ['n' => bn($savedDays)]) }}</span>
                     @if (auth()->user()?->hasRole(\App\Models\Role::SUPER_ADMIN))
-                        <a href="{{ route('admin.features.edit') }}" class="text-sm font-semibold text-brand hover:underline">{{ __('zakat.admin_day_switch') }}</a>
+                        <a href="{{ route('admin.features.edit') }}" class="tap text-sm font-semibold text-brand hover:underline">{{ __('zakat.admin_day_switch') }}</a>
                     @endif
                 </div>
             </section>

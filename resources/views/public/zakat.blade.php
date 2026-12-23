@@ -118,7 +118,7 @@
                     <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
                         <h2 class="font-bold text-ink">{{ __('zakat.today_prices') }}</h2>
                         @if ($pricesUpdatedAt)
-                            <span class="text-xs text-muted">{{ __('zakat.price_as_of', ['when' => $en ? $pricesUpdatedAt->format('j M Y, g:i A') : bn($pricesUpdatedAt->format('d/m/Y, h:i'))]) }}</span>
+                            <span class="text-xs text-muted">{{ __('zakat.price_as_of', ['when' => dt_label($pricesUpdatedAt)]) }}</span>
                         @endif
                     </div>
                     <div class="grid gap-3 sm:grid-cols-2">
@@ -193,8 +193,8 @@
                                         </span>
                                         <span class="block text-xs text-muted mt-1 leading-relaxed">{{ __('zakat.opt_'.$opt.'_desc') }}</span>
                                         <span class="flex flex-wrap gap-1.5 mt-1.5">
-                                            <span class="rounded-full bg-card border border-line px-2 py-0.5 text-[0.7rem] font-semibold text-brand-strong">{{ __($opt === 'gold_only' ? 'zakat.opt_nisab_gold' : 'zakat.opt_nisab_silver') }}</span>
-                                            <span x-show="selected === '{{ $opt }}'" @if ($opt0 !== $opt) x-cloak @endif class="inline-flex items-center gap-1 rounded-full bg-brand text-brand-ink px-2 py-0.5 text-[0.7rem] font-bold"><x-ui.icon name="check" class="w-3 h-3" />{{ __('zakat.opt_selected') }}</span>
+                                            <span class="rounded-full bg-card border border-line px-2 py-0.5 text-xs font-semibold text-brand-strong">{{ __($opt === 'gold_only' ? 'zakat.opt_nisab_gold' : 'zakat.opt_nisab_silver') }}</span>
+                                            <span x-show="selected === '{{ $opt }}'" @if ($opt0 !== $opt) x-cloak @endif class="inline-flex items-center gap-1 rounded-full bg-brand text-brand-ink px-2 py-0.5 text-xs font-bold"><x-ui.icon name="check" class="w-3 h-3" />{{ __('zakat.opt_selected') }}</span>
                                         </span>
                                     </span>
                                 </li>
@@ -244,7 +244,7 @@
                                                     <div class="grid grid-cols-4 gap-1.5">
                                                         @foreach (['v' => 'weight_vori', 'a' => 'weight_ana', 'r' => 'weight_roti', 'g' => 'weight_grams'] as $u => $label)
                                                             <label class="min-w-0">
-                                                                <span class="block text-[11px] text-muted mb-0.5">{{ __('zakat.'.$label) }}</span>
+                                                                <span class="block text-xs text-muted mb-0.5">{{ __('zakat.'.$label) }}</span>
                                                                 <input type="number" step="any" min="0" x-model.number="w.{{ $metal }}.{{ $u }}" placeholder="0" class="{{ $inputClass }} px-2" />
                                                             </label>
                                                         @endforeach

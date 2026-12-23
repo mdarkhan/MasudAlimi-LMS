@@ -39,16 +39,16 @@
         <x-ui.card x-data="{ rows: {{ Illuminate\Support\Js::from($linkRows) }} }">
             <div class="flex items-center justify-between mb-4">
                 <h3 class="font-bold text-ink">{{ __('books.purchase_links_heading') }}</h3>
-                <button type="button" @click="rows.push({ website_name: '', url: '' })" class="text-sm font-semibold text-brand hover:underline">{{ __('books.add') }}</button>
+                <button type="button" @click="rows.push({ website_name: '', url: '' })" class="tap text-sm font-semibold text-brand hover:underline">{{ __('books.add') }}</button>
             </div>
             <div class="space-y-3">
                 <template x-for="(row, i) in rows" :key="i">
                     <div class="grid grid-cols-1 sm:grid-cols-[1fr_1.4fr_auto] gap-2 items-start">
-                        <input x-model="row.website_name" :name="`purchase_links[${i}][website_name]`" placeholder="{{ __('books.website_name_placeholder') }}"
+                        <input x-model="row.website_name" aria-label="{{ __('books.website_name') }}" :name="`purchase_links[${i}][website_name]`" placeholder="{{ __('books.website_name_placeholder') }}"
                                class="rounded-xl bg-surface-raised border border-line px-3 py-2 text-base sm:text-sm outline-none focus:border-brand">
-                        <input x-model="row.url" :name="`purchase_links[${i}][url]`" placeholder="https://" dir="ltr"
+                        <input x-model="row.url" aria-label="{{ __('books.url') }}" :name="`purchase_links[${i}][url]`" placeholder="https://" dir="ltr"
                                class="rounded-xl bg-surface-raised border border-line px-3 py-2 text-base sm:text-sm outline-none focus:border-brand">
-                        <button type="button" @click="rows.splice(i, 1)" class="p-2 text-muted hover:text-rose-600" aria-label="{{ __('books.remove') }}"><x-ui.icon name="close" class="w-4 h-4" /></button>
+                        <button type="button" @click="rows.splice(i, 1)" class="p-2 text-muted hover:text-danger" aria-label="{{ __('books.remove') }}"><x-ui.icon name="close" class="w-4 h-4" /></button>
                     </div>
                 </template>
             </div>
@@ -68,7 +68,7 @@
                     </div>
                 @endif
                 <x-ui.field name="cover" :hint="__('books.cover_hint')">
-                    <input type="file" name="cover" accept="image/png,image/jpeg,image/webp"
+                    <input type="file" name="cover" aria-label="{{ __('books.cover') }}" accept="image/png,image/jpeg,image/webp"
                            class="w-full text-sm text-ink file:me-3 file:rounded-lg file:border-0 file:bg-brand-tint file:text-brand-strong file:px-3 file:py-1.5 file:text-sm file:font-semibold">
                 </x-ui.field>
             </div>

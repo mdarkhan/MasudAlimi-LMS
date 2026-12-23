@@ -30,16 +30,16 @@
         <form method="GET" class="flex-1 flex flex-col sm:flex-row gap-3">
             <div class="relative flex-1">
                 <x-ui.icon name="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-                <input name="q" value="{{ $search }}" placeholder="{{ __('students.search_placeholder_full') }}"
+                <input name="q" value="{{ $search }}" placeholder="{{ __('students.search_placeholder_full') }}" aria-label="{{ __('students.search_placeholder_full') }}"
                        class="w-full rounded-xl bg-surface-raised border border-line pl-9 pr-4 py-2.5 text-base sm:text-sm outline-none focus:border-brand">
             </div>
-            <x-ui.select name="status" class="sm:w-40" onchange="this.form.submit()">
+            <x-ui.select name="status" aria-label="{{ __('ui.status') }}" class="sm:w-40" onchange="this.form.submit()">
                 <option value="">{{ __('admin.all_statuses') }}</option>
                 <option value="active" @selected($status === 'active')>{{ __('students.status_active') }}</option>
                 <option value="suspended" @selected($status === 'suspended')>{{ __('students.status_suspended') }}</option>
                 <option value="archived" @selected($status === 'archived')>{{ __('students.status_archived') }}</option>
             </x-ui.select>
-            <x-ui.select name="gender" class="sm:w-40" onchange="this.form.submit()">
+            <x-ui.select name="gender" aria-label="{{ __('registration.gender') }}" class="sm:w-40" onchange="this.form.submit()">
                 <option value="">{{ __('students.all_genders') }}</option>
                 <option value="female" @selected($gender === 'female')>{{ __('registration.gender_female') }}</option>
                 <option value="male" @selected($gender === 'male')>{{ __('registration.gender_male') }}</option>
@@ -94,7 +94,7 @@
                      class="sticky top-20 z-20 mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-brand/40 bg-surface shadow-lg ring-1 ring-brand/20 p-3">
                     <span class="text-sm font-semibold text-ink" x-text="selected.length + ' {{ __('students.selected_suffix') }}'"></span>
                     @if ($canBulkStatus)
-                        <x-ui.select name="status" class="sm:w-44">
+                        <x-ui.select name="status" id="bulk_status" aria-label="{{ __('ui.status') }}" class="sm:w-44">
                             <option value="active">{{ __('students.status_active') }}</option>
                             <option value="suspended">{{ __('students.status_suspended') }}</option>
                             <option value="archived">{{ __('students.status_archived') }}</option>
@@ -111,7 +111,7 @@
                             @endforeach
                         </span>
                     @endif
-                    <button type="button" @click="selected = []" class="ms-auto text-xs font-semibold text-muted hover:text-ink">{{ __('students.clear_selection') }}</button>
+                    <button type="button" @click="selected = []" class="tap ms-auto text-xs font-semibold text-muted hover:text-ink">{{ __('students.clear_selection') }}</button>
                 </div>
             @endif
 
@@ -120,7 +120,7 @@
                 @foreach ($students as $student)
                     <div class="flex items-center gap-3 rounded-2xl border border-line bg-card p-4">
                         @if ($canSelect)
-                            <input type="checkbox" value="{{ $student->id }}" x-model="selected" class="shrink-0 size-4 rounded border-line text-brand focus:ring-brand" aria-label="{{ $student->display_name }}">
+                            <label class="-m-2 p-2 shrink-0 cursor-pointer"><input type="checkbox" value="{{ $student->id }}" x-model="selected" class="block size-4 rounded border-line text-brand focus:ring-brand" aria-label="{{ $student->display_name }}"></label>
                         @endif
                         <a href="{{ route('admin.students.show', $student) }}" class="flex items-center gap-3 min-w-0 flex-1">
                             <x-ui.avatar :user="$student" size="md" />
@@ -144,7 +144,7 @@
                 <x-slot:head>
                     @if ($canSelect)
                         <th class="px-3 py-3 w-8">
-                            <input type="checkbox" class="rounded border-line text-brand focus:ring-brand"
+                            <input type="checkbox" class="rounded border-line text-brand focus:ring-brand" aria-label="{{ __('points.select_all') }}"
                                    @change="selected = $event.target.checked ? [{{ $students->pluck('id')->implode(',') }}] : []">
                         </th>
                     @endif
@@ -166,7 +166,7 @@
                     <tr class="hover:bg-ink/[0.02]">
                         @if ($canSelect)
                             <td class="px-3 py-3">
-                                <input type="checkbox" value="{{ $student->id }}" x-model="selected" class="rounded border-line text-brand focus:ring-brand">
+                                <label class="-m-2 p-2 inline-block cursor-pointer"><input type="checkbox" value="{{ $student->id }}" x-model="selected" class="block rounded border-line text-brand focus:ring-brand" aria-label="{{ $student->display_name }}"></label>
                             </td>
                         @endif
                         <td class="px-3 py-3">
@@ -205,7 +205,7 @@
                         <td class="px-3 py-3 text-sm text-muted whitespace-nowrap" x-show="cols.joined" x-cloak>{{ date_label($student->created_at) }}</td>
                         <td class="px-3 py-3 text-sm text-muted whitespace-nowrap" x-show="cols.last_login" x-cloak>{{ $student->last_login_at ? dt_label($student->last_login_at) : '—' }}</td>
                         <td class="px-3 py-3 text-right">
-                            <a href="{{ route('admin.students.show', $student) }}" class="text-brand font-semibold hover:underline whitespace-nowrap">{{ __('students.details') }}</a>
+                            <a href="{{ route('admin.students.show', $student) }}" class="tap text-brand font-semibold hover:underline whitespace-nowrap">{{ __('students.details') }}</a>
                         </td>
                     </tr>
                 @endforeach

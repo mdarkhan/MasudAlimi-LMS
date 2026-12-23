@@ -163,22 +163,22 @@
                             @endforeach
                         </x-ui.select>
                         <button type="button" @click="adding = true; $nextTick(() => $refs.newCategory.focus())"
-                                class="mt-2 inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline">
+                                class="tap mt-2 gap-1 text-sm font-medium text-brand hover:underline">
                             <span class="text-base leading-none">+</span> {{ __('posts.category_add') }}
                         </button>
                     </div>
 
                     {{-- …or create a new one inline (WordPress-style). --}}
                     <div x-show="adding" x-cloak class="space-y-2">
-                        <x-ui.input name="new_category" x-ref="newCategory" :value="old('new_category')"
+                        <x-ui.input name="new_category" aria-label="{{ __('posts.category_name') }}" x-ref="newCategory" :value="old('new_category')"
                                     :placeholder="__('posts.category_name')" />
                         <button type="button" @click="adding = false"
-                                class="text-sm text-muted hover:text-ink hover:underline">
+                                class="tap text-sm text-muted hover:text-ink hover:underline">
                             {{ __('ui.cancel') }}
                         </button>
                     </div>
                 </x-ui.field>
-                @error('new_category') <p class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{{ $message }}</p> @enderror
+                @error('new_category') <p class="mt-1 text-xs font-medium text-danger">{{ $message }}</p> @enderror
             </div>
         </x-ui.card>
 

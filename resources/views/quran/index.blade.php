@@ -57,7 +57,7 @@
             </div>
 
             <template x-if="loading">
-                <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     @for ($i = 0; $i < 9; $i++)<div class="h-[76px] rounded-2xl bg-line/40 animate-pulse"></div>@endfor
                 </div>
             </template>
@@ -69,7 +69,7 @@
             </template>
 
             {{-- Surahs --}}
-            <div x-show="!loading && !failed && tab === 'surah'" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div x-show="!loading && !failed && tab === 'surah'" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <template x-for="s in filtered()" :key="s.n">
                     <a :href="url(s.n)" class="quran-card group">
                         <span class="quran-num"><svg aria-hidden="true"><use href="#am-rosette-plain" width="100%" height="100%"/></svg><span :class="s.n >= 100 && 'is-3'" x-text="bnNum(s.n)"></span></span>
@@ -79,7 +79,7 @@
                                 <svg class="size-[1.15rem] shrink-0" aria-hidden="true"><use :href="s.type === 'Meccan' ? '#ic-kaaba' : '#ic-madina'"/></svg>
                                 <span class="truncate" x-text="(s.type === 'Meccan' ? @js(__('quran.meccan')) : @js(__('quran.medinan'))) + ' · ' + @js(__('quran.ayahs')).replace(':n', bnNum(s.ayahs))"></span>
                             </span>
-                            <span class="block text-[11px] text-muted/80 truncate" x-text="meaning(s)"></span>
+                            <span class="block text-xs text-muted truncate" x-text="meaning(s)"></span>
                         </span>
                         {{-- the Arabic name alone, centred, with room above and below for its marks --}}
                         <span class="quran-card-ar">
@@ -91,7 +91,7 @@
             </div>
 
             {{-- Juz (30 parts) --}}
-            <div x-show="!loading && !failed && tab === 'juz'" x-cloak class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div x-show="!loading && !failed && tab === 'juz'" x-cloak class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <template x-for="(j, i) in juzs" :key="i">
                     <a :href="url(j.surah, j.ayah)" class="quran-card group">
                         <span class="quran-num"><svg aria-hidden="true"><use href="#am-rosette-plain" width="100%" height="100%"/></svg><span x-text="bnNum(i + 1)"></span></span>

@@ -35,7 +35,7 @@
 
                     <form method="GET" action="{{ route('search.index') }}" class="mt-7 max-w-lg">
                         <div class="relative flex items-center">
-                            <input type="search" name="q" placeholder="{{ __('public.search_placeholder') }}"
+                            <input type="search" name="q" placeholder="{{ __('public.search_placeholder') }}" aria-label="{{ __('public.search_placeholder') }}"
                                    class="w-full bg-card pl-5 pr-14 py-3.5 rounded-2xl border border-line shadow-(--shadow-soft) text-ink placeholder-muted text-base outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 transition">
                             <button type="submit" aria-label="{{ __('public.search_heading') }}"
                                     class="absolute right-2 bg-brand hover:bg-brand-strong text-brand-ink p-2.5 rounded-xl transition-colors">
@@ -149,7 +149,7 @@
                         <div x-data="{ open: false, long: false }" x-init="$nextTick(() => long = $refs.bio.scrollHeight > $refs.bio.clientHeight + 4)">
                             <div x-ref="bio" class="rich-text text-muted about-bio" :class="open && 'is-open'">{!! $aboutBio !!}</div>
                             <button type="button" x-show="long" x-cloak @click="open = !open" :aria-expanded="open"
-                                    class="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline">
+                                    class="tap mt-3 gap-1 text-sm font-semibold text-brand hover:underline">
                                 <span x-text="open ? @js(__('public.read_less')) : @js(__('public.read_more'))"></span>
                                 <x-ui.icon name="chevron-down" class="w-4 h-4 transition" ::class="open && 'rotate-180'" />
                             </button>
@@ -265,7 +265,7 @@
                         <span class="w-1.5 h-8 rounded-full bg-brand shrink-0" aria-hidden="true"></span>
                         <h2 class="text-2xl sm:text-3xl font-black text-ink">{{ __('public.articles_heading') }}</h2>
                     </div>
-                    <a href="{{ route('blog.index') }}" class="text-sm text-brand font-semibold hover:underline shrink-0">{{ __('public.articles_all') }}</a>
+                    <a href="{{ route('blog.index') }}" class="tap text-sm text-brand font-semibold hover:underline shrink-0">{{ __('public.articles_all') }}</a>
                 </div>
                 <div class="grid gap-5 sm:grid-cols-3">
                     @foreach ($recentPosts as $post)

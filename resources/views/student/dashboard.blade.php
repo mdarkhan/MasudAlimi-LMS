@@ -36,75 +36,7 @@
         </div>
     @endif
 
-    @if ($notices->isNotEmpty())
-        <div class="mb-6"><x-ui.notice-banner :notices="$notices" /></div>
-    @endif
-
-    {{-- Install as an app / turn on notifications — each card shows only when it applies. --}}
-    <x-pwa.prompts class="mb-6 space-y-3" />
-    <x-account.email-card :user="auth()->user()" :prompt="true" class="mb-6" />
-    @if (\App\Support\Features::on('review'))
-        @php $reviewService = app(\App\Services\Review\ReviewService::class); $reviewService->sync(auth()->user()); $reviewDue = $reviewService->counts(auth()->user())['due']; @endphp
-        @if ($reviewDue > 0)
-            <a href="{{ route('student.review.index') }}" class="mb-6 flex items-center gap-4 rounded-2xl border border-lapis/30 bg-lapis-tint/50 p-4 hover:border-lapis/60 transition-colors">
-                <span class="w-11 h-11 rounded-xl bg-lapis text-white grid place-items-center shrink-0"><x-ui.icon name="practice" class="w-5 h-5" /></span>
-                <span class="flex-1 min-w-0">
-                    <span class="block font-bold text-ink">{{ __('review.card_title', ['n' => bn($reviewDue)]) }}</span>
-                    <span class="block text-xs text-muted mt-0.5">{{ __('review.card_body') }}</span>
-                </span>
-                <x-ui.icon name="chevron" class="w-5 h-5 text-lapis shrink-0" />
-            </a>
-        @endif
-    @endif
-
-
-    {{-- Feedback the ustaz is waiting for. Shown only while a form is open AND unanswered; it disappears
-         from here the moment the student submits (the form stays reachable under "ফিডব্যাক"). --}}
-    @if ($pendingFeedback->isNotEmpty())
-        <section class="mb-6" aria-labelledby="feedback-heading">
-            <div class="rounded-(--radius-card) border-2 border-brand/40 bg-brand-tint/40 p-4 sm:p-5">
-                <div class="flex items-center gap-3 mb-3">
-                    <span class="shrink-0 grid place-items-center w-10 h-10 rounded-xl bg-brand text-brand-ink shadow-sm">
-                        <x-ui.icon name="checklist" class="w-5 h-5" />
-                    </span>
-                    <div class="min-w-0">
-                        <h2 id="feedback-heading" class="font-bold text-ink leading-snug">{{ __('feedback.dashboard_title') }}</h2>
-                        <p class="text-xs text-muted">{{ __('feedback.dashboard_hint') }}</p>
-                    </div>
-                </div>
-
-                <div class="space-y-2">
-                    @foreach ($pendingFeedback->take(3) as $form)
-                        <a href="{{ route('student.feedback.show', $form) }}"
-                           class="group flex items-center gap-3 rounded-xl bg-card border border-line px-4 py-3 hover:border-brand/60 hover:shadow-sm transition">
-                            <div class="flex-1 min-w-0">
-                                <p class="font-semibold text-ink group-hover:text-brand truncate">{{ $form->title }}</p>
-                                <p class="text-xs text-muted mt-0.5 flex flex-wrap gap-x-2">
-                                    @if ($form->course)<span>{{ $form->course->title }}</span><span>·</span>@endif
-                                    <span class="tabular-nums">{{ __('feedback.question_count') }}: {{ bn($form->questions_count) }}</span>
-                                    @if ($form->closes_at)
-                                        <span>·</span>
-                                        <span @class(['font-semibold text-rose-600 dark:text-rose-400' => $form->closes_at->lte(now()->addDay())])>{{ __('feedback.closes_on', ['date' => dt_label($form->closes_at)]) }}</span>
-                                    @endif
-                                </p>
-                            </div>
-                            <span class="shrink-0 inline-flex items-center gap-1 rounded-lg bg-brand text-brand-ink text-sm font-semibold px-3 py-1.5">
-                                {{ __('feedback.fill_now') }} <x-ui.icon name="chevron" class="w-4 h-4" />
-                            </span>
-                        </a>
-                    @endforeach
-                </div>
-
-                @if ($pendingFeedback->count() > 3)
-                    <a href="{{ route('student.feedback.index') }}" class="mt-3 inline-block text-sm font-semibold text-brand hover:underline">
-                        {{ __('feedback.dashboard_more', ['n' => bn($pendingFeedback->count() - 3)]) }}
-                    </a>
-                @endif
-            </div>
-        </section>
-    @endif
-
-    {{-- Today: one focus card (the single next step) + three small facts. Everything here is a link. --}}
+    {{-- Today, right under the welcome (owner 2026-12-23): one focus card (the single next step) + three small facts. Everything here is a link. --}}
     @php
         $focusLabel = $focus ? [
             'resume' => __('dashboard.resume_heading'),
@@ -126,18 +58,19 @@
 
         @if ($focus)
             <a href="{{ $focus['href'] }}"
-               class="group relative block overflow-hidden rounded-2xl bg-gradient-to-br from-panel to-panel-2 text-white dark:from-brand dark:to-brand-strong dark:text-brand-ink p-5 sm:p-6 mb-4 shadow-md ring-1 ring-white/10 dark:ring-0">
+               class="group relative block overflow-hidden rounded-2xl bg-gradient-to-br from-panel to-panel-2 text-white dark:from-brand dark:to-brand-strong dark:text-brand-ink p-4 sm:p-6 mb-4 shadow-md ring-1 ring-white/10 dark:ring-0">
                 <div class="absolute inset-0 geo-accent opacity-20" aria-hidden="true"></div>
-                <div class="relative flex flex-col sm:flex-row sm:items-center gap-4">
-                    <span class="shrink-0 grid place-items-center size-12 rounded-xl bg-white/15 dark:bg-brand-ink/10"><x-ui.icon :name="$focusIcon" class="w-6 h-6" /></span>
+                {{-- One row on every screen: on a phone the icon moves beside the label so the button fits on the right. --}}
+                <div class="relative flex items-center gap-3 sm:gap-4">
+                    <span class="hidden sm:grid shrink-0 place-items-center size-12 rounded-xl bg-white/15 dark:bg-brand-ink/10"><x-ui.icon :name="$focusIcon" class="w-6 h-6" /></span>
                     <div class="min-w-0 flex-1">
-                        <p class="text-sm font-semibold opacity-90">{{ $focusLabel }}</p>
-                        <p class="text-xl sm:text-2xl font-black leading-snug mt-0.5">{{ $focus['title'] }}</p>
+                        <p class="flex items-center gap-1.5 text-sm font-semibold opacity-90"><x-ui.icon :name="$focusIcon" class="w-4 h-4 shrink-0 sm:hidden" /> {{ $focusLabel }}</p>
+                        <p class="text-lg sm:text-2xl font-black leading-snug mt-0.5">{{ $focus['title'] }}</p>
                         @if ($focus['meta'] && $focus['kind'] !== 'lesson')
                             <p class="text-sm opacity-90 mt-1">{{ $focus['meta'] }}</p>
                         @endif
                     </div>
-                    <span class="shrink-0 inline-flex items-center justify-center gap-1.5 self-start sm:self-center rounded-xl bg-white text-panel font-bold px-4 py-2.5 shadow-sm group-hover:shadow-md transition-shadow">
+                    <span class="shrink-0 inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-xl bg-white text-panel text-sm sm:text-base font-bold whitespace-nowrap px-3 sm:px-4 py-2.5 shadow-sm group-hover:shadow-md transition-shadow">
                         {{ $focus['cta'] }} <x-ui.icon name="chevron" class="w-4 h-4" />
                     </span>
                 </div>
@@ -195,6 +128,71 @@
         </div>
     </section>
 
+    @if ($notices->isNotEmpty())
+        <div class="mb-6"><x-ui.notice-banner :notices="$notices" /></div>
+    @endif
+
+    @if (\App\Support\Features::on('review'))
+        @php $reviewService = app(\App\Services\Review\ReviewService::class); $reviewService->sync(auth()->user()); $reviewDue = $reviewService->counts(auth()->user())['due']; @endphp
+        @if ($reviewDue > 0)
+            <a href="{{ route('student.review.index') }}" class="mb-6 flex items-center gap-4 rounded-2xl border border-lapis/30 bg-lapis-tint/50 p-4 hover:border-lapis/60 transition-colors">
+                <span class="w-11 h-11 rounded-xl bg-lapis text-white grid place-items-center shrink-0"><x-ui.icon name="practice" class="w-5 h-5" /></span>
+                <span class="flex-1 min-w-0">
+                    <span class="block font-bold text-ink">{{ __('review.card_title', ['n' => bn($reviewDue)]) }}</span>
+                    <span class="block text-xs text-muted mt-0.5">{{ __('review.card_body') }}</span>
+                </span>
+                <x-ui.icon name="chevron" class="w-5 h-5 text-lapis shrink-0" />
+            </a>
+        @endif
+    @endif
+
+
+    {{-- Feedback the ustaz is waiting for. Shown only while a form is open AND unanswered; it disappears
+         from here the moment the student submits (the form stays reachable under "ফিডব্যাক"). --}}
+    @if ($pendingFeedback->isNotEmpty())
+        <section class="mb-6" aria-labelledby="feedback-heading">
+            <div class="rounded-(--radius-card) border-2 border-brand/40 bg-brand-tint/40 p-4 sm:p-5">
+                <div class="flex items-center gap-3 mb-3">
+                    <span class="shrink-0 grid place-items-center w-10 h-10 rounded-xl bg-brand text-brand-ink shadow-sm">
+                        <x-ui.icon name="checklist" class="w-5 h-5" />
+                    </span>
+                    <div class="min-w-0">
+                        <h2 id="feedback-heading" class="font-bold text-ink leading-snug">{{ __('feedback.dashboard_title') }}</h2>
+                        <p class="text-xs text-muted">{{ __('feedback.dashboard_hint') }}</p>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    @foreach ($pendingFeedback->take(3) as $form)
+                        <a href="{{ route('student.feedback.show', $form) }}"
+                           class="group flex items-center gap-3 rounded-xl bg-card border border-line px-4 py-3 hover:border-brand/60 hover:shadow-sm transition">
+                            <div class="flex-1 min-w-0">
+                                <p class="font-semibold text-ink group-hover:text-brand truncate">{{ $form->title }}</p>
+                                <p class="text-xs text-muted mt-0.5 flex flex-wrap gap-x-2">
+                                    @if ($form->course)<span>{{ $form->course->title }}</span><span>·</span>@endif
+                                    <span class="tabular-nums">{{ __('feedback.question_count') }}: {{ bn($form->questions_count) }}</span>
+                                    @if ($form->closes_at)
+                                        <span>·</span>
+                                        <span @class(['font-semibold text-danger' => $form->closes_at->lte(now()->addDay())])>{{ __('feedback.closes_on', ['date' => dt_label($form->closes_at)]) }}</span>
+                                    @endif
+                                </p>
+                            </div>
+                            <span class="shrink-0 inline-flex items-center gap-1 rounded-lg bg-brand text-brand-ink text-sm font-semibold px-3 py-1.5">
+                                {{ __('feedback.fill_now') }} <x-ui.icon name="chevron" class="w-4 h-4" />
+                            </span>
+                        </a>
+                    @endforeach
+                </div>
+
+                @if ($pendingFeedback->count() > 3)
+                    <a href="{{ route('student.feedback.index') }}" class="tap mt-3 text-sm font-semibold text-brand hover:underline">
+                        {{ __('feedback.dashboard_more', ['n' => bn($pendingFeedback->count() - 3)]) }}
+                    </a>
+                @endif
+            </div>
+        </section>
+    @endif
+
     {{-- Action items: exam banner, resume, unseen results, practice suggestions --}}
     <div class="space-y-3 mb-6">
         @if ($upcomingExam)
@@ -246,6 +244,10 @@
         @endif
     </div>
 
+    {{-- Install as an app / turn on notifications — each card shows only when it applies. --}}
+    <x-pwa.prompts class="mb-6 space-y-3" />
+    <x-account.email-card :user="auth()->user()" :prompt="true" class="mb-6" />
+
     {{-- Metrics — real figures, matching the leaderboard exactly. --}}
     <div class="grid gap-4 grid-cols-2 lg:grid-cols-4 mb-8">
         <x-ui.stat :label="__('dashboard.points')" :value="bn($user->points_balance)" tone="brand" />
@@ -262,7 +264,7 @@
                 @if ($rankMovement === 'up')
                     <span class="flex items-center gap-0.5 text-xs font-semibold text-brand" title="{{ __('dashboard.rank_up') }}"><x-ui.icon name="trend-up" class="w-4 h-4" /></span>
                 @elseif ($rankMovement === 'down')
-                    <span class="flex items-center gap-0.5 text-xs font-semibold text-rose-500" title="{{ __('dashboard.rank_down') }}"><x-ui.icon name="trend-down" class="w-4 h-4" /></span>
+                    <span class="flex items-center gap-0.5 text-xs font-semibold text-danger" title="{{ __('dashboard.rank_down') }}"><x-ui.icon name="trend-down" class="w-4 h-4" /></span>
                 @endif
             </div>
         </div>
@@ -357,7 +359,7 @@
                             <p class="text-sm text-ink truncate">{{ $tx->reason ?? __('dashboard.point_adjustment') }}</p>
                             <p class="text-xs text-muted">{{ date_label($tx->created_at) }}</p>
                         </div>
-                        <span class="font-bold {{ $tx->amount >= 0 ? 'text-brand' : 'text-rose-500' }} tabular-nums">
+                        <span class="font-bold {{ $tx->amount >= 0 ? 'text-brand' : 'text-danger' }} tabular-nums">
                             {{ $tx->amount >= 0 ? '+' : '' }}{{ bn($tx->amount) }}
                         </span>
                     </div>

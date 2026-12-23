@@ -7,7 +7,7 @@
         <span class="relative grid place-items-center w-10 h-10 shrink-0 rounded-xl bg-brand-tint text-brand-strong">
             <x-ui.icon :name="$icon" class="w-5 h-5" />
             @if ($step)
-                <span class="absolute -top-1.5 -right-1.5 grid place-items-center w-5 h-5 rounded-full bg-brand text-brand-ink text-[10px] font-bold ring-2 ring-card">{{ bn($step) }}</span>
+                <span class="absolute -top-1.5 -right-1.5 grid place-items-center w-5 h-5 rounded-full bg-brand text-brand-ink text-xs font-bold ring-2 ring-card">{{ bn($step) }}</span>
             @endif
         </span>
         <div class="min-w-0 pt-0.5">

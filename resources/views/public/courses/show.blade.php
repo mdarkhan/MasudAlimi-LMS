@@ -2,6 +2,9 @@
      to register. $access: guest | student (every class → student lesson page) | apply | staff. --}}
 @php
     $free = $freeIds->count();
+    // Under the title only the first words (owner 2026-12-23); the full text is in the details below.
+    $intro = \Illuminate\Support\Str::words(trim((string) $course->description), 20, '…');
+    $introCut = $intro !== trim((string) $course->description);
     $classLink = fn ($lesson) => match (true) {
         $access === 'student' => route('student.courses.show', $lesson->slug),
         $freeIds->has($lesson->id) => route('courses.lesson', [$course, $lesson]),
@@ -12,7 +15,7 @@
                  :ogImage="$course->coverUrl()">
     {{-- Hero --}}
     <section class="relative isolate overflow-hidden">
-        <x-course.cover :course="$course" eager class="-z-10" />
+        <x-course.cover :course="$course" eager backdrop :blur="$intro !== '' || $course->requiresEnrollment()" class="-z-10" />
         <div class="max-w-5xl mx-auto px-4 sm:px-6 pt-8 pb-12 sm:pt-12 sm:pb-16">
             <a href="{{ route('home') }}#courses"
                class="group inline-flex items-center gap-2 rounded-full bg-white/15 ring-1 ring-white/25 backdrop-blur-sm py-1.5 pl-2 pr-4 text-sm font-semibold text-white hover:bg-white/25 transition-colors">
@@ -24,9 +27,8 @@
                 </span>
                 <div class="min-w-0">
                     <h1 class="text-3xl sm:text-5xl font-black text-white leading-tight drop-shadow-sm">{{ $course->title }}</h1>
-                    @if ($course->description)
-                        {{-- A registration course's details follow in full below, so a phone shows only the first lines here. --}}
-                        <p class="mt-2 max-w-2xl text-white/85 leading-relaxed {{ $course->requiresEnrollment() ? 'max-sm:line-clamp-3' : '' }}">{{ $course->description }}</p>
+                    @if ($intro !== '')
+                        <p class="mt-2 max-w-2xl text-white/85 leading-relaxed line-clamp-3">{{ $intro }}</p>
                     @endif
                 </div>
             </div>
@@ -68,7 +70,12 @@
 
         {{-- The first heading has a row of its own, so on a wide screen the join card starts level with the box under it;
              on a phone the join card comes first (owner 2026-12-22). --}}
-        @php $detailsHtml = $course->requiresEnrollment() ? $course->detailsHtml() : ''; @endphp
+        @php
+            $detailsHtml = $course->requiresEnrollment() ? $course->detailsHtml() : '';
+            if ($detailsHtml === '' && $introCut) {
+                $detailsHtml = \App\Support\PointList::toHtml($course->description);
+            }
+        @endphp
         <div class="grid gap-x-6 gap-y-4 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_20rem] items-start">
             <h2 class="lg:col-start-1 lg:row-start-1 text-xl font-black text-ink flex items-center gap-2">
                 <span class="w-1.5 h-6 rounded-full bg-brand" aria-hidden="true"></span>{{ $detailsHtml !== '' ? __('registration.details') : __('public.course_classes') }}

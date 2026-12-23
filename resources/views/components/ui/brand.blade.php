@@ -10,5 +10,5 @@
     @else
         <x-ui.site-logo class="site-logo-mark h-11 w-auto shrink-0" />
     @endif
-    @unless ($compact)<span class="font-black text-ink text-lg leading-none whitespace-nowrap">মাসউদ আলিমী</span>@endunless
+    @unless ($compact)<span class="brand-name font-black text-ink text-lg leading-none whitespace-nowrap">মাসউদ আলিমী</span>@endunless
 </a>

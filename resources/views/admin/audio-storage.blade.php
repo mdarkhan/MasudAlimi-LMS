@@ -4,7 +4,7 @@
     $s = $stats;
     $pct = $s['percent'];
     // Gauge colour follows the alert levels: brand → amber at 80% → rose at 95%.
-    $tone = $pct >= 95 ? 'text-rose-500' : ($pct >= 80 ? 'text-amber-500' : 'text-brand');
+    $tone = $pct >= 95 ? 'text-danger' : ($pct >= 80 ? 'text-amber-700 dark:text-amber-400' : 'text-brand');
     $r = 52; $circ = 2 * M_PI * $r;
     $dash = $circ * min(100, $pct) / 100;
     $maxMonth = max(1, $s['months']->max('bytes'));
@@ -73,7 +73,7 @@
                         @foreach ($s['months'] as $m)
                             @php $h = $m['bytes'] > 0 ? max(4, round($m['bytes'] / $maxMonth * 100)) : 0; @endphp
                             <div class="flex-1 flex flex-col items-center gap-1.5 h-full justify-end" title="{{ bn($m['files']) }} · {{ \App\Models\MediaFile::formatBytes($m['bytes']) }}">
-                                <span class="text-[11px] text-muted tabular-nums">{{ $m['bytes'] ? \App\Models\MediaFile::formatBytes($m['bytes']) : '' }}</span>
+                                <span class="text-xs text-muted tabular-nums">{{ $m['bytes'] ? \App\Models\MediaFile::formatBytes($m['bytes']) : '' }}</span>
                                 <div class="w-full max-w-12 rounded-t-xl bg-gradient-to-t from-brand to-brand/60 storage-bar" style="height: {{ $h }}%"></div>
                                 <span class="text-xs text-ink">{{ $m['label']->locale(app()->getLocale())->translatedFormat('M') }}</span>
                             </div>

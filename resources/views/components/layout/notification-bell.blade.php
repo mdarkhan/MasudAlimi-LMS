@@ -20,7 +20,7 @@
     <button @click="toggle()" :aria-expanded="open.toString()" aria-haspopup="true" class="press relative size-11 grid place-items-center rounded-full text-muted hover:text-ink hover:bg-ink/5 transition-colors" :class="open && 'icon-fill text-ink bg-ink/5'" aria-label="{{ __('notifications.heading') }}">
         <span x-ref="bellIcon" class="grid place-items-center"><x-ui.icon name="bell" class="w-5 h-5" /></span>
         <span x-show="unread > 0" x-cloak x-text="badgeText()"
-              class="absolute top-1 right-1 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold grid place-items-center leading-none ring-2 ring-surface"></span>
+              class="absolute top-1 right-1 min-w-5 h-5 px-1 rounded-full bg-rose-600 text-white text-xs font-bold grid place-items-center leading-none ring-2 ring-surface"></span>
     </button>
 
     {{-- Glass pull-down, anchored under the bell; on phones it spans the screen width under the header. --}}
@@ -48,7 +48,7 @@
                         <p class="text-xs text-muted mt-1" x-text="n.at"></p>
                         </span>
                     </a>
-                    <button type="button" @click="remove(n)" class="m-1.5 p-2 rounded-full text-muted hover:text-rose-600 hover:bg-rose-500/10 shrink-0" aria-label="{{ __('notifications.delete') }}">
+                    <button type="button" @click="remove(n)" class="m-1.5 p-2 rounded-full text-muted hover:text-danger hover:bg-rose-500/10 shrink-0" aria-label="{{ __('notifications.delete') }}">
                         <x-ui.icon name="trash" class="w-3.5 h-3.5" />
                     </button>
                 </div>

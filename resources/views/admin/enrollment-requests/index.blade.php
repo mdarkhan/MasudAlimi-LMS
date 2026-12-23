@@ -43,7 +43,7 @@
     <nav class="segmented mb-5 flex-wrap" aria-label="{{ __('ui.status') }}">
         @foreach (\App\Http\Controllers\Admin\EnrollmentRequestController::STATUSES as $s)
             <a href="{{ $tabUrl($s) }}" class="segmented-item" aria-current="{{ $status === $s ? 'true' : 'false' }}">
-                {{ __('enrollment.status_'.$s) }} <span class="tabular-nums opacity-70">{{ bn($counts[$s] ?? 0) }}</span>
+                {{ __('enrollment.status_'.$s) }} <span class="tabular-nums">{{ bn($counts[$s] ?? 0) }}</span>
             </a>
         @endforeach
     </nav>

@@ -27,7 +27,7 @@
                 ['amol.an_week', $stats['week_average'], $delta($stats['week_average'], $stats['prev_week_average']), 'amol.an_vs_prev_week'],
                 ['amol.an_month', $stats['month_average'], $delta($stats['month_average'], $stats['prev_month_average']), 'amol.an_vs_prev_month'],
             ];
-            $tint = fn (int $p) => $p >= 70 ? 'text-brand' : ($p >= 40 ? 'text-amber-500' : 'text-rose-500');
+            $tint = fn (int $p) => $p >= 70 ? 'text-brand' : ($p >= 40 ? 'text-amber-700 dark:text-amber-400' : 'text-danger');
             $bar = fn (int $p) => $p >= 70 ? 'bg-brand' : ($p >= 40 ? 'bg-amber-500' : 'bg-rose-500');
         @endphp
         <div class="grid sm:grid-cols-2 gap-3 mb-5">
@@ -37,7 +37,7 @@
                     <div class="flex items-end justify-between gap-3 mt-1">
                         <p class="text-4xl font-black tabular-nums {{ $tint($value) }}">{{ bn($value) }}<span class="text-xl">%</span></p>
                         @if ($d !== null)
-                            <span @class(['inline-flex items-center gap-1 text-sm font-bold tabular-nums mb-1', 'text-brand' => $d > 0, 'text-rose-500' => $d < 0, 'text-muted' => $d === 0])>
+                            <span @class(['inline-flex items-center gap-1 text-sm font-bold tabular-nums mb-1', 'text-brand' => $d > 0, 'text-danger' => $d < 0, 'text-muted' => $d === 0])>
                                 @if ($d > 0)<x-ui.icon name="trend-up" class="w-4 h-4" />@elseif ($d < 0)<x-ui.icon name="trend-down" class="w-4 h-4" />@endif
                                 {{ ($d > 0 ? '+' : '').bn($d) }}%
                             </span>

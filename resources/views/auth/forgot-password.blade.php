@@ -21,6 +21,6 @@
             <x-ui.button type="submit" class="w-full" size="lg">{{ __('auth.send_reset_link') }}</x-ui.button>
         </form>
 
-        <p class="text-sm text-center mt-5"><a href="{{ route('login') }}" class="text-brand font-semibold hover:underline">{{ __('auth.back_to_login') }}</a></p>
+        <p class="text-sm text-center mt-5"><a href="{{ route('login') }}" class="tap text-brand font-semibold hover:underline">{{ __('auth.back_to_login') }}</a></p>
     </x-ui.card>
 </x-layout.guest>

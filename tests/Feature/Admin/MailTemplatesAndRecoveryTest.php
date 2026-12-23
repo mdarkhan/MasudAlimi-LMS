@@ -54,6 +54,18 @@ class MailTemplatesAndRecoveryTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_a_refused_save_opens_only_its_own_editor_with_what_was_typed(): void
+    {
+        $super = $this->makeSuperAdmin();
+        $html = $this->actingAs($super)->followingRedirects()->from(route('admin.mail-templates.index'))
+            ->put(route('admin.mail-templates.update', 'registration.approved'), [
+                'template' => 'registration.approved', 'subject' => 'আমার নতুন বিষয়', 'headline' => 'x', 'body' => '',
+            ])->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, 'আমার নতুন বিষয়'));
+        $this->assertSame(1, substr_count($html, '{ open: true, preview:'));
+    }
+
     public function test_saved_wording_is_used_by_the_next_mail_and_can_be_reset(): void
     {
         $super = $this->makeSuperAdmin();

@@ -56,7 +56,7 @@
                                     <span class="block font-semibold text-brand">{{ __('certificates.open') }} →</span></span>
                             </a>
                         </template>
-                        @if ($audioUrl)<p class="text-[11px] text-muted mt-2">{{ __('lessons.auto_done_hint') }}</p>@endif
+                        @if ($audioUrl)<p class="text-xs text-muted mt-2">{{ __('lessons.auto_done_hint') }}</p>@endif
                     </div>
                 @endif
 

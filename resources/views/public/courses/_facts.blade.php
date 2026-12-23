@@ -30,7 +30,7 @@
             ])>
                 <x-ui.icon :name="$icon" @class(['w-4 h-4 mt-0.5 shrink-0', 'text-emerald-200' => $variant === 'hero', 'text-brand' => $variant === 'card']) />
                 <div class="min-w-0">
-                    <dt @class(['text-[0.7rem] font-semibold', 'text-white/70' => $variant === 'hero', 'text-muted' => $variant === 'card'])>{{ $label }}</dt>
+                    <dt @class(['text-xs font-semibold', 'text-white/70' => $variant === 'hero', 'text-muted' => $variant === 'card'])>{{ $label }}</dt>
                     <dd class="text-sm font-bold leading-snug">
                         @if (is_array($value))
                             {{-- The avatars stand in the tile's icon column, so each line keeps its full width. --}}

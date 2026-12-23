@@ -26,11 +26,11 @@
                     <a href="{{ route('notifications.open', $n) }}" class="flex-1 min-w-0">
                         <p class="text-sm font-semibold text-ink">{{ $n->title }}</p>
                         @if ($n->body)<p class="text-sm text-muted mt-0.5">{{ $n->body }}</p>@endif
-                        <p class="text-xs text-muted mt-1.5">{{ $n->updated_at?->format('d/m/Y H:i') }}</p>
+                        <p class="text-xs text-muted mt-1.5">{{ dt_label($n->updated_at) }}</p>
                     </a>
                     <form method="POST" action="{{ route('notifications.destroy', $n) }}">
                         @csrf @method('DELETE')
-                        <button class="p-2 text-muted hover:text-rose-600 transition-colors" aria-label="{{ __('notifications.delete') }}">
+                        <button class="p-2 text-muted hover:text-danger transition-colors" aria-label="{{ __('notifications.delete') }}">
                             <x-ui.icon name="trash" class="w-4 h-4" />
                         </button>
                     </form>

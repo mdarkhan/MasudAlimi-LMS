@@ -25,7 +25,8 @@ class AuditController extends Controller
             ->paginate(PerPage::resolve($request))
             ->withQueryString();
 
-        $actions = AuditLog::query()->distinct()->orderBy('action')->pluck('action');
+        $actions = AuditLog::query()->distinct()->pluck('action')
+            ->sortBy(fn (string $a) => AuditLog::actionLabel($a))->values();   // by the name shown, not the code
 
         return view('admin.audit.index', compact('logs', 'actions', 'action', 'dateFrom', 'dateTo'));
     }

@@ -31,7 +31,7 @@
                     <x-ui.button :href="route('login')" size="sm" variant="secondary">{{ __('games.login_to_play') }}</x-ui.button>
                 @elseif ($g['finished'])
                     <span class="text-sm font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums">✓ {{ __('games.done', ['score' => bn($g['score']), 'max' => bn($g['max'])]) }}</span>
-                    <a href="{{ route('games.show', $g['key']) }}" class="text-sm font-semibold text-brand">{{ __('games.summary') }} →</a>
+                    <a href="{{ route('games.show', $g['key']) }}" class="tap text-sm font-semibold text-brand">{{ __('games.summary') }} →</a>
                 @else
                     <span></span>
                     <x-ui.button :href="route('games.show', $g['key'])" size="sm">{{ $g['played'] ? __('games.continue') : __('games.play') }}</x-ui.button>

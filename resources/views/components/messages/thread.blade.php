@@ -50,7 +50,7 @@
                         <div x-show="editingId === {{ $message['id'] }}" x-cloak class="chat-editor">
                             <textarea x-model="editText" rows="2" @keydown="onKey($event, 'edit', {{ $message['id'] }})"></textarea>
                             <div class="chat-editor-actions"><button type="button" @click="cancelEdit()">{{ __('messages.cancel') }}</button><button type="button" class="is-primary" :disabled="saving || editText.trim() === ''" @click="saveEdit({{ $message['id'] }})">{{ __('messages.save') }}</button></div>
-                            <p x-show="editError" x-text="editError" class="text-xs text-rose-600 mt-1"></p>
+                            <p x-show="editError" x-text="editError" class="text-xs text-danger mt-1"></p>
                         </div>
                     @endif
                     @if ($deleteUrl)
@@ -79,7 +79,7 @@
                         <div x-show="editingId === m.id" x-cloak class="chat-editor">
                             <textarea x-model="editText" rows="2" @keydown="onKey($event, 'edit', m.id)"></textarea>
                             <div class="chat-editor-actions"><button type="button" @click="cancelEdit()">{{ __('messages.cancel') }}</button><button type="button" class="is-primary" :disabled="saving || editText.trim() === ''" @click="saveEdit(m.id)">{{ __('messages.save') }}</button></div>
-                            <p x-show="editError" x-text="editError" class="text-xs text-rose-600 mt-1"></p>
+                            <p x-show="editError" x-text="editError" class="text-xs text-danger mt-1"></p>
                         </div>
                         <div x-show="deletingId === m.id" x-cloak class="chat-editor">
                             <p class="text-sm font-semibold mb-1">{{ __('messages.confirm_delete_message') }}</p>
@@ -93,7 +93,7 @@
     </div>
 
     <form @submit.prevent="send()" class="chat-composer shrink-0 relative px-3 py-2.5" x-data="emojiPicker()">
-        <p x-show="error" x-cloak class="mb-2 text-xs text-rose-600" x-text="error"></p>
+        <p x-show="error" x-cloak class="mb-2 text-xs text-danger" x-text="error"></p>
 
         <div x-show="emojiOpen" x-cloak x-transition @click.outside="emojiOpen = false" @keydown.escape.window="emojiOpen = false"
              class="chat-emoji-panel absolute bottom-full left-2 mb-2 flex flex-col rounded-2xl shadow-2xl overflow-hidden">

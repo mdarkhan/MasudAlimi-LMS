@@ -303,4 +303,6 @@ return [
     'identity_given_count' => ':count gave their identity',
     'identity_default' => 'Which choice is selected at first?',
     'identity_default_hint' => 'The form opens with this chosen; the respondent can still switch.',
+    'pick_response' => 'Choose a respondent',
+    'share_link_label' => 'Share link',
 ];

@@ -22,6 +22,14 @@ class DashboardTodayTest extends TestCase
             ->assertSee(__('dashboard.today_no_result'));
     }
 
+    public function test_today_comes_before_the_notices_and_the_app_and_email_cards(): void
+    {
+        \App\Models\Notice::query()->create(['title' => 'ক্রম পরীক্ষার নোটিশ', 'body' => 'নোটিশ', 'audience' => 'all', 'is_active' => true, 'show_card' => true]);
+
+        $this->actingAs($this->makeStudent(['email' => null]))->get(route('student.dashboard'))->assertOk()
+            ->assertSeeInOrder(['id="today-heading"', 'ক্রম পরীক্ষার নোটিশ', 'appPrompts('], false);
+    }
+
     public function test_an_open_exam_becomes_the_focus_card_and_is_not_repeated_as_a_banner(): void
     {
         Quiz::factory()->create([

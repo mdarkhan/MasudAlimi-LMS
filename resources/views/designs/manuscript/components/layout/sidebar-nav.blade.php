@@ -22,7 +22,7 @@
     ];
     $tones = [
         'emerald' => ['tile' => 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400', 'label' => 'text-emerald-700 dark:text-emerald-400', 'rail' => 'border-emerald-500/35', 'bar' => 'bg-emerald-500/60', 'rule' => 'from-emerald-500/40'],
-        'amber' => ['tile' => 'bg-amber-500/15 text-amber-600 dark:text-amber-400', 'label' => 'text-amber-700 dark:text-amber-400', 'rail' => 'border-amber-500/35', 'bar' => 'bg-amber-500/60', 'rule' => 'from-amber-500/40'],
+        'amber' => ['tile' => 'bg-amber-500/15 text-amber-700 dark:text-amber-400', 'label' => 'text-amber-700 dark:text-amber-400', 'rail' => 'border-amber-500/35', 'bar' => 'bg-amber-500/60', 'rule' => 'from-amber-500/40'],
         'sky' => ['tile' => 'bg-sky-500/15 text-sky-600 dark:text-sky-400', 'label' => 'text-sky-700 dark:text-sky-400', 'rail' => 'border-sky-500/35', 'bar' => 'bg-sky-500/60', 'rule' => 'from-sky-500/40'],
         'violet' => ['tile' => 'bg-violet-500/15 text-violet-600 dark:text-violet-400', 'label' => 'text-violet-700 dark:text-violet-400', 'rail' => 'border-violet-500/35', 'bar' => 'bg-violet-500/60', 'rule' => 'from-violet-500/40'],
     ];
@@ -61,7 +61,7 @@
                     <span class="nav-label grid place-items-center w-6 h-6 rounded-md shrink-0 {{ $t['tile'] }}" aria-hidden="true">
                         <x-ui.icon :name="$meta['icon']" class="w-3.5 h-3.5" />
                     </span>
-                    <span id="nav-sec-{{ $block['group'] }}-{{ $loop->index }}" class="nav-label text-[11px] font-bold uppercase tracking-wider whitespace-nowrap {{ $t['label'] }}">{{ __('nav.group_'.$block['group']) }}</span>
+                    <span id="nav-sec-{{ $block['group'] }}-{{ $loop->index }}" class="nav-label text-xs font-bold uppercase tracking-wider whitespace-nowrap {{ $t['label'] }}">{{ __('nav.group_'.$block['group']) }}</span>
                     <span class="nav-label flex-1 h-px bg-gradient-to-r {{ $t['rule'] }} to-transparent" aria-hidden="true"></span>
                     <span class="nav-rail-only mx-auto h-1 w-7 rounded-full {{ $t['bar'] }}" aria-hidden="true"></span>
                 </div>

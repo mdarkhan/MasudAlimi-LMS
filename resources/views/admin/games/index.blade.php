@@ -29,7 +29,7 @@
                             <ol class="space-y-2 text-sm list-decimal ps-5">
                                 @foreach ($s['answer']['rounds'] ?? [] as $r)
                                     <li class="text-ink">
-                                        <a href="{{ route('quran.verse', [$r['surah'], $r['ayah']]) }}" class="text-brand font-semibold" target="_blank" rel="noopener">
+                                        <a href="{{ route('quran.verse', [$r['surah'], $r['ayah']]) }}" class="tap text-brand font-semibold" target="_blank" rel="noopener">
                                             {{ __('games.answer_was', ['name' => \App\Support\QuranMeta::BN_NAMES[$r['surah']], 'ayah' => bn($r['ayah'])]) }}
                                         </a>
                                     </li>
@@ -52,7 +52,7 @@
                             <tbody class="divide-y divide-line/70">
                                 @foreach ($s['days'] as $d)
                                     <tr>
-                                        <td class="px-4 py-2 text-ink">{{ bn($d['date']->format('d/m')) }}</td>
+                                        <td class="px-4 py-2 text-ink">{{ date_label($d['date']) }}</td>
                                         <td class="px-3 py-2 text-end tabular-nums">{{ bn((int) ($d['row']->students ?? 0)) }}</td>
                                         <td class="px-3 py-2 text-end tabular-nums">{{ bn((int) ($d['row']->guests ?? 0)) }}</td>
                                         <td class="px-3 py-2 text-end tabular-nums">{{ bn((int) ($d['row']->finished ?? 0)) }}</td>

@@ -12,7 +12,7 @@
         <form method="POST" action="{{ route('admin.messages.destroy', $conversation) }}"
               data-confirm="{{ __('messages.confirm_delete') }}">
             @csrf @method('DELETE')
-            <button type="submit" class="inline-flex items-center justify-center gap-2 text-sm font-semibold px-4 py-2.5 rounded-xl border border-rose-500/50 text-rose-600 bg-card hover:bg-rose-600 hover:text-white hover:border-rose-600 transition-colors">
+            <button type="submit" class="inline-flex items-center justify-center gap-2 text-sm font-semibold px-4 py-2.5 rounded-xl border border-rose-500/50 text-danger bg-card hover:bg-rose-600 hover:text-white hover:border-rose-600 transition-colors">
                 <x-ui.icon name="trash" class="w-4 h-4" /> {{ __('messages.delete_thread') }}
             </button>
         </form>

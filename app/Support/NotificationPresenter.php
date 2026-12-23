@@ -7,7 +7,7 @@ use Illuminate\Support\Collection;
 
 /**
  * Shapes AppNotification rows for the bell dropdown / poll response. Timestamps are
- * exact (`d/m/Y H:i`), not a relative "2 minutes ago" string — this app never localises
+ * exact (`dt_label()`), not a relative "2 minutes ago" string — this app never localises
  * Carbon's diffForHumans(), and every other timestamp here (results, audit, messages)
  * is shown the same exact way.
  */
@@ -32,7 +32,7 @@ class NotificationPresenter
             'read' => $n->read_at !== null,
             'openUrl' => route('notifications.open', $n),
             'deleteUrl' => route('notifications.destroy', $n),
-            'at' => $n->updated_at?->format('d/m/Y H:i') ?? '',
+            'at' => dt_label($n->updated_at) ?? '',
         ];
     }
 }

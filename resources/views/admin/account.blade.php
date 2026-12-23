@@ -1,6 +1,6 @@
 <x-layout.admin :title="__('admin.account_heading')" :heading="__('admin.account_heading')">
     {{-- Two columns on wide screens (identity | password), like the student profile — no half-empty rows. --}}
-    <div class="grid gap-6 lg:grid-cols-3 items-start">
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-3 items-start">
         <x-ui.card class="text-center">
             <x-ui.avatar :user="$user" size="xl" class="mx-auto" />
             <p class="mt-3 font-bold text-ink text-lg break-words">{{ $user->display_name }}</p>
@@ -64,7 +64,7 @@
                     <div><p class="text-xs text-muted">{{ __('admin.recovery_current') }}</p><p class="font-semibold text-ink break-all" dir="ltr">{{ $user->recovery_email }}</p></div>
                     <form method="POST" action="{{ route('admin.account.recovery.remove') }}" onsubmit="return confirm(@js(__('admin.recovery_remove_confirm')))">
                         @csrf @method('DELETE')
-                        <button type="submit" class="text-sm font-semibold text-rose-600 hover:underline">{{ __('admin.recovery_remove') }}</button>
+                        <button type="submit" class="tap text-sm font-semibold text-danger hover:underline">{{ __('admin.recovery_remove') }}</button>
                     </form>
                 </div>
             @elseif (str_contains((string) $user->email, '@'))
@@ -118,7 +118,7 @@
                         <ul class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-sm tabular-nums" dir="ltr">
                             @foreach (session('recovery_codes') as $c)<li class="rounded-lg bg-card border border-line px-2 py-1.5 text-center text-ink">{{ substr($c, 0, 5) }}-{{ substr($c, 5) }}</li>@endforeach
                         </ul>
-                        <button type="button" class="mt-3 text-sm font-semibold text-brand" @click="navigator.clipboard?.writeText(@js(collect(session('recovery_codes'))->map(fn ($c) => substr($c, 0, 5).'-'.substr($c, 5))->implode("
+                        <button type="button" class="tap mt-3 text-sm font-semibold text-brand" @click="navigator.clipboard?.writeText(@js(collect(session('recovery_codes'))->map(fn ($c) => substr($c, 0, 5).'-'.substr($c, 5))->implode("
 "))); copied = true"
                                 x-text="copied ? @js(__('two_factor.copied')) : @js(__('two_factor.copy'))"></button>
                     </div>
@@ -140,7 +140,7 @@
                                 </x-ui.field>
                                 <div class="flex items-center gap-3">
                                     <x-ui.button type="submit">{{ __('two_factor.confirm') }}</x-ui.button>
-                                    <button type="submit" form="two-factor-cancel" class="text-sm text-muted">{{ __('two_factor.cancel') }}</button>
+                                    <button type="submit" form="two-factor-cancel" class="tap text-sm text-muted">{{ __('two_factor.cancel') }}</button>
                                 </div>
                             </form>
                             <form id="two-factor-cancel" method="POST" action="{{ route('admin.two-factor.cancel') }}" class="hidden">@csrf</form>

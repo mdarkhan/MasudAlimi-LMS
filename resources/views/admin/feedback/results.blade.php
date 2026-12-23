@@ -70,7 +70,7 @@
                         <p class="text-2xl font-black text-ink tabular-nums">{{ bn($report['responses']) }}</p>
                         <p class="text-xs text-muted">{{ __('feedback.responses') }}</p>
                         @if ($report['public_responses'] > 0)
-                            <p class="text-[11px] text-brand mt-0.5 inline-flex items-center gap-0.5"><x-ui.icon name="share" class="w-3 h-3" /> {{ __('feedback.via_link_n', ['n' => bn($report['public_responses'])]) }}</p>
+                            <p class="text-xs text-brand mt-0.5 inline-flex items-center gap-0.5"><x-ui.icon name="share" class="w-3 h-3" /> {{ __('feedback.via_link_n', ['n' => bn($report['public_responses'])]) }}</p>
                         @endif
                     </div>
                     <div class="rounded-xl bg-surface-raised border border-line p-3 text-center">
@@ -148,7 +148,7 @@
                             </a>
                         @endforeach
                         @if ($nonResponders->count() > 12)
-                            <button type="button" x-show="!showAll" @click="showAll = true" class="text-sm font-semibold text-brand hover:underline px-2">
+                            <button type="button" x-show="!showAll" @click="showAll = true" class="tap text-sm font-semibold text-brand hover:underline px-2">
                                 {{ __('feedback.show_all_n', ['n' => bn($nonResponders->count())]) }}
                             </button>
                         @endif
@@ -192,7 +192,7 @@
                             <div class="mt-4 flex flex-col sm:flex-row items-center gap-6">
                                 <div class="relative w-40 h-40 shrink-0 rounded-full shadow-lg" style="background: {{ $gradient }}">
                                     <div class="absolute inset-7 rounded-full bg-card grid place-items-center text-center">
-                                        <div><p class="text-2xl font-black text-ink tabular-nums">{{ bn($row['answered']) }}</p><p class="text-[11px] text-muted">{{ __('feedback.answers') }}</p></div>
+                                        <div><p class="text-2xl font-black text-ink tabular-nums">{{ bn($row['answered']) }}</p><p class="text-xs text-muted">{{ __('feedback.answers') }}</p></div>
                                     </div>
                                 </div>
                                 <ul class="flex-1 w-full space-y-2.5">
@@ -233,7 +233,7 @@
                                         @foreach ($dist as $d)
                                             @php $tone = $d['star'] <= 4 ? $red : ($d['star'] <= 7 ? $yellow : $green); @endphp
                                             <div class="flex-1 h-full flex flex-col justify-end items-center gap-1" title="{{ bn($d['count']) }} · {{ bn($d['percent']) }}%">
-                                                <span class="text-[10px] text-muted tabular-nums">{{ $d['count'] > 0 ? bn($d['count']) : '' }}</span>
+                                                <span class="text-xs text-muted tabular-nums">{{ $d['count'] > 0 ? bn($d['count']) : '' }}</span>
                                                 <div class="w-full rounded-t-md transition-all" style="height: {{ $d['count'] > 0 ? max(4, $d['count'] * 100 / $peak) : 0 }}%; {{ $gloss($tone, '90deg') }}"></div>
                                             </div>
                                         @endforeach
@@ -272,7 +272,7 @@
                                     @foreach ($row['texts'] as $t)
                                         <li class="rounded-xl bg-surface-raised border border-line px-3.5 py-2.5">
                                             <p class="text-sm text-ink whitespace-pre-line break-words">{{ $t['text'] }}</p>
-                                            @if (! $anon || filled($t['name']))<p class="text-[11px] text-muted mt-1">— {{ $t['name'] }}@if ($t['roll']) <span class="tabular-nums">({{ bn($t['roll']) }})</span>@endif @if (! empty($t['public'])) · {{ __('feedback.via_link') }}@endif</p>@endif
+                                            @if (! $anon || filled($t['name']))<p class="text-xs text-muted mt-1">— {{ $t['name'] }}@if ($t['roll']) <span class="tabular-nums">({{ bn($t['roll']) }})</span>@endif @if (! empty($t['public'])) · {{ __('feedback.via_link') }}@endif</p>@endif
                                         </li>
                                     @endforeach
                                 </ul>
@@ -288,7 +288,7 @@
                                     @foreach ($row['other_texts'] as $t)
                                         <li class="rounded-xl bg-surface-raised border border-line px-3.5 py-2">
                                             <p class="text-sm text-ink break-words">{{ $t['text'] }}</p>
-                                            @if (! $anon || filled($t['name']))<p class="text-[11px] text-muted mt-0.5">— {{ $t['name'] }}@if ($t['roll']) <span class="tabular-nums">({{ bn($t['roll']) }})</span>@endif @if (! empty($t['public'])) · {{ __('feedback.via_link') }}@endif</p>@endif
+                                            @if (! $anon || filled($t['name']))<p class="text-xs text-muted mt-0.5">— {{ $t['name'] }}@if ($t['roll']) <span class="tabular-nums">({{ bn($t['roll']) }})</span>@endif @if (! empty($t['public'])) · {{ __('feedback.via_link') }}@endif</p>@endif
                                         </li>
                                     @endforeach
                                 </ul>
@@ -306,7 +306,7 @@
                                 class="p-2 rounded-xl border border-line text-ink hover:bg-ink/5 disabled:opacity-30" aria-label="{{ __('feedback.previous') }}">
                             <x-ui.icon name="chevron" class="w-4 h-4 rotate-180" />
                         </button>
-                        <select x-model.number="current" class="flex-1 max-w-sm rounded-xl bg-surface-raised text-ink border border-line px-3 py-2 text-sm outline-none focus:border-brand">
+                        <select x-model.number="current" aria-label="{{ __('feedback.pick_response') }}" class="flex-1 max-w-sm rounded-xl bg-surface-raised text-ink border border-line px-3 py-2 text-sm outline-none focus:border-brand">
                             @foreach ($individual as $n => $r)
                                 <option value="{{ $n }}">{{ bn($n + 1) }}. {{ $anon ? ($who($r) ? $r->volunteeredLabel() : __('feedback.respondent', ['n' => bn($n + 1)])) : ($r->isPublic() ? $r->respondent_name.' · '.__('feedback.via_link') : $r->student?->display_name.($r->student?->roll ? ' ('.bn($r->student->roll).')' : '')) }}</option>
                             @endforeach

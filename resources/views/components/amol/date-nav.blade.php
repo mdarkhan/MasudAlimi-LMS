@@ -40,6 +40,6 @@
     </div>
 
     @unless ($isToday)
-        <a data-keep-scroll href="{{ $todayUrl }}" class="text-sm font-semibold text-brand hover:text-brand-strong">{{ __('amol.back_to_today') }}</a>
+        <a data-keep-scroll href="{{ $todayUrl }}" class="tap text-sm font-semibold text-brand hover:text-brand-strong">{{ __('amol.back_to_today') }}</a>
     @endunless
 </div>

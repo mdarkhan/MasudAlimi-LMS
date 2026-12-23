@@ -9,7 +9,7 @@
 @else
     <x-layout.public :title="$title" :description="__('games.'.$game.'_desc')" :canonical="route('games.show', $game)">
         <div class="max-w-2xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
-            <a href="{{ route('games.index') }}" class="text-sm text-brand font-semibold">← {{ __('games.back') }}</a>
+            <a href="{{ route('games.index') }}" class="tap text-sm text-brand font-semibold">← {{ __('games.back') }}</a>
             <h1 class="text-2xl sm:text-3xl font-black text-ink mt-2 mb-5">{{ $title }}</h1>
             @include('games._play')
         </div>

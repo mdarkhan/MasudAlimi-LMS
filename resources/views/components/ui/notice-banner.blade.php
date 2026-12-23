@@ -63,7 +63,7 @@
                         </ol>
                         @if ($extra > 0)
                             <button type="button" x-show="! all" x-on:click="all = true"
-                                    class="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline underline-offset-4">
+                                    class="tap gap-1 text-sm font-semibold text-brand hover:underline underline-offset-4">
                                 {{ __('notices.show_all', ['count' => bn($extra)]) }} <x-ui.icon name="chevron-down" class="w-4 h-4" />
                             </button>
                         @endif

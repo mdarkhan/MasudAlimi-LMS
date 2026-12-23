@@ -40,7 +40,7 @@
                                 <x-ui.textarea name="note" rows="2" maxlength="500" placeholder="{{ __('profile_requests.reject_note') }}"></x-ui.textarea>
                                 <div class="flex gap-2">
                                     <x-ui.button type="button" variant="secondary" size="sm" @click="rejecting = false">{{ __('ui.cancel') }}</x-ui.button>
-                                    <button type="submit" class="flex-1 inline-flex items-center justify-center gap-2 text-sm font-semibold px-3 py-1.5 rounded-xl border border-rose-500/50 text-rose-600 bg-card hover:bg-rose-600 hover:text-white hover:border-rose-600 transition-colors">{{ __('profile_requests.reject_confirm') }}</button>
+                                    <button type="submit" class="flex-1 inline-flex items-center justify-center gap-2 text-sm font-semibold px-3 py-1.5 rounded-xl border border-rose-500/50 text-danger bg-card hover:bg-rose-600 hover:text-white hover:border-rose-600 transition-colors">{{ __('profile_requests.reject_confirm') }}</button>
                                 </div>
                             </form>
                         </div>

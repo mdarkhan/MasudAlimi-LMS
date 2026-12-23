@@ -27,26 +27,32 @@
 
         {{-- Header: title, live timer, answered count --}}
         <header class="sticky top-0 z-30 bg-surface/90 backdrop-blur border-b border-line">
-            <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-4">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
                         @if ($practiceLabel)
-                            <x-ui.badge color="brand">{{ $practiceLabel }}</x-ui.badge>
+                            <span class="hidden sm:inline-flex shrink-0"><x-ui.badge color="brand">{{ $practiceLabel }}</x-ui.badge></span>
                         @endif
-                        <h1 class="font-bold text-ink truncate">{{ $quiz->title }}</h1>
+                        <h1 class="min-w-0 font-bold text-ink truncate">{{ $quiz->title }}</h1>
                     </div>
-                    <p class="text-xs text-muted" x-text="answeredLabel()"></p>
+                    <div class="flex items-center gap-1.5">
+                        {{-- On a phone the badge sits here, so the title keeps its room beside the timer. --}}
+                        @if ($practiceLabel)
+                            <span class="sm:hidden shrink-0 text-xs font-semibold text-brand-strong">{{ $practiceLabel }} ·</span>
+                        @endif
+                        <p class="min-w-0 truncate text-xs text-muted tabular-nums" x-text="answeredLabel()"></p>
+                    </div>
                 </div>
                 <div class="flex items-center gap-2 sm:gap-3 shrink-0">
                     <template x-if="remaining !== null">
                         <div class="flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-bold tabular-nums"
-                             :class="remaining <= 60 ? 'bg-rose-500/15 text-rose-600' : 'bg-brand-tint text-brand-strong'">
+                             :class="remaining <= 60 ? 'bg-rose-500/15 text-danger' : 'bg-brand-tint text-brand-strong'">
                             <x-ui.icon name="clock" class="w-4 h-4" />
                             <span x-text="clock()"></span>
                         </div>
                     </template>
                     <template x-if="remaining === null">
-                        <span class="text-xs text-muted">{{ __('exams.live_no_time_limit') }}</span>
+                        <span class="hidden sm:inline text-xs text-muted">{{ __('exams.live_no_time_limit') }}</span>
                     </template>
                     <p class="sr-only" aria-live="polite" x-text="timeNotice"></p>
 
@@ -55,6 +61,7 @@
                     <x-ui.button type="button" size="sm" @click="openConfirm()" x-bind:disabled="submitting"
                                  aria-label="{{ __('exams.live_submit') }}">
                         <x-ui.icon name="check" class="w-4 h-4" />
+                        <span class="sm:hidden">{{ __('exams.live_submit_short') }}</span>
                         <span class="hidden sm:inline">{{ __('exams.live_submit') }}</span>
                     </x-ui.button>
                 </div>
@@ -147,7 +154,7 @@
             <div class="relative w-full max-w-md bg-card rounded-2xl border border-line shadow-xl p-6">
                 <h2 class="text-lg font-bold text-ink">{{ __('exams.live_submit_confirm_title') }}</h2>
                 <p class="text-sm text-muted mt-2">{{ __('exams.live_submit_confirm_body') }}</p>
-                <p class="text-sm text-amber-600 dark:text-amber-400 mt-2" x-show="unansweredCount() > 0" x-text="unansweredLabel()"></p>
+                <p class="text-sm text-amber-700 dark:text-amber-400 mt-2" x-show="unansweredCount() > 0" x-text="unansweredLabel()"></p>
                 <div class="mt-6 flex items-center justify-end gap-3">
                     <x-ui.button type="button" variant="secondary" @click="showConfirm = false">{{ __('exams.live_cancel') }}</x-ui.button>
                     <x-ui.button type="button" @click="confirmAndSubmit()" x-bind:disabled="submitting">{{ __('exams.live_confirm') }}</x-ui.button>
@@ -159,7 +166,7 @@
         <div x-show="saveFailedNotice" x-cloak class="fixed inset-0 z-50 grid place-items-center p-4" style="display:none">
             <div class="absolute inset-0 bg-black/50" @click="saveFailedNotice = false"></div>
             <div class="relative w-full max-w-md bg-card rounded-2xl border border-line shadow-xl p-6">
-                <h2 class="text-lg font-bold text-rose-600">{{ __('exams.live_unsaved_title') }}</h2>
+                <h2 class="text-lg font-bold text-danger">{{ __('exams.live_unsaved_title') }}</h2>
                 <p class="text-sm text-muted mt-2">{{ __('exams.live_unsaved_body') }}</p>
                 <div class="mt-6 flex items-center justify-end gap-3">
                     <x-ui.button type="button" variant="secondary" @click="saveFailedNotice = false">{{ __('exams.live_cancel') }}</x-ui.button>
@@ -171,7 +178,7 @@
         {{-- Time-up overlay --}}
         <div x-show="expiredNotice" x-cloak class="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" style="display:none">
             <div class="bg-card rounded-2xl border border-line shadow-xl p-8 text-center max-w-sm">
-                <x-ui.icon name="clock" class="w-10 h-10 text-rose-600 mx-auto" />
+                <x-ui.icon name="clock" class="w-10 h-10 text-danger mx-auto" />
                 <p class="mt-3 font-semibold text-ink">{{ __('exams.live_expired_notice') }}</p>
             </div>
         </div>
@@ -399,7 +406,7 @@
                 paletteClass(idx) {
                     if (idx === this.current) return 'border-brand bg-brand text-brand-ink';
                     const qid = this.questions[idx].id;
-                    if (this.saveState[qid] === 'error') return 'border-rose-400 bg-rose-500/10 text-rose-600';
+                    if (this.saveState[qid] === 'error') return 'border-rose-400 bg-rose-500/10 text-danger';
                     if ((this.answers[qid] || []).length) return 'border-brand/40 bg-brand-tint text-brand-strong';
                     return 'border-line text-muted hover:border-brand/40';
                 },
@@ -425,7 +432,7 @@
                     const s = this.saveState[this.q().id];
                     if (s === 'saving') return '<span class="text-muted">' + @js(__('exams.live_saving')) + '</span>';
                     if (s === 'saved') return '<span class="text-brand">' + @js(__('exams.live_saved')) + '</span>';
-                    if (s === 'error') return '<span class="text-rose-600">' + @js(__('exams.live_save_failed')) + '</span>';
+                    if (s === 'error') return '<span class="text-danger">' + @js(__('exams.live_save_failed')) + '</span>';
                     return '';
                 },
 

@@ -29,7 +29,7 @@
             <input type="hidden" name="question_id" :value="questionId">
 
             <x-ui.field :label="__('results_admin.regrade_pick_question')">
-                <x-ui.select x-model.number="questionId" @change="pick()">
+                <x-ui.select aria-label="{{ __('results_admin.regrade_pick_question') }}" x-model.number="questionId" @change="pick()">
                     <template x-for="(q, i) in questions" :key="q.id">
                         <option :value="q.id" x-text="'#' + (i + 1) + ' — ' + q.body.slice(0, 60)"></option>
                     </template>
@@ -50,7 +50,7 @@
                                 </label>
                             </template>
                         </div>
-                        @error('correct_option_ids')<p class="text-xs text-rose-600 mt-1">{{ $message }}</p>@enderror
+                        @error('correct_option_ids')<p class="text-xs text-danger mt-1">{{ $message }}</p>@enderror
                     </x-ui.field>
 
                     <div class="grid grid-cols-2 gap-3">

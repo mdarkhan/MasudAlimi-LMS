@@ -10,11 +10,11 @@
 @endphp
 
 <a href="?{{ http_build_query($params) }}" aria-label="{{ $label }}{{ $active ? ($dir === 'asc' ? ' ▲' : ' ▼') : '' }}" title="{{ __('ui.sort_hint') }}"
-   {{ $attributes->merge(['class' => 'inline-flex items-center gap-1 hover:text-ink transition-colors '.($active ? 'text-ink font-semibold' : '')]) }}>
+   {{ $attributes->merge(['class' => 'tap gap-1 hover:text-ink transition-colors '.($active ? 'text-ink font-semibold' : '')]) }}>
     {{ $label }}
     @if ($active)
         <span class="text-brand text-xs leading-none">{{ $dir === 'asc' ? '▲' : '▼' }}</span>
     @else
-        <span class="text-muted/30 text-xs leading-none">↕</span>
+        <span class="text-muted text-xs leading-none" aria-hidden="true">↕</span>
     @endif
 </a>

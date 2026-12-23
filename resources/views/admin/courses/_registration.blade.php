@@ -23,7 +23,7 @@
                 </label>
             @endforeach
         </div>
-        @error('is_free')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
+        @error('is_free')<p class="mt-1 text-xs text-danger">{{ $message }}</p>@enderror
     </div>
 
     {{-- The ustaz decides per free course whether a certificate is given, and after how many classes --}}
@@ -105,7 +105,7 @@
                 @endforeach
             </div>
             <p class="text-xs text-muted">{{ __('registration.admin_audience_hint') }}</p>
-            <x-ui.input name="eligibility" maxlength="150" :value="$v('eligibility')" placeholder="{{ __('registration.admin_eligibility_ph') }}" />
+            <x-ui.input name="eligibility" maxlength="150" :value="$v('eligibility')" placeholder="{{ __('registration.admin_eligibility_ph') }}" aria-label="{{ __('registration.admin_eligibility_ph') }}" />
         </fieldset>
 
         {{-- Seats --}}
@@ -118,7 +118,7 @@
                     <input type="radio" name="seats_by_gender" value="1" class="sr-only" @change="byGender = true" @checked($byGender)> {{ __('registration.admin_seats_gender') }}</label>
             </div>
             <div x-show="! byGender" class="max-w-xs">
-                <x-ui.input type="number" name="seats" min="1" :value="$v('seats')" :placeholder="__('registration.admin_seats_ph')" />
+                <x-ui.input type="number" name="seats" min="1" aria-label="{{ __('registration.admin_seats') }}" :value="$v('seats')" :placeholder="__('registration.admin_seats_ph')" />
             </div>
             <div x-show="byGender" x-cloak class="grid gap-3 grid-cols-2 max-w-md">
                 <x-ui.field :label="__('registration.seats_label_male')" name="seats_male"><x-ui.input type="number" name="seats_male" min="1" :value="$v('seats_male')" /></x-ui.field>
@@ -133,7 +133,7 @@
             @if ($allAccounts->isEmpty())
                 <p class="text-sm text-muted">{{ __('registration.admin_accounts_none') }}
                     @if (auth()->user()?->hasRole(\App\Models\Role::SUPER_ADMIN))
-                        <a href="{{ route('admin.payment-accounts.index') }}" class="font-semibold text-brand hover:underline">{{ __('nav.payment_accounts') }}</a>
+                        <a href="{{ route('admin.payment-accounts.index') }}" class="tap font-semibold text-brand hover:underline">{{ __('nav.payment_accounts') }}</a>
                     @endif</p>
             @else
                 <div class="flex flex-wrap gap-2">
@@ -157,8 +157,8 @@
         </x-ui.field>
         @if ($course?->requiresEnrollment())
             <p class="text-sm">
-                <a href="{{ route('courses.register', $course) }}" target="_blank" class="font-semibold text-brand hover:underline">{{ __('registration.admin_open_page') }}</a>
-                · <a href="{{ route('admin.enrollment-requests.index', ['course' => $course->id]) }}" class="font-semibold text-brand hover:underline">{{ __('registration.staff_open') }}</a>
+                <a href="{{ route('courses.register', $course) }}" target="_blank" class="tap font-semibold text-brand hover:underline">{{ __('registration.admin_open_page') }}</a>
+                · <a href="{{ route('admin.enrollment-requests.index', ['course' => $course->id]) }}" class="tap font-semibold text-brand hover:underline">{{ __('registration.staff_open') }}</a>
             </p>
         @endif
     </div>

@@ -49,6 +49,7 @@ return [
 
     'subtitle' => 'কুরআন তাফসির ও সীরাত কোর্স',
     'toggle_theme' => 'থিম পরিবর্তন করুন',
+    'more' => 'আরও',
     'open_menu' => 'মেনু খুলুন',
     'close_menu' => 'মেনু বন্ধ করুন',
     'profile_requests' => 'সংশোধনের অনুরোধ',

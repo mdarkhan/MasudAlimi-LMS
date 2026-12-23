@@ -4,7 +4,7 @@
         @csrf @method('PUT')
         @include('admin.lessons._form')
         <div class="flex justify-between gap-3 mt-6">
-            <x-ui.button type="submit" form="lesson-delete" variant="ghost" class="text-rose-600">{{ __('ui.delete') }}</x-ui.button>
+            <x-ui.button type="submit" form="lesson-delete" variant="ghost" class="text-danger">{{ __('ui.delete') }}</x-ui.button>
             <div class="flex gap-3">
                 <x-ui.button :href="route('admin.lessons.index')" variant="ghost">{{ __('ui.cancel') }}</x-ui.button>
                 <x-ui.button type="submit">{{ __('admin.save_changes') }}</x-ui.button>

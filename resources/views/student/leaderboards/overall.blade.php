@@ -12,7 +12,7 @@
         @else
             <span></span>
         @endif
-        <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink print:hidden">
+        <button type="button" onclick="window.print()" class="tap gap-1.5 text-sm text-muted hover:text-ink print:hidden">
             <x-ui.icon name="download" class="w-4 h-4" /> {{ __('leaderboards.print') }}
         </button>
     </div>

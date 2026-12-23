@@ -1,5 +1,5 @@
 @php
-    $when = fn ($d) => app()->getLocale() === 'en' ? $d->format('j M Y, g:i A') : bn($d->format('d/m/Y, h:i')).' '.($d->format('A') === 'AM' ? 'AM' : 'PM');
+    $when = fn ($d) => dt_label($d);
 @endphp
 
 <x-layout.admin :title="__('announcements.heading')" :heading="__('announcements.heading')">

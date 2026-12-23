@@ -49,6 +49,7 @@ return [
 
     'subtitle' => 'Qur’an Tafsir & Seerah Course',
     'toggle_theme' => 'Toggle theme',
+    'more' => 'More',
     'open_menu' => 'Open menu',
     'close_menu' => 'Close menu',
     'profile_requests' => 'Profile requests',

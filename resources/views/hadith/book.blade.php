@@ -53,7 +53,7 @@
                     <span x-show="!searching && message" x-text="message"></span>
                     <span x-show="failed">{{ __('hadith.failed') }}</span>
                 </p>
-                <button type="button" @click="clear()" x-show="!searching" class="text-sm font-semibold text-brand hover:underline">{{ __('hadith.clear') }}</button>
+                <button type="button" @click="clear()" x-show="!searching" class="tap text-sm font-semibold text-brand hover:underline">{{ __('hadith.clear') }}</button>
             </div>
             <div x-show="searching" class="grid gap-3">
                 @for ($i = 0; $i < 3; $i++)<div class="h-24 rounded-2xl bg-line/40 animate-pulse"></div>@endfor
@@ -77,13 +77,13 @@
             @endif
         </div>
 
-        <div class="grid gap-3 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <template x-for="s in filtered()" :key="s.n">
                 <a :href="url(s.n)" class="quran-card group">
                     <span class="hadith-dome"><svg aria-hidden="true"><use href="#hd-dome" width="100%" height="100%"/></svg><span x-text="bnNum(s.n)"></span></span>
                     <span class="min-w-0 flex-1">
                         <span class="block font-bold text-ink" x-text="@js($en) ? s.en : s.bn"></span>
-                        <span class="block text-xs text-muted truncate" x-show="!@js($en)" x-text="s.en"></span>
+                        <span class="block text-xs text-muted leading-snug" x-show="!@js($en)" x-text="s.en"></span>
                         <span class="block text-xs text-muted tabular-nums" x-text="@js(__('hadith.hadith_n')).replace(':n', bnNum(s.lo) + (s.hi !== s.lo && s.n !== 0 ? '–' + bnNum(s.hi) : ''))"></span>
                     </span>
                     <x-ui.icon name="chevron" class="w-4 h-4 text-muted group-hover:text-brand rtl:rotate-180" />

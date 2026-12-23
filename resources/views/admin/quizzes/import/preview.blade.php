@@ -30,7 +30,7 @@
         <x-ui.stat :label="__('quizzes.valid_questions')" :value="bn($parsed['valid_count'])" tone="brand" />
         <x-ui.stat :label="__('quizzes.total_marks')" :value="bn($parsed['total_marks'])" tone="ink" />
         <x-ui.stat :label="__('quizzes.timer')" :value="$config['duration_seconds'] ? bn(intdiv($config['duration_seconds'], 60)).' '.__('quizzes.minutes_suffix') : '—'" tone="ink" />
-        <x-ui.stat :label="__('quizzes.schedule_col')" :value="$config['starts_at'] ? $config['starts_at']->format('d/m H:i') : '—'" tone="amber" />
+        <x-ui.stat :label="__('quizzes.schedule_col')" :value="dt_label($config['starts_at']) ?? '—'" tone="amber" />
     </div>
 
     <form method="POST" action="{{ route('admin.quizzes.import.confirm') }}"
@@ -93,7 +93,7 @@
                     <td class="px-4 py-3">
                         @if ($q['errors'])
                             <x-ui.badge color="danger">{{ __('quizzes.error_badge') }}</x-ui.badge>
-                            <p class="text-xs text-rose-600 mt-1">{{ implode(' ', $q['errors']) }}</p>
+                            <p class="text-xs text-danger mt-1">{{ implode(' ', $q['errors']) }}</p>
                         @else
                             <x-ui.badge color="success">{{ __('quizzes.ok_badge') }}</x-ui.badge>
                         @endif
@@ -109,7 +109,7 @@
             </x-ui.button>
         </div>
         @if ($parsed['has_fatal'])
-            <p class="text-right text-xs text-rose-600 mt-2">{{ __('quizzes.fatal_error_note') }}</p>
+            <p class="text-right text-xs text-danger mt-2">{{ __('quizzes.fatal_error_note') }}</p>
         @endif
     </form>
 </x-layout.admin>

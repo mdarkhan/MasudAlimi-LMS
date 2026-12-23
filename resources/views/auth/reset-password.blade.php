@@ -37,7 +37,7 @@
 
         <div class="mt-5 flex items-center justify-between text-sm">
             <a href="{{ route('login') }}" class="text-muted hover:text-ink hover:underline">{{ __('auth.back_to_login') }}</a>
-            <a href="{{ route('password.request') }}" class="font-semibold text-brand hover:underline">{{ __('auth.reset_new_code') }}</a>
+            <a href="{{ route('password.request') }}" class="tap font-semibold text-brand hover:underline">{{ __('auth.reset_new_code') }}</a>
         </div>
     </x-ui.card>
 </x-layout.guest>

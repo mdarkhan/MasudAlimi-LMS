@@ -26,7 +26,7 @@
             <a href="{{ route('register') }}" class="text-muted hover:text-ink hover:underline">{{ __('signup.change_email') }}</a>
             <form method="POST" action="{{ route('register.resend') }}">
                 @csrf
-                <button type="submit" class="font-semibold text-brand hover:underline disabled:text-muted disabled:no-underline" x-bind:disabled="left > 0">
+                <button type="submit" class="tap font-semibold text-brand hover:underline disabled:text-muted disabled:no-underline" x-bind:disabled="left > 0">
                     <span x-show="left <= 0">{{ __('signup.resend') }}</span>
                     <span x-show="left > 0" x-cloak x-text="@js(__('signup.resend_in', ['seconds' => '__S__'])).replace('__S__', @js(app()->getLocale() === 'bn') ? String(left).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]) : left)"></span>
                 </button>

@@ -44,7 +44,7 @@
                             @if ($student->status === 'active')
                                 <form method="POST" action="{{ route('admin.students.status', $student) }}">
                                     @csrf @method('PUT')<input type="hidden" name="status" value="suspended">
-                                    <x-ui.button type="submit" variant="secondary" class="w-full justify-center text-amber-600 dark:text-amber-400">{{ __('students.suspend') }}</x-ui.button>
+                                    <x-ui.button type="submit" variant="secondary" class="w-full justify-center text-amber-700 dark:text-amber-400">{{ __('students.suspend') }}</x-ui.button>
                                 </form>
                             @else
                                 <form method="POST" action="{{ route('admin.students.status', $student) }}">
@@ -68,7 +68,7 @@
                             </form>
                         @endif
                     </div>
-                    @error('status')<p class="text-xs text-rose-600 mt-2">{{ $message }}</p>@enderror
+                    @error('status')<p class="text-xs text-danger mt-2">{{ $message }}</p>@enderror
                 </x-ui.card>
             @endif
 
@@ -98,7 +98,7 @@
                 <div class="p-5 pb-3 flex items-center justify-between">
                     <h3 class="font-bold text-ink">{{ __('students.recent_points') }}</h3>
                     @if ($me->hasPermission('points.view'))
-                        <a href="{{ route('admin.points.show', $student) }}" class="text-sm text-brand font-semibold hover:underline">{{ __('students.full_ledger') }}</a>
+                        <a href="{{ route('admin.points.show', $student) }}" class="tap text-sm text-brand font-semibold hover:underline">{{ __('students.full_ledger') }}</a>
                     @endif
                 </div>
                 <div class="divide-y divide-line">
@@ -108,7 +108,7 @@
                                 <p class="text-sm text-ink truncate">{{ $tx->reason ?? __('students.adjustment') }}</p>
                                 <p class="text-xs text-muted">{{ dt_label($tx->created_at) }} · {{ $tx->performedBy?->display_name ?? __('dashboard.system') }}</p>
                             </div>
-                            <span class="font-bold tabular-nums {{ $tx->amount >= 0 ? 'text-brand' : 'text-rose-500' }}">{{ $tx->amount >= 0 ? '+' : '' }}{{ bn($tx->amount) }}</span>
+                            <span class="font-bold tabular-nums {{ $tx->amount >= 0 ? 'text-brand' : 'text-danger' }}">{{ $tx->amount >= 0 ? '+' : '' }}{{ bn($tx->amount) }}</span>
                         </div>
                     @empty
                         <div class="px-5 py-8 text-center text-sm text-muted">{{ __('students.no_point_transactions') }}</div>
@@ -139,10 +139,10 @@
     @if ($me->hasRole(\App\Models\Role::SUPER_ADMIN) && $student->id !== $me->id)
         @php($attemptCount = $student->quizAttempts()->count())
         <x-ui.card class="mt-8 border-rose-500/40">
-            <h3 class="font-bold text-rose-600 dark:text-rose-400 flex items-center gap-2"><x-ui.icon name="trash" class="w-4 h-4" /> {{ __('students.purge_heading') }}</h3>
+            <h3 class="font-bold text-danger flex items-center gap-2"><x-ui.icon name="trash" class="w-4 h-4" /> {{ __('students.purge_heading') }}</h3>
             <p class="mt-1 text-sm text-muted">{{ __('students.purge_hint') }}</p>
             @if ($attemptCount > 0)
-                <p class="mt-2 text-sm font-semibold text-rose-600 dark:text-rose-400">{{ __('students.purge_has_results', ['count' => bn($attemptCount)]) }}</p>
+                <p class="mt-2 text-sm font-semibold text-danger">{{ __('students.purge_has_results', ['count' => bn($attemptCount)]) }}</p>
             @endif
             <form method="POST" action="{{ route('admin.students.purge', $student) }}" class="mt-4 flex flex-col sm:flex-row gap-3 sm:items-end"
                   data-confirm="{{ __('students.purge_confirm') }}">

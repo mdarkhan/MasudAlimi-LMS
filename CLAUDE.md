@@ -214,6 +214,8 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
 - **Phone dock (Glass, owner 2026-12-07)**: tinted in the palette's deep `--panel` (`--panel-dark` in dark mode) with white labels via
   `.glass.dock-glass`, not plain white/near-black. Pages with a dock pad their bottom by `9rem + safe-area` (both designs' app.blade) so
   the last element (e.g. the next-class button) is never hidden under it.
+- **Logout is inside a menu (owner 2026-12-23)**, never a bare header button: `x-layout.account-menu` (name + avatar, sm and up) and
+  `x-layout.drawer-logout` (foot of the phone drawer). Both designs share these two files.
 - **iOS look (2026-12-05)** lives in app.css: `.glass` (translucent blurred header / tab bar / sidebar), `.glass-panel`
   (near-opaque floating material for menus, dialogs, the drawer — a panel inside the header cannot blur, the header is its
   backdrop root), `.menu-panel` / `.menu-item` / `.menu-sep` + `menu-enter/leave/from/to` for EVERY pull-down menu, the
@@ -273,6 +275,26 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
   (25/50/100/200, default 50) and renders `links('components.pagination-admin')` (page links + "per page" select). A
   `?per_page=` choice is saved on the staff member (`users.per_page`) and applies to all admin lists afterwards. The student panel's lists (lessons, points, leaderboards) use the same pair (owner 2026-12-07). A new
   list must use both.
+
+## Interface rules from the 2026-12-23 review (owner)
+
+- **Uploaded covers** (courses, books) go through `App\Services\Media\CoverImage` (WebP, at most 1600px wide, original kept only when it
+  cannot be read or is not larger). The migration `2026_12_23_000100` shrinks heavy course covers already uploaded; the originals stay on disk.
+- **No code names on screen**: every audited action needs `audit.actions.*`, every permission `roles.permissions.*` (+ its group), in bn AND en —
+  `InterfacePolishTest` fails otherwise. The code stays as the `title` tooltip.
+- **Dates on pages: only `dt_label()` / `date_label()`** (mails, CSV and inputs keep their own formats). Never `format('d/m/Y')` in a view.
+- **Red text is `text-danger`** (a token, readable in both themes), never `text-rose-500/600`; white-on-red badges are `bg-rose-600`.
+- **Nothing under 12px** (`text-xs`), except the certificate / printed sheet and drawings.
+- **`.tap`** on every text link or text button that stands alone (24px, 36px on touch screens); not on links inside a sentence.
+- **Every field has a name**: `x-ui.field` with the same `name`, or an `aria-label`. A form repeated on one page passes `:for` / `:id` with a prefix.
+- **Never nest a form**: a search box inside another form joins its own form with the `form="…"` attribute (see `admin/points/bulk`).
+- Admin tables on phones: status and actions go under the title (`admin/courses/_actions`, `admin/books/_actions`), never off to the right.
+
+- **Student dashboard order**: welcome → "আজ" → notices, review, feedback, action items → app / notification / email cards → figures.
+  Nothing goes between the welcome and "আজ" (only the one-time sign-up hello).
+- **Practice from the exam list**: a past exam's card has the practice button only when `Quiz::practiceAvailableAt()` and it has questions; a
+  half-done practice shows "continue" instead, because starting again deletes it.
+- **Email templates page**: preview and editor stay folded per template.
 
 ## Interface language (i18n)
 
@@ -717,7 +739,9 @@ tajweed colour legend dropdown, settings drawer, bottom player) in the site's ow
 - **Heading colour** is a super-admin choice: ডিজাইন ও রং → কুরআন পাতার রং (`quran_accent`: gold_dark default | gold | green),
   applied as `.quran-accent-*` on the page root. Presentation only.
 - Arabic font: Amiri Quran from Google Fonts, linked only on these pages (`quran/_font`, `@stack('head')` in base layout).
-- The public header shows its full menu from `2xl` (eight items no longer fit at `xl`); below that the hamburger menu.
+- **Public header menu (owner 2026-12-23)** = `x-layout.public-nav`, one file for both designs: from `lg` the items marked `main` in the
+  layouts' `$nav` (home, courses, Quran, Hadith, fatwa) sit in the bar and the rest under "আরও"; from `2xl` all sit in the bar; below
+  `lg` the ☰ menu. At most five `main` items — more do not fit at 1024px.
 
 ## Hadith reader (owner request 2026-12-08)
 
@@ -759,6 +783,9 @@ rule** — the course page, the free-class page, the sitemap all use it. A stude
 (uploads disk, `Course::coverUrl()`) is the card/hero background, drawn by `x-course.cover` with a dark gradient for
 readable white text; without an upload it falls back to the site's own drawing `public/images/courses/{slug}.webp` (drawn by `scripts/course-covers.py`, rendered by `scripts/course-covers-render.sh`; no living beings), else the palette's panel colours + pattern. A new course's drawing = a new function in that script. The lesson player is the shared
 `courses/_lesson-media` partial (student and public pages) — change it there once.
+**Page hero (owner 2026-12-23)**: under the title only the first 20 words of the description (max 3 lines); the full text is in the
+details box below. An uploaded cover in a hero is darkened (`x-course.cover backdrop`) and, when
+much text sits on it, also blurred (`blur`), because covers carry their own lettering.
 
 ## Course registration & notice display (owner 2026-12-20)
 

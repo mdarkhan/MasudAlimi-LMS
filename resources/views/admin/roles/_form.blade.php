@@ -21,7 +21,7 @@
             @php $groupIds = $perms->pluck('id')->all(); @endphp
             <div x-data="{ checked: {{ \Illuminate\Support\Js::from(array_values(array_intersect($groupIds, $granted))) }} }" class="border border-line rounded-xl p-4">
                 <div class="flex items-center justify-between mb-2.5">
-                    <p class="text-sm font-semibold text-ink">{{ $group }}</p>
+                    <p class="text-sm font-semibold text-ink">{{ \App\Models\Permission::groupLabel($group) }}</p>
                     <label class="flex items-center gap-1.5 text-xs text-muted cursor-pointer">
                         <input type="checkbox" :checked="checked.length === {{ count($groupIds) }}"
                                @change="checked = $event.target.checked ? {{ \Illuminate\Support\Js::from($groupIds) }} : []"
@@ -36,7 +36,7 @@
                                    :checked="checked.includes({{ $perm->id }})"
                                    @change="$event.target.checked ? checked.push({{ $perm->id }}) : checked = checked.filter(id => id !== {{ $perm->id }})"
                                    class="rounded border-line text-brand focus:ring-brand">
-                            {{ $perm->label }}
+                            {{ $perm->displayLabel() }}
                         </label>
                     @endforeach
                 </div>

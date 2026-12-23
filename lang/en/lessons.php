@@ -104,4 +104,5 @@ return [
     'bulk_published' => ':n classes published.',
     'bulk_file_used' => 'This recording is used by a class of another course.',
     'bulk_session' => 'Not saved. Open the site in a new tab to check that you are signed in, then try again.',
+    'kind_label' => 'Resource type',
 ];

@@ -96,13 +96,13 @@
             @foreach ($r['series'] as $b)
                 <div class="group relative flex-1 h-full flex items-end">
                     <span class="qs-bar w-full {{ $b['amount'] > 0 ? '' : 'is-empty' }}" style="height: {{ max($b['amount'] > 0 ? 4 : 2, round($b['amount'] / $maxDay * 100)) }}%"></span>
-                    <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover:block whitespace-nowrap rounded-lg bg-ink text-surface text-[11px] px-2 py-1 z-10">
+                    <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover:block whitespace-nowrap rounded-lg bg-ink text-surface text-xs px-2 py-1 z-10">
                         {{ $monthly ? bn($b['date']->format('m/Y')) : date_label($b['date']) }}: {{ $taka($b['amount']) }} · {{ __('payments.payments_n', ['n' => bn($b['count'])]) }}
                     </span>
                 </div>
             @endforeach
         </div>
-        <div class="mt-2 flex gap-[2px] sm:gap-1 text-[10px] text-muted text-center">
+        <div class="mt-2 flex gap-[2px] sm:gap-1 text-xs text-muted text-center">
             @foreach ($r['series'] as $i => $b)<span class="flex-1 truncate">{{ $i % $labelEvery === 0 ? bn($monthly ? $b['date']->format('m/y') : $b['date']->format('d/m')) : '' }}</span>@endforeach
         </div>
     </div>
@@ -156,7 +156,7 @@
             @foreach ($rows as $l)
                 <tr class="border-t border-line align-top">
                     <td class="px-3 py-3 whitespace-nowrap tabular-nums text-sm">{{ date_label(\Carbon\CarbonImmutable::parse($l->ledger_day)) }}
-                        <span class="block text-[11px] text-muted font-mono" dir="ltr">{{ $l->receiptNo() }}</span></td>
+                        <span class="block text-xs text-muted font-mono" dir="ltr">{{ $l->receiptNo() }}</span></td>
                     <td class="px-3 py-3 text-sm">{{ $l->student?->display_name }}
                         <span class="block text-xs text-muted tabular-nums">{{ __('registration.roll') }} {{ bn($l->student?->roll) }}</span></td>
                     <td class="px-3 py-3 text-sm">{{ $l->course?->title }}</td>
@@ -168,17 +168,17 @@
                         @if ($l->payer_number)<span class="block mt-1 text-xs text-muted tabular-nums" dir="ltr">{{ $l->payer_number }}</span>@endif
                     </td>
                     <td class="px-3 py-3 text-sm">
-                        @if ($l->trx_id)@if ($l->isCash())<span class="block text-[11px] text-muted">{{ __('registration.receipt_no') }}</span>@endif<span class="font-mono font-semibold" dir="ltr">{{ $l->trx_id }}</span>@else<span class="text-muted">{{ __('registration.scholarship_requested') }} {{ bn($l->scholarship_percent ?? 100) }}%</span>@endif
+                        @if ($l->trx_id)@if ($l->isCash())<span class="block text-xs text-muted">{{ __('registration.receipt_no') }}</span>@endif<span class="font-mono font-semibold" dir="ltr">{{ $l->trx_id }}</span>@else<span class="text-muted">{{ __('registration.scholarship_requested') }} {{ bn($l->scholarship_percent ?? 100) }}%</span>@endif
                         @if ($l->scholarship_granted !== null)<span class="block text-xs text-brand">{{ __('registration.scholarship_granted') }} {{ bn($l->scholarship_granted) }}%</span>@endif
                         @if ($l->trx_id && isset($dupTrx[$l->trx_id]))<x-ui.badge color="danger" class="mt-1">{{ __('payments.flag_dup_trx') }}</x-ui.badge>@endif
                     </td>
                     <td class="px-3 py-3 text-right tabular-nums whitespace-nowrap">
                         <span class="font-bold">{{ $l->amount ? $taka($l->amount) : '—' }}</span>
-                        @if ($l->trx_id && $l->isUnderpaid())<span class="block text-[11px] text-rose-600">{{ __('payments.due_short', ['amount' => $taka($l->amountDue())]) }}</span>@endif
+                        @if ($l->trx_id && $l->isUnderpaid())<span class="block text-xs text-danger">{{ __('payments.due_short', ['amount' => $taka($l->amountDue())]) }}</span>@endif
                     </td>
                     <td class="px-3 py-3 text-sm">
                         <x-ui.badge :color="['approved' => 'success', 'rejected' => 'danger'][$l->status] ?? 'warning'">{{ __('enrollment.status_'.$l->status) }}</x-ui.badge>
-                        @if ($l->decided_at)<span class="block mt-1 text-[11px] text-muted">{{ $l->decider?->display_name }} · {{ date_label($l->decided_at) }}</span>@endif
+                        @if ($l->decided_at)<span class="block mt-1 text-xs text-muted">{{ $l->decider?->display_name }} · {{ date_label($l->decided_at) }}</span>@endif
                     </td>
                 </tr>
             @endforeach

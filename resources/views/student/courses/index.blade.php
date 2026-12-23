@@ -47,7 +47,7 @@
         </div>
         <div class="relative sm:ml-auto sm:w-64 shrink-0">
             <x-ui.icon name="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input name="q" value="{{ $search }}" placeholder="{{ __('courses.search_placeholder') }}"
+            <input name="q" value="{{ $search }}" placeholder="{{ __('courses.search_placeholder') }}" aria-label="{{ __('courses.search_placeholder') }}"
                    class="w-full rounded-xl bg-surface-raised border border-line pl-9 pr-4 py-2.5 text-base sm:text-sm outline-none focus:border-brand">
             @if ($courseFilter)<input type="hidden" name="course" value="{{ $courseFilter }}">@endif
         </div>
@@ -67,7 +67,7 @@
     @if ($focused?->is_free && array_key_exists($focused->id, $enrolled))
         <form method="POST" action="{{ route('student.courses.leave', $focused) }}" class="-mt-2 mb-5 text-right" data-confirm="{{ __('enrollment.leave_confirm', ['course' => $focused->title]) }}">
             @csrf @method('DELETE')
-            <button type="submit" class="text-xs font-semibold text-muted hover:text-rose-600">{{ __('enrollment.leave') }}</button>
+            <button type="submit" class="tap text-xs font-semibold text-muted hover:text-danger">{{ __('enrollment.leave') }}</button>
         </form>
     @endif
 

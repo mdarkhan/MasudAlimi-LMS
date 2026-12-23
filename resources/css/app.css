@@ -95,6 +95,7 @@
     --color-accent: var(--accent);
     --color-lapis: var(--lapis);
     --color-lapis-tint: var(--lapis-tint);
+    --color-danger: var(--danger);
     --color-gold: var(--gold);
     --color-gold-ink: var(--gold-ink);
     --color-gold-tint: var(--gold-tint);
@@ -128,6 +129,7 @@
     --accent: #0f6b4f;
     --lapis: #234e8c;           /* 7.7:1 */
     --lapis-tint: #e8eef8;
+    --danger: #c70036;          /* red text: 5.6:1 on paper */
     --gold: #b98b2e;            /* fills/decoration only (2.9:1 — never body text) */
     --gold-ink: #8a6516;        /* gold as text, 4.9:1 */
     --gold-tint: #f6efdf;
@@ -165,6 +167,7 @@
     --accent: #34c08e;
     --lapis: #86a9e3;           /* 7.8:1 */
     --lapis-tint: #16233a;
+    --danger: #ff8095;          /* red text on dark: 7:1 */
     --gold: #ddb563;
     --gold-ink: #ddb563;        /* 9.6:1 */
     --gold-tint: #2a2312;
@@ -340,6 +343,16 @@ html[lang='en'] {
 }
 
 @layer components {
+    /* Narrow phones: the site name must not run into the header's buttons. */
+    @media (max-width: 399px) { header a:has(> .brand-name) { gap: .375rem !important; } header .site-logo-mark { height: 2.5rem !important; } header .brand-name { font-size: .95rem !important; } }
+    @media (max-width: 359px) { header .brand-name { display: none; } }
+
+    /* Text links and text buttons outside a sentence: never under 24px tall, and roomier for a finger. */
+    .tap { display: inline-flex; align-items: center; min-height: 1.5rem; }
+    @media (pointer: coarse) { .tap { min-height: 2.25rem; } }
+    /* A tick box is pressed through its label, so the label carries the same minimum. */
+    label:has(> input[type='checkbox']), label:has(> input[type='radio']) { min-height: 1.5rem; }
+
     /* Tasteful entrance — disabled automatically under reduced-motion. */
     .animate-rise {
         animation: rise 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -599,7 +612,7 @@ table.is-sorted [data-reorder] { visibility: hidden; }
 .menu-item.is-danger, .menu-item.is-danger > svg { color: #e11d48; }
 .dark .menu-item.is-danger, .dark .menu-item.is-danger > svg { color: #fb7185; }
 .menu-sep { height: 1px; margin: 0.3rem 0.5rem; background-color: var(--line); }
-.menu-label { padding: 0.35rem 0.75rem 0.25rem; font-size: 0.72rem; font-weight: 700; color: var(--muted); }
+.menu-label { padding: 0.35rem 0.75rem 0.25rem; font-size: .75rem; font-weight: 700; color: var(--muted); }
 
 /* The iOS menu "spring": scales up from its anchor. Used via x-transition classes. */
 .menu-enter { transition: opacity 0.18s ease-out, transform 0.28s cubic-bezier(0.32, 1.25, 0.5, 1); }
@@ -752,7 +765,7 @@ select optgroup {
     select:not([multiple]):not([size]) option:disabled { opacity: 0.4; cursor: default; }
     select:not([multiple]):not([size]) optgroup {
         background-color: transparent;
-        font-size: 0.72rem;
+        font-size: .75rem;
         font-weight: 700;
         color: var(--muted);
     }
@@ -1024,10 +1037,10 @@ html.dp-open { overflow: hidden; }
 /* Hijri mode (data-calendar="hijri"): Hijri day number with the Gregorian day small beneath; the month title carries
    the Gregorian span; the header shows the other calendar's date; a footer button switches calendars. */
 .dp-day-h { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
-.dp-day-h small { font-size: .62rem; font-weight: 600; opacity: .62; margin-top: .05rem; }
+.dp-day-h small { font-size: .7rem; font-weight: 600; opacity: .62; margin-top: .05rem; }
 .dp-day-h.is-sel small { opacity: .9; }
 .dp-month-title-h { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.2; }
-.dp-month-title-h small { font-size: .7rem; font-weight: 600; color: var(--muted); }
+.dp-month-title-h small { font-size: .75rem; font-weight: 600; color: var(--muted); }
 .dp-head-sub { flex-basis: 100%; font-size: .85rem; font-weight: 600; opacity: .85; }
 .dp-head { position: relative; }
 .dp-head .dp-cal { opacity: 1; position: absolute; top: .7rem; inset-inline-end: .7rem; font-size: .75rem; font-weight: 700; padding: .3rem .7rem; border-radius: 999px;
@@ -1139,7 +1152,7 @@ html.dark .quran-hifz-tag { color: #6ee7b7; background: color-mix(in srgb, #10b9
 /* Revision mode: the verse's Arabic and meaning stay blurred until tapped */
 .quran-veiled { cursor: pointer; }
 .quran-veiled .quran-text, .quran-veiled [lang='bn'], .quran-veiled [lang='en'] { filter: blur(9px); user-select: none; transition: filter .2s; }
-.quran-veil-hint { display: inline-flex; margin-bottom: .4rem; font-size: .72rem; font-weight: 700; color: var(--muted); }
+.quran-veil-hint { display: inline-flex; margin-bottom: .4rem; font-size: .75rem; font-weight: 700; color: var(--muted); }
 .quran-hifz-toast { position: fixed; z-index: 40; inset-inline: 0; margin-inline: auto; bottom: calc(1.25rem + env(safe-area-inset-bottom));
     width: max-content; max-width: calc(100vw - 2rem); display: flex; align-items: center; gap: .5rem; padding: .7rem 1.1rem;
     border-radius: 999px; background: #065f46; color: #fff; font-size: .875rem; font-weight: 700; box-shadow: 0 10px 30px rgb(0 0 0 / .25); }
@@ -1219,7 +1232,7 @@ html.dark .quran-hifz-tag { color: #6ee7b7; background: color-mix(in srgb, #10b9
 .quran-reading-ayah:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .quran-reading-ayah.is-playing { background: color-mix(in srgb, var(--brand) 14%, transparent); }
 
-.quran-set-h { font-size: .72rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: .6rem; }
+.quran-set-h { font-size: .75rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: .6rem; }
 
 /* Bottom player */
 .quran-player {

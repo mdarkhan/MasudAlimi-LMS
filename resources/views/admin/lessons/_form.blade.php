@@ -37,23 +37,23 @@
         <x-ui.card x-data="{ rows: {{ Illuminate\Support\Js::from($resourceRows) }} }">
             <div class="flex items-center justify-between mb-4">
                 <h3 class="font-bold text-ink">{{ __('lessons.resources_heading') }}</h3>
-                <button type="button" @click="rows.push({ label: '', url: '', kind: 'link' })" class="text-sm font-semibold text-brand hover:underline">{{ __('lessons.add') }}</button>
+                <button type="button" @click="rows.push({ label: '', url: '', kind: 'link' })" class="tap text-sm font-semibold text-brand hover:underline">{{ __('lessons.add') }}</button>
             </div>
             <div class="space-y-3">
                 <template x-for="(row, i) in rows" :key="i">
                     <div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 items-start">
-                        <input x-model="row.label" :name="`resources[${i}][label]`" placeholder="{{ __('lessons.label_placeholder') }}"
+                        <input x-model="row.label" :name="`resources[${i}][label]`" placeholder="{{ __('lessons.label_placeholder') }}" aria-label="{{ __('lessons.label_placeholder') }}"
                                class="rounded-xl bg-surface-raised border border-line px-3 py-2 text-base sm:text-sm outline-none focus:border-brand">
-                        <input x-model="row.url" :name="`resources[${i}][url]`" placeholder="{{ __('lessons.link_optional') }}"
+                        <input x-model="row.url" :name="`resources[${i}][url]`" placeholder="{{ __('lessons.link_optional') }}" aria-label="{{ __('lessons.link_optional') }}"
                                class="rounded-xl bg-surface-raised border border-line px-3 py-2 text-base sm:text-sm outline-none focus:border-brand">
                         <div class="flex items-center gap-1">
-                            <select x-model="row.kind" :name="`resources[${i}][kind]`" class="rounded-xl bg-surface-raised border border-line px-2 py-2 text-base sm:text-sm outline-none focus:border-brand">
+                            <select x-model="row.kind" aria-label="{{ __('lessons.kind_label') }}" :name="`resources[${i}][kind]`" class="rounded-xl bg-surface-raised border border-line px-2 py-2 text-base sm:text-sm outline-none focus:border-brand">
                                 <option value="link">{{ __('lessons.kind_link') }}</option>
                                 <option value="book">{{ __('lessons.kind_book') }}</option>
                                 <option value="file">{{ __('lessons.kind_file') }}</option>
                                 <option value="note">{{ __('lessons.kind_note') }}</option>
                             </select>
-                            <button type="button" @click="rows.splice(i, 1)" class="p-2 text-muted hover:text-rose-600" aria-label="{{ __('lessons.remove') }}"><x-ui.icon name="close" class="w-4 h-4" /></button>
+                            <button type="button" @click="rows.splice(i, 1)" class="p-2 text-muted hover:text-danger" aria-label="{{ __('lessons.remove') }}"><x-ui.icon name="close" class="w-4 h-4" /></button>
                         </div>
                     </div>
                 </template>

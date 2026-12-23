@@ -46,7 +46,7 @@
                 </label>
                 <div x-show="mode === 'manual'" x-cloak>
                     <x-ui.field name="password">
-                        <x-ui.input name="password" type="text" :placeholder="__('students.password_min_placeholder')" />
+                        <x-ui.input name="password" type="text" aria-label="{{ __('students.password_manual') }}" :placeholder="__('students.password_min_placeholder')" />
                     </x-ui.field>
                 </div>
             </div>

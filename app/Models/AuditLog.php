@@ -23,6 +23,26 @@ class AuditLog extends Model
         ];
     }
 
+    /** The action in the interface language ("কোর্স সম্পাদনা"); its code name when it has none yet. */
+    public static function actionLabel(string $action): string
+    {
+        $label = __('audit.actions.'.$action);
+
+        return is_string($label) && $label !== 'audit.actions.'.$action ? $label : $action;
+    }
+
+    /** What the row is about ("কোর্স #7"), or null when it concerns nothing in particular. */
+    public function subjectLabel(): ?string
+    {
+        if (! $this->auditable_type) {
+            return null;
+        }
+        $class = class_basename($this->auditable_type);
+        $label = __('audit.subjects.'.$class);
+
+        return ($label === 'audit.subjects.'.$class ? $class : $label).' #'.bn($this->auditable_id);
+    }
+
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {

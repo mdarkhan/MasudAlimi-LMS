@@ -1,6 +1,5 @@
 @php
-    $en = app()->getLocale() === 'en';
-    $when = fn ($d) => $en ? $d->format('j M Y') : bn($d->format('d/m/Y'));
+    $when = fn ($d) => date_label($d);
 @endphp
 <x-layout.public :title="__('certificates.verify_heading')" :description="__('certificates.verify_intro')" :canonical="route('certificates.verify')">
     <div class="max-w-xl mx-auto px-4 sm:px-6 py-10 sm:py-14">

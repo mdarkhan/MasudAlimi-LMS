@@ -13,7 +13,7 @@
     <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0 flex items-start gap-3">
             <span class="grid place-items-center min-w-14 h-14 px-2 shrink-0 rounded-2xl bg-gradient-to-br from-brand to-brand-strong text-brand-ink shadow-sm">
-                <span class="text-center leading-none"><span class="block text-[10px] font-semibold opacity-80">{{ __('registration.roll') }}</span>
+                <span class="text-center leading-none"><span class="block text-xs font-semibold opacity-80">{{ __('registration.roll') }}</span>
                     <span class="block text-lg font-black tabular-nums">{{ bn($s?->roll) }}</span></span>
             </span>
             <div class="min-w-0">
@@ -119,10 +119,10 @@
                 <x-ui.button type="button" variant="secondary" class="w-full" x-show="!rejecting" @click="rejecting = true">{{ __('enrollment.reject') }}</x-ui.button>
                 <form method="POST" action="{{ route('admin.enrollment-requests.reject', $r) }}" x-show="rejecting" x-cloak class="space-y-2">
                     @csrf
-                    <x-ui.textarea name="note" rows="2" maxlength="500" placeholder="{{ __('enrollment.decision_note_ph') }}"></x-ui.textarea>
+                    <x-ui.textarea name="note" rows="2" maxlength="500" placeholder="{{ __('enrollment.decision_note_ph') }}" aria-label="{{ __('enrollment.decision_note_ph') }}"></x-ui.textarea>
                     <div class="flex gap-2">
                         <x-ui.button type="button" variant="secondary" size="sm" @click="rejecting = false">{{ __('ui.cancel') }}</x-ui.button>
-                        <button type="submit" class="flex-1 inline-flex items-center justify-center gap-2 text-sm font-semibold px-3 py-1.5 rounded-xl border border-rose-500/50 text-rose-600 bg-card hover:bg-rose-600 hover:text-white hover:border-rose-600 transition-colors">{{ __('enrollment.reject') }}</button>
+                        <button type="submit" class="flex-1 inline-flex items-center justify-center gap-2 text-sm font-semibold px-3 py-1.5 rounded-xl border border-rose-500/50 text-danger bg-card hover:bg-rose-600 hover:text-white hover:border-rose-600 transition-colors">{{ __('enrollment.reject') }}</button>
                     </div>
                 </form>
             </div>
@@ -134,10 +134,10 @@
 
     @if ($isSuper)
         <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-3 text-sm" x-data="{ panel: null }">
-            <button type="button" class="font-semibold text-brand hover:underline inline-flex items-center gap-1" @click="panel = panel === 'fix' ? null : 'fix'">
+            <button type="button" class="tap font-semibold text-brand hover:underline gap-1" @click="panel = panel === 'fix' ? null : 'fix'">
                 <x-ui.icon name="edit" class="w-4 h-4" /> {{ __('enrollment.correct') }}</button>
             @if (! $open)
-                <button type="button" class="font-semibold hover:underline inline-flex items-center gap-1 {{ $approved ? 'text-rose-600' : 'text-brand' }}"
+                <button type="button" class="tap font-semibold hover:underline gap-1 {{ $approved ? 'text-danger' : 'text-brand' }}"
                         @click="panel = panel === 'decide' ? null : 'decide'">
                     <x-ui.icon name="flag" class="w-4 h-4" /> {{ $approved ? __('enrollment.revoke') : __('enrollment.approve_again') }}</button>
             @endif
@@ -174,7 +174,7 @@
                     @csrf
                     <input type="hidden" name="status" value="{{ $approved ? $Req::REJECTED : $Req::APPROVED }}">
                     <p class="text-sm text-muted">{{ $approved ? __('enrollment.revoke_hint') : __('enrollment.approve_again_hint') }}</p>
-                    <x-ui.textarea name="note" rows="2" maxlength="500" placeholder="{{ __('enrollment.decision_note_ph') }}"></x-ui.textarea>
+                    <x-ui.textarea name="note" rows="2" maxlength="500" placeholder="{{ __('enrollment.decision_note_ph') }}" aria-label="{{ __('enrollment.decision_note_ph') }}"></x-ui.textarea>
                     <button type="submit" class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white {{ $approved ? 'bg-rose-600 hover:bg-rose-700' : 'bg-brand hover:bg-brand-strong' }}">
                         {{ $approved ? __('enrollment.revoke') : __('enrollment.approve_again') }}</button>
                 </form>

@@ -91,6 +91,8 @@ return [
     'mt_button' => 'বোতামের লেখা',
     'mt_placeholders' => 'যে তথ্যগুলো বসানো যায়',
     'mt_preview' => 'নমুনা তথ্য দিয়ে দেখতে যেমন',
+    'mt_preview_show' => 'ইমেইল দেখুন',
+    'mt_preview_hide' => 'ইমেইল লুকান',
     'mt_edit' => 'লেখা বদলান',
     'mt_close' => 'বন্ধ করুন',
     'mt_save' => 'সংরক্ষণ করুন',

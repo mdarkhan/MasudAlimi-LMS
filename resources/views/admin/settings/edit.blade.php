@@ -1,6 +1,6 @@
 @php
     $en = app()->getLocale() === 'en';
-    $when = fn ($d) => $d ? ($en ? $d->format('j M Y, g:i A') : bn($d->format('d/m/Y H:i'))) : null;
+    $when = fn ($d) => dt_label($d);
 
     // One tab per topic. Each card inside posts only its own fields, so saving one never touches another.
     $tabs = [
@@ -167,7 +167,7 @@
                                     <span class="size-20 rounded-2xl border border-dashed border-line grid place-items-center text-muted shrink-0"><x-ui.icon name="profile" class="w-7 h-7" /></span>
                                 @endif
                                 <x-ui.field :label="__('settings.about_photo')" name="about_photo" class="flex-1 min-w-0">
-                                    <input type="file" name="about_photo" accept="image/png,image/jpeg,image/webp"
+                                    <input type="file" name="about_photo" id="about_photo" accept="image/png,image/jpeg,image/webp"
                                            class="w-full text-sm text-ink file:me-3 file:rounded-lg file:border-0 file:bg-brand-tint file:text-brand-strong file:px-3 file:py-1.5 file:text-sm file:font-semibold">
                                 </x-ui.field>
                             </div>

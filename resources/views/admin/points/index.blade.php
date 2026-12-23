@@ -2,7 +2,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-6">
         <form method="GET" class="relative flex-1">
             <x-ui.icon name="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input name="q" value="{{ $search }}" placeholder="{{ __('students.search_placeholder') }}"
+            <input name="q" value="{{ $search }}" placeholder="{{ __('students.search_placeholder') }}" aria-label="{{ __('students.search_placeholder') }}"
                    class="w-full rounded-xl bg-surface-raised border border-line pl-9 pr-4 py-2.5 text-base sm:text-sm outline-none focus:border-brand">
         </form>
         <div class="flex gap-2">
@@ -49,7 +49,7 @@
                     <td class="px-4 py-3 text-muted tabular-nums">{{ bn($student->roll) }}</td>
                     <td class="px-4 py-3"><x-ui.status-badge :status="$student->status" /></td>
                     <td class="px-4 py-3 text-right font-bold text-brand tabular-nums">{{ bn($student->points_balance) }}</td>
-                    <td class="px-4 py-3 text-right"><a href="{{ route('admin.points.show', $student) }}" class="text-brand font-semibold hover:underline">{{ __('points.ledger') }}</a></td>
+                    <td class="px-4 py-3 text-right"><a href="{{ route('admin.points.show', $student) }}" class="tap text-brand font-semibold hover:underline">{{ __('points.ledger') }}</a></td>
                 </tr>
             @endforeach
         </x-ui.table>

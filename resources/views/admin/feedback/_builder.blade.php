@@ -94,12 +94,12 @@
         <div class="p-5 sm:p-6 space-y-3">
             <x-ui.field name="title" :required="true">
                 <input name="title" id="title" value="{{ old('title', $form->title) }}" required maxlength="200"
-                       placeholder="{{ __('feedback.title_placeholder') }}"
+                       placeholder="{{ __('feedback.title_placeholder') }}" aria-label="{{ __('feedback.title_placeholder') }}"
                        class="w-full bg-transparent text-2xl font-bold text-ink placeholder-muted/60 border-0 border-b-2 border-line focus:border-brand outline-none py-2 transition-colors" />
             </x-ui.field>
             <x-ui.field name="description">
                 <textarea name="description" id="description" rows="2" maxlength="3000"
-                          placeholder="{{ __('feedback.description_placeholder') }}"
+                          placeholder="{{ __('feedback.description_placeholder') }}" aria-label="{{ __('feedback.description_placeholder') }}"
                           class="w-full bg-transparent text-sm text-ink placeholder-muted/70 border-0 border-b border-line focus:border-brand outline-none py-2 resize-y transition-colors">{{ old('description', $form->description) }}</textarea>
             </x-ui.field>
         </div>
@@ -124,13 +124,13 @@
                 </label>
             @endforeach
         </div>
-        @error('audience')<p class="mt-2 text-xs text-rose-600">{{ $message }}</p>@enderror
+        @error('audience')<p class="mt-2 text-xs text-danger">{{ $message }}</p>@enderror
 
         {{-- Course: the audience course, or just "what it is about" --}}
         <div class="mt-4 grid sm:grid-cols-2 gap-4">
             <x-ui.field name="course_id">
                 <label for="course_id" class="block text-sm font-semibold text-ink mb-1.5">
-                    <span x-show="audience === 'course'">{{ __('feedback.audience_course_pick') }} <span class="text-rose-500">*</span></span>
+                    <span x-show="audience === 'course'">{{ __('feedback.audience_course_pick') }} <span class="text-danger">*</span></span>
                     <span x-show="audience !== 'course'">{{ __('feedback.course') }}</span>
                 </label>
                 <x-ui.select name="course_id" x-bind:required="audience === 'course'">
@@ -143,7 +143,7 @@
                 </x-ui.select>
                 <p class="text-xs text-muted" x-show="audience === 'course'">
                     {{ __('feedback.audience_course_note') }}
-                    <a href="{{ route('admin.courses.index') }}" target="_blank" class="text-brand font-semibold hover:underline">{{ __('feedback.manage_enrolment') }}</a>
+                    <a href="{{ route('admin.courses.index') }}" target="_blank" class="tap text-brand font-semibold hover:underline">{{ __('feedback.manage_enrolment') }}</a>
                 </p>
                 <p class="text-xs text-muted" x-show="audience !== 'course'">{{ __('feedback.course_hint') }}</p>
             </x-ui.field>
@@ -153,9 +153,9 @@
         </div>
 
         <div x-show="audience === 'selected'" x-cloak class="mt-4">
-            <p class="text-sm font-semibold text-ink mb-2">{{ __('feedback.audience_selected_pick') }} <span class="text-rose-500">*</span></p>
+            <p class="text-sm font-semibold text-ink mb-2">{{ __('feedback.audience_selected_pick') }} <span class="text-danger">*</span></p>
             <x-ui.student-picker name="recipients" :students="$students" :selected="$recipientIds" />
-            @error('recipients')<p class="mt-2 text-xs text-rose-600">{{ $message }}</p>@enderror
+            @error('recipients')<p class="mt-2 text-xs text-danger">{{ $message }}</p>@enderror
         </div>
       </div>
     </x-ui.card>
@@ -254,7 +254,7 @@
                         </div>
 
                         <input type="text" :name="`questions[${i}][help_text]`" x-model="q.help_text" maxlength="500"
-                               placeholder="{{ __('feedback.help_placeholder') }}"
+                               placeholder="{{ __('feedback.help_placeholder') }}" aria-label="{{ __('feedback.help_placeholder') }}"
                                class="w-full bg-transparent border-0 border-b border-line focus:border-brand outline-none py-1.5 text-sm text-muted placeholder-muted/60">
                         <p x-show="q.answers > 0 && q.body.trim() !== (q.orig_body || '').trim()" x-cloak
                            class="text-xs rounded-lg bg-amber-500/10 text-amber-800 dark:text-amber-300 px-3 py-2"
@@ -270,15 +270,15 @@
                                             <span x-show="q.type === 'dropdown'" class="w-4 shrink-0 text-sm text-muted tabular-nums text-end" x-text="toBn(j + 1) + '.'"></span>
                                             <input type="hidden" :name="`questions[${i}][options][${j}][id]`" :value="opt.id ?? ''">
                                             <input type="text" :name="`questions[${i}][options][${j}][body]`" x-model="opt.body" maxlength="500"
-                                                   :placeholder="`{{ __('feedback.option') }} ${toBn(j + 1)}`"
+                                                   :placeholder="`{{ __('feedback.option') }} ${toBn(j + 1)}`" :aria-label="`{{ __('feedback.option') }} ${toBn(j + 1)}`"
                                                    @keydown.enter.prevent="addOption(q, j)"
                                                    :data-opt="q.uid + '-' + j"
                                                    class="flex-1 bg-transparent border-0 border-b border-transparent hover:border-line focus:border-brand outline-none py-1.5 text-sm text-ink placeholder-muted/60">
-                                            <span x-show="opt.picks > 0" class="shrink-0 text-[11px] font-semibold rounded-full bg-sky-500/10 text-sky-700 dark:text-sky-300 px-2 py-0.5 tabular-nums"
+                                            <span x-show="opt.picks > 0" class="shrink-0 text-xs font-semibold rounded-full bg-sky-500/10 text-sky-700 dark:text-sky-300 px-2 py-0.5 tabular-nums"
                                                   x-text="msg.picks.replace(':n', toBn(opt.picks))"></span>
-                                            <span x-show="q.answers > 0 && !opt.id" class="shrink-0 text-[11px] font-semibold rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 px-2 py-0.5">{{ __('feedback.edit_new_option') }}</span>
+                                            <span x-show="q.answers > 0 && !opt.id" class="shrink-0 text-xs font-semibold rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 px-2 py-0.5">{{ __('feedback.edit_new_option') }}</span>
                                             <button type="button" @click="removeOption(q, j)" x-show="q.options.length > 2"
-                                                    class="p-1.5 rounded-lg text-muted hover:text-rose-600 hover:bg-rose-500/10" title="{{ __('feedback.remove_option') }}">
+                                                    class="p-1.5 rounded-lg text-muted hover:text-danger hover:bg-rose-500/10" title="{{ __('feedback.remove_option') }}">
                                                 <x-ui.icon name="close" class="w-4 h-4" />
                                             </button>
                                         </div>
@@ -291,19 +291,19 @@
                                 <div x-show="q.allow_other && q.type !== 'dropdown'" class="flex items-center gap-3">
                                     <span class="w-4 h-4 shrink-0 border-2 border-muted/50" :class="q.type === 'single' ? 'rounded-full' : 'rounded'"></span>
                                     <span class="flex-1 text-sm text-muted border-b border-dashed border-line py-1.5">{{ __('feedback.other') }}: ____</span>
-                                    <span x-show="q.others > 0" class="shrink-0 text-[11px] font-semibold rounded-full bg-sky-500/10 text-sky-700 dark:text-sky-300 px-2 py-0.5" x-text="msg.picks.replace(':n', toBn(q.others))"></span>
-                                    <button type="button" x-show="q.others === 0" @click="q.allow_other = false" class="p-1.5 rounded-lg text-muted hover:text-rose-600 hover:bg-rose-500/10" title="{{ __('feedback.remove_option') }}">
+                                    <span x-show="q.others > 0" class="shrink-0 text-xs font-semibold rounded-full bg-sky-500/10 text-sky-700 dark:text-sky-300 px-2 py-0.5" x-text="msg.picks.replace(':n', toBn(q.others))"></span>
+                                    <button type="button" x-show="q.others === 0" @click="q.allow_other = false" class="p-1.5 rounded-lg text-muted hover:text-danger hover:bg-rose-500/10" title="{{ __('feedback.remove_option') }}">
                                         <x-ui.icon name="close" class="w-4 h-4" />
                                     </button>
                                 </div>
                                 <div class="flex flex-wrap items-center gap-x-1 text-sm py-1.5">
-                                    <button type="button" @click="addOption(q)" class="flex items-center gap-3 text-brand font-semibold hover:underline">
+                                    <button type="button" @click="addOption(q)" class="tap gap-3 text-brand font-semibold hover:underline">
                                         <span x-show="q.type !== 'dropdown'" class="w-4 h-4 shrink-0 border-2 border-dashed border-muted/40" :class="q.type === 'single' ? 'rounded-full' : 'rounded'"></span>
                                         {{ __('feedback.add_option') }}
                                     </button>
                                     <template x-if="q.type !== 'dropdown' && !q.allow_other">
                                         <span class="text-muted">{{ __('feedback.or') }}
-                                            <button type="button" @click="q.allow_other = true" class="text-brand font-semibold hover:underline">{{ __('feedback.add_other') }}</button>
+                                            <button type="button" @click="q.allow_other = true" class="tap text-brand font-semibold hover:underline">{{ __('feedback.add_other') }}</button>
                                         </span>
                                     </template>
                                 </div>
@@ -332,10 +332,10 @@
 
                         {{-- Previews for the other types --}}
                         <template x-if="q.type === 'short_text'">
-                            <p class="text-sm text-muted/70 border-b border-dashed border-line py-2 sm:w-2/3">{{ __('feedback.preview_short') }}</p>
+                            <p class="text-sm text-muted border-b border-dashed border-line py-2 sm:w-2/3">{{ __('feedback.preview_short') }}</p>
                         </template>
                         <template x-if="q.type === 'paragraph'">
-                            <p class="text-sm text-muted/70 border-b border-dashed border-line py-2">{{ __('feedback.preview_paragraph') }}</p>
+                            <p class="text-sm text-muted border-b border-dashed border-line py-2">{{ __('feedback.preview_paragraph') }}</p>
                         </template>
                         <template x-if="q.type === 'rating'">
                             <div class="flex items-center gap-1 text-amber-400" aria-hidden="true">
@@ -357,14 +357,14 @@
                             <button type="button" @click="duplicate(i)" class="p-2 rounded-lg text-muted hover:text-ink hover:bg-ink/5" title="{{ __('feedback.duplicate_question') }}">
                                 <x-ui.icon name="document" class="w-4 h-4" />
                             </button>
-                            <button type="button" @click="remove(i)" :disabled="questions.length === 1" class="p-2 rounded-lg text-muted hover:text-rose-600 hover:bg-rose-500/10 disabled:opacity-30" title="{{ __('feedback.delete_question') }}">
+                            <button type="button" @click="remove(i)" :disabled="questions.length === 1" class="p-2 rounded-lg text-muted hover:text-danger hover:bg-rose-500/10 disabled:opacity-30" title="{{ __('feedback.delete_question') }}">
                                 <x-ui.icon name="trash" class="w-4 h-4" />
                             </button>
                             <span class="w-px h-6 bg-line mx-2"></span>
                             <input type="hidden" :name="`questions[${i}][is_required]`" :value="q.is_required ? 1 : 0">
                             <label class="flex items-center gap-2 text-sm text-ink cursor-pointer select-none">
                                 {{ __('feedback.required') }}
-                                <button type="button" role="switch" :aria-checked="q.is_required" @click="q.is_required = !q.is_required"
+                                <button type="button" role="switch" aria-label="{{ __('feedback.required') }}" :aria-checked="q.is_required" @click="q.is_required = !q.is_required"
                                         class="relative w-10 h-6 rounded-full transition-colors" :class="q.is_required ? 'bg-brand' : 'bg-line'">
                                     <span class="absolute top-0.5 start-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform" :class="q.is_required ? 'translate-x-4 rtl:-translate-x-4' : ''"></span>
                                 </button>

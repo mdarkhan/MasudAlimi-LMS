@@ -24,7 +24,7 @@
                         <p class="text-sm mt-0.5 break-all {{ $user->email ? 'text-ink' : 'text-muted' }}" dir="ltr">{{ $user->email ?: __('email_verify.none') }}</p>
                     @endif
                 </div>
-                <button type="button" x-show="! open" class="text-sm font-semibold text-brand shrink-0" @click="open = true">{{ $user->email ? __('email_verify.change') : __('email_verify.add') }}</button>
+                <button type="button" x-show="! open" class="tap text-sm font-semibold text-brand shrink-0" @click="open = true">{{ $user->email ? __('email_verify.change') : __('email_verify.add') }}</button>
             </div>
 
             <div x-show="open" x-cloak class="mt-4">
@@ -45,11 +45,11 @@
                         </x-ui.field>
                         <x-ui.button type="submit">{{ __('email_verify.verify') }}</x-ui.button>
                     </form>
-                    <form method="POST" action="{{ route('student.email.cancel') }}" class="mt-2">@csrf<button type="submit" class="text-xs text-muted underline">{{ __('email_verify.resend') }}</button></form>
+                    <form method="POST" action="{{ route('student.email.cancel') }}" class="mt-2">@csrf<button type="submit" class="tap text-xs text-muted underline">{{ __('email_verify.resend') }}</button></form>
                 @endif
             </div>
             @if ($prompt)
-                <button type="button" x-show="! open" class="mt-2 text-xs text-muted" @click="later()">{{ __('email_verify.later') }}</button>
+                <button type="button" x-show="! open" class="tap mt-2 px-2 -ms-2 text-xs text-muted" @click="later()">{{ __('email_verify.later') }}</button>
             @endif
         </div>
     </div>

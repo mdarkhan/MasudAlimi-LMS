@@ -19,7 +19,7 @@
 @else
     <x-layout.public :title="__('quran.my_quran')" :canonical="route('quran.mine')">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
-            <a href="{{ route('quran.index') }}" class="text-sm text-brand font-semibold">← {{ __('quran.title') }}</a>
+            <a href="{{ route('quran.index') }}" class="tap text-sm text-brand font-semibold">← {{ __('quran.title') }}</a>
             <h1 class="text-2xl sm:text-3xl font-black text-ink mt-2">{{ __('quran.my_quran') }}</h1>
             <p class="text-muted mt-1 text-sm">{{ __('quran.my_quran_intro') }}</p>
             @include('quran._mine_body')

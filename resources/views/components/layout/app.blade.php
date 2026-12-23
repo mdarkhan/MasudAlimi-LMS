@@ -81,6 +81,7 @@
                         <x-ui.theme-toggle class="size-11 grid place-items-center" />
                     </div>
                 </div>
+                <x-layout.drawer-logout />
             </aside>
         </div>
 
@@ -110,8 +111,8 @@
                             <x-ui.icon name="search" class="w-5 h-5" />
                         </a>
                     @endif
-                    {{-- On narrow phones the header keeps only what is used every visit (menu, search, bell, logout);
-                         language and theme move into the menu drawer, where they get a labelled row. --}}
+                    {{-- On narrow phones the header keeps only what is used every visit (menu, search, bell);
+                         language, theme and logout move into the menu drawer, where they get a labelled row. --}}
                     <span class="hidden sm:flex items-center gap-1 sm:gap-2">
                         <x-ui.locale-toggle />
                         <x-ui.theme-toggle class="size-11 grid place-items-center" />
@@ -119,20 +120,8 @@
                     @auth
                         <x-layout.notification-bell />
                     @endauth
-                    <div class="hidden sm:flex items-center gap-2.5 pl-3 ml-1 border-l border-line/70">
-                        <div class="text-right leading-tight">
-                            <p class="text-sm font-semibold text-ink truncate max-w-[10rem]">{{ $user?->display_name }}</p>
-                            @if (trim((string) $context) !== trim((string) $user?->display_name))
-                                <p class="text-xs text-muted">{{ $context }}</p>
-                            @endif
-                        </div>
-                        {{-- Avatar: the man / woman icon by gender (x-ui.avatar), else the first letter on a gradient disc. --}}
-                        <x-ui.avatar :user="$user" />
-                    </div>
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button class="group size-11 grid place-items-center rounded-full transition-transform hover:scale-105 active:scale-95" aria-label="{{ __('nav.logout') }}" title="{{ __('nav.logout') }}"><x-ui.logout-icon class="group-hover:bg-rose-700 transition-colors" /></button>
-                    </form>
+                    {{-- The account menu holds logout, so one stray tap cannot sign anyone out (owner 2026-12-23). --}}
+                    <x-layout.account-menu :context="$context" />
                 </div>
             </header>
 
@@ -148,7 +137,7 @@
                             <p class="lg:hidden mb-1 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-muted">
                                 @foreach ($trail as $crumb)
                                     @if ($crumb['href'])
-                                        <a href="{{ $crumb['href'] }}" class="hover:text-ink underline underline-offset-2 decoration-line">{{ $crumb['label'] }}</a>
+                                        <a href="{{ $crumb['href'] }}" class="tap hover:text-ink underline underline-offset-2 decoration-line">{{ $crumb['label'] }}</a>
                                     @else
                                         <span>{{ $crumb['label'] }}</span>
                                     @endif
@@ -204,13 +193,13 @@
                                 <li>
                                     <a href="{{ $tab['href'] }}" @if ($tab['active'] ?? false) aria-current="page" data-on @endif
                                        @click="tap({{ $i }})" :data-on="at === {{ $i }} ? '' : null"
-                                       class="group flex flex-col items-center justify-center gap-1 min-h-15 px-1 rounded-[1.5rem] text-[11px] font-semibold transition-colors duration-200 hover:text-dock-ink data-on:text-dock-ink [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-dock-glow">
+                                       class="group flex flex-col items-center justify-center gap-1 min-h-15 px-1 rounded-[1.5rem] text-xs font-semibold transition-colors duration-200 hover:text-dock-ink data-on:text-dock-ink [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-dock-glow">
                                         <span class="relative transition-transform duration-300 ease-out group-data-on:scale-105 group-data-on:[&_.ic-body]:fill-current group-data-on:[&_.ic-body]:[fill-opacity:0.2]">
                                             <span class="block" :class="anim === {{ $i }} ? 'dock-anim-{{ $tab['anim'] ?? 'pop' }}' : ''" @animationend="anim = -1">
                                                 <x-ui.icon :name="$tab['icon']" class="w-[1.45rem] h-[1.45rem]" />
                                             </span>
                                             @if (! empty($tab['badge']))
-                                                <span class="absolute -top-1.5 -right-2.5 min-w-[1.15rem] h-[1.15rem] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold grid place-items-center leading-none tabular-nums ring-2 ring-dock">{{ $tab['badge'] > 9 ? bn(9).'+' : bn($tab['badge']) }}</span>
+                                                <span class="absolute -top-1.5 -right-2.5 min-w-5 h-5 px-1 rounded-full bg-rose-600 text-white text-xs font-bold grid place-items-center leading-none tabular-nums ring-2 ring-dock">{{ $tab['badge'] > 9 ? bn(9).'+' : bn($tab['badge']) }}</span>
                                             @endif
                                         </span>
                                         <span class="truncate max-w-full">{{ $tab['label'] }}</span>

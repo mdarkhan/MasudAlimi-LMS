@@ -7,7 +7,7 @@
 
     @php
         $questions = $report['questions'];
-        $tone = ['easy' => 'text-brand', 'medium' => 'text-amber-600 dark:text-amber-400', 'hard' => 'text-rose-600'];
+        $tone = ['easy' => 'text-brand', 'medium' => 'text-amber-700 dark:text-amber-400', 'hard' => 'text-danger'];
         $bar = ['easy' => 'bg-brand', 'medium' => 'bg-amber-500', 'hard' => 'bg-rose-500'];
     @endphp
 
@@ -24,7 +24,7 @@
                 <p class="text-xs text-muted">{{ __('results_admin.analysis_average') }}</p>
             </x-ui.card>
             <x-ui.card class="text-center col-span-2 sm:col-span-1">
-                <p class="text-2xl font-extrabold text-rose-600 tabular-nums">{{ bn(collect($questions)->where('level', 'hard')->count()) }}</p>
+                <p class="text-2xl font-extrabold text-danger tabular-nums">{{ bn(collect($questions)->where('level', 'hard')->count()) }}</p>
                 <p class="text-xs text-muted">{{ __('results_admin.analysis_hard_count') }}</p>
             </x-ui.card>
         </div>

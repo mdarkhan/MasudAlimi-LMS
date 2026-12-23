@@ -12,7 +12,7 @@
                         <div class="min-w-0">
                             <p class="text-xs font-semibold text-gold-ink">{{ __('certificates.title') }} · {{ $c->serial }}</p>
                             <p class="font-bold text-ink text-lg mt-0.5">{{ $c->course_title }}</p>
-                            <p class="text-xs text-muted mt-1">{{ __('certificates.issued_on', ['date' => app()->getLocale() === 'en' ? $c->issued_at->format('j M Y') : bn($c->issued_at->format('d/m/Y'))]) }}</p>
+                            <p class="text-xs text-muted mt-1">{{ __('certificates.issued_on', ['date' => date_label($c->issued_at)]) }}</p>
                             <p class="text-sm font-semibold text-brand mt-3 group-hover:underline">{{ __('certificates.open') }} →</p>
                         </div>
                     </div>

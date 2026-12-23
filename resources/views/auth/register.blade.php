@@ -64,7 +64,7 @@
 
             <p class="text-sm text-center mt-6 text-muted">
                 {{ __('signup.have_account') }}
-                <a href="{{ route('login') }}" class="text-brand font-semibold hover:underline">{{ __('signup.sign_in') }}</a>
+                <a href="{{ route('login') }}" class="tap text-brand font-semibold hover:underline">{{ __('signup.sign_in') }}</a>
             </p>
         </div>
     </x-ui.card>

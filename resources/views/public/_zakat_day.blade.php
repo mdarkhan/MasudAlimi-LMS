@@ -124,7 +124,7 @@
             <p class="text-sm text-ink">
                 <x-ui.icon name="bell" class="w-4 h-4 inline -mt-0.5 text-brand" />
                 {{ __('zakat.day_guest') }}
-                <a href="{{ route('login') }}" class="text-brand font-semibold underline underline-offset-2">{{ __('zakat.day_login') }}</a>
+                <a href="{{ route('login') }}" class="tap text-brand font-semibold underline underline-offset-2">{{ __('zakat.day_login') }}</a>
             </p>
             <p class="text-xs text-muted mt-1">{{ __('zakat.day_guest_private') }}</p>
         @endif

@@ -53,7 +53,7 @@
         <span class="nav-label truncate">{{ $label }}</span>
         @if ($badge)
             {{-- Unread count, iOS red badge. Numeric badges render in the UI locale's digits. --}}
-            <span class="nav-badge ml-auto shrink-0 min-w-5 h-5 px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-bold grid place-items-center tabular-nums">{{ is_numeric($badge) ? bn($badge) : $badge }}</span>
+            <span class="nav-badge ml-auto shrink-0 min-w-5 h-5 px-1.5 rounded-full bg-rose-600 text-white text-xs font-bold grid place-items-center tabular-nums">{{ is_numeric($badge) ? bn($badge) : $badge }}</span>
             {{-- In the rail the count becomes a dot on the tile. --}}
             <span class="nav-dot absolute top-0.5 start-7 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-surface-raised" aria-hidden="true"></span>
         @endif

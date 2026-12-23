@@ -52,7 +52,7 @@
                             <x-ui.button :href="route('admin.feedback.create', ['template' => 'saved-'.$t->id])" variant="subtle" size="sm">{{ __('feedback.use_template') }}</x-ui.button>
                             <form method="POST" action="{{ route('admin.feedback.templates.destroy', $t) }}" data-confirm="{{ __('feedback.template_delete_confirm') }}">
                                 @csrf @method('DELETE')
-                                <button type="submit" class="p-1.5 rounded-lg text-muted hover:text-rose-600 hover:bg-rose-500/10" title="{{ __('feedback.delete') }}"><x-ui.icon name="trash" class="w-4 h-4" /></button>
+                                <button type="submit" class="p-1.5 rounded-lg text-muted hover:text-danger hover:bg-rose-500/10" title="{{ __('feedback.delete') }}"><x-ui.icon name="trash" class="w-4 h-4" /></button>
                             </form>
                         </div>
                     </div>

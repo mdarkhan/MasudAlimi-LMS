@@ -3,7 +3,7 @@
 ])
 
 @php
-    $tint = fn (int $p) => $p >= 70 ? 'text-brand' : ($p >= 40 ? 'text-amber-500' : 'text-rose-500');
+    $tint = fn (int $p) => $p >= 70 ? 'text-brand' : ($p >= 40 ? 'text-amber-700 dark:text-amber-400' : 'text-danger');
     $delta = fn (?int $now, ?int $before) => $before === null ? null : $now - $before;
     $items = [
         [__('amol.sum_week'), $stats['week_average'], $delta($stats['week_average'], $stats['prev_week_average'])],
@@ -19,7 +19,7 @@
             <span class="text-sm text-muted">{{ $label }}</span>
             <span class="text-xl font-black tabular-nums {{ $tint($value) }}">{{ bn($value) }}%</span>
             @if ($d !== null)
-                <span @class(['inline-flex items-center gap-0.5 text-xs font-bold tabular-nums', 'text-brand' => $d > 0, 'text-rose-500' => $d < 0, 'text-muted' => $d === 0])>
+                <span @class(['inline-flex items-center gap-0.5 text-xs font-bold tabular-nums', 'text-brand' => $d > 0, 'text-danger' => $d < 0, 'text-muted' => $d === 0])>
                     @if ($d > 0)<x-ui.icon name="trend-up" class="w-3.5 h-3.5" />@elseif ($d < 0)<x-ui.icon name="trend-down" class="w-3.5 h-3.5" />@endif
                     {{ ($d > 0 ? '+' : '').bn($d) }}%
                 </span>
@@ -32,5 +32,5 @@
         <span class="text-xl font-black tabular-nums text-ink">{{ bn($stats['current_active']) }}</span>
         <span class="text-sm text-muted">{{ __('amol.days') }}</span>
     </div>
-    <a href="#amol-stats" class="ml-auto text-xs font-semibold text-brand hover:text-brand-strong">{{ __('amol.sum_details') }} ↓</a>
+    <a href="#amol-stats" class="tap ml-auto text-xs font-semibold text-brand hover:text-brand-strong">{{ __('amol.sum_details') }} ↓</a>
 </div>

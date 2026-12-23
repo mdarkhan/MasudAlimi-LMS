@@ -12,7 +12,7 @@
 
         <div class="max-w-6xl mx-auto px-4 sm:px-6 mt-8">
             <h2 class="text-xs font-extrabold tracking-wider uppercase text-muted mb-3">{{ __('hadith.books') }}</h2>
-            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach (HadithMeta::BOOKS as $slug => [$bnName, $enName, $arName, $bnBy, $enBy])
                     <a href="{{ route('hadith.book', $slug) }}" class="quran-card group items-start!">
                         <span class="hadith-dome"><svg aria-hidden="true"><use href="#hd-dome" width="100%" height="100%"/></svg><span>{{ bn($loop->iteration) }}</span></span>

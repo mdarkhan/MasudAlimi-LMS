@@ -20,7 +20,7 @@
     <button @click="toggle()" :aria-expanded="open.toString()" aria-haspopup="true" class="relative size-11 grid place-items-center rounded-lg text-muted hover:text-ink hover:bg-ink/5 transition-colors" aria-label="{{ __('notifications.heading') }}">
         <span x-ref="bellIcon" class="grid place-items-center"><x-ui.icon name="bell" class="w-5 h-5" /></span>
         <span x-show="unread > 0" x-cloak x-text="badgeText()"
-              class="absolute top-0.5 right-0.5 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold grid place-items-center leading-none"></span>
+              class="absolute top-0.5 right-0.5 min-w-5 h-5 px-1 rounded-full bg-rose-600 text-white text-xs font-bold grid place-items-center leading-none"></span>
     </button>
 
     <div x-show="open" x-cloak @click.outside="open = false" x-transition
@@ -41,7 +41,7 @@
                         <p class="text-xs text-muted line-clamp-2 mt-0.5" data-peek-text x-show="n.body" x-text="n.body"></p>
                         <p class="text-xs text-muted mt-1" x-text="n.at"></p>
                     </a>
-                    <button type="button" @click="remove(n)" class="p-3 text-muted hover:text-rose-600 shrink-0" aria-label="{{ __('notifications.delete') }}">
+                    <button type="button" @click="remove(n)" class="p-3 text-muted hover:text-danger shrink-0" aria-label="{{ __('notifications.delete') }}">
                         <x-ui.icon name="trash" class="w-3.5 h-3.5" />
                     </button>
                 </div>

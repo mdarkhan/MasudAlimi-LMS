@@ -69,16 +69,16 @@
                         @php $v = $m->{$field}; @endphp
                         <span class="qs-bar {{ $cls }} {{ $v > 0 ? '' : 'is-empty' }}" style="height: {{ max($v > 0 ? 4 : 2, round($v / $maxMonth * 100)) }}%"></span>
                     @endforeach
-                    <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover:block whitespace-nowrap rounded-lg bg-ink text-surface text-[11px] px-2 py-1 z-10">
+                    <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover:block whitespace-nowrap rounded-lg bg-ink text-surface text-xs px-2 py-1 z-10">
                         {{ $mon($m->month) }} {{ bn($m->month->format('Y')) }}: {{ __('site_stats.monthly_active') }} {{ bn($m->active) }} · {{ __('site_stats.monthly_new') }} {{ bn($m->new) }} · {{ __('site_stats.monthly_takers') }} {{ bn($m->takers) }}
                     </span>
                 </div>
             @endforeach
         </div>
-        <div class="mt-2 flex gap-2 sm:gap-3 text-[10px] sm:text-[11px] text-muted text-center">
+        <div class="mt-2 flex gap-2 sm:gap-3 text-xs text-muted text-center">
             @foreach ($r['months'] as $m)<span class="flex-1 truncate">{{ $mon($m->month) }}</span>@endforeach
         </div>
-        <p class="text-[11px] text-muted mt-3">{{ __('site_stats.import_note') }}</p>
+        <p class="text-xs text-muted mt-3">{{ __('site_stats.import_note') }}</p>
     </div>
 
     <div class="grid gap-4 lg:grid-cols-2">

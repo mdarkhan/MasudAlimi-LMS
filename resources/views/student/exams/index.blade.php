@@ -39,7 +39,7 @@
     @if ($filtered)
         <div class="mb-5 flex flex-wrap items-center gap-2 text-sm text-muted">
             <span>{{ __('exams.search_showing', ['count' => bn(collect($groups)->flatten(1)->count())]) }}</span>
-            <a href="{{ route('student.exams.index') }}" class="font-semibold text-brand hover:underline">{{ __('exams.search_clear') }}</a>
+            <a href="{{ route('student.exams.index') }}" class="tap font-semibold text-brand hover:underline">{{ __('exams.search_clear') }}</a>
         </div>
     @endif
 
@@ -60,25 +60,26 @@
                     @foreach ($groups[$key] as $card)
                         @php $quiz = $card['quiz']; @endphp
                         <x-ui.card class="flex flex-col">
-                            <div class="flex items-start justify-between gap-2 mb-2">
-                                <x-ui.badge :color="$tone">{{ $title }}</x-ui.badge>
-                                @if ($card['practice_available'])<x-ui.badge color="brand">{{ __('exams.practice_available') }}</x-ui.badge>@endif
-                            </div>
-                            <h3 class="font-bold text-ink">{{ $quiz->title }}</h3>
-                            @if ($quiz->course)<p class="text-xs text-muted mt-0.5">{{ $quiz->course->title }}</p>@endif
-
-                            <dl class="mt-3 space-y-1.5 text-sm text-muted">
-                                @if ($quiz->starts_at)
-                                    <div class="flex items-center gap-2"><x-ui.icon name="calendar" class="w-4 h-4" /> {{ dt_label($quiz->starts_at) }}</div>
-                                @endif
-                                <div class="flex items-center gap-4">
-                                    @if ($quiz->duration_seconds)<span class="flex items-center gap-1.5"><x-ui.icon name="clock" class="w-4 h-4" /> {{ __('exams.minutes', ['count' => bn(intdiv($quiz->duration_seconds, 60))]) }}</span>@endif
-                                    <span class="flex items-center gap-1.5"><x-ui.icon name="results" class="w-4 h-4" /> {{ __('exams.marks', ['count' => bn($quiz->total_marks)]) }}</span>
+                            {{-- Name on the left, the figures stacked on the right. --}}
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="min-w-0">
+                                    <x-ui.badge :color="$tone">{{ $title }}</x-ui.badge>
+                                    <h3 class="mt-1.5 font-bold text-ink">{{ $quiz->title }}</h3>
+                                    @if ($quiz->course)<p class="text-xs text-muted mt-0.5">{{ $quiz->course->title }}</p>@endif
                                 </div>
-                                <div class="flex items-center gap-1.5"><x-ui.icon name="points" class="w-4 h-4" /> {{ __('exams.points', ['count' => bn($quiz->point_cost)]) }}</div>
-                            </dl>
+                                <ul class="shrink-0 space-y-1.5 text-sm text-muted whitespace-nowrap tabular-nums">
+                                    <li class="flex items-center gap-1.5"><x-ui.icon name="results" class="w-4 h-4" /> {{ __('exams.marks', ['count' => bn($quiz->total_marks)]) }}</li>
+                                    <li class="flex items-center gap-1.5"><x-ui.icon name="points" class="w-4 h-4" /> {{ __('exams.points', ['count' => bn($quiz->point_cost)]) }}</li>
+                                    @if ($quiz->duration_seconds)<li class="flex items-center gap-1.5"><x-ui.icon name="clock" class="w-4 h-4" /> {{ __('exams.minutes', ['count' => bn(intdiv($quiz->duration_seconds, 60))]) }}</li>@endif
+                                </ul>
+                            </div>
+                            @if ($quiz->starts_at)
+                                <p class="mt-2 flex items-center gap-1.5 text-sm text-muted"><x-ui.icon name="calendar" class="w-4 h-4 shrink-0" /> {{ dt_label($quiz->starts_at) }}</p>
+                            @endif
 
-                            <div class="mt-4 pt-3 border-t border-line text-sm">
+                            {{-- A past exam not sat: its state and the practice button share one row. --}}
+                            @php $oneRow = $key === 'previous'; @endphp
+                            <div class="mt-auto"><div @class(['mt-3 pt-3 border-t border-line text-sm', 'flex flex-wrap items-center justify-between gap-2' => $oneRow])>
                                 @if ($card['completed'])
                                     <div class="flex items-center justify-between gap-2">
                                         @if ($card['results_pending'])
@@ -106,7 +107,7 @@
                                             <p class="text-xs text-muted text-center mt-1.5">{{ __('exams.start_cost_note', ['count' => bn($quiz->point_cost)]) }}</p>
                                         </form>
                                     @else
-                                        <span class="text-rose-600">{{ __('exams.insufficient_points') }}</span>
+                                        <span class="text-danger">{{ __('exams.insufficient_points') }}</span>
                                     @endif
                                 @elseif ($key === 'open' && ! $card['has_questions'])
                                     <span class="text-muted">{{ __('exams.no_questions') }}</span>
@@ -115,7 +116,21 @@
                                 @else
                                     <span class="text-muted">{{ $card['state'] === 'archived' ? __('exams.archived') : __('exams.finished') }}</span>
                                 @endif
-                            </div>
+                                {{-- Past exam whose key is already safe to show (Quiz::practiceAvailableAt); a practice
+                                     left half-way is continued, because starting again would discard it. --}}
+                                @if ($card['practice_attempt_id'])
+                                    <x-ui.button :href="route('student.practice.show', $card['practice_attempt_id'])" variant="subtle" size="sm" :class="$oneRow ? '' : 'w-full mt-3'">
+                                        <x-ui.icon name="practice" class="w-4 h-4" /> {{ __('exams.practice_resume') }}
+                                    </x-ui.button>
+                                @elseif ($card['practice_available'])
+                                    <form method="POST" action="{{ route('student.practice.start', $quiz) }}" @class(['mt-3' => ! $oneRow])>
+                                        @csrf
+                                        <x-ui.button type="submit" variant="subtle" size="sm" :class="$oneRow ? '' : 'w-full'">
+                                            <x-ui.icon name="practice" class="w-4 h-4" /> {{ __('exams.practice_go') }}
+                                        </x-ui.button>
+                                    </form>
+                                @endif
+                            </div></div>
                         </x-ui.card>
                     @endforeach
                 </div>

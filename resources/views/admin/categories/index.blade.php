@@ -25,7 +25,7 @@
                 <div class="flex flex-wrap items-center gap-3">
                     <form method="POST" action="{{ route('admin.posts.categories.update', $category) }}" class="flex flex-wrap items-center gap-3 flex-1">
                         @csrf @method('PUT')
-                        <x-ui.input name="name" value="{{ $category->name }}" class="flex-1 min-w-48" />
+                        <x-ui.input name="name" id="category-{{ $category->id }}" aria-label="{{ __('posts.category_name') }}" value="{{ $category->name }}" class="flex-1 min-w-48" />
                         <label class="flex items-center gap-2 text-sm whitespace-nowrap">
                             <input type="checkbox" name="is_active" value="1" @checked($category->is_active) class="rounded border-line text-brand"> {{ __('posts.category_active') }}
                         </label>

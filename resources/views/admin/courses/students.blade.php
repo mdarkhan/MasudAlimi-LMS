@@ -13,7 +13,7 @@
                 <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-line">
                     <h2 class="font-bold text-ink">{{ __('courses.enrolled_title') }} <span class="text-muted font-normal tabular-nums">({{ bn($enrolled->count()) }})</span></h2>
                     @if ($enrolled->isNotEmpty())
-                        <a href="{{ route('admin.courses.students.export', $course) }}" class="text-sm font-semibold text-brand hover:underline inline-flex items-center gap-1"><x-ui.icon name="download" class="w-4 h-4" /> CSV</a>
+                        <a href="{{ route('admin.courses.students.export', $course) }}" class="tap text-sm font-semibold text-brand hover:underline gap-1"><x-ui.icon name="download" class="w-4 h-4" /> CSV</a>
                     @endif
                 </div>
                 @if ($showAttendance && $enrolled->isNotEmpty())
@@ -35,7 +35,7 @@
                     <ul class="divide-y divide-line max-h-[32rem] overflow-y-auto">
                         @foreach ($shown as $s)
                             <li class="flex items-center gap-3 px-5 py-2.5">
-                                <a href="{{ route('admin.students.show', $s) }}" class="flex-1 min-w-0 truncate text-sm text-ink hover:text-brand">{{ $s->display_name }}</a>
+                                <a href="{{ route('admin.students.show', $s) }}" class="flex-1 min-w-0 truncate py-1 text-sm text-ink hover:text-brand">{{ $s->display_name }}</a>
                                 <span class="text-xs text-muted tabular-nums">{{ bn($s->roll) }}</span>
                                 @if ($s->status !== 'active')<x-ui.badge color="warning">{{ __('courses.inactive') }}</x-ui.badge>@endif
                                 @if ($showAttendance)
@@ -53,7 +53,7 @@
                                 <form method="POST" action="{{ route('admin.courses.students.destroy', [$course, $s]) }}"
                                       data-confirm="{{ __('courses.unenroll_confirm', ['name' => $s->display_name]) }}">
                                     @csrf @method('DELETE')
-                                    <button type="submit" class="p-1.5 rounded-lg text-muted hover:text-rose-600 hover:bg-rose-500/10" title="{{ __('courses.unenroll') }}">
+                                    <button type="submit" class="p-1.5 rounded-lg text-muted hover:text-danger hover:bg-rose-500/10" title="{{ __('courses.unenroll') }}">
                                         <x-ui.icon name="close" class="w-4 h-4" />
                                     </button>
                                 </form>
@@ -82,7 +82,7 @@
                         <form method="POST" action="{{ route('admin.courses.students.store', $course) }}" class="space-y-3">
                             @csrf
                             <x-ui.student-picker name="user_ids" :students="$candidates" />
-                            @error('user_ids')<p class="text-xs text-rose-600">{{ $message }}</p>@enderror
+                            @error('user_ids')<p class="text-xs text-danger">{{ $message }}</p>@enderror
                             <x-ui.button type="submit"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('courses.enroll_selected') }}</x-ui.button>
                         </form>
                     @endif

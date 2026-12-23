@@ -11,7 +11,8 @@ return [
     'group_completed' => 'Completed',
     'group_previous' => 'Previous / Archive',
 
-    'practice_available' => 'Practice available',
+    'practice_go' => 'Practise',
+    'practice_resume' => 'Continue practice',
     'minutes' => ':count min',
     // Compact elapsed-time units (see duration_label())
     'dur_h' => ':counth',
@@ -49,10 +50,11 @@ return [
     'live_unsaved_title' => 'Some answers were not saved',
     'live_unsaved_body' => 'A connection problem stopped some of your answers reaching the server, so the exam was not submitted. They will save automatically once your connection is back — then submit again.',
     'live_retry_submit' => 'Retry and submit',
-    'live_answered' => ':count of :total answered',
+    'live_answered' => 'Answered :count/:total',
     'live_prev' => 'Previous',
     'live_next' => 'Next',
     'live_submit' => 'Submit exam',
+    'live_submit_short' => 'Submit',
     'live_submit_confirm_title' => 'Submit your exam?',
     'live_submit_confirm_body' => 'Once submitted you cannot change your answers.',
     'live_unanswered_warning' => 'You have :count unanswered question(s).',

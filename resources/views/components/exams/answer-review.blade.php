@@ -53,7 +53,7 @@
                             @if ($isCorrect)
                                 <x-ui.icon name="check" class="w-5 h-5 text-brand" />
                             @elseif ($isChosen)
-                                <x-ui.icon name="close" class="w-5 h-5 text-rose-600" />
+                                <x-ui.icon name="close" class="w-5 h-5 text-danger" />
                             @else
                                 <span class="block w-5 h-5 rounded-full border border-line"></span>
                             @endif

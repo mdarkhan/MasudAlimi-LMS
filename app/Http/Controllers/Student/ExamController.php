@@ -63,10 +63,18 @@ class ExamController extends Controller
             ->groupBy('quiz_id')
             ->map(fn ($group) => $group->sortByDesc('attempt_no')->first());
 
+        // Practices left half-way, so the card continues them instead of starting over.
+        $practising = QuizAttempt::query()
+            ->where('user_id', $user->getKey())
+            ->where('kind', QuizAttempt::KIND_PRACTICE)
+            ->where('status', QuizAttempt::STATUS_IN_PROGRESS)
+            ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', $now))
+            ->pluck('id', 'quiz_id');
+
         $groups = ['open' => [], 'upcoming' => [], 'completed' => [], 'previous' => []];
 
         foreach ($quizzes as $quiz) {
-            $card = $this->card($quiz, $attempts->get($quiz->id), $user, $now);
+            $card = $this->card($quiz, $attempts->get($quiz->id), $practising->get($quiz->id), $user, $now);
             $groups[$card['group']][] = $card;
         }
 
@@ -83,13 +91,15 @@ class ExamController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function card(Quiz $quiz, ?QuizAttempt $attempt, $user, CarbonImmutable $now): array
+    private function card(Quiz $quiz, ?QuizAttempt $attempt, ?int $practiceAttemptId, $user, CarbonImmutable $now): array
     {
         $state = $quiz->officialState($now);
         $locked = ! $user->canAccessCourse($quiz->course_id);
         $completed = $attempt !== null && $attempt->isSubmitted();
         $inProgress = $attempt !== null && $attempt->isInProgress();
         $resultsReleased = $quiz->resultsReleasedAt($now);
+
+        $practice = $quiz->practiceAvailableAt($now) && $quiz->active_questions_count > 0;
 
         // Bucketing: completed exams first, then live/resume, then upcoming, else past.
         $group = match (true) {
@@ -118,7 +128,8 @@ class ExamController extends Controller
             'has_questions' => $quiz->active_questions_count > 0,
             'attempt_id' => $attempt?->id,
             'enough_points' => $user->points_balance >= $quiz->point_cost,
-            'practice_available' => $quiz->practiceAvailableAt($now),
+            'practice_available' => $practice,
+            'practice_attempt_id' => $practice ? $practiceAttemptId : null,
             // A student sees their own score only once results are released.
             'score' => ($completed && $resultsReleased) ? $attempt->final_score : null,
             'results_pending' => $completed && ! $resultsReleased,

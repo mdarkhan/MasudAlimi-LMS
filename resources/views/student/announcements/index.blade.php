@@ -1,5 +1,5 @@
 @php
-    $when = fn ($d) => app()->getLocale() === 'en' ? $d->format('j M Y, g:i A') : bn($d->format('d/m/Y'));
+    $when = fn ($d) => dt_label($d);
 @endphp
 
 <x-layout.student :title="__('announcements.student_heading')" :heading="__('announcements.student_heading')">
@@ -18,7 +18,7 @@
                             <p class="text-xs text-muted mt-0.5">{{ $when($a->created_at) }}</p>
                             <p class="text-sm text-ink mt-3 whitespace-pre-line leading-relaxed">{{ $a->body }}</p>
                             @if ($a->link)
-                                <a href="{{ $a->link }}" rel="noopener" class="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand">{{ __('announcements.open_link') }} <x-ui.icon name="chevron" class="w-4 h-4" /></a>
+                                <a href="{{ $a->link }}" rel="noopener" class="tap mt-3 gap-1 text-sm font-semibold text-brand">{{ __('announcements.open_link') }} <x-ui.icon name="chevron" class="w-4 h-4" /></a>
                             @endif
                         </div>
                     </div>

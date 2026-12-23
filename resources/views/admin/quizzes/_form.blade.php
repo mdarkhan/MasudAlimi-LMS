@@ -18,7 +18,7 @@
                 </x-ui.field>
                 <div class="grid sm:grid-cols-2 gap-4">
                     <x-ui.field :label="__('admin.course')" name="course_id">
-                        <select name="course_id" x-model="course"
+                        <select name="course_id" id="course_id" x-model="course"
                                 class="w-full rounded-xl bg-surface-raised text-ink border border-line focus:border-brand px-4 py-2.5 text-base sm:text-sm outline-none">
                             <option value="">{{ __('admin.none_option') }}</option>
                             @foreach ($courses as $course)
@@ -27,7 +27,7 @@
                         </select>
                     </x-ui.field>
                     <x-ui.field :label="__('admin.lesson').' ('.__('admin.optional').')'" name="lesson_id">
-                        <select name="lesson_id"
+                        <select name="lesson_id" id="lesson_id"
                                 class="w-full rounded-xl bg-surface-raised text-ink border border-line focus:border-brand px-4 py-2.5 text-base sm:text-sm outline-none">
                             <option value="">{{ __('admin.none_option') }}</option>
                             <template x-for="lesson in (lessonsByCourse[course] || [])" :key="lesson.id">
@@ -56,7 +56,7 @@
                     </x-ui.field>
                     {{-- Non-blocking: shown whenever the end time is already behind us, even for an
                          already-saved quiz, so a closed exam is never mistaken for an open one. --}}
-                    <p x-show="end && end < now" x-cloak class="mt-1.5 flex items-start gap-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400">
+                    <p x-show="end && end < now" x-cloak class="mt-1.5 flex items-start gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400">
                         <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
                         {{ __('quizzes.end_in_past_warning') }}
                     </p>

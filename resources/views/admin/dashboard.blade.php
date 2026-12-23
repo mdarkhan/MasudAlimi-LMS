@@ -74,7 +74,7 @@
     @endphp
     <a href="{{ route('admin.quran-stats.index') }}" class="group mb-8 flex flex-wrap items-center gap-4 rounded-(--radius-card) border border-line bg-card p-5 shadow-(--shadow-soft) hover:border-brand/40 transition">
         <span class="grid place-items-center size-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-sm"><x-ui.icon name="quran" class="w-6 h-6" /></span>
-        <span class="min-w-0 flex-1">
+        <span class="min-w-0 flex-1 max-sm:basis-[calc(100%-4rem)]">
             <span class="block font-bold text-ink">{{ __('quran_stats.card_title') }}</span>
             <span class="block text-sm text-muted">{{ __('quran_stats.card_line', ['visitors' => bn($quranWeek['visitors']), 'listen' => $qwDur($quranWeek['listen_seconds'])]) }}</span>
         </span>
@@ -83,7 +83,7 @@
                 <span class="w-2.5 rounded-sm {{ $d->listen_s ? 'bg-emerald-500' : 'bg-line' }}" style="height: {{ max(12, round($d->listen_s / $qwMax * 100)) }}%"></span>
             @endforeach
         </span>
-        <span class="text-sm font-semibold text-brand group-hover:underline">{{ __('quran_stats.card_link') }} →</span>
+        <span class="max-sm:ms-auto text-sm font-semibold text-brand group-hover:underline">{{ __('quran_stats.card_link') }} →</span>
     </a>
 
     {{-- Open feedback forms: how many students have answered so far. --}}
@@ -91,7 +91,7 @@
         <section class="mb-8" aria-labelledby="feedback-widget">
             <div class="flex items-baseline justify-between gap-3 mb-3">
                 <h2 id="feedback-widget" class="text-lg font-bold text-ink">{{ __('feedback.widget_title') }}</h2>
-                <a href="{{ route('admin.feedback.index') }}" class="text-sm font-semibold text-brand hover:underline">{{ __('feedback.widget_all') }}</a>
+                <a href="{{ route('admin.feedback.index') }}" class="tap text-sm font-semibold text-brand hover:underline">{{ __('feedback.widget_all') }}</a>
             </div>
             <div class="grid gap-3 sm:grid-cols-2">
                 @foreach ($openFeedback as $f)
@@ -108,7 +108,7 @@
                         <div class="mt-3 h-2 rounded-full bg-line overflow-hidden"><div class="h-full rounded-full" style="width: {{ $rate }}%; background: linear-gradient(180deg, #6EE7B7 0%, #10B981 45%, #047857 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.45)"></div></div>
                         <p class="mt-2 text-xs text-muted flex flex-wrap gap-x-2 tabular-nums">
                             <span>{{ __('feedback.widget_answered', ['n' => bn($f->answered_count), 'total' => bn($eligible)]) }}</span>
-                            @if ($f->closes_at)<span>·</span><span @class(['font-semibold text-rose-600 dark:text-rose-400' => $soon])>{{ __('feedback.closes_on', ['date' => dt_label($f->closes_at)]) }}</span>@endif
+                            @if ($f->closes_at)<span>·</span><span @class(['font-semibold text-danger' => $soon])>{{ __('feedback.closes_on', ['date' => dt_label($f->closes_at)]) }}</span>@endif
                         </p>
                     </a>
                 @endforeach
@@ -116,7 +116,7 @@
         </section>
     @endif
 
-    <div class="grid gap-6 lg:grid-cols-2">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {{-- Quick actions --}}
         <x-ui.card>
             <h3 class="font-bold text-ink mb-4">{{ __('dashboard.quick_actions') }}</h3>
@@ -147,7 +147,7 @@
                             <p class="text-sm text-ink truncate">{{ $tx->user?->display_name ?? '—' }}</p>
                             <p class="text-xs text-muted truncate">{{ $tx->reason ?? '—' }} · {{ $tx->performedBy?->display_name ?? __('dashboard.system') }}</p>
                         </div>
-                        <span class="font-bold tabular-nums {{ $tx->amount >= 0 ? 'text-brand' : 'text-rose-500' }}">{{ $tx->amount >= 0 ? '+' : '' }}{{ bn($tx->amount) }}</span>
+                        <span class="font-bold tabular-nums {{ $tx->amount >= 0 ? 'text-brand' : 'text-danger' }}">{{ $tx->amount >= 0 ? '+' : '' }}{{ bn($tx->amount) }}</span>
                     </div>
                 @empty
                     <div class="px-5 py-8 text-center text-sm text-muted">{{ __('dashboard.no_transactions') }}</div>

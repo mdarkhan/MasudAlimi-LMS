@@ -16,12 +16,12 @@
             <x-slot:head>
                 <th class="px-4 py-3">{{ __('admin.order') }}</th>
                 <th class="px-4 py-3">{{ __('courses.title') }}</th>
-                <th class="px-4 py-3 hidden sm:table-cell">{{ __('admin.slug') }}</th>
-                <th class="px-4 py-3 text-right">{{ __('nav.lessons') }}</th>
-                <th class="px-4 py-3 text-right">{{ __('courses.students_col') }}</th>
-                <th class="px-4 py-3 text-right">{{ __('courses.completions_col') }}</th>
-                <th class="px-4 py-3">{{ __('ui.status') }}</th>
-                <th class="px-4 py-3"></th>
+                <th class="px-4 py-3 hidden xl:table-cell">{{ __('admin.slug') }}</th>
+                <th class="px-4 py-3 text-right hidden md:table-cell">{{ __('nav.lessons') }}</th>
+                <th class="px-4 py-3 text-right hidden md:table-cell">{{ __('courses.students_col') }}</th>
+                <th class="px-4 py-3 text-right hidden lg:table-cell">{{ __('courses.completions_col') }}</th>
+                <th class="px-4 py-3 hidden md:table-cell">{{ __('ui.status') }}</th>
+                <th class="px-4 py-3 hidden md:table-cell"></th>
             </x-slot:head>
             @foreach ($group as $course)
                 <tr>
@@ -32,7 +32,7 @@
                                 <form method="POST" action="{{ route('admin.courses.move', [$course, 'up']) }}">
                                     @csrf @method('PUT')
                                     <button type="submit" @disabled($loop->first)
-                                            class="p-1 rounded text-muted enabled:hover:text-brand enabled:hover:bg-brand-tint disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
+                                            class="p-1.5 sm:p-1 rounded text-muted enabled:hover:text-brand enabled:hover:bg-brand-tint disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
                                             aria-label="{{ __('courses.move_up') }}" title="{{ __('courses.move_up') }}">
                                         <x-ui.icon name="chevron" class="w-4 h-4 -rotate-90" />
                                     </button>
@@ -40,7 +40,7 @@
                                 <form method="POST" action="{{ route('admin.courses.move', [$course, 'down']) }}">
                                     @csrf @method('PUT')
                                     <button type="submit" @disabled($loop->last)
-                                            class="p-1 rounded text-muted enabled:hover:text-brand enabled:hover:bg-brand-tint disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
+                                            class="p-1.5 sm:p-1 rounded text-muted enabled:hover:text-brand enabled:hover:bg-brand-tint disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
                                             aria-label="{{ __('courses.move_down') }}" title="{{ __('courses.move_down') }}">
                                         <x-ui.icon name="chevron" class="w-4 h-4 rotate-90" />
                                     </button>
@@ -48,26 +48,24 @@
                             </div>
                         </div>
                     </td>
-                    <td class="px-4 py-3 font-semibold text-ink">{{ $course->title }}</td>
-                    <td class="px-4 py-3 text-muted hidden sm:table-cell font-mono text-xs">{{ $course->slug }}</td>
-                    <td class="px-4 py-3 text-right text-ink tabular-nums">{{ bn($course->lessons_count) }}</td>
-                    <td class="px-4 py-3 text-right tabular-nums"><a href="{{ route('admin.courses.students.index', $course) }}" class="font-semibold text-brand hover:underline">{{ bn($course->students_count) }}</a></td>
-                    <td class="px-4 py-3 text-right text-muted tabular-nums">{{ bn($course->completions_count) }}</td>
-                    <td class="px-4 py-3">
-                        <x-ui.badge :color="$course->is_published ? 'success' : 'neutral'">{{ $course->is_published ? __('admin.published') : __('admin.draft') }}</x-ui.badge>
-                    </td>
-                    <td class="px-4 py-3">
-                        <div class="flex items-center justify-end gap-2">
-                            <form method="POST" action="{{ route('admin.courses.publish', $course) }}">
-                                @csrf @method('PUT')
-                                <button class="text-xs font-semibold text-muted hover:text-brand">{{ $course->is_published ? __('admin.unpublish') : __('admin.publish') }}</button>
-                            </form>
-                            <a href="{{ route('admin.courses.students.index', $course) }}" class="text-muted font-semibold hover:text-brand text-sm">{{ __('courses.students_link') }}</a>
-                            @if (\App\Support\Features::on('certificates'))
-                                <a href="{{ route('admin.courses.certificates.index', $course) }}" class="text-muted font-semibold hover:text-brand text-sm">{{ __('certificates.admin_link') }}</a>
-                            @endif
-                            <a href="{{ route('admin.courses.edit', $course) }}" class="text-brand font-semibold hover:underline text-sm">{{ __('ui.edit') }}</a>
+                    <td class="px-4 py-3 font-semibold text-ink">
+                        {{ $course->title }}
+                        {{-- Phones: counts, status and actions sit under the title, so nothing hides off to the right. --}}
+                        <div class="md:hidden">
+                            <p class="mt-1 text-xs font-normal text-muted tabular-nums">{{ __('nav.lessons') }} {{ bn($course->lessons_count) }} · {{ __('courses.students_col') }} {{ bn($course->students_count) }} · {{ __('courses.completions_col') }} {{ bn($course->completions_count) }}</p>
+                            <div class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+                                @include('admin.courses._status')
+                                @include('admin.courses._actions')
+                            </div>
                         </div>
+                    </td>
+                    <td class="px-4 py-3 text-muted hidden xl:table-cell font-mono text-xs">{{ $course->slug }}</td>
+                    <td class="px-4 py-3 text-right text-ink tabular-nums hidden md:table-cell">{{ bn($course->lessons_count) }}</td>
+                    <td class="px-4 py-3 text-right tabular-nums hidden md:table-cell"><a href="{{ route('admin.courses.students.index', $course) }}" class="tap font-semibold text-brand hover:underline">{{ bn($course->students_count) }}</a></td>
+                    <td class="px-4 py-3 text-right text-muted tabular-nums hidden lg:table-cell">{{ bn($course->completions_count) }}</td>
+                    <td class="px-4 py-3 hidden md:table-cell">@include('admin.courses._status')</td>
+                    <td class="px-4 py-3 hidden md:table-cell">
+                        <div class="flex items-center justify-end gap-3">@include('admin.courses._actions')</div>
                     </td>
                 </tr>
             @endforeach

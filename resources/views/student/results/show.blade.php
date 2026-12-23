@@ -10,7 +10,7 @@
             <x-ui.button :href="route('student.results.index')" variant="ghost" size="sm">
                 <x-ui.icon name="chevron" class="w-4 h-4 rotate-180" /> {{ __('results.back_to_results') }}
             </x-ui.button>
-            <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
+            <button type="button" onclick="window.print()" class="tap gap-1.5 text-sm text-muted hover:text-ink">
                 <x-ui.icon name="download" class="w-4 h-4" /> {{ __('results.print') }}
             </button>
         </div>
@@ -41,7 +41,7 @@
                 </div>
             </div>
             @if ($attempt->status === \App\Models\QuizAttempt::STATUS_EXPIRED)
-                <p class="text-xs text-amber-600 dark:text-amber-400 mt-3">{{ __('results.expired_note') }}</p>
+                <p class="text-xs text-amber-700 dark:text-amber-400 mt-3">{{ __('results.expired_note') }}</p>
             @endif
         </x-ui.card>
 

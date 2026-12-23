@@ -4,6 +4,7 @@ namespace Tests\Feature\Student;
 
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
+use App\Models\QuizQuestion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\QuizBuilder;
 use Tests\TestCase;
@@ -48,9 +49,9 @@ class ExamListingTest extends TestCase
             ->assertOk()->assertSee('চলমান কুইজ')->assertSee('এখন চলছে');
     }
 
-    public function test_an_archived_practice_quiz_shows_practice_available(): void
+    public function test_a_past_exam_can_be_practised_straight_from_its_card(): void
     {
-        Quiz::factory()->practice()->create([
+        $quiz = Quiz::factory()->practice()->create([
             'title' => 'আর্কাইভ অনুশীলন',
             'status' => Quiz::STATUS_ARCHIVED,
             // Window ended → official key safe → practice open (Phase 8 rule).
@@ -58,8 +59,35 @@ class ExamListingTest extends TestCase
             'ends_at' => now()->subHour(),
         ]);
 
-        $this->actingAs($this->makeStudent())->get(route('student.exams.index'))
-            ->assertOk()->assertSee('আর্কাইভ অনুশীলন')->assertSee('অনুশীলন উপলব্ধ');
+        // No questions yet → nothing to practise, so no button.
+        $student = $this->makeStudent();
+        $start = route('student.practice.start', $quiz);
+        $this->actingAs($student)->get(route('student.exams.index'))
+            ->assertOk()->assertSee('আর্কাইভ অনুশীলন')->assertDontSee($start, false);
+
+        QuizQuestion::factory()->for($quiz)->create(['is_active' => true]);
+        $this->actingAs($student)->get(route('student.exams.index'))
+            ->assertOk()->assertSee($start, false)->assertSee(__('exams.practice_go'));
+
+        // Left half-way → continue it (starting again would discard the answers).
+        $this->actingAs($student)->post($start)->assertRedirect();
+        $attempt = QuizAttempt::query()->where('user_id', $student->id)->where('kind', 'practice')->sole();
+        $this->actingAs($student)->get(route('student.exams.index'))
+            ->assertOk()->assertSee(route('student.practice.show', $attempt), false)->assertDontSee($start, false);
+    }
+
+    public function test_no_practice_button_while_the_exam_is_open_or_its_results_are_not_out(): void
+    {
+        $open = Quiz::factory()->practice()->create(['status' => Quiz::STATUS_PUBLISHED, 'starts_at' => now()->subHour(), 'ends_at' => now()->addHour()]);
+        $waiting = Quiz::factory()->practice()->ended()->create(['result_release_at' => now()->addDay()]);
+        foreach ([$open, $waiting] as $quiz) {
+            QuizQuestion::factory()->for($quiz)->create(['is_active' => true]);
+        }
+        $this->assertFalse($waiting->practiceAvailableAt(now()));
+
+        $html = $this->actingAs($this->makeStudent())->get(route('student.exams.index'))->assertOk()->getContent();
+        $this->assertStringNotContainsString(route('student.practice.start', $open), $html);
+        $this->assertStringNotContainsString(route('student.practice.start', $waiting), $html);
     }
 
     public function test_a_completed_exam_appears_in_the_completed_group(): void

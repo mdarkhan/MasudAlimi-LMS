@@ -9,19 +9,19 @@
     </div>
 
     <form method="GET" class="grid gap-3 sm:grid-cols-4 mb-5">
-        <x-ui.select name="status">
+        <x-ui.select name="status" aria-label="{{ __('posts.status') }}">
             <option value="">{{ __('posts.status') }}: {{ __('posts.all') }}</option>
             @foreach (['draft','published','archived'] as $s)
                 <option value="{{ $s }}" @selected($filters['status'] === $s)>{{ __('posts.status_'.$s) }}</option>
             @endforeach
         </x-ui.select>
-        <x-ui.select name="category">
+        <x-ui.select name="category" aria-label="{{ __('posts.category') }}">
             <option value="">{{ __('posts.category') }}: {{ __('posts.all') }}</option>
             @foreach ($categories as $c)
                 <option value="{{ $c->id }}" @selected($filters['category'] == $c->id)>{{ $c->name }}</option>
             @endforeach
         </x-ui.select>
-        <x-ui.input name="q" value="{{ $filters['q'] }}" placeholder="{{ __('posts.search') }}" />
+        <x-ui.input name="q" value="{{ $filters['q'] }}" placeholder="{{ __('posts.search') }}" aria-label="{{ __('posts.search') }}" />
         <x-ui.button type="submit" variant="secondary">{{ __('posts.all') }}</x-ui.button>
     </form>
 

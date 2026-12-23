@@ -45,7 +45,7 @@
                 <x-ui.icon name="chevron" class="w-4 h-4 rotate-180 rtl:rotate-0" /><span>{{ __('hadith.back') }}</span>
             </a>
             <div class="min-w-0 flex-1">
-                <p class="text-[11px] text-muted truncate">{{ $bookName }} · {{ __('hadith.chapter_n', ['n' => bn($chapter)]) }}</p>
+                <p class="text-xs text-muted truncate">{{ $bookName }} · {{ __('hadith.chapter_n', ['n' => bn($chapter)]) }}</p>
                 <p class="font-bold text-ink leading-tight truncate">{{ $title }}</p>
             </div>
             <div class="relative" @click.outside="settingsOpen = false">
@@ -155,7 +155,7 @@
                     <x-ui.icon name="chevron" class="w-4 h-4 rotate-180 rtl:rotate-0 shrink-0" /><span class="truncate">{{ __('hadith.prev') }}</span>
                 </a>
             @else <span></span> @endif
-            <a href="{{ route('hadith.book', $book) }}" class="text-sm font-semibold text-brand hover:underline">{{ __('hadith.all_chapters') }}</a>
+            <a href="{{ route('hadith.book', $book) }}" class="tap text-sm font-semibold text-brand hover:underline">{{ __('hadith.all_chapters') }}</a>
             @if ($next !== null)
                 <a href="{{ route('hadith.chapter', [$book, $next]) }}" class="press inline-flex items-center gap-1.5 rounded-full bg-brand text-brand-ink px-4 py-2 text-sm font-bold min-w-0">
                     <span class="truncate">{{ __('hadith.next') }}</span><x-ui.icon name="chevron" class="w-4 h-4 rtl:rotate-180 shrink-0" />

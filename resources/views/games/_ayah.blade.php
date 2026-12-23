@@ -42,7 +42,7 @@
         <p class="font-bold" x-text="lastResult.correct ? @js(__('games.correct')) : @js(__('games.wrong'))"></p>
         <p class="mt-1">
             <span x-text="@js(__('games.answer_was', ['name' => '__S__', 'ayah' => '__A__'])).replace('__S__', lastResult.reveal.name).replace('__A__', num(lastResult.reveal.ayah))"></span>
-            · <a :href="lastResult.reveal.url" class="font-semibold underline">{{ __('games.read_verse') }}</a>
+            · <a :href="lastResult.reveal.url" class="tap font-semibold underline">{{ __('games.read_verse') }}</a>
         </p>
     </div>
 </template>

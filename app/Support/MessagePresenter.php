@@ -36,7 +36,7 @@ class MessagePresenter
         return match (true) {
             $d->isToday() => __('messages.today'),
             $d->isYesterday() => __('messages.yesterday'),
-            default => bn($d->format('d/m/Y')),
+            default => (string) date_label($d),
         };
     }
 
@@ -50,7 +50,7 @@ class MessagePresenter
             'body' => $message->body,
             'mine' => (int) $message->sender_id === (int) $viewer->getKey(),
             'author' => $message->sender?->display_name ?? '—',
-            'at' => $message->created_at?->format('d/m/Y H:i') ?? '',
+            'at' => dt_label($message->created_at) ?? '',
             'day' => $message->created_at?->format('Y-m-d') ?? '',
             'day_label' => self::dayLabel($message),
             'time' => $message->created_at ? bn($message->created_at->format('h:i')).' '.($message->created_at->format('A') === 'AM' ? __('messages.am') : __('messages.pm')) : '',

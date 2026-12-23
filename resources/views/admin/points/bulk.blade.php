@@ -1,6 +1,10 @@
 <x-layout.admin :title="__('points.bulk_points')" :heading="__('points.bulk_points')">
     <x-ui.breadcrumbs :items="[__('nav.points') => route('admin.points.index'), __('points.bulk_points') => null]" class="mb-5" />
 
+    {{-- The search is its own form (forms cannot nest: a nested one is dropped, and Enter in the search box would send the
+         points form); its box below joins it by id. --}}
+    <form id="bulk-search" method="GET" action="{{ route('admin.points.bulk.form') }}"></form>
+
     <form method="POST" action="{{ route('admin.points.bulk.store') }}" x-data="{ all: false }">
         @csrf
         <div class="grid gap-6 lg:grid-cols-3">
@@ -15,7 +19,7 @@
                         </label>
                         <label class="cursor-pointer">
                             <input type="radio" name="direction" value="deduct" class="peer sr-only">
-                            <span class="block text-center px-3 py-2 rounded-xl border border-line text-sm font-semibold peer-checked:bg-rose-50 dark:peer-checked:bg-rose-500/10 peer-checked:border-rose-400 peer-checked:text-rose-600">{{ __('points.debit') }}</span>
+                            <span class="block text-center px-3 py-2 rounded-xl border border-line text-sm font-semibold peer-checked:bg-rose-50 dark:peer-checked:bg-rose-500/10 peer-checked:border-rose-400 peer-checked:text-danger">{{ __('points.debit') }}</span>
                         </label>
                     </div>
                     <x-ui.field :label="__('points.amount_per_student')" name="amount" required>
@@ -24,7 +28,7 @@
                     <x-ui.field :label="__('ui.reason')" name="reason" required>
                         <x-ui.textarea name="reason" rows="2">{{ old('reason') }}</x-ui.textarea>
                     </x-ui.field>
-                    @error('student_ids')<p class="text-xs text-rose-600">{{ $message }}</p>@enderror
+                    @error('student_ids')<p class="text-xs text-danger">{{ $message }}</p>@enderror
                     <x-ui.button type="submit" class="w-full">{{ __('points.apply') }}</x-ui.button>
                     <p class="text-xs text-muted">{{ __('points.bulk_note') }}</p>
                 </div>
@@ -32,14 +36,12 @@
 
             {{-- Selection --}}
             <x-ui.card :padded="false" class="lg:col-span-2">
-                <div class="p-4 flex items-center justify-between border-b border-line">
+                <div class="p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-line">
                     <label class="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold text-ink cursor-pointer">
                         <input type="checkbox" x-model="all" @change="$root.querySelectorAll('input[name=\'student_ids[]\']').forEach(c => c.checked = all)" class="rounded border-line text-brand focus:ring-brand">
                         {{ __('points.select_all') }}
                     </label>
-                    <form method="GET" class="relative w-48">
-                        <input name="q" value="{{ $search }}" placeholder="{{ __('ui.search_placeholder') }}" class="w-full rounded-lg bg-surface-raised border border-line px-3 py-2 text-base sm:text-sm outline-none focus:border-brand">
-                    </form>
+                    <input type="search" name="q" form="bulk-search" value="{{ $search }}" placeholder="{{ __('ui.search_placeholder') }}" aria-label="{{ __('ui.search_placeholder') }}" class="w-full sm:w-56 rounded-lg bg-surface-raised border border-line px-3 py-2 text-base sm:text-sm outline-none focus:border-brand">
                 </div>
                 <div class="max-h-[28rem] overflow-y-auto divide-y divide-line">
                     @forelse ($students as $student)

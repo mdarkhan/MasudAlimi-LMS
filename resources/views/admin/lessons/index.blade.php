@@ -1,7 +1,7 @@
 <x-layout.admin :title="__('nav.lessons')" :heading="__('lessons.admin_heading')">
     <div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-6">
         <form method="GET" class="flex-1">
-            <x-ui.select name="course" onchange="this.form.submit()" class="sm:w-64">
+            <x-ui.select name="course" aria-label="{{ __('admin.course') }}" onchange="this.form.submit()" class="sm:w-64">
                 <option value="">{{ __('admin.all_courses') }}</option>
                 @foreach ($courses as $course)
                     <option value="{{ $course->slug }}" @selected($courseFilter === $course->slug)>{{ $course->title }}</option>
@@ -48,9 +48,9 @@
                         <div class="flex items-center justify-end gap-2">
                             <form method="POST" action="{{ route('admin.lessons.publish', $lesson) }}">
                                 @csrf @method('PUT')
-                                <button class="text-xs font-semibold text-muted hover:text-brand">{{ $lesson->is_published ? __('admin.unpublish') : __('admin.publish') }}</button>
+                                <button class="tap text-xs font-semibold text-muted hover:text-brand">{{ $lesson->is_published ? __('admin.unpublish') : __('admin.publish') }}</button>
                             </form>
-                            <a href="{{ route('admin.lessons.edit', $lesson) }}" class="text-brand font-semibold hover:underline text-sm">{{ __('ui.edit') }}</a>
+                            <a href="{{ route('admin.lessons.edit', $lesson) }}" class="tap text-brand font-semibold hover:underline text-sm">{{ __('ui.edit') }}</a>
                         </div>
                     </td>
                 </tr>

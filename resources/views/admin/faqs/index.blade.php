@@ -114,7 +114,7 @@
     @if ($faqs->isNotEmpty())
         <div class="relative mb-6">
             <x-ui.icon name="search" class="absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" />
-            <input type="search" x-model="q" placeholder="{{ __('faqs.search') }}"
+            <input type="search" x-model="q" placeholder="{{ __('faqs.search') }}" aria-label="{{ __('faqs.search') }}"
                    class="w-full rounded-2xl border border-line bg-card ps-11 pe-4 py-3 text-base sm:text-sm text-ink outline-none focus:border-brand focus:ring-4 focus:ring-brand/15">
         </div>
     @endif
@@ -141,7 +141,7 @@
                     <x-faq.tile :icon="$s?->icon ?? 'document'" :color="$s?->color ?? 'slate'" />
                     <div class="min-w-0 flex-1">
                         <h2 class="font-bold text-ink truncate">{{ $s?->name ?? __('faqs.no_section') }}</h2>
-                        <p class="text-[11px] text-muted tabular-nums">{{ __('faqs.section_count', ['n' => bn(count($ids))]) }} · {{ __('faqs.stat_published') }} {{ bn($live) }}</p>
+                        <p class="text-xs text-muted tabular-nums">{{ __('faqs.section_count', ['n' => bn(count($ids))]) }} · {{ __('faqs.stat_published') }} {{ bn($live) }}</p>
                     </div>
                     <div class="flex items-center gap-0.5 shrink-0">
                         <button type="button" @click="openFaq(null, @js($s ? (string) $s->id : ''))" class="press inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-bold text-brand hover:bg-brand-tint" title="{{ __('faqs.add_here') }}">
@@ -156,7 +156,7 @@
                                 <button type="submit" @disabled($bi >= $sections->count() - 1) class="press grid place-items-center size-8 rounded-full text-muted hover:text-ink hover:bg-ink/5 disabled:opacity-30" title="{{ __('faqs.move_down') }}" aria-label="{{ __('faqs.move_down') }}"><x-ui.icon name="chevron" class="w-4 h-4 rotate-90" /></button>
                             </form>
                             <form method="POST" action="{{ route('admin.faqs.sections.destroy', $s) }}" data-confirm="{{ __('faqs.section_delete_confirm') }}">@csrf @method('DELETE')
-                                <button type="submit" class="press grid place-items-center size-8 rounded-full text-muted hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10" title="{{ __('faqs.delete') }}" aria-label="{{ __('faqs.delete') }}"><x-ui.icon name="trash" class="w-4 h-4" /></button>
+                                <button type="submit" class="press grid place-items-center size-8 rounded-full text-muted hover:text-danger hover:bg-rose-50 dark:hover:bg-rose-500/10" title="{{ __('faqs.delete') }}" aria-label="{{ __('faqs.delete') }}"><x-ui.icon name="trash" class="w-4 h-4" /></button>
                             </form>
                         @endif
                     </div>
@@ -169,7 +169,7 @@
                         @foreach ($b['items'] as $i => $faq)
                             @php $v = $votes[$faq->id] ?? null; $weak = FaqService::needsWork($v); @endphp
                             <li id="faq-{{ $faq->id }}" x-show="visible({{ $faq->id }})" class="group flex gap-3 px-4 sm:px-5 py-4 scroll-mt-24 transition-colors hover:bg-ink/[0.015] {{ $faq->is_published ? '' : 'bg-amber-50/40 dark:bg-amber-500/[0.03]' }}">
-                                <span class="shrink-0 mt-0.5 grid place-items-center size-6 rounded-full bg-ink/5 text-[11px] font-bold text-muted tabular-nums">{{ bn($i + 1) }}</span>
+                                <span class="shrink-0 mt-0.5 grid place-items-center size-6 rounded-full bg-ink/5 text-xs font-bold text-muted tabular-nums">{{ bn($i + 1) }}</span>
                                 <div class="min-w-0 flex-1">
                                     <button type="button" @click="openFaq({{ $faq->id }})" class="block text-start w-full">
                                         <span class="block font-semibold text-ink leading-snug group-hover:text-brand transition-colors">{{ $faq->question }}</span>
@@ -177,18 +177,18 @@
                                     </button>
                                     {{-- one row, one height: status · audience · feedback, then a one-tap publish/hide --}}
                                     <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
-                                        <span class="inline-flex items-center gap-1.5 h-6 rounded-full px-2.5 text-[11px] font-bold leading-none ring-1 ring-inset {{ $faq->is_published ? 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30' : 'bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30' }}">
+                                        <span class="inline-flex items-center gap-1.5 h-6 rounded-full px-2.5 text-xs font-bold leading-none ring-1 ring-inset {{ $faq->is_published ? 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30' : 'bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30' }}">
                                             <span class="size-1.5 rounded-full {{ $faq->is_published ? 'bg-emerald-500' : 'bg-amber-500' }}"></span>
                                             {{ $faq->is_published ? __('faqs.status_published') : __('faqs.status_draft') }}
                                         </span>
-                                        <span class="inline-flex items-center gap-1 h-6 rounded-full px-2.5 text-[11px] font-semibold leading-none ring-1 ring-inset {{ $audTone[$faq->audience] }}">
+                                        <span class="inline-flex items-center gap-1 h-6 rounded-full px-2.5 text-xs font-semibold leading-none ring-1 ring-inset {{ $audTone[$faq->audience] }}">
                                             <x-ui.icon :name="$audIcon[$faq->audience]" class="w-3 h-3" /> {{ __('faqs.audience_'.$faq->audience) }}
                                         </span>
                                         @if (in_array($faq->audience, ['students', 'both'], true))
-                                            <span class="text-[11px] text-muted tabular-nums ms-1">{{ $v ? __('faqs.votes', ['y' => bn($v['yes']), 'n' => bn($v['no'])]) : __('faqs.no_votes') }}</span>
+                                            <span class="text-xs text-muted tabular-nums ms-1">{{ $v ? __('faqs.votes', ['y' => bn($v['yes']), 'n' => bn($v['no'])]) : __('faqs.no_votes') }}</span>
                                         @endif
                                         @if ($weak)
-                                            <span class="inline-flex items-center gap-1 rounded-full bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/30 h-6 px-2.5 text-[11px] font-bold leading-none" title="{{ __('faqs.needs_work_hint') }}">
+                                            <span class="inline-flex items-center gap-1 rounded-full bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/30 h-6 px-2.5 text-xs font-bold leading-none" title="{{ __('faqs.needs_work_hint') }}">
                                                 <x-ui.icon name="flag" class="w-3 h-3" /> {{ __('faqs.needs_work') }}
                                             </span>
                                         @endif
@@ -211,7 +211,7 @@
                                         <button type="submit" @disabled($i === $b['items']->count() - 1) class="press grid place-items-center size-8 rounded-full text-muted hover:text-ink hover:bg-ink/5 disabled:opacity-30" title="{{ __('faqs.move_down') }}" aria-label="{{ __('faqs.move_down') }}"><x-ui.icon name="chevron" class="w-4 h-4 rotate-90" /></button>
                                     </form>
                                     <form method="POST" action="{{ route('admin.faqs.destroy', $faq) }}" data-confirm="{{ __('faqs.delete_confirm') }}">@csrf @method('DELETE')
-                                        <button type="submit" class="press grid place-items-center size-8 rounded-full text-muted hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10" title="{{ __('faqs.delete') }}" aria-label="{{ __('faqs.delete') }}"><x-ui.icon name="trash" class="w-4 h-4" /></button>
+                                        <button type="submit" class="press grid place-items-center size-8 rounded-full text-muted hover:text-danger hover:bg-rose-50 dark:hover:bg-rose-500/10" title="{{ __('faqs.delete') }}" aria-label="{{ __('faqs.delete') }}"><x-ui.icon name="trash" class="w-4 h-4" /></button>
                                     </form>
                                     </div>
                                 </div>
@@ -243,18 +243,18 @@
 
             <div class="space-y-4">
                 <label class="block">
-                    <span class="block text-sm font-semibold text-ink mb-1.5">{{ __('faqs.question') }} <span class="text-rose-500">*</span></span>
+                    <span class="block text-sm font-semibold text-ink mb-1.5">{{ __('faqs.question') }} <span class="text-danger">*</span></span>
                     <input type="text" name="question" x-model="form.question" x-ref="question" maxlength="500" required
                            class="w-full rounded-xl border border-line bg-surface-raised px-3.5 py-2.5 text-base sm:text-sm text-ink outline-none focus:border-brand focus:ring-4 focus:ring-brand/15">
                 </label>
                 <label class="block">
                     <span class="flex items-baseline justify-between gap-2 mb-1.5">
-                        <span class="text-sm font-semibold text-ink">{{ __('faqs.answer') }} <span class="text-rose-500">*</span></span>
-                        <span class="text-[11px] text-muted tabular-nums" x-text="num(form.answer.length) + ' / ' + num(3000)"></span>
+                        <span class="text-sm font-semibold text-ink">{{ __('faqs.answer') }} <span class="text-danger">*</span></span>
+                        <span class="text-xs text-muted tabular-nums" x-text="num(form.answer.length) + ' / ' + num(3000)"></span>
                     </span>
                     <textarea name="answer" x-model="form.answer" rows="6" maxlength="3000" required
                               class="w-full rounded-xl border border-line bg-surface-raised px-3.5 py-2.5 text-base sm:text-sm text-ink leading-relaxed outline-none focus:border-brand focus:ring-4 focus:ring-brand/15 resize-y"></textarea>
-                    <span class="block text-[11px] text-muted mt-1">{{ __('faqs.answer_hint') }}</span>
+                    <span class="block text-xs text-muted mt-1">{{ __('faqs.answer_hint') }}</span>
                 </label>
 
                 <label class="block">
@@ -273,7 +273,7 @@
                                    :class="form.audience === '{{ $aud }}' ? 'border-brand bg-brand-tint/50 ring-2 ring-brand/15' : 'border-line hover:border-brand/40'">
                                 <input type="radio" name="audience" value="{{ $aud }}" x-model="form.audience" class="sr-only">
                                 <span class="flex items-center gap-2 text-sm font-bold text-ink"><x-ui.icon :name="$audIcon[$aud]" class="w-4 h-4 text-brand" /> {{ __('faqs.audience_'.$aud) }}</span>
-                                <span class="block text-[11px] text-muted mt-1 leading-snug">{{ __('faqs.audience_'.$aud.'_hint') }}</span>
+                                <span class="block text-xs text-muted mt-1 leading-snug">{{ __('faqs.audience_'.$aud.'_hint') }}</span>
                                 <span x-show="form.audience === '{{ $aud }}'" class="absolute top-2 end-2 grid place-items-center size-4 rounded-full bg-brand text-brand-ink"><x-ui.icon name="check" class="w-2.5 h-2.5" /></span>
                             </label>
                         @endforeach
@@ -322,7 +322,7 @@
             </div>
 
             <label class="block mb-4">
-                <span class="block text-sm font-semibold text-ink mb-1.5">{{ __('faqs.section_name') }} <span class="text-rose-500">*</span></span>
+                <span class="block text-sm font-semibold text-ink mb-1.5">{{ __('faqs.section_name') }} <span class="text-danger">*</span></span>
                 <input type="text" name="name" x-model="sec.name" x-ref="secName" maxlength="120" required
                        class="w-full rounded-xl border border-line bg-surface-raised px-3.5 py-2.5 text-base sm:text-sm text-ink outline-none focus:border-brand focus:ring-4 focus:ring-brand/15">
             </label>

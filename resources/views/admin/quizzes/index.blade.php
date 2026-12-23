@@ -12,16 +12,16 @@
         <form method="GET" class="flex-1 flex flex-col sm:flex-row gap-3">
             <div class="relative flex-1">
                 <x-ui.icon name="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-                <input name="q" value="{{ $search }}" placeholder="{{ __('quizzes.title_search_placeholder') }}"
+                <input name="q" value="{{ $search }}" placeholder="{{ __('quizzes.title_search_placeholder') }}" aria-label="{{ __('quizzes.title_search_placeholder') }}"
                        class="w-full rounded-xl bg-surface-raised border border-line pl-9 pr-4 py-2.5 text-base sm:text-sm outline-none focus:border-brand">
             </div>
-            <x-ui.select name="status" class="sm:w-40" onchange="this.form.submit()">
+            <x-ui.select name="status" aria-label="{{ __('ui.status') }}" class="sm:w-40" onchange="this.form.submit()">
                 <option value="">{{ __('admin.all_statuses') }}</option>
                 @foreach ($statusMeta as $val => [$c, $label])
                     <option value="{{ $val }}" @selected($status === $val)>{{ $label }}</option>
                 @endforeach
             </x-ui.select>
-            <x-ui.select name="course" class="sm:w-44" onchange="this.form.submit()">
+            <x-ui.select name="course" aria-label="{{ __('admin.course') }}" class="sm:w-44" onchange="this.form.submit()">
                 <option value="">{{ __('admin.all_courses') }}</option>
                 @foreach ($courses as $course)
                     <option value="{{ $course->slug }}" @selected($courseFilter === $course->slug)>{{ $course->title }}</option>
@@ -64,7 +64,7 @@
                             @if ($quiz->practice_enabled) · {{ __('quizzes.practice_suffix') }} @endif
                         </p>
                         @if ($quiz->starts_at)
-                            <p class="text-xs text-muted mt-0.5">{{ dt_label($quiz->starts_at) }}@if ($quiz->ends_at) – {{ $quiz->ends_at->format('d/m H:i') }}@endif</p>
+                            <p class="text-xs text-muted mt-0.5">{{ dt_label($quiz->starts_at) }}@if ($quiz->ends_at) – {{ dt_label($quiz->ends_at) }}@endif</p>
                         @endif
                     </td>
                     <td class="px-4 py-3 text-muted text-sm hidden md:table-cell">

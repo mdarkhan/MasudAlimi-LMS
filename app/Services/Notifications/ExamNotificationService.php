@@ -143,7 +143,7 @@ class ExamNotificationService
     private function copy(Quiz $quiz, string $kind): array
     {
         $exams = route('student.exams.index');
-        $when = fn ($t) => bn($t->format('d/m/Y')).', '.bn($t->format('H:i'));
+        $when = fn ($t) => (string) dt_label($t);
         $vars = [
             'exam' => $quiz->title,
             'start' => $quiz->starts_at ? $when($quiz->starts_at) : '',

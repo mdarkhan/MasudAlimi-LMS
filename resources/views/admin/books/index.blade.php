@@ -13,8 +13,8 @@
                 <th class="px-4 py-3">{{ __('books.title') }}</th>
                 <th class="px-4 py-3 hidden sm:table-cell">{{ __('books.author') }}</th>
                 <th class="px-4 py-3 text-right hidden md:table-cell">{{ __('books.purchase_links_heading') }}</th>
-                <th class="px-4 py-3">{{ __('ui.status') }}</th>
-                <th class="px-4 py-3"></th>
+                <th class="px-4 py-3 hidden sm:table-cell">{{ __('ui.status') }}</th>
+                <th class="px-4 py-3 hidden sm:table-cell"></th>
             </x-slot:head>
             @foreach ($books as $book)
                 <tr>
@@ -25,7 +25,7 @@
                                 <form method="POST" action="{{ route('admin.books.move', [$book, 'up']) }}">
                                     @csrf @method('PUT')
                                     <button type="submit" @disabled($loop->first)
-                                            class="p-1 rounded text-muted enabled:hover:text-brand enabled:hover:bg-brand-tint disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
+                                            class="p-1.5 sm:p-1 rounded text-muted enabled:hover:text-brand enabled:hover:bg-brand-tint disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
                                             aria-label="{{ __('courses.move_up') }}" title="{{ __('courses.move_up') }}">
                                         <x-ui.icon name="chevron" class="w-4 h-4 -rotate-90" />
                                     </button>
@@ -33,7 +33,7 @@
                                 <form method="POST" action="{{ route('admin.books.move', [$book, 'down']) }}">
                                     @csrf @method('PUT')
                                     <button type="submit" @disabled($loop->last)
-                                            class="p-1 rounded text-muted enabled:hover:text-brand enabled:hover:bg-brand-tint disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
+                                            class="p-1.5 sm:p-1 rounded text-muted enabled:hover:text-brand enabled:hover:bg-brand-tint disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
                                             aria-label="{{ __('courses.move_down') }}" title="{{ __('courses.move_down') }}">
                                         <x-ui.icon name="chevron" class="w-4 h-4 rotate-90" />
                                     </button>
@@ -48,20 +48,19 @@
                             <div class="w-8 h-11 rounded border border-line bg-brand-tint text-brand grid place-items-center"><x-ui.icon name="book" class="w-4 h-4" /></div>
                         @endif
                     </td>
-                    <td class="px-4 py-3 font-semibold text-ink">{{ $book->title }}</td>
+                    <td class="px-4 py-3 font-semibold text-ink">
+                        {{ $book->title }}
+                        {{-- Phones: status and actions sit under the title, so nothing hides off to the right. --}}
+                        <div class="sm:hidden mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+                            @include('admin.books._status')
+                            @include('admin.books._actions')
+                        </div>
+                    </td>
                     <td class="px-4 py-3 text-muted hidden sm:table-cell">{{ $book->author }}</td>
                     <td class="px-4 py-3 text-right text-ink tabular-nums hidden md:table-cell">{{ bn($book->purchase_links_count) }}</td>
-                    <td class="px-4 py-3">
-                        <x-ui.badge :color="$book->is_published ? 'success' : 'neutral'">{{ $book->is_published ? __('admin.published') : __('admin.draft') }}</x-ui.badge>
-                    </td>
-                    <td class="px-4 py-3">
-                        <div class="flex items-center justify-end gap-2">
-                            <form method="POST" action="{{ route('admin.books.publish', $book) }}">
-                                @csrf @method('PUT')
-                                <button class="text-xs font-semibold text-muted hover:text-brand">{{ $book->is_published ? __('admin.unpublish') : __('admin.publish') }}</button>
-                            </form>
-                            <a href="{{ route('admin.books.edit', $book) }}" class="text-brand font-semibold hover:underline text-sm">{{ __('ui.edit') }}</a>
-                        </div>
+                    <td class="px-4 py-3 hidden sm:table-cell">@include('admin.books._status')</td>
+                    <td class="px-4 py-3 hidden sm:table-cell">
+                        <div class="flex items-center justify-end gap-3">@include('admin.books._actions')</div>
                     </td>
                 </tr>
             @endforeach

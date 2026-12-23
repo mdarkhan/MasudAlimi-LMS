@@ -25,12 +25,12 @@
                             @if ($role->isProtected())
                                 <span class="text-xs text-muted">{{ __('roles.protected') }}</span>
                             @else
-                                <a href="{{ route('admin.roles.edit', $role) }}" class="text-brand font-semibold hover:underline text-sm">{{ __('ui.edit') }}</a>
+                                <a href="{{ route('admin.roles.edit', $role) }}" class="tap text-brand font-semibold hover:underline text-sm">{{ __('ui.edit') }}</a>
                             @endif
                             @if (! $role->isBuiltIn() && $role->users_count === 0)
                                 <form method="POST" action="{{ route('admin.roles.destroy', $role) }}" data-confirm="{{ __('roles.confirm_delete') }}">
                                     @csrf @method('DELETE')
-                                    <button class="text-rose-600 font-semibold hover:underline text-sm">{{ __('roles.delete') }}</button>
+                                    <button class="tap text-danger font-semibold hover:underline text-sm">{{ __('roles.delete') }}</button>
                                 </form>
                             @endif
                         </div>

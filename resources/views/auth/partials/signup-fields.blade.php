@@ -15,7 +15,7 @@
 
     {{-- Gender (owner 2026-12-21): a women-only course and seats per gender use it; it also picks the avatar. --}}
     <div class="mt-4">
-        <p class="signup-label mb-2">{{ __('signup.gender') }} <span class="text-rose-500" aria-hidden="true">*</span></p>
+        <p class="signup-label mb-2">{{ __('signup.gender') }} <span class="text-danger" aria-hidden="true">*</span></p>
         <div class="grid grid-cols-2 gap-3 max-w-md" role="radiogroup" aria-label="{{ __('signup.gender') }}">
             @foreach (\App\Models\User::GENDERS as $g)
                 <label class="gender-tile press">
@@ -26,7 +26,7 @@
                 </label>
             @endforeach
         </div>
-        @error('gender')<p class="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">{{ $message }}</p>@enderror
+        @error('gender')<p class="mt-1.5 text-xs font-medium text-danger">{{ $message }}</p>@enderror
     </div>
 </x-auth.section>
 

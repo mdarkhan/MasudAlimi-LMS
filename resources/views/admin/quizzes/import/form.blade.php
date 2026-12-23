@@ -10,7 +10,7 @@
             <form method="POST" action="{{ route('admin.quizzes.import.upload') }}" enctype="multipart/form-data" class="space-y-5">
                 @csrf
                 <x-ui.field :label="__('quizzes.file_label')" name="file" :hint="__('quizzes.file_hint')" required>
-                    <input type="file" name="file" accept=".csv,.xlsx,text/csv"
+                    <input type="file" name="file" id="file" accept=".csv,.xlsx,text/csv"
                            class="block w-full text-sm text-muted file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:bg-brand file:text-brand-ink file:font-semibold hover:file:bg-brand-strong file:cursor-pointer">
                 </x-ui.field>
                 <x-ui.button type="submit"><x-ui.icon name="import" class="w-4 h-4" /> {{ __('quizzes.upload_and_preview') }}</x-ui.button>

@@ -86,7 +86,7 @@
                                 @else
                                     <div class="min-w-0">
                                         <p class="text-ink" x-text="@js(__('games.answer_was', ['name' => '__S__', 'ayah' => '__A__'])).replace('__S__', r.reveal.name).replace('__A__', num(r.reveal.ayah))"></p>
-                                        <a :href="r.reveal.url" class="text-brand font-semibold text-xs">{{ __('games.read_verse') }} →</a>
+                                        <a :href="r.reveal.url" class="tap text-brand font-semibold text-xs">{{ __('games.read_verse') }} →</a>
                                     </div>
                                 @endif
                             </li>

@@ -1,6 +1,5 @@
 @php
-    $en = app()->getLocale() === 'en';
-    $fmtDate = fn ($d) => $d === null ? '' : ($en ? $d->format('j M Y') : bn($d->format('d/m/Y')));
+    $fmtDate = fn ($d) => (string) date_label($d);
 @endphp
 
 @php
@@ -30,7 +29,7 @@
             </nav>
             <form method="GET" action="{{ route('blog.index') }}" class="sm:ms-auto flex gap-2">
                 @if ($activeCategory)<input type="hidden" name="category" value="{{ $activeCategory->slug }}">@endif
-                <x-ui.input name="q" value="{{ $q }}" placeholder="{{ __('posts.search_placeholder') }}" class="sm:w-56" />
+                <x-ui.input name="q" value="{{ $q }}" placeholder="{{ __('posts.search_placeholder') }}" aria-label="{{ __('posts.search_placeholder') }}" class="sm:w-56" />
                 <x-ui.button type="submit" variant="secondary" aria-label="{{ __('ui.search') }}"><x-ui.icon name="search" class="w-4 h-4" /></x-ui.button>
             </form>
         </div>
@@ -48,7 +47,7 @@
                         <p class="text-sm text-muted mt-1.5 flex-1 line-clamp-3">{{ $post->excerptText(160) }}</p>
                         <div class="mt-3 pt-3 border-t border-line flex items-center justify-between text-xs text-muted">
                             <span>{{ $fmtDate($post->published_at) }}</span>
-                            <a href="{{ route('blog.show', $post) }}" class="text-brand font-semibold hover:underline">{{ __('posts.read_more') }} →</a>
+                            <a href="{{ route('blog.show', $post) }}" class="tap text-brand font-semibold hover:underline">{{ __('posts.read_more') }} →</a>
                         </div>
                     </article>
                 @endforeach

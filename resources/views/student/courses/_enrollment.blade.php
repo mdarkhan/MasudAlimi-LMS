@@ -58,7 +58,7 @@
                             @if ($course->is_free)
                                 <form method="POST" action="{{ route('student.courses.leave', $course) }}" class="text-center" data-confirm="{{ __('enrollment.leave_confirm', ['course' => $course->title]) }}">
                                     @csrf @method('DELETE')
-                                    <button type="submit" class="text-xs font-semibold text-muted hover:text-rose-600">{{ __('enrollment.leave') }}</button>
+                                    <button type="submit" class="tap text-xs font-semibold text-muted hover:text-danger">{{ __('enrollment.leave') }}</button>
                                 </form>
                             @endif
                         @elseif ($course->is_free)
@@ -67,10 +67,10 @@
                                 <x-ui.button type="submit" size="sm" class="w-full">{{ __('enrollment.join') }}</x-ui.button>
                             </form>
                             @if (in_array($course->id, $openIds, true))
-                                <p class="text-center"><a href="{{ route('student.courses.index', ['course' => $course->slug]) }}" class="text-xs font-semibold text-brand hover:underline">{{ __('enrollment.open_course') }}</a></p>
+                                <p class="text-center"><a href="{{ route('student.courses.index', ['course' => $course->slug]) }}" class="tap text-xs font-semibold text-brand hover:underline">{{ __('enrollment.open_course') }}</a></p>
                             @endif
                         @elseif ($pending)
-                            <p class="text-xs text-muted">{{ __('enrollment.pending_hint', ['date' => bn($req->created_at->format('d/m/Y'))]) }}</p>
+                            <p class="text-xs text-muted">{{ __('enrollment.pending_hint', ['date' => date_label($req->created_at)]) }}</p>
                         @else
                             @if ($rejected && $req->decision_note)
                                 <p class="text-xs text-muted">{{ __('enrollment.note') }}: {{ $req->decision_note }}</p>

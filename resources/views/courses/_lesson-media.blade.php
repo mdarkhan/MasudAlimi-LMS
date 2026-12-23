@@ -52,9 +52,9 @@
             </div>
             <div x-show="resumeAt > 0 && !playing" x-cloak class="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs text-muted">
                 <span>{{ __('media.resume_from') }} <span class="font-semibold text-ink tabular-nums" x-text="time(resumeAt)"></span></span>
-                <button type="button" @click="startOver()" class="font-semibold text-brand hover:underline">{{ __('media.start_over') }}</button>
+                <button type="button" @click="startOver()" class="tap font-semibold text-brand hover:underline">{{ __('media.start_over') }}</button>
             </div>
-            <p x-show="failed" x-cloak class="mt-3 text-center text-sm text-rose-600 dark:text-rose-400">{{ __('media.play_failed') }}</p>
+            <p x-show="failed" x-cloak class="mt-3 text-center text-sm text-danger">{{ __('media.play_failed') }}</p>
         </div>
     </div>
 @endif

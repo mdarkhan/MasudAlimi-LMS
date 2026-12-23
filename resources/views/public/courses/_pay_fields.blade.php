@@ -33,7 +33,7 @@
             </div>
         @endforeach
         <p x-show="method === 'cash'" x-cloak class="rounded-xl border border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-500/10 px-3 py-2 text-sm text-ink">{{ __('registration.cash_note') }}</p>
-        @error('payment_account_id')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
+        @error('payment_account_id')<p class="mt-1 text-xs text-danger">{{ $message }}</p>@enderror
     </div>
 
     {{-- Step 2 --}}
@@ -50,7 +50,7 @@
                     </label>
                 @endforeach
             </div>
-            @error('payment_method')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
+            @error('payment_method')<p class="mt-1 text-xs text-danger">{{ $message }}</p>@enderror
             {{-- A bank app: which bank. "অন্যান্য": which channel. One field (payment_via), label by method. --}}
             <div x-show="method === 'bank' || method === 'other'" x-cloak class="mt-3 max-w-sm">
                 <label for="payment_via" class="block text-sm font-medium text-ink mb-1.5">
@@ -63,7 +63,7 @@
                        x-bind:placeholder="method === 'bank' ? @js(__('registration.bank_ph')) : @js(__('registration.via_ph'))"
                        class="w-full rounded-xl bg-surface-raised text-ink placeholder-muted/70 border {{ $viaRing }} focus:ring-4 px-4 py-2.5 text-base sm:text-sm outline-none transition-colors">
                 <p class="mt-1 text-xs text-muted" x-text="method === 'bank' ? @js(__('registration.bank_hint')) : @js(__('registration.via_hint'))"></p>
-                @error('payment_via')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
+                @error('payment_via')<p class="mt-1 text-xs text-danger">{{ $message }}</p>@enderror
             </div>
         </fieldset>
         <div class="grid gap-3 sm:grid-cols-2">
@@ -78,8 +78,8 @@
                 </x-ui.field>
             </fieldset>
             <fieldset x-show="method === 'cash'" x-cloak :disabled="method !== 'cash'" class="contents">
-                <x-ui.field :label="__('registration.receipt_no')" name="trx_id" :hint="__('registration.receipt_hint')" class="sm:col-span-2">
-                    <x-ui.input name="trx_id" dir="ltr" maxlength="40" :value="old('trx_id')" class="tracking-wide font-mono max-w-xs" placeholder="১২৩৪" />
+                <x-ui.field :label="__('registration.receipt_no')" name="trx_id" for="receipt_no" :hint="__('registration.receipt_hint')" class="sm:col-span-2">
+                    <x-ui.input name="trx_id" id="receipt_no" dir="ltr" maxlength="40" :value="old('trx_id')" class="tracking-wide font-mono max-w-xs" placeholder="১২৩৪" />
                 </x-ui.field>
             </fieldset>
             <x-ui.field :label="__('registration.amount')" name="amount" :hint="__('registration.amount_hint')">

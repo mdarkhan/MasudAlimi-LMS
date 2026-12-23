@@ -29,13 +29,13 @@
             <p class="absolute bottom-3 left-4 right-4 text-white font-black text-lg truncate">{{ $course?->title ?? __('courses.title') }}</p>
         </div>
         <x-ui.field name="cover" :hint="__('courses.cover_hint')">
-            <input type="file" name="cover" accept="image/png,image/jpeg,image/webp"
+            <input type="file" name="cover" aria-label="{{ __('courses.cover') }}" accept="image/png,image/jpeg,image/webp"
                    @change="const f = $event.target.files[0]; preview = f ? URL.createObjectURL(f) : null; if (f) remove = false"
                    class="w-full text-sm text-ink file:me-3 file:rounded-lg file:border-0 file:bg-brand-tint file:text-brand-strong file:px-3 file:py-1.5 file:text-sm file:font-semibold">
         </x-ui.field>
         @if ($course?->cover_path)
             <label class="flex items-center gap-2 text-sm text-ink">
-                <input type="checkbox" name="remove_cover" value="1" x-model="remove" class="rounded border-line text-rose-600 focus:ring-rose-500">
+                <input type="checkbox" name="remove_cover" value="1" x-model="remove" class="rounded border-line text-danger focus:ring-rose-500">
                 {{ __('courses.cover_remove') }}
             </label>
         @endif

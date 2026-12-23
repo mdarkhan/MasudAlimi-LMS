@@ -19,7 +19,7 @@
                         <p class="text-xs text-muted tabular-nums mt-0.5">{{ date_label($tx->created_at) }}</p>
                     </div>
                     <div class="text-end shrink-0">
-                        <p class="font-bold tabular-nums {{ $tx->amount >= 0 ? 'text-brand' : 'text-rose-500' }}">
+                        <p class="font-bold tabular-nums {{ $tx->amount >= 0 ? 'text-brand' : 'text-danger' }}">
                             {{ $tx->amount >= 0 ? '+' : '' }}{{ bn($tx->amount) }}
                         </p>
                         <p class="text-xs text-muted tabular-nums">{{ __('points.balance') }}: {{ bn($tx->balance_after) }}</p>
@@ -40,7 +40,7 @@
                     <tr>
                         <td class="px-4 py-3 text-center text-muted whitespace-nowrap">{{ date_label($tx->created_at) }}</td>
                         <td class="px-4 py-3 text-ink">{{ $tx->reason ?? __('points.adjustment') }}</td>
-                        <td class="px-4 py-3 text-center font-bold tabular-nums {{ $tx->amount >= 0 ? 'text-brand' : 'text-rose-500' }}">
+                        <td class="px-4 py-3 text-center font-bold tabular-nums {{ $tx->amount >= 0 ? 'text-brand' : 'text-danger' }}">
                             {{ $tx->amount >= 0 ? '+' : '' }}{{ bn($tx->amount) }}
                         </td>
                         <td class="px-4 py-3 text-center text-muted tabular-nums">{{ bn($tx->balance_after) }}</td>

@@ -91,6 +91,8 @@ return [
     'mt_button' => 'Button text',
     'mt_placeholders' => 'Details you can insert',
     'mt_preview' => 'How it looks with sample data',
+    'mt_preview_show' => 'Preview',
+    'mt_preview_hide' => 'Hide preview',
     'mt_edit' => 'Edit wording',
     'mt_close' => 'Close',
     'mt_save' => 'Save',

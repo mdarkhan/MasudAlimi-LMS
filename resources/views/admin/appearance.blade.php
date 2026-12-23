@@ -54,9 +54,9 @@
                                     <span class="min-w-0">
                                         <span class="block text-sm font-semibold text-ink">{{ $l[$locale] }}</span>
                                         @if ($key === $logo)
-                                            <span class="block text-[11px] font-semibold text-brand">{{ __('appearance.current') }}</span>
+                                            <span class="block text-xs font-semibold text-brand">{{ __('appearance.current') }}</span>
                                         @elseif ($loop->first)
-                                            <span class="block text-[11px] text-muted">{{ __('appearance.default') }}</span>
+                                            <span class="block text-xs text-muted">{{ __('appearance.default') }}</span>
                                         @endif
                                     </span>
                                 </span>
@@ -149,9 +149,9 @@
                                 </span>
                                 <span class="mt-2 block text-sm font-semibold text-ink">{{ $p[$locale] }}</span>
                                 @if ($key === $palette)
-                                    <span class="mt-0.5 block text-[11px] font-semibold text-brand">{{ __('appearance.current') }}</span>
+                                    <span class="mt-0.5 block text-xs font-semibold text-brand">{{ __('appearance.current') }}</span>
                                 @elseif ($loop->first)
-                                    <span class="mt-0.5 block text-[11px] text-muted">{{ __('appearance.default') }}</span>
+                                    <span class="mt-0.5 block text-xs text-muted">{{ __('appearance.default') }}</span>
                                 @endif
                             </label>
                         @endforeach
@@ -194,9 +194,9 @@
                                 </span>
                                 <span class="mt-2 block text-sm font-semibold text-ink">{{ $p[$locale] }}</span>
                                 @if ($key === $publicPalette)
-                                    <span class="mt-0.5 block text-[11px] font-semibold text-brand">{{ __('appearance.current') }}</span>
+                                    <span class="mt-0.5 block text-xs font-semibold text-brand">{{ __('appearance.current') }}</span>
                                 @elseif ($loop->first)
-                                    <span class="mt-0.5 block text-[11px] text-muted">{{ __('appearance.default') }}</span>
+                                    <span class="mt-0.5 block text-xs text-muted">{{ __('appearance.default') }}</span>
                                 @endif
                             </label>
                         @endforeach
@@ -221,9 +221,9 @@
                                 </span>
                                 <span class="mt-2 block text-sm font-semibold text-ink">{{ $a[$locale] }}</span>
                                 @if ($key === $quranAccent)
-                                    <span class="mt-0.5 block text-[11px] font-semibold text-brand">{{ __('appearance.current') }}</span>
+                                    <span class="mt-0.5 block text-xs font-semibold text-brand">{{ __('appearance.current') }}</span>
                                 @elseif ($loop->first)
-                                    <span class="mt-0.5 block text-[11px] text-muted">{{ __('appearance.default') }}</span>
+                                    <span class="mt-0.5 block text-xs text-muted">{{ __('appearance.default') }}</span>
                                 @endif
                             </label>
                         @endforeach
@@ -249,9 +249,9 @@
                                 </span>
                                 <span class="mt-2 block text-sm font-semibold text-ink">{{ $m[$locale] }}</span>
                                 @if ($key === $ayahMark)
-                                    <span class="mt-0.5 block text-[11px] font-semibold text-brand">{{ __('appearance.current') }}</span>
+                                    <span class="mt-0.5 block text-xs font-semibold text-brand">{{ __('appearance.current') }}</span>
                                 @elseif ($loop->first)
-                                    <span class="mt-0.5 block text-[11px] text-muted">{{ __('appearance.default') }}</span>
+                                    <span class="mt-0.5 block text-xs text-muted">{{ __('appearance.default') }}</span>
                                 @endif
                             </label>
                         @endforeach
@@ -280,9 +280,9 @@
                                 </span>
                                 <span class="mt-2 block text-sm font-semibold text-ink">{{ $d[$locale] }}</span>
                                 @if ($key === $hadithDome)
-                                    <span class="mt-0.5 block text-[11px] font-semibold text-brand">{{ __('appearance.current') }}</span>
+                                    <span class="mt-0.5 block text-xs font-semibold text-brand">{{ __('appearance.current') }}</span>
                                 @elseif ($loop->first)
-                                    <span class="mt-0.5 block text-[11px] text-muted">{{ __('appearance.default') }}</span>
+                                    <span class="mt-0.5 block text-xs text-muted">{{ __('appearance.default') }}</span>
                                 @endif
                             </label>
                         @endforeach

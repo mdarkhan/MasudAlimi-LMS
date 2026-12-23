@@ -49,7 +49,7 @@
             </button>
             <div class="min-w-0">
                 <p class="font-bold text-ink leading-tight truncate"><span x-text="bnNum(n)">{{ bn($surah) }}</span>. {{ app()->getLocale() === 'en' ? '' : $bnName }}<span x-show="@js(app()->getLocale() === 'en')" x-text="surah?.en"></span></p>
-                <p class="text-[11px] text-muted tabular-nums" x-show="visible.juz" x-cloak
+                <p class="text-xs text-muted tabular-nums" x-show="visible.juz" x-cloak
                    x-text="@js(__('quran.juz')).replace(':n', bnNum(visible.juz)) + ' · ' + @js(__('quran.page')).replace(':n', bnNum(visible.page))"></p>
             </div>
             <span class="flex-1"></span>
@@ -58,7 +58,7 @@
 
             {{-- Tajweed colour legend --}}
             <div class="relative" @click.outside="legendOpen = false">
-                <button type="button" @click="legendOpen = !legendOpen" :aria-expanded="legendOpen"
+                <button type="button" @click="legendOpen = !legendOpen" :aria-expanded="legendOpen" aria-label="{{ __('quran.tajweed_rules') }}"
                         class="press inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-3 h-9 text-sm font-semibold text-ink hover:border-brand/40">
                     <span class="flex -space-x-1" aria-hidden="true"><span class="size-2.5 rounded-full tj-dot-g"></span><span class="size-2.5 rounded-full tj-dot-q"></span><span class="size-2.5 rounded-full tj-dot-n"></span></span>
                     <span class="hidden md:inline">{{ __('quran.tajweed_rules') }}</span>
@@ -68,7 +68,7 @@
                      x-transition:leave="menu-leave" x-transition:leave-start="menu-to" x-transition:leave-end="menu-from"
                      class="menu-panel glass-panel absolute end-0 mt-2 w-[19rem] max-w-[calc(100vw-1.5rem)] p-3! z-30">
                     <p class="text-sm font-bold text-ink px-1">{{ __('quran.tajweed_rules') }}</p>
-                    <p class="text-[11px] text-muted px-1 mb-2">{{ __('quran.tajweed_hint') }}</p>
+                    <p class="text-xs text-muted px-1 mb-2">{{ __('quran.tajweed_hint') }}</p>
                     <ul class="grid gap-0.5">
                         @foreach (['n', 'p', 'o', 'm', 'q', 'g', 'f', 'c', 'i', 'a', 'u', 'w', 'd', 'h'] as $code)
                             <li class="flex items-center gap-2.5 rounded-lg px-1.5 py-1 text-[13px] text-ink"><span class="size-3 rounded-full shrink-0 tj-dot-{{ $code }}"></span>{{ __('quran.tj_'.$code) }}</li>
@@ -159,7 +159,7 @@
                             :class="visible.page === p.n ? 'bg-brand-tint text-brand font-bold' : 'text-ink hover:bg-ink/5'">
                         <span class="w-9 text-center text-xs tabular-nums" :class="visible.page === p.n ? '' : 'text-muted'" x-text="bnNum(p.n)"></span>
                         <span class="flex-1 min-w-0 truncate" x-text="@js(__('quran.page')).replace(':n', bnNum(p.n))"></span>
-                        <span class="text-[11px] text-muted truncate max-w-[8.5rem]" x-text="surahs[p.surah - 1] ? surahName(surahs[p.surah - 1]) + ' ' + bnNum(p.surah) + ':' + bnNum(p.ayah) : ''"></span>
+                        <span class="text-xs text-muted truncate max-w-[8.5rem]" x-text="surahs[p.surah - 1] ? surahName(surahs[p.surah - 1]) + ' ' + bnNum(p.surah) + ':' + bnNum(p.ayah) : ''"></span>
                     </button>
                 </template>
             </nav>
@@ -172,7 +172,7 @@
                             :class="visible.juz === i + 1 ? 'bg-brand-tint text-brand font-bold' : 'text-ink hover:bg-ink/5'">
                         <span class="w-7 text-center text-xs tabular-nums" :class="visible.juz === i + 1 ? '' : 'text-muted'" x-text="bnNum(i + 1)"></span>
                         <span class="flex-1 min-w-0 truncate" x-text="@js(__('quran.juz')).replace(':n', bnNum(i + 1))"></span>
-                        <span class="text-[11px] text-muted truncate max-w-[8rem]" x-text="surahs[j.surah - 1] ? surahName(surahs[j.surah - 1]) + ' ' + bnNum(j.ayah) : ''"></span>
+                        <span class="text-xs text-muted truncate max-w-[8rem]" x-text="surahs[j.surah - 1] ? surahName(surahs[j.surah - 1]) + ' ' + bnNum(j.ayah) : ''"></span>
                     </button>
                 </template>
             </nav>
@@ -310,7 +310,7 @@
                                 <template x-for="id in (prefs.verseShow === 'arabic' ? [] : prefs.translations)" :key="id">
                                     <div class="mt-3 first:mt-0">
                                         <p class="text-ink leading-relaxed" :lang="id.startsWith('en') ? 'en' : 'bn'" :style="`font-size:${trPx}px`" x-text="a.tr[id]"></p>
-                                        <p class="mt-1 text-[11px] text-muted" x-show="prefs.translations.length > 1" x-text="'— ' + trLabel(id)"></p>
+                                        <p class="mt-1 text-xs text-muted" x-show="prefs.translations.length > 1" x-text="'— ' + trLabel(id)"></p>
                                     </div>
                                 </template>
                             </div>
@@ -342,7 +342,7 @@
                 <div class="space-y-5">
                     <template x-for="(id, ti) in prefs.translations" :key="id">
                         <div class="quran-reading quran-reading-tr" :lang="id.startsWith('en') ? 'en' : 'bn'" :style="`font-size:${trPx + 1}px`">
-                            <p class="text-[11px] font-bold text-muted mb-2" x-show="prefs.translations.length > 1" x-text="trLabel(id)"></p>
+                            <p class="text-xs font-bold text-muted mb-2" x-show="prefs.translations.length > 1" x-text="trLabel(id)"></p>
                             <template x-for="(a, i) in ayahs" :key="id + a.n">
                                 <span :id="ti === 0 ? `ayah-${a.n}` : null" :data-ayah="ti === 0 ? '' : null" :data-i="i" @click="toggleAyah(i)" class="quran-reading-ayah" :class="current === i && 'is-playing'"><sup class="quran-tr-num" x-text="bnNum(a.n)"></sup><span x-text="a.tr[id]"></span> </span>
                             </template>
@@ -358,14 +358,14 @@
                         <x-ui.icon name="chevron" class="w-4 h-4 rotate-180" /> {{ __('quran.prev_surah') }}
                     </a>
                 @else <span></span> @endif
-                <a href="{{ route('quran.index') }}" class="text-sm font-semibold text-muted hover:text-brand">{{ __('quran.surahs') }}</a>
+                <a href="{{ route('quran.index') }}" class="tap text-sm font-semibold text-muted hover:text-brand">{{ __('quran.surahs') }}</a>
                 @if ($surah < 114)
                     <a href="{{ route('quran.show', $surah + 1) }}" class="press inline-flex items-center gap-2 rounded-full bg-brand text-brand-ink px-4 py-2.5 text-sm font-bold">
                         {{ __('quran.next_surah') }} <x-ui.icon name="chevron" class="w-4 h-4" />
                     </a>
                 @else <span></span> @endif
             </nav>
-            <p class="mt-8 text-center text-[11px] text-muted leading-relaxed" x-text="sourceLine"></p>
+            <p class="mt-8 text-center text-xs text-muted leading-relaxed" x-text="sourceLine"></p>
         </div>
     </div>
 
@@ -466,7 +466,7 @@
         </div>
         <div class="max-w-3xl mx-auto px-3 sm:px-6 pt-1.5 pb-2">
             {{-- what is playing: one small centred line, out of the controls' way --}}
-            <p class="text-center text-[11px] leading-4 text-muted truncate" :class="audioError && 'text-rose-600! dark:text-rose-400!'">
+            <p class="text-center text-xs leading-4 text-muted truncate" :class="audioError && 'text-danger!'">
                 <span x-show="!audioError">
                     <span class="font-semibold text-ink" x-text="surahName(surah)"></span>
                     <span class="tabular-nums" x-show="current !== null" x-text="' ' + bnNum(n) + ':' + bnNum(ayahs[current]?.n ?? '')"></span>

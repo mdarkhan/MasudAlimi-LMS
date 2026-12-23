@@ -64,12 +64,12 @@
             @foreach ($rows as [$label, $value, $copy])
                 <div class="flex items-center justify-between gap-2 rounded-lg bg-surface-raised border border-line px-2.5 py-1.5">
                     <div class="min-w-0">
-                        <p class="text-[10px] leading-tight text-muted">{{ $label }}</p>
+                        <p class="text-xs leading-tight text-muted">{{ $label }}</p>
                         <p class="text-sm font-bold text-ink tabular-nums [overflow-wrap:anywhere]" dir="ltr">{{ $value }}</p>
                     </div>
                     @if ($copy)
                         <button type="button" x-data="{ done: false }" @click="navigator.clipboard?.writeText(@js($value)); done = true; setTimeout(() => done = false, 1500)"
-                                class="press shrink-0 inline-flex items-center gap-1 rounded-md border border-line bg-card px-1.5 py-0.5 text-[10px] font-semibold text-muted hover:text-brand"
+                                class="tap press shrink-0 gap-1 rounded-md border border-line bg-card px-1.5 py-0.5 text-xs font-semibold text-muted hover:text-brand"
                                 :aria-label="done ? @js(__('payments.copied')) : @js(__('payments.copy'))">
                             <x-ui.icon name="copy" class="w-3 h-3" /><span x-text="done ? @js(__('payments.copied')) : @js(__('payments.copy'))">{{ __('payments.copy') }}</span>
                         </button>

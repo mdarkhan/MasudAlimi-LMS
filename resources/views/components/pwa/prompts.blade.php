@@ -18,7 +18,7 @@
             </div>
             <div class="mt-3 flex items-center gap-3">
                 <x-ui.button type="button" size="sm" @click="install()"><x-ui.icon name="download" class="w-4 h-4" /> {{ __('pwa.install_button') }}</x-ui.button>
-                <button type="button" class="text-xs text-muted" @click="dismissInstall()">{{ __('pwa.later') }}</button>
+                <button type="button" class="tap px-2 text-xs text-muted" @click="dismissInstall()">{{ __('pwa.later') }}</button>
             </div>
             <div x-show="showIosHelp" x-cloak class="mt-3 rounded-xl bg-card border border-line p-3 text-sm text-ink space-y-1.5">
                 <p>{{ __('pwa.ios_step1') }}</p>
@@ -34,7 +34,7 @@
                 <p class="font-bold text-ink">{{ __('pwa.push_title') }}</p>
                 <p class="text-xs text-muted mt-0.5" x-show="permission !== 'denied'">{{ __('pwa.push_body') }}</p>
                 <p class="text-xs text-amber-700 dark:text-amber-300 mt-0.5" x-show="permission === 'denied'" x-cloak>{{ __('pwa.push_denied') }}</p>
-                <p class="text-xs text-rose-600 mt-1" x-show="error" x-text="error" x-cloak></p>
+                <p class="text-xs text-danger mt-1" x-show="error" x-text="error" x-cloak></p>
             </div>
             <x-ui.button type="button" size="sm" @click="enablePush()" ::disabled="busy || permission === 'denied'">{{ __('pwa.push_button') }}</x-ui.button>
         </div>
@@ -47,7 +47,7 @@
                     <p class="font-bold text-ink">{{ __('pwa.push_on') }}</p>
                     <p class="text-xs text-muted mt-0.5">{{ __('pwa.push_on_body') }}</p>
                 </div>
-                <button type="button" class="text-sm font-semibold text-rose-600" @click="disablePush()" :disabled="busy">{{ __('pwa.push_off_button') }}</button>
+                <button type="button" class="tap text-sm font-semibold text-danger" @click="disablePush()" :disabled="busy">{{ __('pwa.push_off_button') }}</button>
             </div>
         @endif
     </div>

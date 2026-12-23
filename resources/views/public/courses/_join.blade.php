@@ -52,7 +52,7 @@
                     </a>
                     <p class="mt-3 text-center text-sm text-white/80">
                         {{ __('public.course_have_account') }}
-                        <a href="{{ route('courses.join', [$course, 'to' => 'login']) }}" rel="nofollow" class="font-semibold text-white underline underline-offset-2 hover:no-underline">{{ __('public.course_login') }}</a>
+                        <a href="{{ route('courses.join', [$course, 'to' => 'login']) }}" rel="nofollow" class="tap font-semibold text-white underline underline-offset-2 hover:no-underline">{{ __('public.course_login') }}</a>
                     </p>
                 @else
                     <form method="POST" action="{{ route('student.courses.join', $course) }}" class="mt-5">
@@ -94,7 +94,7 @@
                     </a>
                     <p class="mt-3 text-center text-sm text-white/80">
                         {{ __('public.course_have_account') }}
-                        <a href="{{ route('login') }}" class="font-semibold text-white underline underline-offset-2 hover:no-underline">{{ __('public.course_login') }}</a>
+                        <a href="{{ route('login') }}" class="tap font-semibold text-white underline underline-offset-2 hover:no-underline">{{ __('public.course_login') }}</a>
                     </p>
                 @endif
             @endif

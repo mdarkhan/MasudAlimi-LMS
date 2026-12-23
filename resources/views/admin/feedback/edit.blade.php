@@ -36,10 +36,10 @@
                      x-data="{ copied: false, editing: {{ $errors->has('slug') ? 'true' : 'false' }} }">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <p class="text-sm font-semibold text-ink flex items-center gap-1.5"><x-ui.icon name="share" class="w-4 h-4 text-emerald-600" /> {{ __('feedback.share_link') }}</p>
-                        <button type="button" x-show="!editing" @click="editing = true" class="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-1"><x-ui.icon name="edit" class="w-3.5 h-3.5" /> {{ __('feedback.slug_edit') }}</button>
+                        <button type="button" x-show="!editing" @click="editing = true" class="tap text-xs font-semibold text-brand hover:underline gap-1"><x-ui.icon name="edit" class="w-3.5 h-3.5" /> {{ __('feedback.slug_edit') }}</button>
                     </div>
                     <div x-show="!editing" class="mt-2 flex flex-col sm:flex-row gap-2">
-                        <input type="text" readonly value="{{ urldecode($form->shareUrl()) }}" x-ref="share" @focus="$el.select()"
+                        <input type="text" readonly value="{{ urldecode($form->shareUrl()) }}" x-ref="share" aria-label="{{ __('feedback.share_link_label') }}" @focus="$el.select()"
                                class="flex-1 min-w-0 rounded-lg bg-card border border-line px-3 py-2 text-sm text-ink">
                         <div class="flex gap-2">
                             <x-ui.button type="button" size="sm"
@@ -64,10 +64,10 @@
                                 <x-ui.button type="button" variant="ghost" size="sm" @click="editing = false">{{ __('feedback.cancel') }}</x-ui.button>
                             </div>
                         </div>
-                        @error('slug')<p class="text-xs text-rose-600 mt-1">{{ $message }}</p>@enderror
+                        @error('slug')<p class="text-xs text-danger mt-1">{{ $message }}</p>@enderror
                         <p class="text-xs text-muted mt-1">
                             {{ __('feedback.slug_hint') }}
-                            <button type="submit" name="slug" value="" formnovalidate class="font-semibold text-brand hover:underline">{{ __('feedback.slug_auto') }}</button>
+                            <button type="submit" name="slug" value="" formnovalidate class="tap font-semibold text-brand hover:underline">{{ __('feedback.slug_auto') }}</button>
                         </p>
                     </form>
                     <p class="mt-2 text-xs text-ink flex items-start gap-1.5">
@@ -82,7 +82,7 @@
 
             <form method="POST" action="{{ route('admin.feedback.save-template', $form) }}" class="mt-3">
                 @csrf
-                <button type="submit" class="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-1"><x-ui.icon name="document" class="w-3.5 h-3.5" /> {{ __('feedback.save_as_template') }}</button>
+                <button type="submit" class="tap text-xs font-semibold text-brand hover:underline gap-1"><x-ui.icon name="document" class="w-3.5 h-3.5" /> {{ __('feedback.save_as_template') }}</button>
             </form>
         </x-ui.card>
 

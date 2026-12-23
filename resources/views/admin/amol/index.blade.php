@@ -7,7 +7,7 @@
     $label = fn ($d) => app()->getLocale() === 'en' ? $d->format('j M Y') : \App\Services\Import\BengaliText::formatDateLabel($d->toDateString());
     $dateLabel = $label($date);
     // Colour by how much of the day's checklist is done.
-    $tone = fn (int $p) => $p >= 100 ? 'text-emerald-600 dark:text-emerald-400' : ($p >= 50 ? 'text-brand' : ($p > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-muted'));
+    $tone = fn (int $p) => $p >= 100 ? 'text-emerald-600 dark:text-emerald-400' : ($p >= 50 ? 'text-brand' : ($p > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-muted'));
     $bar = fn (int $p) => $p >= 100 ? 'bg-emerald-500' : ($p >= 50 ? 'bg-brand' : ($p > 0 ? 'bg-amber-500' : 'bg-line'));
     $tiles = [
         ['key' => 'all', 'label' => __('amol.board_students'), 'value' => $summary['students'], 'tint' => 'from-cyan-400 to-sky-600', 'icon' => 'students'],
@@ -41,7 +41,7 @@
             <input type="date" name="date" required value="{{ $date->toDateString() }}" max="{{ $today->toDateString() }}" onchange="this.form.submit()"
                    class="rounded-full bg-surface-raised border border-line px-3 py-1.5 text-sm text-ink outline-none focus:border-brand" aria-label="{{ __('amol.jump_to_date') }}">
             @unless ($isToday)
-                <a href="{{ $q(['date' => null]) }}" class="text-sm font-semibold text-brand hover:underline whitespace-nowrap">{{ __('amol.back_to_today') }}</a>
+                <a href="{{ $q(['date' => null]) }}" class="tap text-sm font-semibold text-brand hover:underline whitespace-nowrap">{{ __('amol.back_to_today') }}</a>
             @endunless
         </form>
     </div>
@@ -79,7 +79,7 @@
         @if ($filter !== 'all')<input type="hidden" name="filter" value="{{ $filter }}">@endif
         <div class="relative flex-1 min-w-56 max-w-md">
             <x-ui.icon name="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input name="q" value="{{ $search }}" placeholder="{{ __('amol.search_placeholder') }}"
+            <input name="q" value="{{ $search }}" placeholder="{{ __('amol.search_placeholder') }}" aria-label="{{ __('amol.search_placeholder') }}"
                    class="w-full rounded-xl bg-surface-raised border border-line pl-9 pr-4 py-2.5 text-base sm:text-sm outline-none focus:border-brand">
         </div>
         <label class="flex items-center gap-2 text-sm text-muted">
@@ -117,7 +117,7 @@
                             </div>
                             <div class="text-end shrink-0">
                                 <p class="text-xl font-black tabular-nums leading-none {{ $tone($p) }}">{{ bn($p) }}%</p>
-                                <p class="text-[11px] text-muted tabular-nums mt-1">{{ __('amol.board_done_of', ['done' => bn($row['done']), 'total' => bn($total)]) }}</p>
+                                <p class="text-xs text-muted tabular-nums mt-1">{{ __('amol.board_done_of', ['done' => bn($row['done']), 'total' => bn($total)]) }}</p>
                             </div>
                         </div>
 
@@ -133,10 +133,10 @@
                                 <span class="w-2.5 rounded-sm {{ $bar($wp) }} {{ $i === 6 ? '' : 'opacity-70' }}" style="height: {{ max(12, $wp) }}%"
                                       title="{{ $label($weekDays[$i]) }}: {{ bn($wp) }}%"></span>
                             @endforeach
-                            <span class="ms-1 text-[11px] text-muted tabular-nums">{{ __('amol.board_week_short', ['avg' => bn($row['week_average'])]) }}</span>
+                            <span class="ms-1 text-xs text-muted tabular-nums">{{ __('amol.board_week_short', ['avg' => bn($row['week_average'])]) }}</span>
                         </a>
                         <button type="button" @click="toggle()" :aria-expanded="open"
-                                class="press inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition"
+                                class="press inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition"
                                 :class="saved ? 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300' : 'bg-brand-tint text-brand hover:bg-brand hover:text-brand-ink'">
                             <x-ui.icon name="message" class="w-3 h-3" />
                             <span x-text="saved ? (open ? @js(__('amol.board_cancel')) : @js(__('amol.board_has_note'))) : (open ? @js(__('amol.board_cancel')) : @js(__('amol.board_add_note')))">{{ ($notes[$s->getKey()] ?? null) ? __('amol.board_has_note') : __('amol.board_add_note') }}</span>
@@ -156,11 +156,11 @@
                         <form @submit.prevent="save()" class="space-y-2">
                             <textarea x-ref="box" x-model="draft" rows="3" maxlength="2000" required
                                       @keydown.meta.enter.prevent="save()" @keydown.ctrl.enter.prevent="save()" @keydown.escape="open = false"
-                                      placeholder="{{ __('amol.note_placeholder') }}"
+                                      placeholder="{{ __('amol.note_placeholder') }}" aria-label="{{ __('amol.note_placeholder') }}"
                                       class="w-full rounded-xl bg-surface-raised border border-line focus:border-brand focus:ring-4 focus:ring-brand/15 px-3 py-2 text-base sm:text-sm text-ink outline-none resize-y"></textarea>
-                            <p x-show="error" x-text="error" class="text-xs text-rose-600 dark:text-rose-400" role="alert"></p>
+                            <p x-show="error" x-text="error" class="text-xs text-danger" role="alert"></p>
                             <div class="flex items-center justify-between gap-2">
-                                <a href="{{ $dayUrl }}" class="text-xs font-semibold text-muted hover:text-brand">{{ __('amol.board_open_day') }} →</a>
+                                <a href="{{ $dayUrl }}" class="tap text-xs font-semibold text-muted hover:text-brand">{{ __('amol.board_open_day') }} →</a>
                                 <button type="submit" :disabled="busy || !draft.trim()"
                                         class="press inline-flex items-center gap-1.5 rounded-full bg-brand text-brand-ink px-4 py-1.5 text-sm font-bold disabled:opacity-50">
                                     <span x-show="!busy">{{ __('amol.board_send') }}</span>
@@ -169,7 +169,7 @@
                             </div>
                         </form>
                     </div>
-                    <p x-show="flash" x-cloak x-transition.opacity class="absolute end-4 top-full mt-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400" x-text="flash"></p>
+                    <p x-show="flash" x-cloak x-transition.opacity class="absolute end-4 top-full mt-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400" x-text="flash"></p>
                 </div>
             @endforeach
         </div>

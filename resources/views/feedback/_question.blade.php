@@ -15,7 +15,7 @@
     'border-line focus-within:border-brand/60' => ! $hasError,
 ])>
     <p class="font-semibold text-ink whitespace-pre-line">
-        {{ $q->body }}@if ($q->is_required && $canAnswer) <span class="text-rose-500">*</span>@endif
+        {{ $q->body }}@if ($q->is_required && $canAnswer) <span class="text-danger">*</span>@endif
     </p>
     @if ($q->help_text)<p class="text-xs text-muted mt-1">{{ $q->help_text }}</p>@endif
 
@@ -60,7 +60,7 @@
                         </label>
                     @endfor
                 </div>
-                <div class="flex justify-between text-[11px] text-muted mt-1.5"><span>{{ __('feedback.scale_low') }}</span><span>{{ __('feedback.scale_high') }}</span></div>
+                <div class="flex justify-between text-xs text-muted mt-1.5"><span>{{ __('feedback.scale_low') }}</span><span>{{ __('feedback.scale_high') }}</span></div>
             </div>
         @elseif ($q->type === 'dropdown')
             @php $picked = $canAnswer ? (string) old($field, '') : (string) ($saved?->options->first()?->id ?? ''); @endphp
@@ -128,7 +128,7 @@
     </div>
 
     @error($field)
-        <p class="mt-3 text-sm font-medium text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
+        <p class="mt-3 text-sm font-medium text-danger flex items-center gap-1.5">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M12 8v4m0 4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg>{{ $message }}
         </p>
     @enderror

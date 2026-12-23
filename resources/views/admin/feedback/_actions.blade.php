@@ -44,7 +44,7 @@
     <form method="POST" action="{{ route('admin.feedback.destroy', $form) }}"
           data-confirm="{{ $hasResponses ? __('feedback.delete_confirm_responses') : __('feedback.delete_confirm') }}">
         @csrf @method('DELETE')
-        <button type="submit" class="inline-flex items-center gap-1.5 text-sm font-semibold px-3 py-1.5 rounded-xl text-rose-600 hover:bg-rose-500/10">
+        <button type="submit" class="inline-flex items-center gap-1.5 text-sm font-semibold px-3 py-1.5 rounded-xl text-danger hover:bg-rose-500/10">
             <x-ui.icon name="trash" class="w-4 h-4" /> {{ __('feedback.delete') }}
         </button>
     </form>

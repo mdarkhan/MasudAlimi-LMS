@@ -93,13 +93,13 @@
                             @php $v = $d->{$field}; @endphp
                             <span class="group relative flex-1 min-w-[3px] h-full flex items-end">
                                 <span class="qs-bar {{ $v > 0 ? '' : 'is-empty' }}" style="height: {{ max($v > 0 ? 4 : 2, round($v / $max * 100)) }}%"></span>
-                                <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover:block whitespace-nowrap rounded-lg bg-ink text-surface text-[11px] px-2 py-1 z-10">
+                                <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover:block whitespace-nowrap rounded-lg bg-ink text-surface text-xs px-2 py-1 z-10">
                                     {{ $day($d->date) }}: {{ $isTime ? $dur($v) : bn($v) }}
                                 </span>
                             </span>
                         @endforeach
                     </div>
-                    <div class="mt-3 flex justify-between text-[11px] text-muted tabular-nums">
+                    <div class="mt-3 flex justify-between text-xs text-muted tabular-nums">
                         <span>{{ $day($days->first()->date) }}</span><span>{{ $day($days->last()->date) }}</span>
                     </div>
                 </div>
@@ -125,7 +125,7 @@
                         </li>
                     @endforeach
                 </ul>
-                <p class="mt-3 flex items-center gap-3 text-[11px] text-muted">
+                <p class="mt-3 flex items-center gap-3 text-xs text-muted">
                     <span class="inline-flex items-center gap-1"><span class="size-2 rounded-full bg-emerald-500"></span>{{ __('quran_stats.listen_short') }}</span>
                     <span class="inline-flex items-center gap-1"><span class="size-2 rounded-full bg-amber-400"></span>{{ __('quran_stats.read_short') }}</span>
                 </p>

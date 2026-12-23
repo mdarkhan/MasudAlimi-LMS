@@ -52,9 +52,9 @@
         <x-ui.card>
             <div class="flex items-center justify-between mb-1">
                 <h3 class="font-bold text-ink">{{ __('quizzes.options_heading') }} <span class="text-muted font-normal text-sm">(<span x-text="type === 'single' ? '{{ __('quizzes.options_single_hint') }}' : '{{ __('quizzes.options_multiple_hint') }}'"></span>)</span></h3>
-                <button type="button" @click="add()" x-show="options.length < 12" class="text-sm font-semibold text-brand hover:underline">{{ __('quizzes.add_option') }}</button>
+                <button type="button" @click="add()" x-show="options.length < 12" class="tap text-sm font-semibold text-brand hover:underline">{{ __('quizzes.add_option') }}</button>
             </div>
-            @error('options')<p class="text-xs text-rose-600 mb-2">{{ $message }}</p>@enderror
+            @error('options')<p class="text-xs text-danger mb-2">{{ $message }}</p>@enderror
             <div class="space-y-2">
                 <template x-for="(row, i) in options" :key="i">
                     <div class="flex items-center gap-2">
@@ -67,7 +67,7 @@
                         <input x-model="row.body" :name="`options[${i}][body]`" placeholder="{{ __('quizzes.option_placeholder') }}"
                                class="flex-1 rounded-xl bg-surface-raised border border-line px-3 py-2 text-base sm:text-sm outline-none focus:border-brand">
                         <template x-if="row.correct"><input type="hidden" :name="`options[${i}][correct]`" value="1"></template>
-                        <button type="button" @click="remove(i)" x-show="options.length > 2" class="p-2 text-muted hover:text-rose-600" aria-label="{{ __('quizzes.delete') }}"><x-ui.icon name="close" class="w-4 h-4" /></button>
+                        <button type="button" @click="remove(i)" x-show="options.length > 2" class="p-2 text-muted hover:text-danger" aria-label="{{ __('quizzes.delete') }}"><x-ui.icon name="close" class="w-4 h-4" /></button>
                     </div>
                 </template>
             </div>

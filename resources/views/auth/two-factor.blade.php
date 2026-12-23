@@ -13,6 +13,6 @@
             <p class="text-xs text-muted">{{ __('two_factor.use_recovery') }}</p>
             <x-ui.button type="submit" class="w-full">{{ __('two_factor.verify') }}</x-ui.button>
         </form>
-        <p class="text-center mt-4"><a href="{{ route('login') }}" class="text-sm text-brand font-semibold">{{ __('two_factor.back') }}</a></p>
+        <p class="text-center mt-4"><a href="{{ route('login') }}" class="tap text-sm text-brand font-semibold">{{ __('two_factor.back') }}</a></p>
     </x-ui.card>
 </x-layout.guest>

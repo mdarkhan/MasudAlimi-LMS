@@ -50,7 +50,7 @@
                         <x-ui.badge color="neutral">{{ __('notices.audience_'.$notice->audience) }}</x-ui.badge>
                     </div>
                     <details class="mt-3 group">
-                        <summary class="cursor-pointer text-sm font-semibold text-brand hover:underline underline-offset-4">{{ __('ui.edit') }}</summary>
+                        <summary class="cursor-pointer py-1 text-sm font-semibold text-brand hover:underline underline-offset-4">{{ __('ui.edit') }}</summary>
                         <form method="POST" action="{{ route('admin.notices.update', $notice) }}" class="space-y-3 mt-3">
                             @csrf @method('PUT')
                             @include('admin.notices._fields', ['n' => $notice])

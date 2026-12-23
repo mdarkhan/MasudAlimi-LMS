@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\BookRequest;
 use App\Models\Book;
 use App\Services\Audit\AuditLogger;
+use App\Services\Media\CoverImage;
 use App\Support\Slug;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +15,7 @@ use Illuminate\View\View;
 
 class BookController extends Controller
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly CoverImage $covers) {}
 
     public function index(): View
     {
@@ -43,7 +44,7 @@ class BookController extends Controller
                 'publisher' => $data['publisher'] ?? null,
                 'page_count' => $data['page_count'] ?? null,
                 'details' => $data['details'] ?? null,
-                'cover_path' => $request->file('cover')?->store('books', config('filesystems.uploads_disk')),
+                'cover_path' => $request->hasFile('cover') ? $this->covers->store($request->file('cover'), 'books') : null,
                 'is_published' => $request->boolean('is_published'),
                 'sort_order' => (int) Book::query()->max('sort_order') + 1,
             ]);
@@ -86,7 +87,7 @@ class BookController extends Controller
             ]);
 
             if ($request->hasFile('cover')) {
-                $book->cover_path = $request->file('cover')->store('books', config('filesystems.uploads_disk'));
+                $book->cover_path = $this->covers->store($request->file('cover'), 'books');
             }
 
             $book->save();

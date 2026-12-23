@@ -21,9 +21,9 @@
         </div>
 
         {{-- link --}}
-        <label class="block mt-5 text-xs font-semibold text-muted">{{ __('quran.share_link') }}</label>
+        <label for="quran-share-link" class="block mt-5 text-xs font-semibold text-muted">{{ __('quran.share_link') }}</label>
         <div class="mt-1.5 flex items-center gap-2 rounded-full border border-line bg-surface-raised p-1 ps-4">
-            <input type="text" readonly :value="shareAyah ? verseLink(shareAyah) : ''" @focus="$event.target.select()" class="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none" dir="ltr">
+            <input type="text" id="quran-share-link" readonly :value="shareAyah ? verseLink(shareAyah) : ''" @focus="$event.target.select()" class="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none" dir="ltr">
             <button type="button" @click="copyShareLink()" class="press shrink-0 rounded-full bg-brand text-brand-ink px-4 py-1.5 text-sm font-bold">{{ __('quran.copy_link') }}</button>
         </div>
 
@@ -32,7 +32,7 @@
             @foreach ($apps as $key => [$name, $tone, $path])
                 <a :href="socialUrl('{{ $key }}')" target="_blank" rel="noopener" class="press group flex flex-col items-center gap-1.5 rounded-xl py-2 hover:bg-ink/5">
                     <span class="grid place-items-center size-11 rounded-full text-white {{ $tone }} shadow-sm"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{!! $path !!}</svg></span>
-                    <span class="text-[11px] font-semibold text-muted group-hover:text-ink">{{ $name }}</span>
+                    <span class="text-xs font-semibold text-muted group-hover:text-ink">{{ $name }}</span>
                 </a>
             @endforeach
         </div>
@@ -42,7 +42,7 @@
             <div class="flex items-center justify-between gap-2">
                 <div class="min-w-0">
                     <p class="text-sm font-bold text-ink">{{ __('quran.share_image') }}</p>
-                    <p class="text-[11px] text-muted">{{ __('quran.share_image_hint') }}</p>
+                    <p class="text-xs text-muted">{{ __('quran.share_image_hint') }}</p>
                 </div>
                 <div class="segmented shrink-0">
                     <button type="button" @click="setShareFormat('square')" class="segmented-item px-2.5!" :aria-current="shareFormat === 'square' ? 'true' : 'false'">{{ __('quran.format_square') }}</button>
@@ -67,6 +67,6 @@
             </button>
         </div>
 
-        <p x-show="shareFlash" x-cloak x-transition.opacity x-text="shareFlash" class="mt-3 text-center text-sm font-semibold text-emerald-600 dark:text-emerald-400" role="status"></p>
+        <p x-show="shareFlash" x-cloak x-transition.opacity x-text="shareFlash" class="mt-3 text-center text-sm font-semibold text-emerald-700 dark:text-emerald-400" role="status"></p>
     </div>
 </div>

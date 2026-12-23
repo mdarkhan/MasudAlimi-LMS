@@ -22,7 +22,7 @@
                             </label>
                             <label class="cursor-pointer">
                                 <input type="radio" name="direction" value="deduct" x-model="dir" class="peer sr-only">
-                                <span class="block text-center px-3 py-2 rounded-xl border border-line text-sm font-semibold peer-checked:bg-rose-50 dark:peer-checked:bg-rose-500/10 peer-checked:border-rose-400 peer-checked:text-rose-600">{{ __('points.debit') }}</span>
+                                <span class="block text-center px-3 py-2 rounded-xl border border-line text-sm font-semibold peer-checked:bg-rose-50 dark:peer-checked:bg-rose-500/10 peer-checked:border-rose-400 peer-checked:text-danger">{{ __('points.debit') }}</span>
                             </label>
                         </div>
                         <x-ui.field :label="__('ui.amount')" name="amount" required>
@@ -57,7 +57,7 @@
                             <td class="px-4 py-3"><x-ui.badge :color="$tx->amount >= 0 ? 'success' : 'danger'">{{ $tx->type }}</x-ui.badge></td>
                             <td class="px-4 py-3 text-ink">{{ $tx->reason ?? '—' }}</td>
                             <td class="px-4 py-3 text-muted hidden sm:table-cell">{{ $tx->performedBy?->display_name ?? __('dashboard.system') }}</td>
-                            <td class="px-4 py-3 text-right font-bold tabular-nums {{ $tx->amount >= 0 ? 'text-brand' : 'text-rose-500' }}">{{ $tx->amount >= 0 ? '+' : '' }}{{ bn($tx->amount) }}</td>
+                            <td class="px-4 py-3 text-right font-bold tabular-nums {{ $tx->amount >= 0 ? 'text-brand' : 'text-danger' }}">{{ $tx->amount >= 0 ? '+' : '' }}{{ bn($tx->amount) }}</td>
                             <td class="px-4 py-3 text-right text-muted tabular-nums">{{ bn($tx->balance_after) }}</td>
                         </tr>
                     @endforeach

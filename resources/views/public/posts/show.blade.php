@@ -2,7 +2,7 @@
     $preview = $preview ?? false;
     $hijri = $hijri ?? null;
     $en = app()->getLocale() === 'en';
-    $date = $post->published_at ? ($en ? $post->published_at->format('j F Y') : bn($post->published_at->format('d/m/Y'))) : '';
+    $date = (string) date_label($post->published_at);
     $canonical = route('blog.show', $post);
     $shareUrl = rawurlencode($canonical);
     $shareTitle = rawurlencode($post->title);

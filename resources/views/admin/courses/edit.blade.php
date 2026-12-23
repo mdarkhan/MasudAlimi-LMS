@@ -27,25 +27,25 @@
                 <template x-for="(row, i) in rows" :key="i">
                     <div class="flex items-center gap-2">
                         <span class="text-xs text-muted w-14">{{ __('courses.position') }}</span>
-                        <input type="number" min="1" :name="'topper_rewards['+i+'][position]'" x-model="row.position"
+                        <input type="number" min="1" :name="'topper_rewards['+i+'][position]'" x-model="row.position" aria-label="{{ __('courses.position') }}"
                                class="w-20 rounded-lg border border-line bg-surface-raised px-2 py-1.5 text-base sm:text-sm text-ink outline-none focus:border-brand">
                         <span class="text-muted">→</span>
-                        <input type="number" min="1" :name="'topper_rewards['+i+'][points]'" x-model="row.points"
+                        <input type="number" min="1" :name="'topper_rewards['+i+'][points]'" x-model="row.points" aria-label="{{ __('courses.points') }}"
                                placeholder="{{ __('courses.points') }}"
                                class="w-24 rounded-lg border border-line bg-surface-raised px-2 py-1.5 text-base sm:text-sm text-ink outline-none focus:border-brand">
                         <span class="text-xs text-muted">{{ __('courses.points') }}</span>
-                        <button type="button" @click="rows.splice(i, 1)" class="ms-1 text-muted hover:text-rose-600" aria-label="{{ __('ui.delete') }}">&times;</button>
+                        <button type="button" @click="rows.splice(i, 1)" class="tap ms-1 px-1.5 text-muted hover:text-danger" aria-label="{{ __('ui.delete') }}">&times;</button>
                     </div>
                 </template>
                 <button type="button" @click="rows.push({ position: rows.length + 1, points: '' })"
-                        class="inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline">
+                        class="tap gap-1 text-sm font-medium text-brand hover:underline">
                     <span class="text-base leading-none">+</span> {{ __('courses.add_position') }}
                 </button>
             </div>
 
             <div class="flex justify-between gap-3 border-t border-line pt-5">
                 {{-- Delete uses a separate form (declared below) to avoid nesting. --}}
-                <x-ui.button type="submit" form="course-delete" variant="ghost" class="text-rose-600">{{ __('ui.delete') }}</x-ui.button>
+                <x-ui.button type="submit" form="course-delete" variant="ghost" class="text-danger">{{ __('ui.delete') }}</x-ui.button>
                 <div class="flex gap-3">
                     <x-ui.button :href="route('admin.courses.index')" variant="ghost">{{ __('ui.cancel') }}</x-ui.button>
                     <x-ui.button type="submit">{{ __('admin.save_changes') }}</x-ui.button>

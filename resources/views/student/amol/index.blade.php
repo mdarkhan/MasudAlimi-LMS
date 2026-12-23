@@ -53,7 +53,7 @@
 
     <x-ui.card>
         <div class="flex items-center gap-3 mb-4">
-            <h3 class="font-bold text-ink whitespace-nowrap">{{ bn($date->format('d/m/Y')) }}</h3>
+            <h3 class="font-bold text-ink whitespace-nowrap">{{ date_label($date) }}</h3>
             <span id="amol-progress" class="flex-1 min-w-0 text-center text-sm font-semibold text-muted tabular-nums">
                 {{ __('amol.progress', ['done' => bn($checklist->where('is_done', true)->count()), 'total' => bn($checklist->count())]) }}
             </span>
@@ -73,7 +73,7 @@
             <x-amol.group-row group="daily" :items="$parts['ungrouped']" :editable="$isToday" />
         @endif
 
-        <p id="amol-toggle-error" class="hidden mt-3 text-sm font-medium text-rose-600" role="alert">
+        <p id="amol-toggle-error" class="hidden mt-3 text-sm font-medium text-danger" role="alert">
             {{ __('amol.toggle_failed') }}
         </p>
     </x-ui.card>

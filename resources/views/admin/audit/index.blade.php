@@ -1,9 +1,9 @@
 <x-layout.admin :title="__('nav.audit')" :heading="__('audit.heading')">
     <form method="GET" class="mb-6 grid gap-3 sm:grid-cols-3 sm:max-w-xl">
-        <x-ui.select name="action" onchange="this.form.submit()">
+        <x-ui.select name="action" :aria-label="__('audit.action_filter')" onchange="this.form.submit()">
             <option value="">{{ __('admin.all_activity') }}</option>
             @foreach ($actions as $a)
-                <option value="{{ $a }}" @selected($action === $a)>{{ $a }}</option>
+                <option value="{{ $a }}" @selected($action === $a)>{{ \App\Models\AuditLog::actionLabel($a) }}</option>
             @endforeach
         </x-ui.select>
         <x-ui.input type="date" name="date_from" :value="$dateFrom" :placeholder="__('admin.date_from')" onchange="this.form.submit()" />
@@ -19,9 +19,9 @@
                     <div class="grid grid-cols-1 sm:grid-cols-[auto_auto_1fr_auto] items-center gap-2 sm:gap-4 px-4 py-3 text-sm">
                         <span class="text-muted whitespace-nowrap text-xs">{{ dt_label($log->created_at) }}</span>
                         <span class="text-ink">{{ $log->user?->display_name ?? __('dashboard.system') }}</span>
-                        <code class="text-xs font-mono text-brand-strong">{{ $log->action }}</code>
+                        <span class="font-semibold text-brand-strong" title="{{ $log->action }}">{{ \App\Models\AuditLog::actionLabel($log->action) }}</span>
                         <span class="text-muted text-xs">
-                            {{ $log->auditable_type ? class_basename($log->auditable_type).' #'.$log->auditable_id : '—' }}
+                            {{ $log->subjectLabel() ?? '—' }}
                         </span>
                     </div>
                     @if ($log->before || $log->after)
@@ -32,13 +32,13 @@
                         <div x-show="open" x-cloak class="px-4 pb-3 grid gap-3 sm:grid-cols-2">
                             @if ($log->before)
                                 <div>
-                                    <p class="text-xs font-semibold uppercase tracking-wider text-muted mb-1">before</p>
+                                    <p class="text-xs font-semibold uppercase tracking-wider text-muted mb-1">{{ __('audit.before') }}</p>
                                     <pre class="text-xs bg-surface-raised rounded-lg p-3 overflow-x-auto">{{ json_encode($log->before, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) }}</pre>
                                 </div>
                             @endif
                             @if ($log->after)
                                 <div>
-                                    <p class="text-xs font-semibold uppercase tracking-wider text-muted mb-1">after</p>
+                                    <p class="text-xs font-semibold uppercase tracking-wider text-muted mb-1">{{ __('audit.after') }}</p>
                                     <pre class="text-xs bg-surface-raised rounded-lg p-3 overflow-x-auto">{{ json_encode($log->after, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) }}</pre>
                                 </div>
                             @endif

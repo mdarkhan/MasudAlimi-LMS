@@ -41,7 +41,7 @@
                             @if ($form->is_anonymous)
                                 <span class="inline-flex items-center gap-1 text-brand font-semibold"><x-ui.icon name="shield" class="w-3.5 h-3.5" /> {{ $form->identityOptional() ? __('feedback.identity_badge') : __('feedback.public_anonymous') }}</span>
                             @endif
-                            @if ($canAnswer)<span class="text-rose-500">* {{ __('feedback.required_legend') }}</span>@endif
+                            @if ($canAnswer)<span class="text-danger">* {{ __('feedback.required_legend') }}</span>@endif
                         </div>
                     </div>
                 </div>

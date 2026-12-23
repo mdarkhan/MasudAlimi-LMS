@@ -8,7 +8,7 @@
                 <p class="font-semibold text-ink flex items-center gap-1.5"><x-ui.icon name="checklist" class="w-4 h-4 text-brand shrink-0" /> {{ $invite['title'] }}</p>
                 <p class="text-muted mt-1">{{ __('feedback.share_login_hint') }}</p>
                 @if (! empty($invite['guest_url']))
-                    <a href="{{ $invite['guest_url'] }}" class="inline-block mt-2 text-xs font-semibold text-brand hover:underline">{{ __('feedback.share_guest_link') }}</a>
+                    <a href="{{ $invite['guest_url'] }}" class="tap mt-2 text-xs font-semibold text-brand hover:underline">{{ __('feedback.share_guest_link') }}</a>
                 @endif
             </div>
         @endif
@@ -38,7 +38,7 @@
 
             <x-ui.button type="submit" class="w-full" size="lg">{{ __('auth.enter') }}</x-ui.button>
 
-            <p class="text-sm text-center"><a href="{{ route('password.request') }}" class="text-brand font-semibold hover:underline">{{ __('auth.forgot_link') }}</a></p>
+            <p class="text-sm text-center"><a href="{{ route('password.request') }}" class="tap text-brand font-semibold hover:underline">{{ __('auth.forgot_link') }}</a></p>
         </form>
 
         @if (\App\Http\Controllers\Auth\GoogleAuthController::enabled())
@@ -50,7 +50,7 @@
 
         <div class="mt-6 rounded-xl border border-line bg-surface-sunken/60 p-3.5 text-center text-sm">
             <span class="text-muted">{{ __('auth.no_account') }}</span>
-            <a href="{{ route('register') }}" class="ml-1 font-semibold text-brand hover:underline">{{ __('auth.create_account') }}</a>
+            <a href="{{ route('register') }}" class="tap ml-1 font-semibold text-brand hover:underline">{{ __('auth.create_account') }}</a>
         </div>
 
         <p class="text-xs text-muted text-center mt-4">

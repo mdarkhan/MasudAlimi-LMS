@@ -25,7 +25,7 @@
                     @if ($staff->status === 'active')
                         <form method="POST" action="{{ route('admin.staff.status', $staff) }}">
                             @csrf @method('PUT')<input type="hidden" name="status" value="suspended">
-                            <x-ui.button type="submit" variant="secondary" class="w-full justify-center text-amber-600 dark:text-amber-400">{{ __('staff.suspend') }}</x-ui.button>
+                            <x-ui.button type="submit" variant="secondary" class="w-full justify-center text-amber-700 dark:text-amber-400">{{ __('staff.suspend') }}</x-ui.button>
                         </form>
                     @else
                         <form method="POST" action="{{ route('admin.staff.status', $staff) }}">
@@ -44,8 +44,8 @@
                         <x-ui.button type="submit" variant="secondary" class="w-full justify-center"><x-ui.icon name="key" class="w-4 h-4" /> {{ __('staff.reset_password') }}</x-ui.button>
                     </form>
                 </div>
-                @error('status')<p class="text-xs text-rose-600 mt-2">{{ $message }}</p>@enderror
-                @error('role_id')<p class="text-xs text-rose-600 mt-2">{{ $message }}</p>@enderror
+                @error('status')<p class="text-xs text-danger mt-2">{{ $message }}</p>@enderror
+                @error('role_id')<p class="text-xs text-danger mt-2">{{ $message }}</p>@enderror
             </x-ui.card>
         @endif
     </div>
