@@ -103,7 +103,7 @@
                     @forelse ($student->pointTransactions as $tx)
                         <div class="flex items-center justify-between px-5 py-3">
                             <div class="min-w-0">
-                                <p class="text-sm text-ink truncate">{{ $tx->reason ?? __('students.adjustment') }}</p>
+                                <p class="text-sm text-ink truncate">{{ $tx->reason_label ?? __('students.adjustment') }}</p>
                                 <p class="text-xs text-muted">{{ dt_label($tx->created_at) }} · {{ $tx->performedBy?->display_name ?? __('dashboard.system') }}</p>
                             </div>
                             <span class="font-bold tabular-nums {{ $tx->amount >= 0 ? 'text-brand' : 'text-danger' }}">{{ $tx->amount >= 0 ? '+' : '' }}{{ bn($tx->amount) }}</span>

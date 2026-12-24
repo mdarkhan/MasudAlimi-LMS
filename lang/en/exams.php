@@ -76,7 +76,6 @@ return [
     'result_pending_body' => 'The score will be shown here once results are released.',
     'result_expired_note' => 'Time ran out. Answers you saved before the deadline were still scored.',
     'result_back' => 'Back to exams',
-    'result_detailed_unavailable' => 'A detailed answer sheet will be available in a later phase.',
     'search_label' => "Search exams",
     'search_placeholder' => "Type an exam name, e.g. Seerat-28",
     'search_course' => "Choose a course",

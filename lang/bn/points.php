@@ -27,4 +27,5 @@ return [
     'no_active_students' => 'কোনো সক্রিয় শিক্ষার্থী নেই।',
     'roll_prefix' => 'রোল',
     'who_col' => 'কে',
+    'exam_reason' => 'পরীক্ষা: :name',
 ];

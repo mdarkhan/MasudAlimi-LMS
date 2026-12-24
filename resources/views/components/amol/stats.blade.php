@@ -95,8 +95,8 @@
                 <span @class([
                     'w-full rounded-t-sm transition-opacity group-hover/bar:opacity-80',
                     'bg-brand' => $full,
-                    'bg-brand/50' => ! $full && ! $day['future'],
-                    'bg-line' => $day['future'],
+                    'bg-brand/50' => ! $full && $day['done'] > 0,
+                    'bg-line' => ! $full && $day['done'] === 0,
                     'ring-2 ring-brand/60' => $day['is_today'],
                 ]) style="height: {{ $day['future'] ? 4 : max(4, $day['percent']) }}%"></span>
             </a>
@@ -118,9 +118,10 @@
             <p class="text-xs text-muted mb-3">{{ __('amol.an_deeds_hint', ['days' => bn($stats['elapsed'])]) }}</p>
             <div class="space-y-2.5">
                 @foreach ($stats['deeds'] as $deed)
-                    <div class="flex items-center gap-3 text-sm">
-                        <span class="w-40 sm:w-56 shrink-0 truncate text-ink" title="{{ $deed['label'] }}">{{ $deed['label'] }}</span>
-                        <div class="flex-1 h-2.5 rounded-full bg-line overflow-hidden"><div class="h-full {{ $bar($deed['percent']) }}" style="width: {{ max(2, $deed['percent']) }}%"></div></div>
+                    {{-- On a phone the bar takes its own line under the name, so it is long enough to read. --}}
+                    <div class="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1 text-sm">
+                        <span class="flex-1 sm:flex-none sm:w-56 truncate text-ink" title="{{ $deed['label'] }}">{{ $deed['label'] }}</span>
+                        <div class="order-last basis-full sm:order-none sm:basis-0 sm:grow h-2.5 rounded-full bg-line overflow-hidden"><div class="h-full {{ $bar($deed['percent']) }}" style="width: {{ max(2, $deed['percent']) }}%"></div></div>
                         <span class="w-24 shrink-0 text-right tabular-nums text-xs text-muted"><b class="{{ $tint($deed['percent']) }} text-sm">{{ bn($deed['percent']) }}%</b> · {{ bn($deed['days']) }}/{{ bn($stats['elapsed']) }}</span>
                     </div>
                 @endforeach

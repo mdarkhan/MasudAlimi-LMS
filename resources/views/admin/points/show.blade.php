@@ -53,7 +53,7 @@
                         <tr>
                             <td class="px-4 py-3 text-muted whitespace-nowrap">{{ dt_label($tx->created_at) }}</td>
                             <td class="px-4 py-3"><x-ui.badge :color="$tx->amount >= 0 ? 'success' : 'danger'">{{ $tx->type }}</x-ui.badge></td>
-                            <td class="px-4 py-3 text-ink">{{ $tx->reason ?? '—' }}</td>
+                            <td class="px-4 py-3 text-ink">{{ $tx->reason_label ?? '—' }}</td>
                             <td class="px-4 py-3 text-muted hidden sm:table-cell">{{ $tx->performedBy?->display_name ?? __('dashboard.system') }}</td>
                             <td class="px-4 py-3 text-right font-bold tabular-nums {{ $tx->amount >= 0 ? 'text-brand' : 'text-danger' }}">{{ $tx->amount >= 0 ? '+' : '' }}{{ bn($tx->amount) }}</td>
                             <td class="px-4 py-3 text-right text-muted tabular-nums">{{ bn($tx->balance_after) }}</td>

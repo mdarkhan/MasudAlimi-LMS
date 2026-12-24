@@ -30,9 +30,9 @@
     @php $parts = \App\Models\Amol::partition($checklist); @endphp
 
     <x-ui.card>
-        <div class="flex items-center gap-3 mb-4">
-            <h2 class="font-bold text-ink whitespace-nowrap">{{ date_label($date) }}</h2>
-            <span id="amol-progress" class="flex-1 min-w-0 text-center text-sm font-semibold text-muted tabular-nums">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2 mb-4">
+            <h2 class="mr-auto sm:mr-0 font-bold text-ink whitespace-nowrap">{{ date_label($date) }}</h2>
+            <span id="amol-progress" class="order-last basis-full sm:order-none sm:basis-0 sm:grow min-w-0 sm:text-center text-sm font-semibold text-muted tabular-nums">
                 {{ __('amol.progress', ['done' => bn($checklist->where('is_done', true)->count()), 'total' => bn($checklist->count())]) }}
             </span>
             <x-amol.expand-all />
