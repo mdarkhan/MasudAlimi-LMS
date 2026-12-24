@@ -94,6 +94,21 @@ class CourseRegistrationTest extends TestCase
         $page()->assertSee(__('registration.audience_female_only'))->assertDontSee('href="#av-male"', false);
     }
 
+    public function test_the_green_card_counts_down_to_the_deadline_only_while_registration_is_open(): void
+    {
+        $this->travelTo('2026-12-24 21:23:12');
+        $this->course->update(['registration_closes_at' => '2026-12-31 23:59:00']);
+        $page = fn () => $this->get(route('courses.show', $this->course))->assertOk();
+        $left = 7 * 86400 + 2 * 3600 + 35 * 60 + 48;
+        $page()->assertSee("countdown($left)", false)->assertSee('শেষ সময়: ৩১ ডিসেম্বর ২০২৬')
+            ->assertSeeInOrder(['>০৭<', '>০২<', '>৩৫<', '>৪৮<'], false);
+
+        $this->course->update(['registration_closes_at' => null]);
+        $page()->assertDontSee('countdown(', false);
+        $this->course->update(['registration_closes_at' => now()->subMinute()]);
+        $page()->assertDontSee('countdown(', false);
+    }
+
     public function test_a_guest_is_asked_for_an_account_and_brought_back_afterwards(): void
     {
         $this->get(route('courses.register', $this->course))->assertOk()

@@ -177,6 +177,7 @@ return [
         'settings' => [
             'about_updated' => 'উস্তায পরিচিতি পরিবর্তন',
             'appearance_updated' => 'ডিজাইন ও রং পরিবর্তন',
+            'ticker_updated' => 'চলমান নোটিশের গতি পরিবর্তন',
             'audio_storage_tested' => 'অডিও স্টোরেজ পরীক্ষা',
             'audio_storage_updated' => 'অডিও স্টোরেজের সেটিংস পরিবর্তন',
             'calendar_updated' => 'ক্যালেন্ডারের সেটিংস পরিবর্তন',

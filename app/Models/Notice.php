@@ -63,6 +63,24 @@ class Notice extends Model
             ->get();
     }
 
+    /** Speed steps of the scrolling line (admin → notices): step n passes 2n characters a second. */
+    public const TICKER_SPEEDS = [1, 10];
+
+    /**
+     * How often the texts are repeated in one round, so that a round is wider than any screen (a character is about 6px)
+     * and the line never runs empty before it starts again; and the round's length in characters, gaps included.
+     *
+     * @param  iterable<string>  $texts
+     * @return array{repeat: int, length: int}
+     */
+    public static function tickerRound(iterable $texts): array
+    {
+        $length = max(1, (int) collect($texts)->sum(fn (string $t) => mb_strlen($t) + 8));
+        $repeat = (int) ceil(260 / $length);
+
+        return ['repeat' => max(1, $repeat), 'length' => $length * max(1, $repeat)];
+    }
+
     /** The one short line the ticker shows: the title, else the start of the body. */
     public function tickerText(): string
     {

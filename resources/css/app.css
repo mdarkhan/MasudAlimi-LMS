@@ -1583,7 +1583,7 @@ html:has(.quran-reader.has-player) body { padding-bottom: calc(6rem + env(safe-a
 .hd-nabawi .hadith-dome > span.is-3 { font-size: 1.08rem; }
 .hd-nabawi .hadith-dome > span.is-4 { font-size: .98rem; letter-spacing: -.035em; }
 
-/* Notice ticker under the public header (owner 2026-12-20): the list is drawn twice and slides by half its
+/* Notice ticker under the public header (owner 2026-12-20): the round is drawn twice and slides by half its
    width, so the loop is seamless. Pauses on hover / keyboard focus; still under reduced motion (the first copy
    then shows from its start, cut at the edge). */
 .notice-ticker-viewport {

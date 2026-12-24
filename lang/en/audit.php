@@ -177,6 +177,7 @@ return [
         'settings' => [
             'about_updated' => 'About the ustaz changed',
             'appearance_updated' => 'Design and colours changed',
+            'ticker_updated' => 'Scrolling notice speed changed',
             'audio_storage_tested' => 'Audio storage tested',
             'audio_storage_updated' => 'Audio storage settings changed',
             'calendar_updated' => 'Calendar settings changed',

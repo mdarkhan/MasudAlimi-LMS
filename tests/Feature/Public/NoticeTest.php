@@ -107,6 +107,25 @@ class NoticeTest extends TestCase
         $this->get(route('home'))->assertOk()->assertSee('কার্ডের লেখা')->assertDontSee('বিস্তারিত');
     }
 
+    public function test_the_ticker_cannot_be_closed_and_staff_set_its_speed(): void
+    {
+        $this->notice(['title' => str_repeat('ক', 72), 'show_ticker' => true]);   // 72 + 8 characters, 4 times a round
+        $page = fn () => $this->get(route('quran.index'))->assertOk();
+        $page()->assertSee('--ticker-duration: 40s', false)->assertDontSee('notice-ticker:hidden', false);
+
+        $put = fn ($speed) => $this->put(route('admin.notices.ticker-speed'), ['speed' => $speed]);
+        $this->actingAs($this->makeStudent());
+        $put(8)->assertForbidden();
+
+        $this->actingAs($this->makeAdmin())->get(route('admin.notices.index'))->assertOk()->assertSee(__('notices.speed'));
+        foreach ([0, 11, 'x', null] as $bad) {
+            $put($bad)->assertSessionHasErrors('speed');
+        }
+        $put(8)->assertSessionHasNoErrors();
+        $page()->assertSee('--ticker-duration: 20s', false);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'settings.ticker_updated']);
+    }
+
     public function test_no_ticker_markup_when_no_notice_asks_for_it(): void
     {
         $this->notice(['body' => 'সাধারণ নোটিশ']);

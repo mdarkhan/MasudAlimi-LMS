@@ -23,6 +23,36 @@
         </form>
     </x-ui.card>
 
+    {{-- Speed of the scrolling line, with a live sample (owner 2026-12-24) --}}
+    @php
+        [$slowest, $fastest] = \App\Models\Notice::TICKER_SPEEDS;
+        $sample = $ticker->isNotEmpty() ? $ticker->map->tickerText() : collect([__('notices.speed_sample')]);
+        $round = \App\Models\Notice::tickerRound($sample);
+    @endphp
+    <x-ui.card class="mb-5">
+        <form method="POST" action="{{ route('admin.notices.ticker-speed') }}" x-data="{ speed: {{ (int) old('speed', $tickerSpeed) }} }">
+            @csrf @method('PUT')
+            <h2 class="font-bold text-ink">{{ __('notices.speed') }}</h2>
+            <div class="notice-ticker mt-3 rounded-xl bg-panel text-white px-3 h-10 flex items-center" aria-hidden="true">
+                <div class="notice-ticker-viewport min-w-0 flex-1 overflow-hidden" :style="`--ticker-duration: ${ {{ $round['length'] }} / (2 * speed) }s`">
+                    <div class="notice-ticker-track flex w-max">
+                        @foreach (range(1, $round['repeat'] * 2) as $nth)
+                            <span class="flex shrink-0 whitespace-nowrap text-sm font-semibold">@foreach ($sample as $text)<span>{{ $text }}</span><span class="mx-6 text-white/50">✦</span>@endforeach</span>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+            <div class="mt-4 flex flex-wrap items-center gap-3">
+                <span class="text-sm text-muted">{{ __('notices.speed_slow') }}</span>
+                <input type="range" name="speed" min="{{ $slowest }}" max="{{ $fastest }}" step="1" x-model.number="speed" value="{{ (int) old('speed', $tickerSpeed) }}"
+                       class="flex-1 min-w-32 h-9 accent-[var(--brand)]" aria-label="{{ __('notices.speed') }}">
+                <span class="text-sm text-muted">{{ __('notices.speed_fast') }}</span>
+                <x-ui.button type="submit" size="sm">{{ __('notices.speed_save') }}</x-ui.button>
+            </div>
+            @error('speed')<p class="mt-2 text-sm text-danger">{{ $message }}</p>@enderror
+        </form>
+    </x-ui.card>
+
     @if ($notices->isEmpty())
         <x-ui.card><x-ui.empty :title="__('notices.none')" /></x-ui.card>
     @else

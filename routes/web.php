@@ -463,6 +463,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
     Route::middleware('perm:notices.manage')->group(function () {
         Route::get('notices', [Admin\NoticeController::class, 'index'])->name('notices.index');
         Route::post('notices', [Admin\NoticeController::class, 'store'])->name('notices.store');
+        Route::put('notices/ticker-speed', [Admin\NoticeController::class, 'tickerSpeed'])->name('notices.ticker-speed');
         Route::put('notices/{notice}', [Admin\NoticeController::class, 'update'])->name('notices.update');
         Route::put('notices/{notice}/toggle', [Admin\NoticeController::class, 'toggle'])->name('notices.toggle');
         Route::delete('notices/{notice}', [Admin\NoticeController::class, 'destroy'])->name('notices.destroy');

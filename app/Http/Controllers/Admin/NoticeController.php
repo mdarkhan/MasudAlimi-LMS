@@ -6,19 +6,35 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\NoticeRequest;
 use App\Models\Notice;
 use App\Services\Audit\AuditLogger;
+use App\Services\Settings\SettingService;
 use App\Support\PerPage;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class NoticeController extends Controller
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly SettingService $settings) {}
 
     public function index(): View
     {
         return view('admin.notices.index', [
             'notices' => Notice::query()->orderByDesc('priority')->orderByDesc('id')->paginate(PerPage::resolve(request()))->withQueryString(),
+            'ticker' => Notice::ticker(),
+            'tickerSpeed' => (int) $this->settings->get('notice_ticker_speed'),
         ]);
+    }
+
+    /** How fast the line under the public menu moves (owner 2026-12-24). */
+    public function tickerSpeed(Request $request): RedirectResponse
+    {
+        [$min, $max] = Notice::TICKER_SPEEDS;
+        $speed = (int) $request->validate(['speed' => ['required', 'integer', "between:$min,$max"]])['speed'];
+        $before = (int) $this->settings->get('notice_ticker_speed');
+        $this->settings->set(['notice_ticker_speed' => $speed], $request->user());
+        $this->audit->log('settings.ticker_updated', null, ['speed' => $before], ['speed' => $speed], $request->user());
+
+        return back()->with('success', __('notices.speed_saved'));
     }
 
     public function store(NoticeRequest $request): RedirectResponse

@@ -156,6 +156,8 @@ class SettingService
         'quran_ayah_mark' => ['default' => 'classic', 'type' => 'string', 'group' => 'appearance'],
         // Hadith pages: the Green Dome number badge (Appearance::HADITH_DOMES).
         'hadith_dome' => ['default' => 'classic', 'type' => 'string', 'group' => 'appearance'],
+        // The scrolling notice line under the public menu: 1 (slow) – 10 (fast), Notice::TICKER_SPEEDS.
+        'notice_ticker_speed' => ['default' => 4, 'type' => 'integer', 'group' => 'notices'],
         'ui_logo' => ['default' => 'emblem', 'type' => 'string', 'group' => 'appearance'],
 
         // Outgoing mail (super admin → "Email setup"). Defaults = the cPanel mailbox hello@masudalimi.com on its

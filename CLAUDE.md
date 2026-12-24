@@ -833,7 +833,8 @@ much text sits on it, also blurred (`blur`), because covers carry their own lett
 - **Notices** have a title, a `tone` (announcement = palette panel green + megaphone · info · urgent), an optional button
   (`link_url` = a site path or http(s) only, `link_label`) and WHERE they show: `show_card` (homepage / student dashboard card,
   `x-ui.notice-banner`) and/or `show_ticker` (the scrolling line under the public header, `x-ui.notice-ticker`, in BOTH designs'
-  public layout; pauses on hover, still under reduced motion, × hides it per browser until the notice is edited). At least one
+  public layout; pauses on hover, still under reduced motion; a visitor cannot close it, and its speed 1–10 is set in
+  admin → নোটিশ, `notice_ticker_speed`, owner 2026-12-24). At least one
   place is required. The body is plain text split by `App\Support\PointList` (paragraphs + a numbered list: one "১. …" per line,
   or an inline run numbered 1, 2, 3… — at least three, so a stray "৫." is never a list; "label: text" shows the label bold) —
   always escaped, never HTML.
@@ -891,7 +892,8 @@ much text sits on it, also blurred (`blur`), because covers carry their own lett
   card comes before the details (no second register button in the hero — the owner removed it).
 - Seats per gender: men first, always (`Course::seatRows()`), one line each with the small avatar (`public/courses/_seat-line`,
   `x-ui.avatar bare`): "পুরুষ: ১০০টির মধ্যে ৯৯টি বাকি". The green join card shows icon + fee on one row — no "registration open" title, no
-  scholarship line (owner removed both). No deadline there either: the tile above has it (owner 2026-12-24).
+  scholarship line (owner removed both). Under the fee a countdown to the deadline (`public/courses/_countdown`, Alpine
+  `countdown`, server clock, only while open and a closing time is set; owner 2026-12-24).
 - **Seat numbers show only while a seat count is set** in the admin form; empty = no seat line anywhere and no limit. The "who may join" tile carries the
   man / woman avatars (`Course::audienceGenders()`); nothing ticked and nothing written = "পুরুষ ও মহিলা উভয়".
 - Approval says "অভিনন্দন" with the ustaz's du'a (ইলম বৃদ্ধি / উপকারী ইলম) in the mail; joining a free course sends NO mail, only the bell and

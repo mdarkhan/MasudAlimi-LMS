@@ -372,6 +372,31 @@ Alpine.data('quranReader', quranReader);
 Alpine.data('hadithBook', hadithBook);
 Alpine.data('hadithChapter', hadithChapter);
 
+// Countdown to a closing time: seconds left by the server's clock, so the device's own clock does not matter.
+Alpine.data('countdown', (left) => ({
+    left,
+    timer: null,
+    init() {
+        if (left <= 0) return;
+        const end = Date.now() + left * 1000;   // not performance.now(): it stops while the device sleeps
+        this.timer = setInterval(() => {
+            this.left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+            if (this.left > 0) return;
+            clearInterval(this.timer);
+            setTimeout(() => window.location.reload(), 1500);
+        }, 250);
+    },
+    destroy() { clearInterval(this.timer); },
+    two(n) {
+        const s = String(n).padStart(2, '0');
+        return document.documentElement.lang === 'bn' ? s.replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]) : s;
+    },
+    get days() { return this.two(Math.floor(this.left / 86400)); },
+    get hours() { return this.two(Math.floor(this.left / 3600) % 24); },
+    get minutes() { return this.two(Math.floor(this.left / 60) % 60); },
+    get seconds() { return this.two(this.left % 60); },
+}));
+
 window.Alpine = Alpine;
 Alpine.start();
 
