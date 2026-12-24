@@ -2,13 +2,24 @@
 
 namespace Database\Seeders;
 
+use App\Models\Course;
+use App\Models\Lesson;
 use App\Services\Import\LegacyCourseImporter;
 use Illuminate\Database\Seeder;
 
 class LegacyCourseSeeder extends Seeder
 {
+    /**
+     * Runs after EVERY deploy (scripts/post-deploy.sh), so it only fills an EMPTY site. Once there is a course the admin
+     * panel owns the catalogue: re-importing reset 42 classes to their legacy title, description, link and published
+     * state on each deploy, and would bring back deleted ones (found 2026-12-24).
+     */
     public function run(): void
     {
+        if (Course::query()->exists() || Lesson::query()->exists()) {
+            return;
+        }
+
         $path = base_path('legacy/extracted/course-data.json');
 
         if (! is_file($path)) {

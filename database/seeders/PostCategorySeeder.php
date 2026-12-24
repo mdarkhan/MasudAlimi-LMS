@@ -19,10 +19,15 @@ class PostCategorySeeder extends Seeder
 
     public function run(): void
     {
+        // Runs after every deploy: only an empty table is filled, so a category staff renamed, switched off,
+        // reordered or deleted stays that way.
+        if (PostCategory::query()->exists()) {
+            return;
+        }
+
         foreach (self::CATEGORIES as $i => $name) {
-            PostCategory::query()->updateOrCreate(
-                ['slug' => Slug::make($name, 'category')],
-                ['name' => $name, 'is_active' => true, 'sort_order' => $i],
+            PostCategory::query()->create(
+                ['slug' => Slug::make($name, 'category'), 'name' => $name, 'is_active' => true, 'sort_order' => $i],
             );
         }
     }

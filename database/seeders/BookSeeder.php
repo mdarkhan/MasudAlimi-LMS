@@ -103,6 +103,9 @@ class BookSeeder extends Seeder
      */
     public function run(): void
     {
+        // Runs after every deploy: the catalogue is created only on an empty site, so a deleted book stays deleted.
+        $firstRun = ! Book::query()->exists();
+
         foreach (self::BOOKS as $order => $row) {
             $slug = Slug::make($row['title'], 'book');
 
@@ -134,6 +137,10 @@ class BookSeeder extends Seeder
                     $existing->save();
                 }
 
+                continue;
+            }
+
+            if (! $firstRun) {
                 continue;
             }
 
