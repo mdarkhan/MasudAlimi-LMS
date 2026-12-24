@@ -38,6 +38,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Text a visitor typed (Ask Ustaz, contact, a sign-up name) must stay text in our mails: Blade escapes HTML
+        // but not Markdown, so "[label](url)" / "![](url)" would become a disguised link or a tracking image.
+        \Illuminate\Mail\Markdown::withSecuredEncoding();
+
         // Staff sign-in from a browser never seen before → "was this you?" email + bell (NewDeviceAlertService).
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, function (\Illuminate\Auth\Events\Login $event): void {
             if ($event->user instanceof \App\Models\User && (! app()->runningInConsole() || app()->runningUnitTests())) {
