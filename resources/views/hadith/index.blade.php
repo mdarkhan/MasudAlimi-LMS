@@ -1,7 +1,7 @@
 @php use App\Support\HadithMeta; $en = app()->getLocale() === 'en'; @endphp
 @include('hadith._font')
 
-<x-layout.public :title="__('hadith.title')" :description="__('hadith.seo_description')" :canonical="route('hadith.index')">
+<x-layout.public :title="__('hadith.seo_index_title')" :description="__('hadith.seo_description')" :canonical="route('hadith.index')">
     <div class="pb-16 {{ 'hd-'.app(\App\Services\Settings\Appearance::class)->hadithDome() }}">
         @include('hadith._dome')
         <x-hadith.hero>

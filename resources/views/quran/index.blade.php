@@ -1,7 +1,7 @@
-@php $cfg = ['names' => $names, 'meanings' => $meanings, 'usageUrl' => route('quran.usage'), 'url' => route('quran.show', '__N__')]; @endphp
+@php $cfg = ['names' => $names, 'meanings' => $meanings, 'usageUrl' => route('quran.usage'), 'url' => route('quran.show', '__N__')]; $en = app()->getLocale() === 'en'; @endphp
 @include('quran._font')
 
-<x-layout.public :title="__('quran.title')" :description="__('quran.intro')" :canonical="route('quran.index')">
+<x-layout.public :title="__('quran.seo_index_title')" :description="__('quran.intro')" :canonical="route('quran.index')">
     @include('quran._symbols')
     @include('quran._marks')
     <div x-data="quranIndex(@js($cfg))" class="pb-16 quran-accent-{{ $accent }}">
@@ -32,7 +32,7 @@
                 </a>
             @endif
             {{-- Continue reading: where this browser stopped last time (kept in the reader's own browser only) --}}
-            <template x-if="last && surahs.length">
+            <template x-if="last">
                 <div class="mb-6">
                     <h2 class="text-xs font-extrabold tracking-wider uppercase text-muted mb-2">{{ __('quran.continue_reading') }}</h2>
                     <a :href="url(last.s, last.a)" class="quran-card quran-continue group">
@@ -56,42 +56,31 @@
                 </div>
             </div>
 
-            <template x-if="loading">
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    @for ($i = 0; $i < 9; $i++)<div class="h-[76px] rounded-2xl bg-line/40 animate-pulse"></div>@endfor
-                </div>
-            </template>
-            <template x-if="failed">
-                <div class="text-center py-12">
-                    <p class="text-muted">{{ __('quran.failed') }}</p>
-                    <button type="button" @click="load()" class="mt-3 press rounded-full bg-brand text-brand-ink px-5 py-2 text-sm font-bold">{{ __('quran.retry') }}</button>
-                </div>
-            </template>
-
-            {{-- Surahs --}}
-            <div x-show="!loading && !failed && tab === 'surah'" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <template x-for="s in filtered()" :key="s.n">
-                    <a :href="url(s.n)" class="quran-card group">
-                        <span class="quran-num"><svg aria-hidden="true"><use href="#am-rosette-plain" width="100%" height="100%"/></svg><span :class="s.n >= 100 && 'is-3'" x-text="bnNum(s.n)"></span></span>
+            {{-- Surahs: written by the server, so all 114 links are in the page itself for search engines, AI assistants
+                 and readers without JavaScript; the search box only hides the cards that do not match. --}}
+            <div x-show="tab === 'surah'" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                @foreach (\App\Support\QuranMeta::surahs() as $s)
+                    <a href="{{ route('quran.show', $s['n']) }}" x-show="matches({{ $s['n'] }})" class="quran-card group">
+                        <span class="quran-num"><svg aria-hidden="true"><use href="#am-rosette-plain" width="100%" height="100%"/></svg><span @class(['is-3' => $s['n'] >= 100])>{{ bn($s['n']) }}</span></span>
                         <span class="min-w-0 flex-1">
-                            <span class="block font-bold text-ink truncate" x-text="name(s)"></span>
+                            <span class="block font-bold text-ink truncate">{{ $en ? $s['en'] : $names[$s['n']] }}</span>
                             <span class="flex items-center gap-1.5 text-xs text-muted min-w-0">
-                                <svg class="size-[1.15rem] shrink-0" aria-hidden="true"><use :href="s.type === 'Meccan' ? '#ic-kaaba' : '#ic-madina'"/></svg>
-                                <span class="truncate" x-text="(s.type === 'Meccan' ? @js(__('quran.meccan')) : @js(__('quran.medinan'))) + ' · ' + @js(__('quran.ayahs')).replace(':n', bnNum(s.ayahs))"></span>
+                                <svg class="size-[1.15rem] shrink-0" aria-hidden="true"><use href="{{ $s['type'] === 'Meccan' ? '#ic-kaaba' : '#ic-madina' }}"/></svg>
+                                <span class="truncate">{{ $s['type'] === 'Meccan' ? __('quran.meccan') : __('quran.medinan') }} · {{ __('quran.ayahs', ['n' => bn($s['ayahs'])]) }}</span>
                             </span>
-                            <span class="block text-xs text-muted truncate" x-text="meaning(s)"></span>
+                            <span class="block text-xs text-muted truncate">{{ $en ? $s['meaning'] : $meanings[$s['n']] }}</span>
                         </span>
                         {{-- the Arabic name alone, centred, with room above and below for its marks --}}
                         <span class="quran-card-ar">
-                            <span class="quran-ar" lang="ar" dir="rtl" x-text="s.ar.replace('سُورَةُ ', '')"></span>
+                            <span class="quran-ar" lang="ar" dir="rtl">{{ str_replace('سُورَةُ ', '', $s['ar']) }}</span>
                         </span>
                     </a>
-                </template>
-                <p x-show="filtered().length === 0" class="col-span-full text-center text-muted py-10">{{ __('quran.no_match') }}</p>
+                @endforeach
+                <p x-show="noMatch()" x-cloak class="col-span-full text-center text-muted py-10">{{ __('quran.no_match') }}</p>
             </div>
 
             {{-- Juz (30 parts) --}}
-            <div x-show="!loading && !failed && tab === 'juz'" x-cloak class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div x-show="tab === 'juz'" x-cloak class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <template x-for="(j, i) in juzs" :key="i">
                     <a :href="url(j.surah, j.ayah)" class="quran-card group">
                         <span class="quran-num"><svg aria-hidden="true"><use href="#am-rosette-plain" width="100%" height="100%"/></svg><span x-text="bnNum(i + 1)"></span></span>

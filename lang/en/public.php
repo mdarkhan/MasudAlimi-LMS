@@ -15,6 +15,14 @@ return [
     'read_more' => 'Read more',
     'read_less' => 'Show less',
     'about_heading' => 'About the Ustaz',
+    'about_title' => 'About the Ustaz',
+    // Search results (title and description of pages; owner 2026-12-24)
+    'site_title' => 'মাসউদ আলিমী — Quran, Tafsir and Seerah learning',
+    'course_seo' => ':title — a course by Masud Alimi.',
+    'course_seo_classes' => ':n classes.',
+    'course_seo_free' => 'The course is completely free.',
+    'course_seo_open' => 'The first :n classes are open to everyone.',
+    'lesson_seo' => 'Class :no of the course :course: :lesson. A talk by Masud Alimi, open to everyone.',
 
     'exam_banner_live' => 'Exam is live',
     'exam_banner_soon' => 'Starting soon',

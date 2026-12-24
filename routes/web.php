@@ -108,6 +108,7 @@ Route::get('ask-ustaz', [AskUstazController::class, 'show'])->name('ask-ustaz.sh
 Route::post('ask-ustaz', [AskUstazController::class, 'store'])->name('ask-ustaz.store')->middleware('throttle:5,10');
 
 Route::view('privacy', 'public.privacy')->name('privacy');
+Route::get('about', \App\Http\Controllers\AboutController::class)->name('about');
 Route::get('contact', [ContactController::class, 'show'])->name('contact.show');
 // Email-only; rate-limited per IP. The message is never persisted.
 Route::post('contact', [ContactController::class, 'store'])->name('contact.store')->middleware('throttle:5,10');

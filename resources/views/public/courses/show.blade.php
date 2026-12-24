@@ -12,7 +12,12 @@
         default => null,
     };
 @endphp
-<x-layout.public :title="$course->title" :description="$course->description" :canonical="route('courses.show', $course)"
+@php $seoDescription = $course->seoDescription(); @endphp
+@push('head')
+    {!! \App\Support\StructuredData::course($course, $seoDescription) !!}
+    {!! \App\Support\StructuredData::breadcrumbs([$course->title => route('courses.show', $course)]) !!}
+@endpush
+<x-layout.public :title="$course->title" :description="$seoDescription" :canonical="route('courses.show', $course)"
                  :ogImage="$course->coverUrl()">
     {{-- Hero --}}
     <section class="relative isolate overflow-hidden">

@@ -52,6 +52,19 @@ final class QuranMeta
         'ঊষাকাল', 'মানবজাতি',
     ];
 
+    /**
+     * Number, Arabic + English name, meaning, verse count and Meccan/Medinan of every surah — the same file the
+     * browser code uses (resources/data/surahs.json). Names and counts only: no Quran text.
+     *
+     * @return list<array{n: int, ar: string, en: string, meaning: string, ayahs: int, type: string}>
+     */
+    public static function surahs(): array
+    {
+        static $surahs = null;
+
+        return $surahs ??= json_decode((string) file_get_contents(resource_path('data/surahs.json')), true, flags: JSON_THROW_ON_ERROR);
+    }
+
     public static function bnName(int $surah): ?string
     {
         return self::BN_NAMES[$surah] ?? null;

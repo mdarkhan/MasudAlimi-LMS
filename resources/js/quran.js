@@ -186,39 +186,26 @@ export function quranIndex(cfg) {
         names: cfg.names,
         tab: 'surah',
         q: '',
-        surahs: [],
-        juzs: [],
-        loading: true,
-        failed: false,
+        surahs: SURAHS,
+        juzs: JUZS,
         last: lastRead(),
         bnNum,
-        async init() {
+        init() {
             trackUsage(cfg, 0);
-            await this.load();
-        },
-        async load() {
-            this.loading = true;
-            this.failed = false;
-            try {
-                const meta = await surahMeta();
-                this.surahs = meta.surahs;
-                this.juzs = meta.juzs;
-            } catch {
-                this.failed = true;
-            } finally {
-                this.loading = false;
-            }
         },
         name(s) { return isBn() ? this.names[s.n] : s.en; },
         /** The surah name's meaning in the interface language (Bengali list from the server, English from the API). */
         meaning(s) { return s ? (isBn() ? (cfg.meanings?.[s.n] ?? s.meaning) : s.meaning) : ''; },
-        filtered() {
+        /** Does surah n fit the search box? (The cards themselves are written by the server.) */
+        matches(n) {
             const q = this.q.trim().toLowerCase();
-            if (!q) return this.surahs;
+            if (!q) return true;
+            const s = this.surahs[n - 1];
             const digits = q.replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d));
-            return this.surahs.filter((s) => String(s.n) === digits || this.names[s.n].includes(this.q.trim())
-                || s.en.toLowerCase().replace(/[^a-z]/g, '').includes(q.replace(/[^a-z]/g, '') || '\u0000') || s.ar.includes(this.q.trim()));
+            return String(n) === digits || this.names[n].includes(this.q.trim())
+                || s.en.toLowerCase().replace(/[^a-z]/g, '').includes(q.replace(/[^a-z]/g, '') || '\u0000') || s.ar.includes(this.q.trim());
         },
+        noMatch() { return !this.surahs.some((s) => this.matches(s.n)); },
         url(n, ayah = null) { return cfg.url.replace('__N__', n) + (ayah && ayah > 1 ? `/${ayah}` : ''); },
         juzStart(j) {
             const s = this.surahs[j.surah - 1];
@@ -407,7 +394,6 @@ export function quranReader(cfg) {
         set tajweedOn(v) { this.setScript(v ? 'tajweed' : 'uthmani'); },
         sizeStep(key, d, max) { this.prefs[key] = Math.min(max, Math.max(1, this.prefs[key] + d)); },
         surahName(s) { return s ? (isBn() ? this.names[s.n] : s.en) : ''; },
-        surahMeaning(s) { return s ? (isBn() ? (cfg.meanings?.[s.n] ?? s.meaning) : s.meaning) : ''; },
         trLabel(id) { return label(TRANSLATIONS.find((x) => x.id === id)); },
         reciterLabel() { return label(RECITERS.find((x) => x.id === this.prefs.reciter)); },
         get arabicPx() {

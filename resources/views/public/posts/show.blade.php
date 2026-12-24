@@ -22,8 +22,7 @@
 
 @push('head')
     {{-- Article structured data (headline, dates, author, publisher) for search and AI answers. --}}
-    <script type="application/ld+json">{!! json_encode(array_filter([
-        '@context' => 'https://schema.org',
+    {!! \App\Support\StructuredData::script(array_filter([
         '@type' => 'Article',
         'mainEntityOfPage' => ['@type' => 'WebPage', '@id' => $canonical],
         'headline' => \Illuminate\Support\Str::limit($post->metaTitle(), 110, ''),
@@ -33,8 +32,8 @@
         'datePublished' => $post->published_at?->toAtomString(),
         'dateModified' => ($post->updated_at ?? $post->published_at)?->toAtomString(),
         'author' => ['@type' => 'Person', 'name' => $post->author?->name ?: 'মাসউদ আলিমী'],
-        'publisher' => ['@type' => 'Organization', 'name' => 'মাসউদ আলিমী', 'url' => url('/'), 'logo' => ['@type' => 'ImageObject', 'url' => asset('icons/icon-512.png')]],
-    ]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
+        'publisher' => ['@type' => 'Organization', 'name' => 'মাসউদ আলিমী', 'url' => url('/'), 'logo' => ['@type' => 'ImageObject', 'url' => logo_asset('icon-512.png')]],
+    ])) !!}
 @endpush
 
 <x-layout.public

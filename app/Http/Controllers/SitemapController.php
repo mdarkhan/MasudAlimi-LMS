@@ -28,6 +28,16 @@ class SitemapController extends Controller
             // Al-Quran: the surah list and all 114 surahs (owner 2026-12-08 — the reader is the site's biggest public section).
             ['loc' => route('quran.index'), 'priority' => '0.9'],
         ];
+        if (filled(app(\App\Services\Settings\SettingService::class)->get('about_bio'))) {
+            $urls[] = ['loc' => route('about'), 'priority' => '0.8'];
+        }
+        // খেলাঘর: the hub and the games a guest can play — not one that only shows a sign-in card.
+        if (\App\Support\Features::on('games')) {
+            $urls[] = ['loc' => route('games.index'), 'priority' => '0.5'];
+            foreach ($this->guestGames() as $game) {
+                $urls[] = ['loc' => route('games.show', $game), 'priority' => '0.4'];
+            }
+        }
         foreach (range(1, \App\Support\QuranMeta::SURAHS) as $n) {
             $urls[] = ['loc' => route('quran.show', $n), 'priority' => '0.7'];
         }
@@ -75,6 +85,14 @@ class SitemapController extends Controller
         return response($xml, 200, ['Content-Type' => 'application/xml']);
     }
 
+    /** @return list<string> */
+    private function guestGames(): array
+    {
+        $registry = app(\App\Services\Games\GameRegistry::class);
+
+        return array_values(array_filter($registry->keys(), fn (string $key) => $registry->get($key)->guestsMayPlay()));
+    }
+
     /**
      * llms.txt (llmstxt.org): a short plain guide for AI assistants (ChatGPT, Claude, Gemini, Perplexity) — what the
      * site is and where its public sections are, so they can describe and link it correctly.
@@ -82,6 +100,8 @@ class SitemapController extends Controller
     public function llms(): Response
     {
         $books = \App\Models\Book::query()->published()->orderBy('sort_order')->get(['slug', 'title']);
+        $courses = \App\Models\Course::query()->where('is_published', true)->orderBy('sort_order')->get();
+        $about = \App\Support\RichText::toHtml(app(\App\Services\Settings\SettingService::class)->get('about_bio'));
         $lines = [
             '# মাসউদ আলিমী (Masud Alimi)',
             '',
@@ -91,14 +111,23 @@ class SitemapController extends Controller
             '',
             '## Public sections',
             '- [Home]('.route('home').'): about the ustaz, notices, latest activity',
+            ...($about !== '' ? ['- [About the ustaz]('.route('about').'): '.\App\Support\StructuredData::plain($about, 200)] : []),
             '- [Al-Quran]('.route('quran.index').'): all 114 surahs — Arabic (Uthmani, IndoPak, Tajweed colours), Bengali translations (Muhiuddin Khan, Zohurul Hoque), English (Sahih International), verse-by-verse audio. One page per surah: '.route('quran.show', 1).' … '.route('quran.show', 114),
             ...(\App\Support\Features::on('hadith') ? ['- [Hadith]('.route('hadith.index').'): eight collections (Sahih al-Bukhari, Sahih Muslim, Abu Dawud, Tirmidhi, Nasa\'i, Ibn Majah, Muwatta Malik, Forty Hadith of an-Nawawi) — Arabic text with Bengali translation and grades, chapter by chapter. Example: '.route('hadith.chapter', ['bukhari', 1])] : []),
             '- [Zakat calculator]('.route('zakat.index').'): Nisab by gold or silver using the day’s BAJUS (Bangladesh Jewellers Association) price; standard 2.5% rule',
             '- [Ask the ustaz]('.route('ask-ustaz.show').'): send a question by email (nothing is published or stored)',
             '- [Articles]('.route('blog.index').'): articles and fatwas',
+            ...(\App\Support\Features::on('games') ? ['- [Games]('.route('games.index').'): small daily learning games, such as recognising a surah from its verse'] : []),
             '- [Verify a certificate]('.route('certificates.verify').'): check a course certificate by its code',
             '- [Contact]('.route('contact.show').')',
         ];
+        if ($courses->isNotEmpty()) {
+            $lines[] = '';
+            $lines[] = '## Courses';
+            foreach ($courses as $course) {
+                $lines[] = '- ['.$course->title.']('.route('courses.show', $course).'): '.$course->seoDescription();
+            }
+        }
         if ($books->isNotEmpty()) {
             $lines[] = '';
             $lines[] = '## Books';

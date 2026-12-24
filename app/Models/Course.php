@@ -277,6 +277,31 @@ class Course extends Model
     }
 
     /**
+     * Meta description: what staff wrote, or — while nothing (or only a word or two) is written — the plain facts of
+     * the course, so a search result never shows an empty line.
+     */
+    public function seoDescription(): string
+    {
+        $written = \App\Support\StructuredData::plain((string) $this->description);
+        if (mb_strlen($written) >= 50) {
+            return $written;
+        }
+        $lessons = $this->publishedLessons()->count();
+        $free = $this->freeLessonIds()->count();
+
+        return trim(implode(' ', array_filter([
+            __('public.course_seo', ['title' => $this->title]),
+            $written,
+            $lessons > 0 ? __('public.course_seo_classes', ['n' => bn($lessons)]) : null,
+            match (true) {
+                (bool) $this->is_free => __('public.course_seo_free'),
+                $free > 0 => __('public.course_seo_open', ['n' => bn($free)]),
+                default => null,
+            },
+        ])));
+    }
+
+    /**
      * Background image of the homepage card and the public course page: the staff upload, else the site's own
      * drawing for this course (public/images/courses/{slug}.webp, from scripts/course-covers.py), else null.
      */

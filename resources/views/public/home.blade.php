@@ -157,7 +157,7 @@
                              class="w-24 h-24 sm:w-32 sm:h-32 rounded-2xl object-cover border border-line shrink-0">
                     @endif
                     <div>
-                        <h2 class="text-xl font-black text-ink mb-2">{{ __('public.about_heading') }}</h2>
+                        <h2 class="text-xl font-black text-ink mb-2"><a href="{{ route('about') }}" class="hover:text-brand-strong transition-colors">{{ __('public.about_heading') }}</a></h2>
                         {{-- Sanitised HTML from the admin's rich editor (old plain-text bios become paragraphs). --}}
                         {{-- Folded to a few lines so the page stays short; "read more" opens the rest (owner 2026-12-07). --}}
                         <div x-data="{ open: false, long: false }" x-init="$nextTick(() => long = $refs.bio.scrollHeight > $refs.bio.clientHeight + 4)">
