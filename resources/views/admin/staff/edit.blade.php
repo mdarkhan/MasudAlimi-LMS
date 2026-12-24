@@ -15,7 +15,7 @@
 
         @if ($staff->id !== auth()->id())
             <x-ui.card>
-                <h3 class="font-bold text-ink mb-3">{{ __('staff.account_heading') }}</h3>
+                <h2 class="font-bold text-ink mb-3">{{ __('staff.account_heading') }}</h2>
                 <div class="space-y-2">
                     @if ($staff->status === 'active')
                         <form method="POST" action="{{ route('admin.staff.status', $staff) }}">

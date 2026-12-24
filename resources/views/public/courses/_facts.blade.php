@@ -15,14 +15,14 @@
     ], fn ($f) => filled($f[2]));
 @endphp
 @if ($facts !== [])
-    <dl @class([
+    <ul role="list" @class([
         'grid gap-2',
         'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4' => $variant === 'hero',
         'grid-cols-1 sm:grid-cols-2' => $variant === 'card',
     ])>
         @foreach ($facts as [$icon, $label, $value])
             @php $twoSeatLines = is_array($value) && $value[0]['key'] !== 'all'; @endphp
-            <div @class([
+            <li @class([
                 'max-sm:col-span-2' => $twoSeatLines && $variant === 'hero',
                 'flex items-start gap-2.5 rounded-xl px-3 py-2.5',
                 'bg-black/30 ring-1 ring-white/20 backdrop-blur-sm text-white' => $variant === 'hero',
@@ -30,17 +30,17 @@
             ])>
                 <x-ui.icon :name="$icon" @class(['w-4 h-4 mt-0.5 shrink-0', 'text-emerald-200' => $variant === 'hero', 'text-brand' => $variant === 'card']) />
                 <div class="min-w-0">
-                    <dt @class(['text-xs font-semibold', 'text-white/70' => $variant === 'hero', 'text-muted' => $variant === 'card'])>{{ $label }}</dt>
-                    <dd class="text-sm font-bold leading-snug">
+                    <p @class(['text-xs font-semibold', 'text-white/70' => $variant === 'hero', 'text-muted' => $variant === 'card'])>{{ $label }}</p>
+                    <div class="text-sm font-bold leading-snug">
                         @if (is_array($value))
                             {{-- The avatars stand in the tile's icon column, so each line keeps its full width. --}}
                             <span @class(['block space-y-1', '-ml-7 mt-1.5' => $twoSeatLines])>@foreach ($value as $row)@include('public.courses._seat-line')@endforeach</span>
                         @else
                             {{ $value }}
                         @endif
-                    </dd>
+                    </div>
                 </div>
-            </div>
+            </li>
         @endforeach
-    </dl>
+    </ul>
 @endif

@@ -17,7 +17,7 @@
 {{-- nav-label / nav-badge / nav-dot are hidden or swapped by the collapsed-sidebar rail (app.css). The title
      attribute is the rail's tooltip, since the label is hidden there. --}}
 @if ($disabled)
-    <span class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-muted/50 cursor-not-allowed select-none" title="{{ $label }}">
+    <span class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-muted cursor-not-allowed select-none" title="{{ $label }}">
         <x-ui.icon :name="$icon" class="w-5 h-5 shrink-0" />
         <span class="nav-label truncate">{{ $label }}</span>
         <span class="nav-label ml-auto text-xs font-medium px-1.5 py-0.5 rounded bg-ink/5 text-muted">{{ __('nav.later_phase') }}</span>

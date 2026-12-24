@@ -54,7 +54,7 @@
             <div class="p-5 sm:p-6">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="min-w-0">
-                        <h1 class="text-xl sm:text-2xl font-bold text-ink">{{ $form->title }}</h1>
+                        <h2 class="text-xl sm:text-2xl font-bold text-ink">{{ $form->title }}</h2>
                         <p class="text-xs text-muted mt-1 flex flex-wrap gap-x-2">
                             @if ($form->course)<span>{{ $form->course->title }}</span><span>·</span>@endif
                             @if ($anon)<span>{{ $optional ? __('feedback.identity_short') : __('feedback.anonymous_short') }}</span><span>·</span>@endif
@@ -82,7 +82,7 @@
                             <div class="absolute inset-1.5 rounded-full bg-surface-raised"></div>
                         </div>
                         <div class="text-start">
-                            <p class="text-xl font-black tabular-nums" style="color: {{ $green[0] }}">{{ bn($report['rate']) }}%</p>
+                            <p class="text-xl font-black tabular-nums text-brand">{{ bn($report['rate']) }}%</p>
                             <p class="text-xs text-muted">{{ __('feedback.response_rate') }}</p>
                         </div>
                     </div>
@@ -268,7 +268,7 @@
                             @if (empty($row['texts']))
                                 <p class="text-sm text-muted mt-3">{{ __('feedback.no_text_answers') }}</p>
                             @else
-                                <ul class="mt-3 space-y-2 max-h-96 overflow-y-auto pe-1">
+                                <ul tabindex="0" class="mt-3 space-y-2 max-h-96 overflow-y-auto pe-1">
                                     @foreach ($row['texts'] as $t)
                                         <li class="rounded-xl bg-surface-raised border border-line px-3.5 py-2.5">
                                             <p class="text-sm text-ink whitespace-pre-line break-words">{{ $t['text'] }}</p>

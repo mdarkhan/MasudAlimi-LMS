@@ -16,9 +16,9 @@
 @endphp
 
 <x-ui.card class="mb-5">
-    <h3 class="font-bold text-ink mb-4 flex items-center gap-2">
+    <h2 class="font-bold text-ink mb-4 flex items-center gap-2">
         <x-ui.icon name="trend-up" class="w-4 h-4 text-brand" /> {{ __('amol.stats_heading') }}
-    </h3>
+    </h2>
 
     @if ($analysis)
         @php
@@ -82,12 +82,16 @@
     </div>
 
     {{-- One bar per day; height = share of the checklist completed. Pure CSS. --}}
-    <div class="flex items-end gap-[3px] h-32" role="img" aria-label="{{ __('amol.chart_label', ['month' => $monthLabel]) }}">
+    {{-- Every day is at least 24px wide so it can be tapped; on a phone the month scrolls sideways, opened at today. --}}
+    <div class="overflow-x-auto pt-1" x-data x-init="const t = $el.querySelector('[data-today]'); if (t) $el.scrollLeft = t.offsetLeft - $el.clientWidth / 2">
+    <div class="relative" style="min-width: {{ count($stats['days']) * 1.5 }}rem">
+    <div class="flex items-end h-32" role="group" aria-label="{{ __('amol.chart_label', ['month' => $monthLabel]) }}">
         @foreach ($stats['days'] as $day)
             @php $full = $stats['total'] > 0 && $day['done'] >= $stats['total']; @endphp
             <a data-keep-scroll href="{{ route($route, array_merge($routeParams, ['month' => $m->format('Y-m'), 'date' => $day['date']->toDateString()])) }}"
                title="{{ bn($day['date']->format('d')) }} — {{ $day['future'] ? '' : bn($day['done']).'/'.bn($stats['total']) }}"
-               class="flex-1 h-full flex items-end group/bar">
+               aria-label="{{ date_label($day['date']) }}{{ $day['future'] ? '' : ' — '.bn($day['done']).'/'.bn($stats['total']) }}" @if ($day['is_today']) data-today @endif
+               class="flex-1 min-w-6 h-full flex items-end px-[1.5px] group/bar">
                 <span @class([
                     'w-full rounded-t-sm transition-opacity group-hover/bar:opacity-80',
                     'bg-brand' => $full,
@@ -101,6 +105,8 @@
     <div class="flex justify-between text-xs text-muted tabular-nums mt-1">
         <span>{{ bn(1) }}</span><span>{{ bn(count($stats['days'])) }}</span>
     </div>
+    </div>
+    </div>
     <p class="text-xs text-muted mt-2 flex items-center gap-3">
         <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-brand"></span>{{ __('amol.legend_full') }}</span>
         <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-brand/50"></span>{{ __('amol.legend_partial') }}</span>
@@ -108,7 +114,7 @@
 
     @if ($analysis && count($stats['deeds']))
         <div class="mt-6 pt-5 border-t border-line">
-            <h4 class="font-bold text-ink">{{ __('amol.an_deeds_heading') }}</h4>
+            <h3 class="font-bold text-ink">{{ __('amol.an_deeds_heading') }}</h3>
             <p class="text-xs text-muted mb-3">{{ __('amol.an_deeds_hint', ['days' => bn($stats['elapsed'])]) }}</p>
             <div class="space-y-2.5">
                 @foreach ($stats['deeds'] as $deed)

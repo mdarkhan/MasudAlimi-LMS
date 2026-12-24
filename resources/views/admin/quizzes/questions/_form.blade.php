@@ -51,7 +51,7 @@
 
         <x-ui.card>
             <div class="flex items-center justify-between mb-1">
-                <h3 class="font-bold text-ink">{{ __('quizzes.options_heading') }} <span class="text-muted font-normal text-sm">(<span x-text="type === 'single' ? '{{ __('quizzes.options_single_hint') }}' : '{{ __('quizzes.options_multiple_hint') }}'"></span>)</span></h3>
+                <h2 class="font-bold text-ink">{{ __('quizzes.options_heading') }} <span class="text-muted font-normal text-sm">(<span x-text="type === 'single' ? '{{ __('quizzes.options_single_hint') }}' : '{{ __('quizzes.options_multiple_hint') }}'"></span>)</span></h2>
                 <button type="button" @click="add()" x-show="options.length < 12" class="tap text-sm font-semibold text-brand hover:underline">{{ __('quizzes.add_option') }}</button>
             </div>
             @error('options')<p class="text-xs text-danger mb-2">{{ $message }}</p>@enderror
@@ -77,7 +77,7 @@
 
     <div class="space-y-5">
         <x-ui.card>
-            <h3 class="font-bold text-ink mb-4">{{ __('quizzes.extra_heading') }}</h3>
+            <h2 class="font-bold text-ink mb-4">{{ __('quizzes.extra_heading') }}</h2>
             <div class="space-y-4">
                 <x-ui.field :label="__('quizzes.explanation_optional')" name="explanation" :hint="__('quizzes.explanation_hint')">
                     <x-ui.textarea name="explanation">{{ old('explanation', $question->explanation ?? '') }}</x-ui.textarea>

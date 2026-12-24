@@ -182,8 +182,8 @@
                         @php $opt0 = $server && (float) $server['gross'] > 0 ? $server['rule'] : null; @endphp
                         <ul class="mt-3 grid gap-2.5 sm:grid-cols-2" role="list">
                             @foreach ($nisabOptions as $i => $opt)
-                                <li class="rounded-xl border p-3.5 transition-colors {{ $opt0 === $opt ? 'border-brand bg-brand-tint/60 ring-1 ring-brand' : 'border-line bg-surface opacity-70' }}"
-                                    :class="selected === '{{ $opt }}' ? 'border-brand bg-brand-tint/60 ring-1 ring-brand' : 'border-line bg-surface opacity-70'"
+                                <li class="rounded-xl border p-3.5 transition-colors {{ $opt0 === $opt ? 'border-brand bg-brand-tint/60 ring-1 ring-brand' : 'border-line bg-surface' }}"
+                                    :class="selected === '{{ $opt }}' ? 'border-brand bg-brand-tint/60 ring-1 ring-brand' : 'border-line bg-surface'"
                                     :aria-current="selected === '{{ $opt }}' ? 'true' : null">
                                     <span class="min-w-0">
                                         <span class="flex items-center gap-1.5 font-bold text-ink leading-snug">
@@ -325,7 +325,7 @@
                     </dl>
 
                     <div class="mt-3 pt-3 border-t border-line text-sm">
-                        <div class="flex justify-between gap-3">
+                        <dl class="flex justify-between gap-3">
                             @php $b0 = $server['basis'] ?? 'silver'; @endphp
                             <dt class="text-muted flex items-center gap-1.5">
                                 <svg viewBox="0 0 40 40" class="w-4 h-4 shrink-0" aria-hidden="true" x-show="basis === 'gold'" @if ($b0 !== 'gold') x-cloak @endif><use href="#zc-coin-gold"/></svg>
@@ -333,7 +333,7 @@
                                 <span x-text="nisabLabel()">{{ __('zakat.nisab_weight_'.$b0) }}</span>
                             </dt>
                             <dd class="tabular-nums text-end" x-text="nisab === null ? '—' : cur(nisab)">{{ $server && $server['nisab'] ? $money($server['nisab']) : '—' }}</dd>
-                        </div>
+                        </dl>
                         <p class="text-xs text-muted mt-1" x-show="gross > 0" x-text="ruleText()">{{ $server && (float) $server['gross'] > 0 ? __('zakat.rule_'.$server['rule']) : '' }}</p>
                         <p class="mt-2" x-show="ratesMissing()" x-cloak><span class="text-amber-700 dark:text-amber-400 text-xs" x-text="ratesMissingText()"></span></p>
                         <p class="mt-2 font-semibold" :class="reached() ? 'text-brand' : 'text-muted'" x-text="reached() ? @js(__('zakat.reached')) : @js(__('zakat.below'))">{{ $server ? ($server['nisab_reached'] ? __('zakat.reached') : __('zakat.below')) : __('zakat.below') }}</p>

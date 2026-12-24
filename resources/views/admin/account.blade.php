@@ -23,7 +23,7 @@
         </x-ui.card>
 
         <x-ui.card class="lg:col-span-2">
-            <h3 class="font-bold text-ink mb-4">{{ __('profile.change_password') }}</h3>
+            <h2 class="font-bold text-ink mb-4">{{ __('profile.change_password') }}</h2>
             <form method="POST" action="{{ route('admin.account.password') }}" class="space-y-4">
                 @csrf @method('PUT')
                 <x-ui.field :label="__('profile.current_password')" name="current_password" required>
@@ -48,7 +48,7 @@
                 <div class="flex items-start gap-3">
                     <span class="grid place-items-center w-10 h-10 shrink-0 rounded-xl bg-lapis-tint text-lapis"><x-ui.icon name="mail" class="w-5 h-5" /></span>
                     <div>
-                        <h3 class="font-bold text-ink">{{ __('admin.recovery_title') }}</h3>
+                        <h2 class="font-bold text-ink">{{ __('admin.recovery_title') }}</h2>
                         <p class="text-sm text-muted max-w-2xl">{{ __('admin.recovery_intro') }}</p>
                     </div>
                 </div>
@@ -83,7 +83,7 @@
                 <form method="POST" action="{{ route('admin.account.recovery.send') }}" class="flex flex-wrap items-end gap-3">
                     @csrf
                     <x-ui.field :label="$user->recovery_email ? __('admin.recovery_change') : __('admin.recovery_add')" name="recovery_email" class="w-80 max-w-full">
-                        <x-ui.input name="recovery_email" type="email" dir="ltr" maxlength="190" required :value="old('recovery_email')" placeholder="name@example.com" />
+                        <x-ui.input name="recovery_email" type="email" autocomplete="email" dir="ltr" maxlength="190" required :value="old('recovery_email')" placeholder="name@example.com" />
                     </x-ui.field>
                     <x-ui.button type="submit">{{ __('admin.recovery_send') }}</x-ui.button>
                 </form>
@@ -99,10 +99,10 @@
                     <div class="flex items-start gap-3">
                         <span class="w-11 h-11 rounded-xl grid place-items-center shrink-0 {{ $twoFactorOn ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-brand-tint text-brand' }}"><x-ui.icon name="shield" class="w-6 h-6" /></span>
                         <div>
-                            <h3 class="font-bold text-ink flex flex-wrap items-center gap-2">{{ __('two_factor.heading') }}
+                            <h2 class="font-bold text-ink flex flex-wrap items-center gap-2">{{ __('two_factor.heading') }}
                                 @unless ($twoFactorOn)<x-ui.badge color="warning">{{ __('two_factor.recommended') }}</x-ui.badge>@endunless
                                 <x-ui.badge :color="$twoFactorOn ? 'success' : 'neutral'">{{ $twoFactorOn ? __('two_factor.status_on') : __('two_factor.status_off') }}</x-ui.badge>
-                            </h3>
+                            </h2>
                             <p class="text-sm text-muted mt-1 max-w-2xl">{{ __('two_factor.intro') }}</p>
                         </div>
                     </div>

@@ -352,6 +352,9 @@ html[lang='en'] {
         outline-offset: 2px;
         border-radius: 4px;
     }
+    /* Phones: a control reached with the keyboard stops above the floating dock, never under it. */
+    @media (max-width: 1023.98px) { html[data-area='app'] { scroll-padding-bottom: calc(7rem + env(safe-area-inset-bottom)); } }
+
     /* #main is only focused by the skip link — no outline around the whole page. */
     main#main:focus { outline: none; }
 
@@ -1333,6 +1336,16 @@ html:has(.quran-reader.has-player) body { padding-bottom: calc(6rem + env(safe-a
 /* Homepage girih background (owner 2026-12-09): the owner's white star lattice, tiled at half its pixel size so it
    stays sharp on 2x screens, shown across the top and faded out downward. Light: multiply = only its shadows show.
    Dark: inverted and screened, so the lattice becomes faint light lines on the dark ground. */
+/* Homepage light pools: one painted layer instead of three blurred boxes. Boxes placed from the section's bottom or by
+   percent moved while the page was still arriving (layout shift 0.69); a background cannot. */
+.hero-aurora { background:
+    radial-gradient(circle at 7rem 5rem, color-mix(in srgb, var(--brand) 15%, transparent) 11rem, transparent 19rem),
+    radial-gradient(circle at calc(100% - 6.25rem) calc(25% + 16rem), var(--brand-tint) 12rem, transparent 20.5rem),
+    radial-gradient(circle at calc(33% + 13rem) calc(100% - 5rem), color-mix(in srgb, var(--gold) 15%, transparent) 9rem, transparent 17rem); }
+@media not print { .dark .hero-aurora { background:
+    radial-gradient(circle at 7rem 5rem, color-mix(in srgb, var(--brand) 15%, transparent) 11rem, transparent 19rem),
+    radial-gradient(circle at calc(100% - 6.25rem) calc(25% + 16rem), color-mix(in srgb, var(--brand) 10%, transparent) 12rem, transparent 20.5rem),
+    radial-gradient(circle at calc(33% + 13rem) calc(100% - 5rem), color-mix(in srgb, var(--gold) 10%, transparent) 9rem, transparent 17rem); } }
 .hero-girih { height: min(100%, 46rem); background-size: 1000px auto; background-position: center top; background-repeat: repeat;
     mix-blend-mode: multiply; opacity: .9;
     -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / .75) 45%, transparent 100%);
@@ -1424,27 +1437,28 @@ html:has(.quran-reader.has-player) body { padding-bottom: calc(6rem + env(safe-a
    Admin → Al-Quran statistics (owner 2026-12-07: "3D, professional"). Glossy colour tiles that tilt a little on
    hover, bar charts with rounded 3D shading over guide lines, pill bars for surahs.
    --------------------------------------------------------------------------------------------- */
-.qs-tile { --a: #38bdf8; --b: #2563eb; position: relative; overflow: hidden; isolation: isolate; border-radius: 1.4rem;
+.qs-tile { --a: #0369a1; --b: #1d4ed8; position: relative; overflow: hidden; isolation: isolate; border-radius: 1.4rem;
     padding: 1.1rem 1.2rem 1rem; color: #fff; background: linear-gradient(150deg, var(--a), var(--b));
     box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), inset 0 -4px 0 rgb(0 0 0 / .14),
                 0 22px 34px -22px var(--b), 0 8px 16px -10px rgb(0 0 0 / .28);
     transform: perspective(900px) rotateX(0) translateY(0); transition: transform .35s ease, box-shadow .35s ease; }
 .qs-tile::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-    background: radial-gradient(120% 90% at 0% 0%, rgb(255 255 255 / .32), transparent 55%),
-                linear-gradient(to bottom, rgb(255 255 255 / .08), transparent 40%); }
+    /* the gloss sits in the icon's corner, away from the white text */
+    background: radial-gradient(70% 90% at 100% 0%, rgb(255 255 255 / .3), transparent 60%); }
 .qs-tile:hover { transform: perspective(900px) rotateX(7deg) translateY(-3px);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), inset 0 -4px 0 rgb(0 0 0 / .14), 0 30px 40px -24px var(--b), 0 12px 20px -12px rgb(0 0 0 / .3); }
-.qs-tile--sky { --a: #38bdf8; --b: #1d4ed8; }
-.qs-tile--emerald { --a: #34d399; --b: #047857; }
-.qs-tile--amber { --a: #fbbf24; --b: #c2410c; }
-.qs-tile--violet { --a: #a78bfa; --b: #5b21b6; }
-.qs-tile-label { font-size: .9rem; font-weight: 700; opacity: .95; line-height: 1.35; }
+/* White text on both ends of every tile measures 5:1 or more; keep it so when changing a colour. */
+.qs-tile--sky { --a: #0369a1; --b: #1d4ed8; }
+.qs-tile--emerald { --a: #047857; --b: #065f46; }
+.qs-tile--amber { --a: #b45309; --b: #9a3412; }
+.qs-tile--violet { --a: #7c3aed; --b: #5b21b6; }
+.qs-tile-label { font-size: .9rem; font-weight: 700; line-height: 1.35; }
 .qs-tile-icon { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: .9rem;
     background: rgb(255 255 255 / .2); box-shadow: inset 0 1px 0 rgb(255 255 255 / .45), 0 6px 14px -6px rgb(0 0 0 / .35);
     -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .qs-tile-value { position: relative; margin-top: .55rem; font-size: 1.85rem; line-height: 1.15; font-weight: 900;
     font-variant-numeric: tabular-nums; text-shadow: 0 2px 6px rgb(0 0 0 / .18); }
-.qs-tile-sub { position: relative; margin-top: .55rem; padding-top: .55rem; border-top: 1px solid rgb(255 255 255 / .25); font-size: .78rem; opacity: .9; }
+.qs-tile-sub { position: relative; margin-top: .55rem; padding-top: .55rem; border-top: 1px solid rgb(255 255 255 / .25); font-size: .78rem; }
 .qs-tile-ghost { position: absolute; right: -1rem; bottom: -1.2rem; width: 7rem; height: 7rem; opacity: .14; transform: rotate(-12deg); z-index: -1; }
 
 .qs-panel { border-radius: var(--radius-card); border: 1px solid var(--line); background: var(--card); padding: 1.25rem;

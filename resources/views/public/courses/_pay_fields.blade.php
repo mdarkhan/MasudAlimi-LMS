@@ -71,7 +71,7 @@
                  disabled so they are not sent. --}}
             <fieldset x-show="method !== 'cash'" :disabled="method === 'cash'" class="contents">
                 <x-ui.field :label="__('registration.payer_number')" name="payer_number" :hint="__('registration.payer_number_hint')">
-                    <x-ui.input name="payer_number" type="tel" inputmode="tel" dir="ltr" maxlength="30" :value="old('payer_number')" placeholder="01XXXXXXXXX" />
+                    <x-ui.input name="payer_number" type="tel" autocomplete="tel" inputmode="tel" dir="ltr" maxlength="30" :value="old('payer_number')" placeholder="01XXXXXXXXX" />
                 </x-ui.field>
                 <x-ui.field :label="__('registration.trx_id')" name="trx_id" :hint="__('registration.trx_hint')">
                     <x-ui.input name="trx_id" dir="ltr" maxlength="40" autocapitalize="characters" :value="old('trx_id')" class="uppercase tracking-wide font-mono" placeholder="AB12CD34EF" />

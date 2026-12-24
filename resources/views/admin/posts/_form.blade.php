@@ -87,7 +87,7 @@
                     </div>
 
                     <div x-ref="editor" x-init="$el.innerHTML = html"
-                         contenteditable="true" role="textbox" aria-multiline="true"
+                         contenteditable="true" role="textbox" aria-multiline="true" aria-label="{{ __('posts.body') }}"
                          data-placeholder="{{ __('posts.body_placeholder') }}"
                          @input="sync()" @blur="sync()" @paste="onPaste($event)"
                          class="rt-editor min-h-[22rem] max-h-[38rem] overflow-y-auto px-4 py-3 text-ink leading-loose
@@ -105,7 +105,7 @@
         </x-ui.card>
 
         <x-ui.card class="space-y-4">
-            <h3 class="text-sm font-bold uppercase tracking-wider text-muted">SEO</h3>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-muted">SEO</h2>
             <x-ui.field :label="__('posts.seo_title')" name="seo_title">
                 <x-ui.input name="seo_title" value="{{ old('seo_title', $post?->seo_title) }}" />
             </x-ui.field>
@@ -122,7 +122,7 @@
         {{-- WordPress-style Publish panel. --}}
         <x-ui.card class="p-0 overflow-hidden">
             <div class="border-b border-line px-4 py-3">
-                <h3 class="text-sm font-bold text-ink">{{ __('posts.publish_box') }}</h3>
+                <h2 class="text-sm font-bold text-ink">{{ __('posts.publish_box') }}</h2>
             </div>
             <div class="space-y-4 p-4">
                 <x-ui.field :label="__('posts.status')" name="status">

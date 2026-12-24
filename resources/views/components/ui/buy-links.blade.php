@@ -40,7 +40,7 @@
                 @else
                     <span>{{ $link->website_name }}</span>
                 @endif
-                <span class="text-brand-strong whitespace-nowrap">{{ __('public.buy_now') }}</span>
+                <span class="text-emerald-800 whitespace-nowrap">{{ __('public.buy_now') }}</span>
             </a>
         @endforeach
     </div>

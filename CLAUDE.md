@@ -320,6 +320,17 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
   half-done practice shows "continue" instead, because starting again deletes it.
 - **Email templates page**: preview and editor stay folded per template.
 
+### Measured review round (owner 2026-12-24)
+
+- **`resources/js/a11y.js`** does two things for every page: arrow keys / Home / End in any `role="tablist"`, and in the English UI it marks Bengali
+  content `lang="bn"` for screen readers. Don't repeat either in a view.
+- **`.qs-tile` colours**: white text needs 4.5:1 on BOTH ends of the gradient (a test checks it); the gloss stays in the icon's corner.
+- **Homepage light pools are one background layer** (`.hero-aurora`), never blurred boxes again: boxes placed by percent or from the bottom moved while
+  the page arrived (layout shift 0.87). `document.fonts.load()` right after `@vite` in base.blade.php has Kalpurush ready for the first paint; keep it.
+- **Phone dock**: `scroll-padding-bottom` on `html[data-area='app']` keeps a keyboard-focused control above it.
+- **Headings go h1 → h2 → h3** without a gap: a panel page's cards start at h2.
+- **Someone else's details** (student form) carry `autocomplete="off"`; a person's own carry `name` / `email` / `tel`.
+
 ## Interface language (i18n)
 
 - **The UI chrome is bilingual (bn/en); content is always Bengali.** Navigation,

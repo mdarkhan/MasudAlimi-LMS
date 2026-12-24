@@ -8,7 +8,7 @@
         <div class="grid gap-6 lg:grid-cols-3">
             {{-- Settings --}}
             <x-ui.card class="lg:col-span-1 h-fit lg:sticky lg:top-20">
-                <h3 class="font-bold text-ink mb-4">{{ __('quizzes.settings_heading') }}</h3>
+                <h2 class="font-bold text-ink mb-4">{{ __('quizzes.settings_heading') }}</h2>
                 <div class="space-y-4">
                     <div class="grid grid-cols-2 gap-2">
                         <label class="cursor-pointer">

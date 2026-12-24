@@ -104,7 +104,7 @@
              This removes it with every attempt and result, after the title is typed; boards re-rank by themselves. --}}
         @if (auth()->user()->hasRole(\App\Models\Role::SUPER_ADMIN) && $quiz->hasOfficialAttempts())
             <x-ui.card class="mt-8 border-rose-500/40">
-                <h3 class="font-bold text-danger flex items-center gap-2"><x-ui.icon name="trash" class="w-4 h-4" /> {{ __('quizzes.purge_heading') }}</h3>
+                <h2 class="font-bold text-danger flex items-center gap-2"><x-ui.icon name="trash" class="w-4 h-4" /> {{ __('quizzes.purge_heading') }}</h2>
                 <p class="mt-1 text-sm text-muted">{{ __('quizzes.purge_hint', ['count' => bn($quiz->attempts()->count())]) }}</p>
                 <form method="POST" action="{{ route('admin.quizzes.purge', $quiz) }}" class="mt-4 flex flex-col sm:flex-row gap-3 sm:items-end"
                       data-confirm="{{ __('quizzes.purge_confirm') }}">

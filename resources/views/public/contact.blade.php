@@ -22,13 +22,13 @@
 
                 <div class="grid sm:grid-cols-2 gap-4">
                     <x-ui.field :label="__('contact.name')" name="name" :required="true">
-                        <x-ui.input name="name" value="{{ old('name') }}" required />
+                        <x-ui.input name="name" autocomplete="name" value="{{ old('name') }}" required />
                     </x-ui.field>
                     <x-ui.field :label="__('contact.email')" name="email" :required="true">
-                        <x-ui.input type="email" name="email" value="{{ old('email') }}" required />
+                        <x-ui.input type="email" name="email" autocomplete="email" value="{{ old('email') }}" required />
                     </x-ui.field>
                     <x-ui.field :label="__('contact.mobile')" name="mobile">
-                        <x-ui.input name="mobile" value="{{ old('mobile') }}" />
+                        <x-ui.input name="mobile" type="tel" inputmode="tel" autocomplete="tel" value="{{ old('mobile') }}" />
                     </x-ui.field>
                     <x-ui.field :label="__('contact.subject')" name="subject">
                         <x-ui.input name="subject" value="{{ old('subject') }}" />

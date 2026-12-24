@@ -55,7 +55,7 @@
             </div>
             <x-ui.live-clock :now="$g['carbon'] ?? null" second="text-gold dark:text-brand-ink" class="shrink-0 size-16 min-[400px]:size-20 sm:size-24 lg:size-[4.5rem] xl:size-24" />
         </div>
-        <p data-enter style="--i: 2" class="mt-3 text-sm sm:text-base opacity-95">{{ $bangla }} <span class="opacity-60 mx-1">·</span> {{ $gregorian }}</p>
+        <p data-enter style="--i: 2" class="mt-3 text-sm sm:text-base opacity-95">{{ $bangla }} <span class="mx-1" aria-hidden="true">·</span> {{ $gregorian }}</p>
 
         @if ($prayer)
             <div data-enter style="--i: 3" class="mt-5 pt-4 border-t border-white/20 dark:border-brand-ink/20">

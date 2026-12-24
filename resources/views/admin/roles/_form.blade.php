@@ -15,7 +15,7 @@
 </div>
 
 <div class="mt-6">
-    <h3 class="font-bold text-ink mb-3">{{ __('roles.permissions_heading') }}</h3>
+    <h2 class="font-bold text-ink mb-3">{{ __('roles.permissions_heading') }}</h2>
     <div class="space-y-4">
         @foreach ($permissionGroups as $group => $perms)
             @php $groupIds = $perms->pluck('id')->all(); @endphp

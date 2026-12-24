@@ -62,7 +62,7 @@
             {{-- Summary --}}
             @if (! empty($lesson->summary))
                 <x-ui.card>
-                    <h3 class="font-bold text-ink mb-3">{{ __('lessons.page_summary') }}</h3>
+                    <h2 class="font-bold text-ink mb-3">{{ __('lessons.page_summary') }}</h2>
                     <ul class="space-y-2">
                         @foreach ($lesson->summary as $point)
                             <li class="flex items-start gap-2 text-sm text-ink"><x-ui.icon name="check" class="w-4 h-4 text-brand mt-0.5 shrink-0" />{{ $point }}</li>
@@ -76,14 +76,14 @@
             {{-- Syllabus --}}
             @if ($lesson->syllabus)
                 <x-ui.card>
-                    <h3 class="font-bold text-ink mb-2 flex items-center gap-2"><x-ui.icon name="book" class="w-4 h-4 text-brand" /> {{ __('lessons.page_next_prep') }}</h3>
+                    <h2 class="font-bold text-ink mb-2 flex items-center gap-2"><x-ui.icon name="book" class="w-4 h-4 text-brand" /> {{ __('lessons.page_next_prep') }}</h2>
                     <p class="text-sm text-muted leading-relaxed">{{ $lesson->syllabus }}</p>
                 </x-ui.card>
             @endif
 
             {{-- Resources --}}
             <x-ui.card>
-                <h3 class="font-bold text-ink mb-3">{{ __('lessons.page_resources') }}</h3>
+                <h2 class="font-bold text-ink mb-3">{{ __('lessons.page_resources') }}</h2>
                 @forelse ($lesson->resources as $res)
                     @if ($res->url)
                         <a href="{{ $res->url }}" target="_blank" rel="noopener"

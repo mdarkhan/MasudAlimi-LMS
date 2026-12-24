@@ -208,16 +208,18 @@
             </x-ui.alert>
         @endif
 
-        @foreach ($resumableAttempts as $attempt)
+        @if ($resumableAttempts->isNotEmpty())
             <x-ui.alert type="warning" :title="__('dashboard.resume_heading')">
-                <div class="flex flex-wrap items-center justify-between gap-3">
+                @foreach ($resumableAttempts as $attempt)
+                <div class="mt-1.5 flex flex-wrap items-center justify-between gap-3">
                     <span>{{ $attempt->isOfficial() ? __('dashboard.resume_official') : __('dashboard.resume_practice') }} — {{ $attempt->quiz->title }}</span>
                     <x-ui.button :href="$attempt->isOfficial() ? route('student.attempts.show', $attempt) : route('student.practice.show', $attempt)" size="sm">
                         {{ __('dashboard.resume_button') }}
                     </x-ui.button>
                 </div>
+                @endforeach
             </x-ui.alert>
-        @endforeach
+        @endif
 
         @foreach ($unseenResults as $attempt)
             <x-ui.alert type="success" :title="__('dashboard.new_result_heading')">

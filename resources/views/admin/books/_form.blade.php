@@ -38,7 +38,7 @@
         {{-- Purchase links --}}
         <x-ui.card x-data="{ rows: {{ Illuminate\Support\Js::from($linkRows) }} }">
             <div class="flex items-center justify-between mb-4">
-                <h3 class="font-bold text-ink">{{ __('books.purchase_links_heading') }}</h3>
+                <h2 class="font-bold text-ink">{{ __('books.purchase_links_heading') }}</h2>
                 <button type="button" @click="rows.push({ website_name: '', url: '' })" class="tap text-sm font-semibold text-brand hover:underline">{{ __('books.add') }}</button>
             </div>
             <div class="space-y-3">
@@ -59,7 +59,7 @@
     {{-- Sidebar meta --}}
     <div class="space-y-5">
         <x-ui.card>
-            <h3 class="font-bold text-ink mb-4">{{ __('books.cover') }}</h3>
+            <h2 class="font-bold text-ink mb-4">{{ __('books.cover') }}</h2>
             <div class="space-y-3">
                 @if (isset($book) && $book->coverUrl())
                     <div>

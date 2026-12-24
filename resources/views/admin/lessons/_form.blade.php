@@ -38,7 +38,7 @@
 
         @if ($liveOn)
             <x-ui.card>
-                <h3 class="font-bold text-ink mb-3">{{ __('live.type') }}</h3>
+                <h2 class="font-bold text-ink mb-3">{{ __('live.type') }}</h2>
                 <input type="hidden" name="class_type" value="{{ $classType }}" :value="type">
                 <div class="segmented flex w-full">
                     @foreach (['recorded', 'live'] as $t)
@@ -56,7 +56,7 @@
         {{-- Resources --}}
         <x-ui.card x-data="{ rows: {{ Illuminate\Support\Js::from($resourceRows) }} }">
             <div class="flex items-center justify-between mb-4">
-                <h3 class="font-bold text-ink">{{ __('lessons.resources_heading') }}</h3>
+                <h2 class="font-bold text-ink">{{ __('lessons.resources_heading') }}</h2>
                 <button type="button" @click="rows.push({ label: '', url: '', kind: 'link' })" class="tap text-sm font-semibold text-brand hover:underline">{{ __('lessons.add') }}</button>
             </div>
             <div class="space-y-3">
@@ -85,7 +85,7 @@
     {{-- Sidebar meta --}}
     <div class="space-y-5">
         <x-ui.card>
-            <h3 class="font-bold text-ink mb-4">{{ __('lessons.info') }}</h3>
+            <h2 class="font-bold text-ink mb-4">{{ __('lessons.info') }}</h2>
             <div class="space-y-4">
                 <div x-show="type === 'recorded'" @if ($classType === 'live') x-cloak @endif class="space-y-4">
                 <x-ui.field :label="__('lessons.date')" name="held_on" :hint="__('lessons.date_hint')">

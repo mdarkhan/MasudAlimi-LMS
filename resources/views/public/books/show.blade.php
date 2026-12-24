@@ -59,7 +59,7 @@
             <h2 class="font-bold text-ink mb-1">{{ __('public.book_preview_heading') }}</h2>
             <p class="text-xs text-muted mb-4">{{ __('public.book_preview_note') }}</p>
 
-            <div class="max-h-[70vh] overflow-y-auto rounded-2xl border border-line bg-ink/[0.03] p-4 sm:p-6 space-y-4"
+            <div tabindex="0" role="region" aria-label="{{ __('public.book_preview_heading') }}" class="max-h-[70vh] overflow-y-auto rounded-2xl border border-line bg-ink/[0.03] p-4 sm:p-6 space-y-4"
                  @scroll="if (! notified && $el.scrollTop + $el.clientHeight >= $el.scrollHeight - 24) { notified = true; $dispatch('open-modal', 'buy-book') }">
                 @for ($page = 1; $page <= $previewPageCount; $page++)
                     <div class="aspect-[3/4] rounded-xl bg-card border border-line shadow-sm p-6 sm:p-8 flex flex-col">

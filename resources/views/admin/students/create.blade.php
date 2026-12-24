@@ -7,19 +7,19 @@
                     <x-ui.input name="roll" :value="old('roll')" :placeholder="__('students.roll_placeholder')" autofocus />
                 </x-ui.field>
                 <x-ui.field :label="__('students.name')" name="name" required>
-                    <x-ui.input name="name" :value="old('name')" />
+                    <x-ui.input name="name" autocomplete="off" :value="old('name')" />
                 </x-ui.field>
                 <x-ui.field :label="__('students.name_en')" name="name_en">
-                    <x-ui.input name="name_en" :value="old('name_en')" lang="en" placeholder="Md Abdullah" />
+                    <x-ui.input name="name_en" autocomplete="off" :value="old('name_en')" lang="en" placeholder="Md Abdullah" />
                 </x-ui.field>
                 <x-ui.field :label="__('students.guardian_name')" name="guardian_name" required>
-                    <x-ui.input name="guardian_name" :value="old('guardian_name')" required />
+                    <x-ui.input name="guardian_name" autocomplete="off" :value="old('guardian_name')" required />
                 </x-ui.field>
                 <x-ui.field :label="__('students.guardian_name_en')" name="guardian_name_en">
-                    <x-ui.input name="guardian_name_en" :value="old('guardian_name_en')" lang="en" />
+                    <x-ui.input name="guardian_name_en" autocomplete="off" :value="old('guardian_name_en')" lang="en" />
                 </x-ui.field>
                 <x-ui.field :label="__('students.phone')" name="phone" :hint="__('ui.optional')">
-                    <x-ui.input name="phone" :value="old('phone')" inputmode="tel" />
+                    <x-ui.input name="phone" autocomplete="off" :value="old('phone')" inputmode="tel" />
                 </x-ui.field>
                 <x-ui.field :label="__('registration.gender')" name="gender">
                     <x-ui.select name="gender">
@@ -28,7 +28,7 @@
                     </x-ui.select>
                 </x-ui.field>
                 <x-ui.field :label="__('students.email_optional')" name="email" class="sm:col-span-2">
-                    <x-ui.input name="email" type="email" :value="old('email')" />
+                    <x-ui.input name="email" autocomplete="off" type="email" :value="old('email')" />
                 </x-ui.field>
             </div>
 

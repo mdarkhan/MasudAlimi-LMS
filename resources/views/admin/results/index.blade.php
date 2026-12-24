@@ -34,7 +34,7 @@
     </div>
 
     {{-- Filters (official attempts only — practice is not retained) --}}
-    <form method="GET" action="{{ route('admin.results.index') }}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 mb-5">
+    <form method="GET" action="{{ route('admin.results.index') }}" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 mb-5">
         <x-ui.select name="quiz_id" aria-label="{{ __('results_admin.filter_quiz') }}">
             <option value="">{{ __('results_admin.filter_quiz') }}: {{ __('results_admin.all') }}</option>
             @foreach ($quizzes as $q)
@@ -47,7 +47,7 @@
             @endforeach
         </x-ui.select>
         <x-ui.input name="q" value="{{ $filters['q'] }}" placeholder="{{ __('results_admin.search_placeholder') }}" aria-label="{{ __('results_admin.search_placeholder') }}" />
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
             <x-ui.button type="submit" variant="secondary" class="flex-1">{{ __('results_admin.apply') }}</x-ui.button>
             <x-ui.button :href="route('admin.results.export', request()->query())" variant="ghost">
                 <x-ui.icon name="download" class="w-4 h-4" /> {{ __('results_admin.export_csv') }}
@@ -95,7 +95,7 @@
             @endforeach
         </div>
 
-        <div class="hidden sm:block overflow-x-auto rounded-2xl border border-line">
+        <div class="hidden sm:block relative overflow-x-auto rounded-2xl border border-line">
             <table class="w-full text-sm">
                 <thead class="bg-surface-raised text-muted">
                     <tr>

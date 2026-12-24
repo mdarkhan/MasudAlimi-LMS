@@ -42,7 +42,7 @@
                             </form>
                         </div>
                     </div>
-                    <h3 class="font-bold text-ink">{{ $notice->title ?: \Illuminate\Support\Str::limit($notice->body, 90) }}</h3>
+                    <h2 class="font-bold text-ink">{{ $notice->title ?: \Illuminate\Support\Str::limit($notice->body, 90) }}</h2>
                     <div class="mt-1.5 flex flex-wrap gap-1.5">
                         <x-ui.badge color="neutral">{{ __('notices.tone_'.$notice->tone) }}</x-ui.badge>
                         @if ($notice->show_card)<x-ui.badge color="brand">{{ __('notices.shows_card') }}</x-ui.badge>@endif

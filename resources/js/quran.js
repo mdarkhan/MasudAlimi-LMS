@@ -250,7 +250,7 @@ export function quranReader(cfg) {
         bnNum,
         arNum,
         surahs: [],
-        surah: null,
+        surah: SURAHS[cfg.surah - 1] ?? null,   // bundled names, so the heading does not move when the text arrives
         ayahs: [],
         loading: true,
         failed: false,

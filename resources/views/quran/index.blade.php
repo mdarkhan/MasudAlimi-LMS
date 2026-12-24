@@ -51,8 +51,8 @@
 
             <div class="flex items-center justify-between gap-3 mb-4">
                 <div class="segmented" role="tablist">
-                    <button type="button" role="tab" class="segmented-item px-4! text-sm!" :aria-current="tab === 'surah'" @click="tab = 'surah'">{{ __('quran.tab_surah') }}</button>
-                    <button type="button" role="tab" class="segmented-item px-4! text-sm!" :aria-current="tab === 'juz'" @click="tab = 'juz'">{{ __('quran.tab_juz') }}</button>
+                    <button type="button" role="tab" class="segmented-item px-4! text-sm!" :aria-current="tab === 'surah'" :aria-selected="tab === 'surah'" @click="tab = 'surah'">{{ __('quran.tab_surah') }}</button>
+                    <button type="button" role="tab" class="segmented-item px-4! text-sm!" :aria-current="tab === 'juz'" :aria-selected="tab === 'juz'" @click="tab = 'juz'">{{ __('quran.tab_juz') }}</button>
                 </div>
             </div>
 

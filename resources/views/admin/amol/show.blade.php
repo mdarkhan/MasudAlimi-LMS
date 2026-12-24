@@ -16,7 +16,7 @@
 
     <x-ui.card>
         <div class="flex items-center gap-3 mb-4">
-            <h3 class="font-bold text-ink whitespace-nowrap">{{ date_label($date) }}</h3>
+            <h2 class="font-bold text-ink whitespace-nowrap">{{ date_label($date) }}</h2>
             <span class="flex-1 min-w-0 text-center text-sm font-semibold text-muted tabular-nums">
                 {{ __('amol.progress', ['done' => bn($checklist->where('is_done', true)->count()), 'total' => bn($checklist->count())]) }}
             </span>
@@ -41,7 +41,7 @@
     {{-- With a saved comment the card READS like a comment (text, who/when, Edit/Delete); the editor
          opens only on "Edit" — or straight away when there is nothing yet or the save failed validation. --}}
     <x-ui.card class="mt-5" x-data="{ editing: {{ $hasNote && ! $errors->has('note') ? 'false' : 'true' }} }">
-        <h3 class="font-bold text-ink mb-3">{{ __('amol.note_heading') }}</h3>
+        <h2 class="font-bold text-ink mb-3">{{ __('amol.note_heading') }}</h2>
 
         @if ($hasNote)
             <div x-show="!editing" x-cloak>

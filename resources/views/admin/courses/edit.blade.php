@@ -24,8 +24,8 @@
                 <p class="text-sm font-semibold text-ink">{{ __('courses.topper_rewards') }}</p>
                 <p class="text-xs text-muted">{{ __('courses.topper_rewards_hint') }}</p>
                 <template x-for="(row, i) in rows" :key="i">
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs text-muted w-14">{{ __('courses.position') }}</span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs text-muted w-14 max-sm:w-full">{{ __('courses.position') }}</span>
                         <input type="number" min="1" :name="'topper_rewards['+i+'][position]'" x-model="row.position" aria-label="{{ __('courses.position') }}"
                                class="w-20 rounded-lg border border-line bg-surface-raised px-2 py-1.5 text-base sm:text-sm text-ink outline-none focus:border-brand">
                         <span class="text-muted">→</span>
@@ -60,7 +60,7 @@
 
     {{-- Award the configured topper rewards to the current course toppers. --}}
     <x-ui.card class="max-w-2xl mt-5">
-        <h3 class="font-bold text-ink mb-1">{{ __('courses.award_toppers') }}</h3>
+        <h2 class="font-bold text-ink mb-1">{{ __('courses.award_toppers') }}</h2>
         <p class="text-xs text-muted mb-3">{{ __('courses.award_toppers_hint') }}</p>
         <form method="POST" action="{{ route('admin.courses.award-toppers', $course) }}"
               data-confirm="{{ __('courses.award_confirm') }}">

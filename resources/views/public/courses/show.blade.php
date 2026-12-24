@@ -19,7 +19,7 @@
         <x-course.cover :course="$course" eager backdrop :blur="$intro !== '' || $course->requiresEnrollment()" class="-z-10" />
         <div class="max-w-5xl mx-auto px-4 sm:px-6 pt-8 pb-12 sm:pt-12 sm:pb-16">
             <a href="{{ route('home') }}#courses"
-               class="group inline-flex items-center gap-2 rounded-full bg-white/15 ring-1 ring-white/25 backdrop-blur-sm py-1.5 pl-2 pr-4 text-sm font-semibold text-white hover:bg-white/25 transition-colors">
+               class="group inline-flex items-center gap-2 rounded-full bg-black/35 ring-1 ring-white/25 backdrop-blur-sm py-1.5 pl-2 pr-4 text-sm font-semibold text-white hover:bg-black/50 transition-colors">
                 <x-ui.icon name="chevron" class="w-5 h-5 rotate-180 transition-transform group-hover:-translate-x-0.5" /> {{ __('public.course_back') }}
             </a>
             <div class="mt-10 sm:mt-14 flex items-end gap-4">

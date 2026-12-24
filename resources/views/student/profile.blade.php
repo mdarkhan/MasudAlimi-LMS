@@ -102,7 +102,7 @@
                         <span>{{ __('profile.notify_by_email') }}<span class="block text-xs text-muted">{{ __('profile.notify_by_email_hint') }}</span></span>
                     </label>
                     <x-ui.field :label="__('profile.phone')" name="phone">
-                        <x-ui.input name="phone" type="text" :value="old('phone', $user->phone)" placeholder="01XXXXXXXXX" />
+                        <x-ui.input name="phone" type="tel" inputmode="tel" autocomplete="tel" :value="old('phone', $user->phone)" placeholder="01XXXXXXXXX" />
                     </x-ui.field>
                     <div class="flex justify-end"><x-ui.button type="submit">{{ __('ui.save') }}</x-ui.button></div>
                 </form>

@@ -16,7 +16,7 @@
         <x-course.cover :course="$course" eager backdrop blur class="-z-10" />
         <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
             <a href="{{ route('courses.show', $course) }}"
-               class="group inline-flex items-center gap-2 rounded-full bg-white/15 ring-1 ring-white/25 backdrop-blur-sm py-1.5 pl-2 pr-4 text-sm font-semibold text-white hover:bg-white/25 transition-colors">
+               class="group inline-flex items-center gap-2 rounded-full bg-black/35 ring-1 ring-white/25 backdrop-blur-sm py-1.5 pl-2 pr-4 text-sm font-semibold text-white hover:bg-black/50 transition-colors">
                 <x-ui.icon name="chevron" class="w-5 h-5 rotate-180 transition-transform group-hover:-translate-x-0.5" /> {{ __('registration.back_to_course') }}
             </a>
             <p class="mt-5 text-sm font-bold text-emerald-200">{{ __('registration.kicker') }}</p>
@@ -219,7 +219,7 @@
 
                             <div class="mt-3 max-w-md">
                                 <x-ui.field :label="__('registration.phone')" name="phone" :required="true" :hint="__('registration.phone_hint')">
-                                    <x-ui.input name="phone" type="tel" inputmode="tel" dir="ltr" maxlength="30" required :value="old('phone', $user->phone)" placeholder="01XXXXXXXXX" />
+                                    <x-ui.input name="phone" type="tel" autocomplete="tel" inputmode="tel" dir="ltr" maxlength="30" required :value="old('phone', $user->phone)" placeholder="01XXXXXXXXX" />
                                 </x-ui.field>
                             </div>
                         </x-ui.card>

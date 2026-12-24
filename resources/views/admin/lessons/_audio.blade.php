@@ -25,7 +25,7 @@
 
 <x-ui.card>
     <div x-data="{ provider: @js($provider) }">
-        <h3 class="font-bold text-ink mb-1 flex items-center gap-2"><x-ui.icon name="volume" class="w-4 h-4 text-brand" /> {{ __('lessons.audio') }}</h3>
+        <h2 class="font-bold text-ink mb-1 flex items-center gap-2"><x-ui.icon name="volume" class="w-4 h-4 text-brand" /> {{ __('lessons.audio') }}</h2>
         <p class="text-xs text-muted mb-4">{{ __('media.form_hint') }}</p>
 
         <input type="hidden" name="media_provider" :value="provider">

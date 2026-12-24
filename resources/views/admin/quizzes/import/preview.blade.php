@@ -38,7 +38,7 @@
         <input type="hidden" name="sheet" value="{{ $sheet }}">
 
         <x-ui.card class="mb-6">
-            <h3 class="font-bold text-ink mb-4">{{ __('quizzes.quiz_info') }}</h3>
+            <h2 class="font-bold text-ink mb-4">{{ __('quizzes.quiz_info') }}</h2>
             <div class="grid sm:grid-cols-2 gap-4">
                 <x-ui.field :label="__('quizzes.title')" name="title" required class="sm:col-span-2">
                     <x-ui.input name="title" :value="old('title', $config['title'])" />

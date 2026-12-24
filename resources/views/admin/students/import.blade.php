@@ -16,7 +16,7 @@
         </x-ui.card>
 
         <x-ui.card>
-            <h3 class="font-bold text-ink mb-3">{{ __('students.columns_heading') }}</h3>
+            <h2 class="font-bold text-ink mb-3">{{ __('students.columns_heading') }}</h2>
             <ul class="text-sm text-muted space-y-2">
                 <li class="flex items-center gap-2"><x-ui.icon name="check" class="w-4 h-4 text-brand" /> {{ __('students.col_roll_required') }}</li>
                 <li class="flex items-center gap-2"><x-ui.icon name="check" class="w-4 h-4 text-brand" /> {{ __('students.col_name_required') }}</li>

@@ -9,12 +9,10 @@
     {{-- Hero: full-bleed, so it reads as the page's visual anchor rather than another
          bordered card in a column of identical bordered cards. --}}
     <section class="relative isolate overflow-hidden border-b border-line">
-        {{-- Soft "aurora" ground: a vertical wash, three large blurred light pools (mint top-left, green right,
+        {{-- Soft "aurora" ground: a vertical wash, three soft light pools (.hero-aurora: mint top-left, green right,
              a warm gold glow low in the middle) and the girih pattern across the top that fades out — calm behind the text, never busy. All colours are theme tokens. --}}
         <div class="absolute inset-0 -z-10 bg-gradient-to-b from-surface via-brand-tint/60 to-surface" aria-hidden="true"></div>
-        <div class="absolute -z-10 -top-40 -left-32 size-[480px] rounded-full bg-brand/15 blur-3xl" aria-hidden="true"></div>
-        <div class="absolute -z-10 top-1/4 -right-40 size-[520px] rounded-full bg-brand-tint blur-3xl dark:bg-brand/10" aria-hidden="true"></div>
-        <div class="absolute -z-10 -bottom-32 left-1/3 size-[420px] rounded-full bg-gold/15 blur-3xl dark:bg-gold/10" aria-hidden="true"></div>
+        <div class="hero-aurora absolute inset-0 -z-10" aria-hidden="true"></div>
         {{-- Girih pattern (owner 2026-12-09, owner-supplied art): the raised star lattice across the top, fading out
              downward. Multiply keeps only its soft shadows on the tinted ground; dark mode inverts it into faint light lines. --}}
         <div class="hero-girih absolute inset-x-0 top-0 -z-10" style="background-image: url('{{ asset('images/home/girih-pattern.webp') }}')" aria-hidden="true"></div>
@@ -31,7 +29,7 @@
                             <svg class="absolute -bottom-1.5 left-0 w-full text-brand/40" viewBox="0 0 200 8" fill="none" aria-hidden="true"><path d="M1 5.5C40 2 160 2 199 5.5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
                         </span>
                     </h1>
-                    <p class="mt-5 text-base sm:text-lg text-muted max-w-xl leading-relaxed">{{ $hero['subtitle'] }}</p>
+                    <p class="mt-5 text-base sm:text-lg text-ink/80 max-w-xl leading-relaxed">{{ $hero['subtitle'] }}</p>
 
                     <form method="GET" action="{{ route('search.index') }}" class="mt-7 max-w-lg">
                         <div class="relative flex items-center">

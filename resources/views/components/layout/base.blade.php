@@ -122,6 +122,9 @@
          self-hosted font emitted via laravel-vite-plugin's fonts feature, so there is
          no separate Vite::fonts() call needed here — plain @vite() is enough. --}}
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    {{-- The browser decodes the inlined font only when text first needs it, so the first paint was laid out with another
+         font and then jumped. Asking for it here, before the body is read, has it ready in time. --}}
+    <script>try { document.fonts.load('1em kalpurush', 'ক'); } catch (e) {}</script>
     @stack('head')
 
     {{-- The [data-reveal] scroll-reveal (app.css/app.js) starts sections hidden and

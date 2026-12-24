@@ -8,7 +8,7 @@
     $me = auth()->user();
 @endphp
 <x-layout.admin :title="__('nav.quizzes')" :heading="__('quizzes.admin_heading')">
-    <div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-6">
+    <div class="flex flex-col xl:flex-row xl:items-center gap-3 mb-6">
         <form method="GET" class="flex-1 flex flex-col sm:flex-row gap-3">
             <div class="relative flex-1">
                 <x-ui.icon name="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
@@ -28,7 +28,7 @@
                 @endforeach
             </x-ui.select>
         </form>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
             @if ($me->hasPermission('quizzes.import'))
                 <x-ui.button :href="route('admin.quizzes.import.form')" variant="secondary"><x-ui.icon name="import" class="w-4 h-4" /> {{ __('dashboard.import') }}</x-ui.button>
             @endif

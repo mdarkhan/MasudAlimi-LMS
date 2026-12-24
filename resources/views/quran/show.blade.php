@@ -94,10 +94,10 @@
         <aside class="quran-list" :class="listOpen && 'is-open'" aria-label="{{ __('quran.surah_list') }}">
             <div class="flex items-center gap-2 p-3 pb-2">
                 <div class="segmented flex-1" role="tablist" aria-label="{{ __('quran.surah_list') }}">
-                    <button type="button" role="tab" class="segmented-item flex-1" :aria-current="listTab === 'surah'" @click="listTab = 'surah'">{{ __('quran.tab_surah') }}</button>
-                    <button type="button" role="tab" class="segmented-item flex-1" :aria-current="listTab === 'verse'" @click="listTab = 'verse'; pickSurah = n; $nextTick(() => scrollListToCurrent())">{{ __('quran.tab_verse') }}</button>
-                    <button type="button" role="tab" class="segmented-item flex-1" :aria-current="listTab === 'juz'" @click="listTab = 'juz'; $nextTick(() => scrollListToCurrent())">{{ __('quran.tab_juz') }}</button>
-                    <button type="button" role="tab" class="segmented-item flex-1" :aria-current="listTab === 'page'" @click="listTab = 'page'; $nextTick(() => scrollListToCurrent())">{{ __('quran.tab_page') }}</button>
+                    <button type="button" role="tab" class="segmented-item flex-1" :aria-current="listTab === 'surah'" :aria-selected="listTab === 'surah'" @click="listTab = 'surah'">{{ __('quran.tab_surah') }}</button>
+                    <button type="button" role="tab" class="segmented-item flex-1" :aria-current="listTab === 'verse'" :aria-selected="listTab === 'verse'" @click="listTab = 'verse'; pickSurah = n; $nextTick(() => scrollListToCurrent())">{{ __('quran.tab_verse') }}</button>
+                    <button type="button" role="tab" class="segmented-item flex-1" :aria-current="listTab === 'juz'" :aria-selected="listTab === 'juz'" @click="listTab = 'juz'; $nextTick(() => scrollListToCurrent())">{{ __('quran.tab_juz') }}</button>
+                    <button type="button" role="tab" class="segmented-item flex-1" :aria-current="listTab === 'page'" :aria-selected="listTab === 'page'" @click="listTab = 'page'; $nextTick(() => scrollListToCurrent())">{{ __('quran.tab_page') }}</button>
                 </div>
                 <button type="button" @click="listOpen = false" class="lg:hidden press grid place-items-center size-9 rounded-full hover:bg-ink/5" aria-label="{{ __('quran.close') }}"><x-ui.icon name="close" class="w-5 h-5" /></button>
             </div>
@@ -123,7 +123,7 @@
                        :class="s.n === n ? 'bg-brand-tint text-brand font-bold' : 'text-ink hover:bg-ink/5'">
                         <span class="w-7 text-center text-xs tabular-nums" :class="s.n === n ? '' : 'text-muted'" x-text="bnNum(s.n)"></span>
                         <span class="flex-1 min-w-0 truncate" x-text="surahName(s)"></span>
-                        <span class="quran-ar text-base leading-none opacity-80" lang="ar" dir="rtl" x-text="s.ar.replace('سُورَةُ ', '')"></span>
+                        <span class="quran-ar text-base leading-none" lang="ar" dir="rtl" x-text="s.ar.replace('سُورَةُ ', '')"></span>
                     </a>
                 </template>
                 <template x-if="surahs.length === 0">
@@ -187,11 +187,11 @@
             <header class="quran-head">
                 <div class="quran-hero-pattern absolute inset-0 opacity-50" aria-hidden="true"></div>
                 <div class="relative">
-                    <p class="quran-ar quran-gold text-4xl sm:text-5xl text-brand leading-[1.9] pb-3" lang="ar" dir="rtl" x-text="surah ? surah.ar : ''">&nbsp;</p>
+                    <p class="quran-ar quran-gold text-4xl sm:text-5xl text-brand leading-[1.9] pb-3" lang="ar" dir="rtl" x-text="surah ? surah.ar : '\u00a0'">&nbsp;</p>
                     <h1 class="text-xl sm:text-2xl font-black text-ink">
                         {{ __('quran.surah_n', ['n' => app()->getLocale() === 'en' ? '' : $bnName]) }}<span x-show="@js(app()->getLocale() === 'en')" x-text="surah?.en"></span>
                     </h1>
-                    <p class="mt-1 text-sm text-muted flex flex-wrap items-center justify-center gap-x-1.5" x-show="surah" x-cloak>
+                    <p class="mt-1 text-sm text-muted flex flex-wrap items-center justify-center gap-x-1.5 min-h-5 invisible" :class="{ invisible: ! surah }">
                         <span x-text="surahMeaning(surah)"></span>·
                         <svg class="size-4" aria-hidden="true"><use :href="surah?.type === 'Meccan' ? '#ic-kaaba' : '#ic-madina'"/></svg>
                         <span x-text="surah?.type === 'Meccan' ? @js(__('quran.meccan')) : @js(__('quran.medinan'))"></span> ·

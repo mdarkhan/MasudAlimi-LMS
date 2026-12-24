@@ -44,7 +44,7 @@
         </x-ui.card>
 
         <x-ui.card>
-            <h3 class="font-bold text-ink mb-4">{{ __('quizzes.schedule_heading') }}</h3>
+            <h2 class="font-bold text-ink mb-4">{{ __('quizzes.schedule_heading') }}</h2>
             <div class="grid sm:grid-cols-2 gap-4">
                 <x-ui.field :label="__('quizzes.starts_at')" name="starts_at">
                     <x-ui.input type="datetime-local" name="starts_at" :value="old('starts_at', $dt($quiz->starts_at ?? null))" />
@@ -71,7 +71,7 @@
 
     <div class="space-y-5">
         <x-ui.card>
-            <h3 class="font-bold text-ink mb-4">{{ __('quizzes.settings_heading') }}</h3>
+            <h2 class="font-bold text-ink mb-4">{{ __('quizzes.settings_heading') }}</h2>
             <div class="space-y-4">
                 <x-ui.field :label="__('quizzes.status')" name="status">
                     <x-ui.select name="status">

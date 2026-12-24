@@ -16,7 +16,7 @@
         </x-ui.card>
 
         <x-ui.card>
-            <h3 class="font-bold text-ink mb-3">{{ __('quizzes.easy_method') }}</h3>
+            <h2 class="font-bold text-ink mb-3">{{ __('quizzes.easy_method') }}</h2>
             <ol class="text-sm text-muted space-y-2 list-decimal list-inside">
                 <li>{{ __('quizzes.easy_step_1') }}</li>
                 <li>File → Download → <span class="font-medium text-ink">Microsoft Excel (.xlsx)</span></li>

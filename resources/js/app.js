@@ -1,4 +1,5 @@
 import Alpine from 'alpinejs';
+import './a11y';
 import './track';
 import './audio';
 import './bulk-lessons';
@@ -247,7 +248,7 @@ try {
             const mark = other.querySelector('[data-sort-mark]');
             if (mark) {
                 mark.textContent = active ? (dir === 'asc' ? '▲' : '▼') : '↕';
-                mark.className = active ? 'text-brand text-xs leading-none' : 'text-muted/30 text-xs leading-none';
+                mark.className = active ? 'text-brand text-xs leading-none' : 'text-muted text-xs leading-none';
             }
         });
         table.classList.add('is-sorted');
@@ -261,7 +262,7 @@ try {
                 button.type = 'button';
                 button.className = 'inline-flex items-center gap-1 hover:text-ink transition-colors font-inherit';
                 button.title = th.closest('[data-sort-hint]')?.dataset.sortHint ?? '';
-                button.innerHTML = th.innerHTML + ' <span data-sort-mark class="text-muted/30 text-xs leading-none">↕</span>';
+                button.innerHTML = th.innerHTML + ' <span data-sort-mark class="text-muted text-xs leading-none">↕</span>';
                 th.innerHTML = '';
                 th.appendChild(button);
                 th.setAttribute('aria-sort', 'none');

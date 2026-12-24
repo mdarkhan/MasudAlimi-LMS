@@ -22,7 +22,7 @@
                     </div>
                     <div class="grid sm:grid-cols-2 gap-4">
                         <x-ui.field :label="__('mail_settings.from_address')" name="mail_from_address">
-                            <x-ui.input name="mail_from_address" type="email" :value="$v('mail_from_address')" placeholder="hello@masudalimi.com" />
+                            <x-ui.input name="mail_from_address" type="email" autocomplete="off" :value="$v('mail_from_address')" placeholder="hello@masudalimi.com" />
                         </x-ui.field>
                         <x-ui.field :label="__('mail_settings.from_name')" name="mail_from_name">
                             <x-ui.input name="mail_from_name" :value="$v('mail_from_name')" />
@@ -89,7 +89,7 @@
                 </div>
                 <div class="flex flex-col sm:flex-row gap-3 sm:items-end">
                     <x-ui.field :label="__('mail_settings.test_to')" name="to" class="flex-1">
-                        <x-ui.input name="to" type="email" :value="old('to', auth()->user()->email)" />
+                        <x-ui.input name="to" type="email" autocomplete="email" :value="old('to', auth()->user()->email)" />
                     </x-ui.field>
                     <x-ui.button type="submit" variant="secondary"><x-ui.icon name="send" class="w-4 h-4" /> {{ __('mail_settings.test_send') }}</x-ui.button>
                 </div>

@@ -156,4 +156,49 @@ class DesignReviewFixesTest extends TestCase
         $this->assertStringNotContainsString('রিসোর্স', file_get_contents(resource_path('views/student/courses/show.blade.php')));
         $this->assertSame(array_keys(require lang_path('bn/live.php')), array_keys(require lang_path('en/live.php')));
     }
+
+    /** Second review (2026-12-24): white text on the coloured tiles needs dark colours at both ends. */
+    public function test_the_coloured_tiles_are_dark_enough_for_white_text(): void
+    {
+        preg_match_all('/^\.qs-tile[^{]*\{ --a: (#[0-9a-f]{6}); --b: (#[0-9a-f]{6});/m', file_get_contents(resource_path('css/app.css')), $tiles, PREG_SET_ORDER);
+        $this->assertGreaterThanOrEqual(5, count($tiles));
+        $light = function (string $hex): float {
+            [$r, $g, $b] = array_map(function (string $part) {
+                $c = hexdec($part) / 255;
+
+                return $c <= 0.03928 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4;
+            }, str_split(substr($hex, 1), 2));
+
+            return 0.2126 * $r + 0.7152 * $g + 0.0722 * $b;
+        };
+        foreach ($tiles as [, $a, $b]) {
+            foreach ([$a, $b] as $colour) {
+                $this->assertGreaterThanOrEqual(4.5, 1.05 / ($light($colour) + 0.05), $colour);
+            }
+        }
+    }
+
+    public function test_pages_do_not_skip_a_heading_level(): void
+    {
+        $this->actingAs($this->makeSuperAdmin());
+        foreach (['admin.account.edit', 'admin.notices.index', 'admin.quizzes.create', 'admin.posts.create', 'admin.points.bulk.form', 'admin.lessons.create'] as $name) {
+            $html = $this->get(route($name))->assertOk()->getContent();
+            preg_match_all('/<h([1-6])[\s>]/', $html, $found);
+            $before = 0;
+            foreach ($found[1] as $level) {
+                $this->assertLessThanOrEqual($before + 1, (int) $level, $name.': '.implode(' ', $found[1]));
+                $before = (int) $level;
+            }
+        }
+    }
+
+    public function test_contact_forms_can_be_filled_in_by_the_browser(): void
+    {
+        foreach (['contact', 'ask-ustaz'] as $view) {
+            $blade = file_get_contents(resource_path("views/public/{$view}.blade.php"));
+            foreach (['name', 'email', 'tel'] as $kind) {
+                $this->assertStringContainsString('autocomplete="'.$kind.'"', $blade, $view);
+            }
+        }
+    }
 }
