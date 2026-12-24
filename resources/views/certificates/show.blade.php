@@ -45,6 +45,8 @@
         @media print {
             html, body { background: #fff !important; }
             .no-print { display: none !important; }
+            /* Some PDF viewers draw a shadow as a grey square; on paper the seal has a plain ring instead. */
+            .cert-seal { box-shadow: none; border: .35cqw solid rgb(255 255 255 / .35); background-origin: border-box; }
             .cert-page { padding: 0; min-height: auto; display: block; background: #fff; }
             .cert { width: 297mm; height: 210mm; aspect-ratio: auto; box-shadow: none; border-radius: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         }

@@ -105,4 +105,9 @@ return [
     'bulk_file_used' => 'এই অডিওটি অন্য কোর্সের একটি ক্লাসে যুক্ত আছে।',
     'bulk_session' => 'সেভ হয়নি। পাতাটি নতুন ট্যাবে খুলে লগইন আছে কি না দেখুন, তারপর আবার চেষ্টা করুন।',
     'kind_label' => 'রিসোর্সের ধরন',
+    // headings of the student's class page
+    'page_summary' => 'সারসংক্ষেপ',
+    'page_next_prep' => 'পরবর্তী প্রস্তুতি',
+    'page_resources' => 'রিসোর্স ও নোট',
+    'page_no_resources' => 'কোনো নোট যুক্ত করা হয়নি।',
 ];

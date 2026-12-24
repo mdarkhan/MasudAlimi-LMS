@@ -1,11 +1,15 @@
-{{-- State badge of a live class. $class --}}
+{{-- State badge of a live class. $class. While our own audio class is open it follows what the listener's player hears from the
+     server ("live-state", live.js), so it never says "waiting" beside "the ustaz is live now". --}}
 @php
-    $state = $class->stateAt();
-    $waiting = $state === \App\Models\LiveClass::OPEN && ! $class->isAudio() && ! $class->url;   // nothing to join yet
-    // Our own audio is live when the ustaz is on air; a link when its time has come.
-    $live = $state === \App\Models\LiveClass::OPEN && ! $waiting && ($class->isAudio() ? $class->onAir() : now()->gte($class->starts_at));
+    $phase = $class->phase();
+    $colors = ['upcoming' => 'info', 'open' => 'success', 'live' => 'danger', 'waiting' => 'warning', 'ustaz' => 'warning', 'ended' => 'neutral', 'cancelled' => 'warning'];
+    $follows = $class->isAudio() && $class->isOpen();
 @endphp
-<x-ui.badge :color="['upcoming' => 'info', 'open' => $waiting ? 'warning' : ($live ? 'danger' : 'success'), 'ended' => 'neutral', 'cancelled' => 'warning'][$state]">
-    @if ($live)<span class="size-1.5 rounded-full bg-current motion-safe:animate-pulse" aria-hidden="true"></span>@endif
-    {{ __('live.state_'.($waiting ? 'waiting' : ($live ? 'live' : $state))) }}
-</x-ui.badge>
+@if ($follows)<span class="inline-flex" x-data="{ phase: '{{ $phase }}' }" @live-state.window="if ($event.detail.id === {{ $class->id }}) phase = $event.detail.phase">@endif
+@foreach ($follows ? ['ustaz', 'live', 'ended'] : [$phase] as $p)
+    <x-ui.badge :color="$colors[$p]" :x-show="$follows ? 'phase === \''.$p.'\'' : null" :x-cloak="$follows && $p !== $phase">
+        @if ($p === 'live')<span class="size-1.5 rounded-full bg-current motion-safe:animate-pulse" aria-hidden="true"></span>@endif
+        {{ __('live.state_'.$p) }}
+    </x-ui.badge>
+@endforeach
+@if ($follows)</span>@endif

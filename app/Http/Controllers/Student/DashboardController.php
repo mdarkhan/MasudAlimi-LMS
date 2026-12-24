@@ -120,7 +120,7 @@ class DashboardController extends Controller
      * for a live class) → join a live class that is open → sit an exam that is open now → a live class within the
      * day → the next scheduled exam → carry on with lessons. Title/schedule only — never marks, questions or the answer key.
      *
-     * @return array{kind: string, title: string, href: string, cta: string, meta: ?string}|null
+     * @return array{kind: string, title: string, href: string, cta: string, meta: ?string, label?: string, icon?: string}|null
      */
     private function focus(?QuizAttempt $resume, ?\App\Models\LiveClass $live, ?array $exam, $continueLesson, $nextLesson): ?array
     {
@@ -140,7 +140,9 @@ class DashboardController extends Controller
                 'kind' => $joinable ? 'live_open' : 'live_upcoming',
                 'title' => $live->title,
                 'href' => route('student.live.show', $live),
-                'cta' => $joinable ? __('live.join') : __('live.details'),
+                'cta' => $live->actionLabel(),
+                'label' => __('nav.live_classes').' — '.__('live.state_'.$live->phase()),
+                'icon' => $live->isAudio() ? 'microphone' : 'video',
                 'meta' => dt_label($live->starts_at),
             ];
         }

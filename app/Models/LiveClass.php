@@ -157,6 +157,34 @@ class LiveClass extends Model
         return $this->isAudio() ? $this->onAir($now) : $this->url !== null;
     }
 
+    /**
+     * Where the class stands, as a lang/live.php state_* key, the same words everywhere: upcoming | open (may be joined, not
+     * begun) | live | waiting (no link yet) | ustaz (our own audio, the ustaz not on air) | ended | cancelled.
+     */
+    public function phase(?CarbonInterface $now = null): string
+    {
+        $now ??= now();
+        $state = $this->stateAt($now);
+
+        return match (true) {
+            $state !== self::OPEN => $state,
+            $this->isAudio() => $this->onAir($now) ? 'live' : 'ustaz',
+            $this->url === null => 'waiting',
+            default => $now->gte($this->starts_at) ? 'live' : self::OPEN,
+        };
+    }
+
+    /** The words on the button that leads to the class. */
+    public function actionLabel(?CarbonInterface $now = null): string
+    {
+        return __('live.'.match (true) {
+            ! $this->isOpen($now) || ! $this->canJoin($now) => 'details',
+            $this->isAudio() => 'listen',
+            $this->youtubeId() !== null => 'watch',
+            default => 'join',
+        });
+    }
+
     public function durationMinutes(): ?int
     {
         return $this->ends_at ? (int) round($this->starts_at->diffInMinutes($this->ends_at)) : null;
@@ -316,5 +344,11 @@ class LiveClass extends Model
     public function deliveries(): HasMany
     {
         return $this->hasMany(LiveClassDelivery::class);
+    }
+
+    /** @return HasMany<LiveClassEmail, $this> */
+    public function emails(): HasMany
+    {
+        return $this->hasMany(LiveClassEmail::class);
     }
 }

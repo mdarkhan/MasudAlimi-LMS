@@ -801,8 +801,10 @@ select optgroup {
 
 /* Bengali glyphs (Kalpurush, size-adjusted) overhang their box a little — the "আ" of আল-বাকারা, the "সু" of সুপার —
    and `truncate`'s overflow:hidden sliced that off. overflow:clip + a small clip margin keeps the ellipsis and the
-   layout exactly the same but lets the overhang show (owner report 2026-12-07). Unlayered on purpose. */
-.truncate { overflow: clip; overflow-clip-margin: 0.25em; }
+   layout exactly the same but lets the overhang show (owner report 2026-12-07). Unlayered on purpose.
+   min-width: with hidden a flex child may shrink below its text by itself, with clip it may not, and a long name then pushes
+   the page wider than a phone. */
+.truncate { overflow: clip; overflow-clip-margin: 0.25em; min-width: 0; }
 
 /* Press feedback, like a tap on iOS: controls dip slightly while pressed. */
 .press { transition: transform 0.15s cubic-bezier(0.3, 0.7, 0.4, 1.3); }

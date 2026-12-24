@@ -6,15 +6,10 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['live_class_id', 'user_id', 'soon_at', 'live_at', 'email_status'])]
+/** The bell reminders one student got about a live class. Emails are LiveClassEmail (email_status is no longer written). */
+#[Fillable(['live_class_id', 'user_id', 'soon_at', 'live_at'])]
 class LiveClassDelivery extends Model
 {
-    public const EMAIL_PENDING = 'pending';
-
-    public const EMAIL_SENT = 'sent';
-
-    public const EMAIL_FAILED = 'failed';
-
     protected function casts(): array
     {
         return ['soon_at' => 'datetime', 'live_at' => 'datetime'];

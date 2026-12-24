@@ -105,4 +105,9 @@ return [
     'bulk_file_used' => 'This recording is used by a class of another course.',
     'bulk_session' => 'Not saved. Open the site in a new tab to check that you are signed in, then try again.',
     'kind_label' => 'Resource type',
+    // headings of the student's class page
+    'page_summary' => 'Summary',
+    'page_next_prep' => 'To prepare for next time',
+    'page_resources' => 'Resources and notes',
+    'page_no_resources' => 'No notes have been added.',
 ];

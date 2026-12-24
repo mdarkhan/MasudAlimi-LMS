@@ -6,6 +6,7 @@
             <a href="{{ route('admin.live-classes.index', ['tab' => 'past']) }}" class="segmented-item" aria-current="{{ $past ? 'true' : 'false' }}">{{ __('live.tab_past') }}</a>
         </nav>
         <div class="flex flex-wrap gap-2">
+        <x-ui.button :href="route('admin.live-classes.reminders')" variant="secondary"><x-ui.icon name="mail" class="w-4 h-4" /> {{ __('live.mail_heading') }}</x-ui.button>
         @if (auth()->user()->hasRole(\App\Models\Role::SUPER_ADMIN))<x-ui.button :href="route('admin.audio-storage.index').'#live-audio'" variant="secondary"><x-ui.icon name="microphone" class="w-4 h-4" /> {{ __('live.setup_open') }}</x-ui.button>@endif
         <x-ui.button :href="route('admin.live-classes.create')"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('live.new') }}</x-ui.button>
         </div>
@@ -37,7 +38,7 @@
                     <td class="px-4 py-3 text-center hidden md:table-cell"><span class="block text-ink">{{ dt_label($class->starts_at) }}</span><span class="text-xs text-muted">{{ $class->durationLabel() }}</span></td>
                     <td @class(['px-4 py-3 text-center hidden lg:table-cell', 'text-muted' => $service, 'font-semibold text-danger' => ! $service])>{{ __('live.service_'.($service ?? 'none')) }}</td>
                     <td class="px-4 py-3 text-center hidden md:table-cell">@include('live._state')</td>
-                    <td class="px-4 py-3 hidden md:table-cell"><div class="flex flex-wrap items-center justify-end gap-1.5">@include('admin.live-classes._actions')</div></td>
+                    <td class="px-4 py-3 hidden md:table-cell"><div class="flex justify-end">@include('admin.live-classes._actions')</div></td>
                 </tr>
             @endforeach
         </x-ui.table>

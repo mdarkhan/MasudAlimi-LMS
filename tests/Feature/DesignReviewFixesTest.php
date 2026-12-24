@@ -133,4 +133,27 @@ class DesignReviewFixesTest extends TestCase
             });
         }
     }
+
+    public function test_the_class_page_has_one_trail_and_no_empty_facts(): void
+    {
+        $course = Course::factory()->create(['is_published' => true]);
+        $lessons = collect(range(1, 3))->map(fn (int $n) => Lesson::factory()->create(['course_id' => $course->id, 'is_published' => true, 'sort_order' => $n,
+            'date_label' => null, 'duration_label' => null]));
+
+        $this->actingAs($this->makeStudent())->get(route('student.courses.show', $lessons[1]->slug))->assertOk()
+            ->assertSee(route('student.courses.index', ['course' => $course->slug]), false)
+            ->assertDontSee('aria-label="breadcrumb"', false)->assertDontSee('—</span>', false)
+            ->assertSee('flex-col gap-3 sm:flex-row', false)
+            ->assertSee('mb-3 lg:hidden', false);   // phones: the way back to the course, above the page's own title
+        $this->get(route('student.courses.index'))->assertOk()->assertDontSee('—</p>', false);
+    }
+
+    public function test_the_english_interface_has_no_bengali_notes(): void
+    {
+        foreach (['results.regrade_note', 'lessons.page_summary', 'lessons.page_next_prep', 'lessons.page_resources', 'lessons.page_no_resources'] as $key) {
+            $this->assertDoesNotMatchRegularExpression('/[\x{0980}-\x{09FF}]/u', __($key, [], 'en'), $key);
+        }
+        $this->assertStringNotContainsString('রিসোর্স', file_get_contents(resource_path('views/student/courses/show.blade.php')));
+        $this->assertSame(array_keys(require lang_path('bn/live.php')), array_keys(require lang_path('en/live.php')));
+    }
 }

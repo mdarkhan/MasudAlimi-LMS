@@ -1,6 +1,6 @@
 {{-- Hearing our own live audio. One button; no account anywhere else. $class (open, mode audio) --}}
 @php
-    $audioCfg = ['statusUrl' => route('live.status', $class), 'listenUrl' => route('live.listen', $class), 'onAir' => $class->onAir(),
+    $audioCfg = ['id' => $class->id, 'statusUrl' => route('live.status', $class), 'listenUrl' => route('live.listen', $class), 'onAir' => $class->onAir(),
         'title' => $class->title, 'artist' => __('live.service_audio')];
 @endphp
 <div x-data="liveAudio(@js($audioCfg))" class="mt-6 rounded-2xl border border-line bg-surface-raised p-6 text-center">

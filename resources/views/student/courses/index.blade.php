@@ -90,14 +90,14 @@
                         <span class="text-xs text-muted flex items-center gap-1 shrink-0">
                             @if ($progressOn && $doneIds->has($lesson->id))
                                 <span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 px-2 py-0.5 font-semibold" title="{{ __('lessons.done') }}"><x-ui.icon name="check" class="w-3 h-3" />{{ __('lessons.done') }}</span>
-                            @else
-                                <x-ui.icon name="clock" class="w-3.5 h-3.5" />{{ $lesson->duration_label ?? '—' }}
+                            @elseif ($lesson->duration_label)
+                                <x-ui.icon name="clock" class="w-3.5 h-3.5" />{{ $lesson->duration_label }}
                             @endif
                         </span>
                     </div>
                     <h3 class="font-bold text-ink group-hover:text-brand transition-colors">{{ $lesson->title }}</h3>
                     @if ($lesson->description)<p class="mt-1.5 text-sm text-muted line-clamp-2">{{ $lesson->description }}</p>@endif
-                    <p class="mt-3 text-xs text-muted flex items-center gap-1"><x-ui.icon name="calendar" class="w-3.5 h-3.5" />{{ $lesson->date_label ?? '—' }}</p>
+                    @if ($lesson->date_label)<p class="mt-3 text-xs text-muted flex items-center gap-1"><x-ui.icon name="calendar" class="w-3.5 h-3.5" />{{ $lesson->date_label }}</p>@endif
                 </a>
             @endforeach
         </div>

@@ -100,7 +100,7 @@
                     <nav class="hidden lg:flex items-center gap-1.5 min-w-0 text-sm text-muted" aria-label="{{ __('nav.you_are_here') }}">
                         @foreach ($trail as $crumb)
                             @if ($crumb['href'])
-                                <a href="{{ $crumb['href'] }}" class="shrink-0 px-0.5 hover:text-ink hover:underline underline-offset-4">{{ $crumb['label'] }}</a>
+                                <a href="{{ $crumb['href'] }}" class="shrink-0 max-w-56 truncate px-0.5 hover:text-ink hover:underline underline-offset-4">{{ $crumb['label'] }}</a>
                             @else
                                 <span class="shrink-0 px-0.5">{{ $crumb['label'] }}</span>
                             @endif
@@ -135,8 +135,9 @@
                  momentary "wrong, then corrected" flash rather than a nice touch. --}}
             <main id="main" tabindex="-1" @class(['flex-1 p-4 sm:p-6 max-w-6xl w-full mx-auto', 'pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-6' => ! empty($bottomNav)])>
                 <x-flash />
-                @if ($pageHeading)
-                    <div class="mb-5">
+                {{-- A page with its own big title (heading=false) still gets the trail on phones, where the header has no room for it. --}}
+                @if ($pageHeading || ! empty($trail))
+                    <div @class(['mb-5' => $pageHeading, 'mb-3 lg:hidden' => ! $pageHeading])>
                         @if (! empty($trail))
                             <p class="lg:hidden mb-1 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-muted">
                                 @foreach ($trail as $crumb)
@@ -149,7 +150,7 @@
                                 @endforeach
                             </p>
                         @endif
-                        <h1 class="text-xl sm:text-2xl font-bold text-ink leading-snug text-balance">{{ $pageHeading }}</h1>
+                        @if ($pageHeading)<h1 class="text-xl sm:text-2xl font-bold text-ink leading-snug text-balance">{{ $pageHeading }}</h1>@endif
                     </div>
                 @endif
                 {{ $slot }}

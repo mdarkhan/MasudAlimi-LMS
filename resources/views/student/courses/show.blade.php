@@ -1,17 +1,12 @@
-<x-layout.student :title="$lesson->title" :heading="false">
-    <x-ui.breadcrumbs :items="[
-        'কোর্স' => route('student.courses.index'),
-        $lesson->course->title => route('student.courses.index', ['course' => $lesson->course->slug]),
-        $lesson->title => null,
-    ]" class="mb-5" />
-
+<x-layout.student :title="$lesson->title" :heading="false"
+                  :crumbs="[$lesson->course->title => route('student.courses.index', ['course' => $lesson->course->slug])]">
     <div class="grid gap-6 lg:grid-cols-3">
         <div class="lg:col-span-2 space-y-6">
             <x-ui.card>
                 <div class="flex flex-wrap items-center gap-2 mb-3">
                     <x-ui.badge color="brand">{{ $lesson->course->title }}</x-ui.badge>
-                    <span class="text-xs text-muted flex items-center gap-1"><x-ui.icon name="calendar" class="w-3.5 h-3.5" />{{ $lesson->date_label ?? '—' }}</span>
-                    <span class="text-xs text-muted flex items-center gap-1"><x-ui.icon name="clock" class="w-3.5 h-3.5" />{{ $lesson->duration_label ?? '—' }}</span>
+                    @if ($lesson->date_label)<span class="text-xs text-muted flex items-center gap-1"><x-ui.icon name="calendar" class="w-3.5 h-3.5" />{{ $lesson->date_label }}</span>@endif
+                    @if ($lesson->duration_label)<span class="text-xs text-muted flex items-center gap-1"><x-ui.icon name="clock" class="w-3.5 h-3.5" />{{ $lesson->duration_label }}</span>@endif
                 </div>
                 <h1 class="text-2xl font-black text-ink">{{ $lesson->title }}</h1>
                 @if ($lesson->description)<p class="mt-2 text-sm text-muted leading-relaxed">{{ $lesson->description }}</p>@endif
@@ -67,7 +62,7 @@
             {{-- Summary --}}
             @if (! empty($lesson->summary))
                 <x-ui.card>
-                    <h3 class="font-bold text-ink mb-3">সারসংক্ষেপ</h3>
+                    <h3 class="font-bold text-ink mb-3">{{ __('lessons.page_summary') }}</h3>
                     <ul class="space-y-2">
                         @foreach ($lesson->summary as $point)
                             <li class="flex items-start gap-2 text-sm text-ink"><x-ui.icon name="check" class="w-4 h-4 text-brand mt-0.5 shrink-0" />{{ $point }}</li>
@@ -81,14 +76,14 @@
             {{-- Syllabus --}}
             @if ($lesson->syllabus)
                 <x-ui.card>
-                    <h3 class="font-bold text-ink mb-2 flex items-center gap-2"><x-ui.icon name="book" class="w-4 h-4 text-brand" /> পরবর্তী প্রস্তুতি</h3>
+                    <h3 class="font-bold text-ink mb-2 flex items-center gap-2"><x-ui.icon name="book" class="w-4 h-4 text-brand" /> {{ __('lessons.page_next_prep') }}</h3>
                     <p class="text-sm text-muted leading-relaxed">{{ $lesson->syllabus }}</p>
                 </x-ui.card>
             @endif
 
             {{-- Resources --}}
             <x-ui.card>
-                <h3 class="font-bold text-ink mb-3">রিসোর্স ও নোট</h3>
+                <h3 class="font-bold text-ink mb-3">{{ __('lessons.page_resources') }}</h3>
                 @forelse ($lesson->resources as $res)
                     @if ($res->url)
                         <a href="{{ $res->url }}" target="_blank" rel="noopener"
@@ -103,7 +98,7 @@
                         </div>
                     @endif
                 @empty
-                    <p class="text-sm text-muted italic">কোনো নোট যুক্ত করা হয়নি।</p>
+                    <p class="text-sm text-muted italic">{{ __('lessons.page_no_resources') }}</p>
                 @endforelse
             </x-ui.card>
         </div>
@@ -111,9 +106,9 @@
 
     {{-- Previous / next class navigation --}}
     @if ($previousLesson || $nextLesson)
-        <div class="mt-6 flex items-center gap-3">
+        <div class="mt-6 flex flex-col gap-3 sm:flex-row">
             @if ($previousLesson)
-                <x-ui.button :href="route('student.courses.show', $previousLesson->slug)" variant="secondary" class="flex-1 justify-start">
+                <x-ui.button :href="route('student.courses.show', $previousLesson->slug)" variant="secondary" class="min-w-0 flex-1 justify-start">
                     <x-ui.icon name="chevron" class="w-4 h-4 rotate-180" />
                     <span class="min-w-0 text-left">
                         <span class="block text-xs text-muted font-normal">{{ __('lessons.previous_lesson') }}</span>
@@ -122,9 +117,9 @@
                 </x-ui.button>
             @endif
             @if ($nextLesson)
-                <x-ui.button :href="route('student.courses.show', $nextLesson->slug)" class="flex-1 justify-end">
+                <x-ui.button :href="route('student.courses.show', $nextLesson->slug)" class="min-w-0 flex-1 justify-end">
                     <span class="min-w-0 text-right">
-                        <span class="block text-xs text-brand-ink/70 font-normal">{{ __('lessons.next_lesson') }}</span>
+                        <span class="block text-xs text-brand-ink font-normal">{{ __('lessons.next_lesson') }}</span>
                         <span class="block truncate">{{ $nextLesson->title }}</span>
                     </span>
                     <x-ui.icon name="chevron" class="w-4 h-4" />

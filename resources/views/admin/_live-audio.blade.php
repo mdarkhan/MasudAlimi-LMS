@@ -3,7 +3,7 @@
 <section id="live-audio" class="scroll-mt-24 pt-2">
     <h2 class="text-xl font-black text-ink">{{ __('live.setup_section') }}</h2>
     @if (session('live_audio_error'))<x-ui.alert type="error" class="mt-4">{{ session('live_audio_error') }}</x-ui.alert>@endif
-    <div class="mt-4 grid items-start gap-6 lg:grid-cols-2">
+    <div class="mt-4 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <div class="space-y-6">
         <x-ui.card>
             <div class="mb-5 flex flex-wrap items-center justify-between gap-2">

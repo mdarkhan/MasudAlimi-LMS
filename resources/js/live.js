@@ -122,6 +122,11 @@ export const liveAudio = (cfg) => {
         init() {
             this.loop();
             document.addEventListener('visibilitychange', () => document.hidden || this.state !== 'waiting' || this.check());
+            // The state badge on the same page says the same (live/_state).
+            this.$watch('state', (s) => {
+                const phase = { waiting: 'ustaz', idle: 'live', playing: 'live', ended: 'ended' }[s];
+                if (phase) this.$dispatch('live-state', { id: cfg.id, phase });
+            });
         },
         destroy() {
             clearTimeout(timer);
@@ -198,12 +203,12 @@ export const liveAudio = (cfg) => {
                 await connected(peer);
                 if (mine !== attempt) return;
                 rev = offer.rev;
+                window.track('live_class_join', { method: 'audio' }, { once: true });
                 asked = Date.now() - Math.random() * 30000;   // so a whole class does not ask in the same second
                 this.heard = true;
                 packets = quiet = 0;
                 if (this.state === 'connecting') this.state = 'playing';
                 this.onScreen();
-                window.track('live_class_join', { method: 'audio' }, { once: true });
             } catch (e) {
                 if (mine !== attempt) return;
                 this.drop();

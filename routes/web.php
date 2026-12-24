@@ -369,6 +369,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         Route::resource('lessons', Admin\LessonController::class)->except(['show']);
         // Live classes on Google Meet / Zoom / YouTube (owner 2026-12-23).
         Route::middleware('feature:live_classes')->group(function () {
+            Route::get('live-classes/reminders', [Admin\LiveReminderController::class, 'edit'])->name('live-classes.reminders');
+            Route::put('live-classes/reminders', [Admin\LiveReminderController::class, 'update'])->name('live-classes.reminders.update');
             Route::put('live-classes/{live_class}/cancel', [Admin\LiveClassController::class, 'cancel'])->name('live-classes.cancel');
             Route::put('live-classes/{live_class}/end', [Admin\LiveClassController::class, 'end'])->name('live-classes.end');
             Route::get('live-classes/{live_class}/studio', [Admin\LiveStudioController::class, 'show'])->name('live-classes.studio');
@@ -571,12 +573,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         Route::get('appearance', [Admin\AppearanceController::class, 'edit'])->name('appearance.edit');
         Route::put('appearance', [Admin\AppearanceController::class, 'update'])->name('appearance.update');
 
-        // Database backups to R2 (list, back up now, download a decrypted copy).
-        Route::get('backups', [Admin\BackupController::class, 'index'])->name('backups.index');
         // Developer settings: code for the header / footer of the public and student pages (GTM, GA4, Meta Pixel …).
         Route::get('developer', [Admin\DeveloperSettingController::class, 'edit'])->name('developer.edit');
         Route::put('developer', [Admin\DeveloperSettingController::class, 'update'])->name('developer.update');
 
+        // Database backups to R2 (list, back up now, download a decrypted copy).
+        Route::get('backups', [Admin\BackupController::class, 'index'])->name('backups.index');
         Route::post('backups', [Admin\BackupController::class, 'store'])->middleware('throttle:5,10')->name('backups.store');
         Route::get('backups/download', [Admin\BackupController::class, 'download'])->middleware('throttle:10,10')->name('backups.download');
 
