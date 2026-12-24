@@ -27,4 +27,5 @@ return [
     'no_active_students' => 'No active students.',
     'roll_prefix' => 'Roll',
     'who_col' => 'Who',
+    'exam_reason' => 'Exam: :name',
 ];

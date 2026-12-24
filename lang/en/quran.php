@@ -118,7 +118,7 @@ return [
     'memorized_badge' => 'Memorised',
     'hifz_short' => 'Memorised :n/:t',
     'my_quran' => 'My Quran',
-    'my_quran_intro' => 'Your bookmarks and memorisation progress — on any device where you sign in. Tap 🔖 next to a verse to bookmark it, 🧠 to mark “memorised up to here”.',
+    'my_quran_intro' => 'Your bookmarks and memorisation progress — on any device where you sign in. Tap 🔖 next to a verse to bookmark it, 🧠 to mark “this verse memorised”.',
     'bookmarks' => 'Bookmarks',
     'no_bookmarks' => 'No bookmarks yet.',
     'hifz' => 'Memorisation progress',

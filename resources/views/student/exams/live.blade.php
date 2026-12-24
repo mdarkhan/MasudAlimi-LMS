@@ -23,10 +23,13 @@
 @endphp
 
 <x-layout.base :title="$quiz->title" area="app">
-    <div x-data="examRunner()" x-init="setup(@js($boot))" class="min-h-screen flex flex-col bg-surface text-ink">
+    <div x-data="examRunner()" x-init="setup(@js($boot))" class="min-h-screen flex flex-col bg-surface text-ink"
+         @keydown.escape.window="showConfirm = false; saveFailedNotice = false">
+        {{-- Outside the header: it must still be read while a dialog makes the page behind it inert. --}}
+        <p class="sr-only" aria-live="polite" x-text="timeNotice"></p>
 
         {{-- Header: title, live timer, answered count --}}
-        <header class="sticky top-0 z-30 bg-surface/90 backdrop-blur border-b border-line">
+        <header :inert="dialogOpen()" class="sticky top-0 z-30 bg-surface/90 backdrop-blur border-b border-line">
             <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-4">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
@@ -54,8 +57,6 @@
                     <template x-if="remaining === null">
                         <span class="hidden sm:inline text-xs text-muted">{{ __('exams.live_no_time_limit') }}</span>
                     </template>
-                    <p class="sr-only" aria-live="polite" x-text="timeNotice"></p>
-
                     {{-- Always visible, never buried at the bottom of a long question
                          list — that's the whole point of putting it in the sticky header. --}}
                     <x-ui.button type="button" size="sm" @click="openConfirm()" x-bind:disabled="submitting"
@@ -68,7 +69,7 @@
             </div>
         </header>
 
-        <main id="main" tabindex="-1" class="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-6">
+        <main id="main" tabindex="-1" :inert="dialogOpen()" class="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-6">
             {{-- Any answer that has not reached the server: say so plainly, on every question. --}}
             <div x-show="hasFailed()" x-cloak style="display:none" role="alert"
                  class="mb-4 rounded-xl border border-rose-300 bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-300">
@@ -151,12 +152,13 @@
         {{-- Submit confirmation --}}
         <div x-show="showConfirm" x-cloak class="fixed inset-0 z-50 grid place-items-center p-4" style="display:none">
             <div class="absolute inset-0 bg-black/50" @click="showConfirm = false"></div>
-            <div class="relative w-full max-w-md bg-card rounded-2xl border border-line shadow-xl p-6">
-                <h2 class="text-lg font-bold text-ink">{{ __('exams.live_submit_confirm_title') }}</h2>
-                <p class="text-sm text-muted mt-2">{{ __('exams.live_submit_confirm_body') }}</p>
+            <div role="alertdialog" aria-modal="true" aria-labelledby="exam-confirm-title" aria-describedby="exam-confirm-body"
+                 class="relative w-full max-w-md bg-card rounded-2xl border border-line shadow-xl p-6">
+                <h2 id="exam-confirm-title" class="text-lg font-bold text-ink">{{ __('exams.live_submit_confirm_title') }}</h2>
+                <p id="exam-confirm-body" class="text-sm text-muted mt-2">{{ __('exams.live_submit_confirm_body') }}</p>
                 <p class="text-sm text-amber-700 dark:text-amber-400 mt-2" x-show="unansweredCount() > 0" x-text="unansweredLabel()"></p>
                 <div class="mt-6 flex items-center justify-end gap-3">
-                    <x-ui.button type="button" variant="secondary" @click="showConfirm = false">{{ __('exams.live_cancel') }}</x-ui.button>
+                    <x-ui.button type="button" variant="secondary" x-ref="confirmCancel" @click="showConfirm = false">{{ __('exams.live_cancel') }}</x-ui.button>
                     <x-ui.button type="button" @click="confirmAndSubmit()" x-bind:disabled="submitting">{{ __('exams.live_confirm') }}</x-ui.button>
                 </div>
             </div>
@@ -165,11 +167,12 @@
         {{-- Submit blocked: some answers never reached the server --}}
         <div x-show="saveFailedNotice" x-cloak class="fixed inset-0 z-50 grid place-items-center p-4" style="display:none">
             <div class="absolute inset-0 bg-black/50" @click="saveFailedNotice = false"></div>
-            <div class="relative w-full max-w-md bg-card rounded-2xl border border-line shadow-xl p-6">
-                <h2 class="text-lg font-bold text-danger">{{ __('exams.live_unsaved_title') }}</h2>
-                <p class="text-sm text-muted mt-2">{{ __('exams.live_unsaved_body') }}</p>
+            <div role="alertdialog" aria-modal="true" aria-labelledby="exam-unsaved-title" aria-describedby="exam-unsaved-body"
+                 class="relative w-full max-w-md bg-card rounded-2xl border border-line shadow-xl p-6">
+                <h2 id="exam-unsaved-title" class="text-lg font-bold text-danger">{{ __('exams.live_unsaved_title') }}</h2>
+                <p id="exam-unsaved-body" class="text-sm text-muted mt-2">{{ __('exams.live_unsaved_body') }}</p>
                 <div class="mt-6 flex items-center justify-end gap-3">
-                    <x-ui.button type="button" variant="secondary" @click="saveFailedNotice = false">{{ __('exams.live_cancel') }}</x-ui.button>
+                    <x-ui.button type="button" variant="secondary" x-ref="unsavedCancel" @click="saveFailedNotice = false">{{ __('exams.live_cancel') }}</x-ui.button>
                     <x-ui.button type="button" @click="confirmAndSubmit()" x-bind:disabled="submitting">{{ __('exams.live_retry_submit') }}</x-ui.button>
                 </div>
             </div>
@@ -177,7 +180,7 @@
 
         {{-- Time-up overlay --}}
         <div x-show="expiredNotice" x-cloak class="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" style="display:none">
-            <div class="bg-card rounded-2xl border border-line shadow-xl p-8 text-center max-w-sm">
+            <div role="alert" class="bg-card rounded-2xl border border-line shadow-xl p-8 text-center max-w-sm">
                 <x-ui.icon name="clock" class="w-10 h-10 text-danger mx-auto" />
                 <p class="mt-3 font-semibold text-ink">{{ __('exams.live_expired_notice') }}</p>
             </div>
@@ -216,6 +219,7 @@
                 // NOT named init(): Alpine 3 calls a component's init() by itself, with no argument, which threw
                 // "Cannot read properties of undefined" before x-init ran this with the boot payload.
                 setup(data) {
+                    this.watchDialogs();
                     this.questions = data.questions || [];
                     this.answers = data.selections || {};
                     this.remaining = data.remaining;
@@ -376,6 +380,23 @@
                 },
 
                 openConfirm() { this.showConfirm = true; },
+
+                dialogOpen() { return this.showConfirm || this.saveFailedNotice; },
+
+                // Keyboard focus goes into a dialog when it opens and back to where it was when it closes.
+                watchDialogs() {
+                    let from = null;
+                    const follow = (ref) => (open) => {
+                        if (open) {
+                            from = document.activeElement;
+                            this.$nextTick(() => this.$refs[ref]?.focus());
+                        } else {
+                            this.$nextTick(() => { if (! this.dialogOpen()) from?.focus?.(); });
+                        }
+                    };
+                    this.$watch('showConfirm', follow('confirmCancel'));
+                    this.$watch('saveFailedNotice', follow('unsavedCancel'));
+                },
 
                 async confirmAndSubmit() {
                     if (this.submitting) return;

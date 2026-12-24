@@ -56,8 +56,6 @@
                 @endif
             </dl>
 
-            <p class="text-xs text-muted mt-6">{{ __('exams.result_detailed_unavailable') }}</p>
-
             <div class="mt-6 flex items-center justify-center gap-3">
                 <x-ui.button :href="route('student.exams.index')" variant="secondary">
                     {{ __('exams.result_back') }}

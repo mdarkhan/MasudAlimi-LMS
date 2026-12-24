@@ -34,6 +34,14 @@ class PointTransaction extends Model
         ];
     }
 
+    /** The reason as shown on a page. Exam debits are stored as "Quiz: {slug}"; the ledger row itself is never rewritten. */
+    public function getReasonLabelAttribute(): ?string
+    {
+        return str_starts_with((string) $this->reason, 'Quiz: ')
+            ? __('points.exam_reason', ['name' => substr($this->reason, 6)])
+            : $this->reason;
+    }
+
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {

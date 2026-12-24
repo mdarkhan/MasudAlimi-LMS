@@ -15,7 +15,7 @@
             @foreach ($transactions as $tx)
                 <div class="bg-card border border-line rounded-(--radius-card) shadow-(--shadow-soft) p-4 flex items-center justify-between gap-3">
                     <div class="min-w-0">
-                        <p class="text-sm text-ink">{{ $tx->reason ?? __('points.adjustment') }}</p>
+                        <p class="text-sm text-ink">{{ $tx->reason_label ?? __('points.adjustment') }}</p>
                         <p class="text-xs text-muted tabular-nums mt-0.5">{{ date_label($tx->created_at) }}</p>
                     </div>
                     <div class="text-end shrink-0">
@@ -39,7 +39,7 @@
                 @foreach ($transactions as $tx)
                     <tr>
                         <td class="px-4 py-3 text-center text-muted whitespace-nowrap">{{ date_label($tx->created_at) }}</td>
-                        <td class="px-4 py-3 text-ink">{{ $tx->reason ?? __('points.adjustment') }}</td>
+                        <td class="px-4 py-3 text-ink">{{ $tx->reason_label ?? __('points.adjustment') }}</td>
                         <td class="px-4 py-3 text-center font-bold tabular-nums {{ $tx->amount >= 0 ? 'text-brand' : 'text-danger' }}">
                             {{ $tx->amount >= 0 ? '+' : '' }}{{ bn($tx->amount) }}
                         </td>

@@ -12,7 +12,7 @@
 <div class="grid gap-4 sm:grid-cols-2">
     @foreach ($hub as $g)
         @php $locked = ! auth()->check() && ! $g['guests']; @endphp
-        <div class="rounded-2xl border border-line bg-card p-5 flex flex-col">
+        <div class="rounded-2xl border border-line bg-card p-5 flex flex-col gap-4">
             <div class="flex items-start gap-3">
                 <span class="w-11 h-11 shrink-0 rounded-xl grid place-items-center bg-brand-tint text-brand"><x-ui.icon :name="$icons[$g['key']] ?? 'game'" class="w-6 h-6" /></span>
                 <div class="min-w-0">
@@ -23,7 +23,7 @@
                     <p class="text-sm text-muted mt-0.5">{{ __('games.'.$g['key'].'_desc') }}</p>
                 </div>
             </div>
-            <div class="mt-4 pt-4 border-t border-line/70 flex items-center justify-between gap-3 mt-auto">
+            <div class="mt-auto pt-4 border-t border-line/70 flex items-center justify-between gap-3">
                 @if (! $g['available'])
                     <span class="text-sm text-muted">{{ __('games.not_available') }}</span>
                 @elseif ($locked)

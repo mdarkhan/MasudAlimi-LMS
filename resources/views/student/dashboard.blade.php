@@ -311,7 +311,7 @@
                         @endif
                         @if ($progress['total'] > 0)
                             <div class="mt-2 flex items-center gap-2">
-                                <div class="h-1.5 flex-1 rounded-full bg-surface-raised overflow-hidden">
+                                <div class="h-1.5 flex-1 rounded-full bg-line overflow-hidden">
                                     <div class="h-full rounded-full bg-brand" style="width: {{ round($progress['viewed'] / $progress['total'] * 100) }}%"></div>
                                 </div>
                                 <span class="text-xs text-muted shrink-0 tabular-nums">{{ __('dashboard.course_progress', ['viewed' => bn($progress['viewed']), 'total' => bn($progress['total'])]) }}</span>
@@ -359,7 +359,7 @@
                 @forelse ($recentPoints as $tx)
                     <div class="flex items-center justify-between px-4 py-3">
                         <div class="min-w-0">
-                            <p class="text-sm text-ink truncate">{{ $tx->reason ?? __('dashboard.point_adjustment') }}</p>
+                            <p class="text-sm text-ink truncate">{{ $tx->reason_label ?? __('dashboard.point_adjustment') }}</p>
                             <p class="text-xs text-muted">{{ date_label($tx->created_at) }}</p>
                         </div>
                         <span class="font-bold {{ $tx->amount >= 0 ? 'text-brand' : 'text-danger' }} tabular-nums">

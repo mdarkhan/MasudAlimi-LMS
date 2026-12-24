@@ -192,6 +192,43 @@ class DesignReviewFixesTest extends TestCase
         }
     }
 
+    public function test_a_day_without_any_deed_is_not_drawn_as_partly_done(): void
+    {
+        $this->seed(\Database\Seeders\AmolSeeder::class);
+        $student = $this->makeStudent();
+        $today = fn (): string => preg_match('/data-today\s+class=.*?<span class="([^"]*)"/s', $this->actingAs($student)->get(route('student.amol.index'))->assertOk()->getContent(), $m) ? $m[1] : '';
+
+        $this->assertStringContainsString('bg-line', $today());
+        $this->assertStringNotContainsString('bg-brand/50', $today());
+
+        app(\App\Services\Amol\AmolService::class)->toggle($student, \App\Models\Amol::query()->firstOrFail());
+        $this->assertStringContainsString('bg-brand/50', $today());
+    }
+
+    public function test_an_exam_debit_reads_as_an_exam_and_the_ledger_row_stays_as_written(): void
+    {
+        $student = $this->makeStudent();
+        $points = app(\App\Services\Points\PointService::class);
+        $points->credit($student, 2, \App\Models\PointTransaction::TYPE_ADJUSTMENT, 'হাদিয়া');
+        $row = $points->debit($student->fresh(), 1, reason: 'Quiz: seerat-26');
+
+        foreach (['student.points', 'student.dashboard'] as $page) {
+            $this->actingAs($student->fresh())->get(route($page))->assertOk()
+                ->assertSee('পরীক্ষা: seerat-26')->assertSee('হাদিয়া')->assertDontSee('Quiz: seerat-26');
+        }
+        $this->assertSame('Quiz: seerat-26', $row->fresh()->reason);
+    }
+
+    public function test_the_exam_submit_box_is_announced_as_a_dialog(): void
+    {
+        $blade = file_get_contents(resource_path('views/student/exams/live.blade.php'));
+        foreach (['exam-confirm', 'exam-unsaved'] as $id) {
+            $this->assertStringContainsString('role="alertdialog" aria-modal="true" aria-labelledby="'.$id.'-title"', $blade);
+            $this->assertStringContainsString('id="'.$id.'-title"', $blade);
+            $this->assertStringContainsString('id="'.$id.'-body"', $blade);
+        }
+    }
+
     public function test_contact_forms_can_be_filled_in_by_the_browser(): void
     {
         foreach (['contact', 'ask-ustaz'] as $view) {
