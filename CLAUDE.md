@@ -400,6 +400,12 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
 
 ---
 
+## Seeders run on every deploy
+
+`scripts/post-deploy.sh` runs `db:seed --force` on the LIVE site after each deploy. A seeder may fill an empty table or add what is new in
+the release, but must never overwrite, re-publish or bring back anything staff can edit or delete (until 2026-12-24 `LegacyCourseSeeder` reset
+42 classes each time). `AmolSeeder` alone still writes its catalogue every time, because it has no admin page. `DeployKeepsStaffEditsTest` guards this.
+
 ## Bengali text
 
 **Always `BengaliText::normalise()` (NFC) before comparing or slugging.** Bengali

@@ -32,12 +32,18 @@ class RoleSeeder extends Seeder
 
     public function run(): void
     {
+        // Runs after every deploy: a role that exists keeps the label and permissions the super admin gave it. Only a
+        // permission that is new in this release is added to the roles meant to have everything.
+        $new = [];
         foreach (self::PERMISSIONS as $group => $names) {
             foreach ($names as $name) {
-                Permission::query()->updateOrCreate(
+                $permission = Permission::query()->updateOrCreate(
                     ['name' => $name],
                     ['label' => $name, 'group' => $group],
                 );
+                if ($permission->wasRecentlyCreated) {
+                    $new[] = $permission->getKey();
+                }
             }
         }
 
@@ -48,15 +54,15 @@ class RoleSeeder extends Seeder
         ];
 
         foreach ($roles as $name => $label) {
-            $role = Role::query()->updateOrCreate(['name' => $name], ['label' => $label]);
+            $role = Role::query()->firstOrCreate(['name' => $name], ['label' => $label]);
 
             // super_admin bypasses permission checks in User::hasPermission(), so it
             // deliberately carries no explicit grants.
             $grants = self::ROLE_PERMISSIONS[$name] ?? null;
 
             if ($grants === '*') {
-                $role->permissions()->sync(Permission::query()->pluck('id'));
-            } elseif (is_array($grants)) {
+                $role->permissions()->syncWithoutDetaching($role->wasRecentlyCreated ? Permission::query()->pluck('id') : $new);
+            } elseif (is_array($grants) && $role->wasRecentlyCreated) {
                 $role->permissions()->sync($grants);
             }
         }

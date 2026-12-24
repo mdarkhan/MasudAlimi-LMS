@@ -81,7 +81,7 @@ cp .env.example .env      # first deploy only
 php artisan key:generate  # first deploy only — regenerating invalidates sessions
 
 php artisan migrate --force
-php artisan db:seed --force   # first deploy only: roles, settings, courses
+php artisan db:seed --force   # fills an empty site; safe to repeat (never overwrites staff edits)
 
 php artisan storage:link
 php artisan config:cache
