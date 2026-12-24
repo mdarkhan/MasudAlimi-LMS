@@ -126,5 +126,7 @@ return [
     'no_hifz' => 'No surah started yet. Open a surah and tap 🧠 next to a verse.',
     'surahs_done' => ':n surahs fully memorised',
     'open_mine' => 'My bookmarks & hifz',
+    'seo_title' => 'Surah :name: Arabic, Bengali meaning and recitation',
+    'seo_index_title' => 'Al-Quran: Arabic, Bengali meaning and recitation',
     'seo_description' => 'Surah :name (no. :no, meaning: :meaning) — :n verses. Arabic text (Uthmani, IndoPak, Tajweed colours), Bengali translation and verse-by-verse recitation.',
 ];

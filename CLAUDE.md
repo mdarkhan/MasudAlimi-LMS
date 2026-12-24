@@ -730,7 +730,7 @@ tajweed colour legend dropdown, settings drawer, bottom player) in the site's ow
 - Also gold in DARK mode only: the big Arabic headings (`.quran-gold`, quran.com-style, owner 2026-12-07).
 - Makki/Madani carry a Kaaba / Masjid an-Nabawi icon (`#ic-kaaba`, `#ic-madina` in `quran/_symbols`, shared by both pages).
 - Sidebar tabs: সূরা · আয়াত (surah list + verse numbers, jumps in place or to `?startingVerse=`) · পারা · পৃষ্ঠা (the 604
-  mushaf pages). The surah list, juz and page starts are fixed data shipped in `resources/js/quran-meta.js` (generated once
+  mushaf pages). The surah list, juz and page starts are fixed data shipped in `resources/js/quran-meta.js` + `resources/data/surahs.json` (generated once
   from Al Quran Cloud `/surah` + `/meta`, names/counts only, no text) so the list shows instantly with no API call (2026-12-20).
 - **Usage statistics (owner 2026-12-07)** — the ONE thing the Quran pages store, and only counters: `trackUsage()` in
   quran.js counts seconds the page is visible (read) and the recitation plays (listen) and POSTs the deltas to
@@ -1127,6 +1127,13 @@ right after `<body>` and before `</body>` (GTM, GA4, Meta Pixel, anything), an o
   counts were converted to verses 1..N and the table dropped). The brain button toggles only that verse; "পুরো সূরা মুখস্থ"
   marks/clears all. The surah page has "শুধু মুখস্থ আয়াত" (hides the rest; recitation skips them) and "রিভিশন মোড" (Arabic +
   meaning blurred until the verse is tapped); `?revise=1` (the "রিভিশন" link on /quran/mine) turns both on.
+- **Structured data (2026-12-24)**: every JSON-LD block is built by `App\Support\StructuredData` (site graph with the ustaz as a
+  Person, breadcrumbs, Book, Course), never typed in a Blade file: Blade compiles a bare `@context` as its own directive, which had
+  silently broken every block. `StructuredDataTest` decodes them. Only claim what staff entered (no price, no translator role).
+  The surah cards and the surah heading are server-rendered (`QuranMeta::surahs()`, `resources/data/surahs.json`, shared with
+  quran-meta.js); names and counts only, the text still comes from the browser. Course / lesson pages without a real description get one
+  from facts (`Course::seoDescription()`). `/about` (`AboutController`) shows the full Settings → About bio and is a 404 without one.
+  Quran / hadith readers preload the SAME URLs their `load()` fetches: change both together.
 - **SEO / AI search**: sitemap includes /quran + 114 surahs + books; robots explicitly allows AI *search* agents
   (OAI-SearchBot, ChatGPT-User, Claude-SearchBot/-User, PerplexityBot) — training bots are a Cloudflare choice; `/llms.txt`;
   default share image `public/images/og-default.jpg`; JSON-LD Organization/WebSite (+ BreadcrumbList on surahs); Settings →

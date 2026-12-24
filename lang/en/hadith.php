@@ -4,6 +4,9 @@
 return [
     'title' => 'Hadith',
     'intro' => 'Eight hadith collections, including Sahih al-Bukhari and Sahih Muslim — the Arabic text with a Bengali translation, chapter by chapter.',
+    'seo_index_title' => 'Hadith: Arabic with Bengali translation',
+    'seo_book_title' => ':book: Arabic with Bengali translation',
+    'loading' => 'Loading…',
     'seo_description' => 'Hadith with Bengali translation — Sahih al-Bukhari, Sahih Muslim, Abu Dawud, Tirmidhi, Nasa\'i, Ibn Majah, Muwatta Malik and the Forty Hadith.',
     'book_seo' => ':book — :n hadiths in :c chapters, Arabic with Bengali translation.',
     'chapter_seo' => ':book, chapter :no: :chapter — :n hadiths in Arabic and Bengali.',

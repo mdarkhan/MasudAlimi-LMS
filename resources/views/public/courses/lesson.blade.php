@@ -1,6 +1,15 @@
 {{-- A free class, open to anyone (owner 2026-12-19). Only reached for a lesson in Course::freeLessonIds(); a student
      who may take the course is sent to the full student lesson page instead. Nothing is recorded for guests. --}}
-<x-layout.public :title="$lesson->title.' — '.$course->title" :description="$lesson->description ?: $course->description"
+@php
+    // A short note ("ভূমিকা") says nothing on its own in a search result, so it follows which class of which course this is.
+    $written = \App\Support\StructuredData::plain((string) $lesson->description);
+    $seoDescription = mb_strlen($written) >= 50 ? $written
+        : trim(__('public.lesson_seo', ['course' => $course->title, 'no' => bn($position), 'lesson' => $lesson->title]).' '.$written);
+@endphp
+@push('head')
+    {!! \App\Support\StructuredData::breadcrumbs([$course->title => route('courses.show', $course), $lesson->title => route('courses.lesson', [$course, $lesson])]) !!}
+@endpush
+<x-layout.public :title="$lesson->title.' — '.$course->title" :description="$seoDescription"
                  :canonical="route('courses.lesson', [$course, $lesson])" :ogImage="$course->coverUrl()">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
         <a href="{{ route('courses.show', $course) }}"

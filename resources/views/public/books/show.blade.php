@@ -5,7 +5,11 @@
         ?: trim($book->title.($book->author ? ' — '.$book->author : ''));
 @endphp
 
-<x-layout.public :title="$book->title" :description="$bookDescription" :canonical="route('books.show', $book)">
+@push('head')
+    {!! \App\Support\StructuredData::book($book) !!}
+    {!! \App\Support\StructuredData::breadcrumbs([$book->title => route('books.show', $book)]) !!}
+@endpush
+<x-layout.public :title="$book->title.($book->author ? ' — '.str_replace(' | ', ', ', $book->author) : '')" :description="$bookDescription" :canonical="route('books.show', $book)">
     <div class="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
 
         {{-- `flex w-fit`, not an inline link: the parent's space-y spacing is a vertical

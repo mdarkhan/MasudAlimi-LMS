@@ -18,6 +18,8 @@
         ['main' => \App\Models\Post::query()->public()->exists(), 'label' => __('nav.fatwa'), 'href' => route('blog.index'), 'active' => request()->routeIs('blog.*')],
         ['label' => __('nav.zakat'), 'href' => route('zakat.index'), 'active' => request()->routeIs('zakat.*')],
         ['label' => __('nav.ask_ustaz'), 'href' => route('ask-ustaz.show'), 'active' => request()->routeIs('ask-ustaz.*')],
+        // The page exists only while a bio is written (AboutController).
+        ...(filled(app(\App\Services\Settings\SettingService::class)->get('about_bio')) ? [['label' => __('public.about_heading'), 'href' => route('about'), 'active' => request()->routeIs('about')]] : []),
         ['label' => __('nav.contact'), 'href' => route('contact.show'), 'active' => request()->routeIs('contact.*')],
     ];
 

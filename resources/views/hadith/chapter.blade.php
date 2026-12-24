@@ -27,12 +27,13 @@
 @include('hadith._font')
 
 @push('head')
-    <script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => [
-        ['@type' => 'ListItem', 'position' => 1, 'name' => 'মাসউদ আলিমী', 'item' => route('home')],
-        ['@type' => 'ListItem', 'position' => 2, 'name' => 'হাদীস', 'item' => route('hadith.index')],
-        ['@type' => 'ListItem', 'position' => 3, 'name' => $bnName, 'item' => route('hadith.book', $book)],
-        ['@type' => 'ListItem', 'position' => 4, 'name' => $s[0], 'item' => route('hadith.chapter', [$book, $chapter])],
-    ]], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
+    {!! \App\Support\StructuredData::breadcrumbs(['হাদীস' => route('hadith.index'), $bnName => route('hadith.book', $book)]
+        + (count($sections) > 1 ? [$s[0] => route('hadith.chapter', [$book, $chapter])] : [])) !!}
+    {{-- The hadiths are the page's main content but come from jsDelivr: ask for them now (same URLs as load() in
+         hadith.js) instead of after the script has started. --}}
+    @foreach (['ben', 'ara'] as $lang)
+        <link rel="preload" as="fetch" crossorigin href="{{ HadithMeta::CDN }}/editions/{{ $lang }}-{{ $book }}/sections/{{ $chapter }}.min.json">
+    @endforeach
 @endpush
 
 <x-layout.public :title="count($sections) > 1 ? $title.' — '.$bookName : $bookName" :description="__('hadith.chapter_seo', ['book' => $bnName, 'no' => bn($chapter), 'chapter' => $s[0], 'n' => bn($s[2])])" :canonical="route('hadith.chapter', [$book, $chapter])">
@@ -80,11 +81,12 @@
             <p class="mt-1 text-sm text-muted tabular-nums">{{ __('hadith.hadith_count', ['n' => bn($s[2])]) }}</p>
         </header>
 
-        <template x-if="loading">
-            <div class="grid gap-4">
-                @for ($i = 0; $i < 4; $i++)<div class="h-48 rounded-2xl bg-line/40 animate-pulse"></div>@endfor
-            </div>
-        </template>
+        {{-- In the page from the start (not an x-if, which appears only once the script runs), one tall box per hadith
+             up to four, so the footer does not jump while the hadiths are on their way. --}}
+        <div x-show="loading" class="grid gap-4" aria-live="polite">
+            <p class="sr-only">{{ __('hadith.loading') }}</p>
+            @for ($i = 0; $i < min(4, max(1, $s[2])); $i++)<div class="h-72 rounded-2xl bg-line/40 animate-pulse"></div>@endfor
+        </div>
         <template x-if="failed">
             <div class="text-center py-12">
                 <p class="text-muted">{{ __('hadith.failed') }}</p>
@@ -149,7 +151,7 @@
             </template>
         </div>
 
-        <nav x-show="!loading" class="mt-8 flex items-center justify-between gap-3" aria-label="{{ __('hadith.chapters') }}">
+        <nav x-show="!loading" x-cloak class="mt-8 flex items-center justify-between gap-3" aria-label="{{ __('hadith.chapters') }}">
             @if ($prev !== null)
                 <a href="{{ route('hadith.chapter', [$book, $prev]) }}" class="press inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-4 py-2 text-sm font-semibold text-ink hover:border-brand/40 min-w-0">
                     <x-ui.icon name="chevron" class="w-4 h-4 rotate-180 rtl:rotate-0 shrink-0" /><span class="truncate">{{ __('hadith.prev') }}</span>

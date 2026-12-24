@@ -9,7 +9,8 @@
 ])
 
 @php
-    $fullTitle = $title ? $title.' — মাসউদ আলিমী' : 'মাসউদ আলিমী';
+    // No title of its own (the homepage) → the site name with what it offers, so a search result says more than a name.
+    $fullTitle = $title ? $title.' — মাসউদ আলিমী' : __('public.site_title');
     // Super admin → Appearance. app.css keys the materials and brand colours off these two attributes.
     $look = app(\App\Services\Settings\Appearance::class);
     // Super admin → ডেভেলপার সেটিংস: pasted GTM / GA4 / Meta code. Never for staff or on private pages (Tracking::active).
@@ -53,7 +54,7 @@
     {{-- Open Graph — lets shared links render a title/description card. --}}
     <meta property="og:site_name" content="মাসউদ আলিমী">
     <meta property="og:type" content="{{ $ogType }}">
-    <meta property="og:title" content="{{ $title ?: 'মাসউদ আলিমী' }}">
+    <meta property="og:title" content="{{ $title ?: $fullTitle }}">
     @if ($description)<meta property="og:description" content="{{ $description }}">@endif
     @if ($canonical)<meta property="og:url" content="{{ $canonical }}">@endif
     @php $shareImage = $ogImage ?: logo_asset('og.jpg'); @endphp
@@ -61,23 +62,15 @@
     @unless ($ogImage)<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">@endunless
     <meta property="og:locale" content="{{ app()->getLocale() === 'en' ? 'en_US' : 'bn_BD' }}">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="{{ $title ?: 'মাসউদ আলিমী' }}">
+    <meta name="twitter:title" content="{{ $title ?: $fullTitle }}">
     @if ($description)<meta name="twitter:description" content="{{ $description }}">@endif
     <meta name="twitter:image" content="{{ $shareImage }}">
     @php $seo = app(\App\Services\Settings\SettingService::class); @endphp
     @if (filled($seo->get('google_site_verification')))<meta name="google-site-verification" content="{{ $seo->get('google_site_verification') }}">@endif
     @if (filled($seo->get('bing_site_verification')))<meta name="msvalidate.01" content="{{ $seo->get('bing_site_verification') }}">@endif
     @unless ($noindex)
-        {{-- Structured data for search engines and AI search: who this site is, and its site search. --}}
-        <script type="application/ld+json">{!! json_encode([
-            '@context' => 'https://schema.org',
-            '@graph' => [
-                ['@type' => 'Organization', '@id' => url('/').'#org', 'name' => 'মাসউদ আলিমী', 'alternateName' => 'Masud Alimi', 'url' => url('/'), 'logo' => logo_asset('icon-512.png'),
-                 'description' => 'কুরআন, তাফসির ও সীরাত শিক্ষার একটি নির্ভরযোগ্য মাধ্যম', 'inLanguage' => 'bn'],
-                ['@type' => 'WebSite', '@id' => url('/').'#site', 'name' => 'মাসউদ আলিমী', 'url' => url('/'), 'inLanguage' => 'bn', 'publisher' => ['@id' => url('/').'#org'],
-                 'potentialAction' => ['@type' => 'SearchAction', 'target' => route('search.index').'?q={search_term_string}', 'query-input' => 'required name=search_term_string']],
-            ],
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
+        {{-- Structured data for search engines and AI search: who this site and the ustaz are. --}}
+        {!! \App\Support\StructuredData::site() !!}
     @endunless
 
     {{-- Warms up the connection to Google Drive ahead of a lesson's embedded audio

@@ -15,6 +15,14 @@ return [
     'read_more' => 'আরও পড়ুন',
     'read_less' => 'কম দেখান',
     'about_heading' => 'উস্তায পরিচিতি',
+    'about_title' => 'উস্তায পরিচিতি',
+    // Search results (title and description of pages; owner 2026-12-24)
+    'site_title' => 'মাসউদ আলিমী — কুরআন, তাফসির ও সীরাত শিক্ষা',
+    'course_seo' => ':title — মাসউদ আলিমীর কোর্স।',
+    'course_seo_classes' => 'মোট :nটি ক্লাস।',
+    'course_seo_free' => 'কোর্সটি সম্পূর্ণ ফ্রি।',
+    'course_seo_open' => 'প্রথম :nটি ক্লাস সবার জন্য খোলা।',
+    'lesson_seo' => ':course কোর্সের :no নম্বর ক্লাস: :lesson। মাসউদ আলিমীর আলোচনা, সবার জন্য খোলা।',
 
     'exam_banner_live' => 'পরীক্ষা চলছে',
     'exam_banner_soon' => 'শীঘ্রই শুরু হচ্ছে',

@@ -1,5 +1,7 @@
 @php
     $bnName = $names[$surah];
+    $en = app()->getLocale() === 'en';
+    $meta = \App\Support\QuranMeta::surahs()[$surah - 1];
     $cfg = [
         'surah' => $surah,
         'names' => $names,
@@ -29,13 +31,22 @@
     $seoDescription = __('quran.seo_description', ['name' => $bnName, 'meaning' => $meanings[$surah] ?? '', 'n' => bn(\App\Support\QuranMeta::AYAHS[$surah]), 'no' => bn($surah)]);
 @endphp
 @push('head')
-    <script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => [
-        ['@type' => 'ListItem', 'position' => 1, 'name' => 'মাসউদ আলিমী', 'item' => route('home')],
-        ['@type' => 'ListItem', 'position' => 2, 'name' => 'আল-কুরআন', 'item' => route('quran.index')],
-        ['@type' => 'ListItem', 'position' => 3, 'name' => 'সূরা '.$bnName, 'item' => route('quran.show', $surah)],
-    ]], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
+    {!! \App\Support\StructuredData::breadcrumbs(['আল-কুরআন' => route('quran.index'), 'সূরা '.$bnName => route('quran.show', $surah)]) !!}
+    {{-- The verses are the page's main content but come from Al Quran Cloud: ask for them (this reader's own editions,
+         same URL as load() in quran.js) while the page is still being read, not after the script has started. --}}
+    <script>
+        (function () {
+            try {
+                var p = JSON.parse(localStorage.getItem('quran:prefs') || '{}');
+                var l = document.createElement('link');
+                l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous';
+                l.href = 'https://api.alquran.cloud/v1/surah/{{ $surah }}/editions/' + ['quran-tajweed'].concat(p.translations || ['bn.bengali'], p.reciter || 'ar.alafasy').join(',');
+                document.head.appendChild(l);
+            } catch (e) {}
+        })();
+    </script>
 @endpush
-<x-layout.public :title="__('quran.surah_n', ['n' => $bnName])" :description="$seoDescription" :canonical="route('quran.show', $surah)">
+<x-layout.public :title="__('quran.seo_title', ['name' => $bnName])" :description="$seoDescription" :canonical="route('quran.show', $surah)">
 <div x-data="quranReader(@js($cfg))" class="quran-reader quran-accent-{{ $accent }}" :class="playerShown && 'has-player'"
      @keydown.escape.window="listOpen = false; settingsOpen = false; legendOpen = false">
     @include('quran._symbols')
@@ -187,15 +198,15 @@
             <header class="quran-head">
                 <div class="quran-hero-pattern absolute inset-0 opacity-50" aria-hidden="true"></div>
                 <div class="relative">
-                    <p class="quran-ar quran-gold text-4xl sm:text-5xl text-brand leading-[1.9] pb-3" lang="ar" dir="rtl" x-text="surah ? surah.ar : '\u00a0'">&nbsp;</p>
+                    <p class="quran-ar quran-gold text-4xl sm:text-5xl text-brand leading-[1.9] pb-3" lang="ar" dir="rtl" x-text="surah.ar">{{ $meta['ar'] }}</p>
                     <h1 class="text-xl sm:text-2xl font-black text-ink">
-                        {{ __('quran.surah_n', ['n' => app()->getLocale() === 'en' ? '' : $bnName]) }}<span x-show="@js(app()->getLocale() === 'en')" x-text="surah?.en"></span>
+                        {{ __('quran.surah_n', ['n' => $en ? $meta['en'] : $bnName]) }}
                     </h1>
-                    <p class="mt-1 text-sm text-muted flex flex-wrap items-center justify-center gap-x-1.5 min-h-5 invisible" :class="{ invisible: ! surah }">
-                        <span x-text="surahMeaning(surah)"></span>·
-                        <svg class="size-4" aria-hidden="true"><use :href="surah?.type === 'Meccan' ? '#ic-kaaba' : '#ic-madina'"/></svg>
-                        <span x-text="surah?.type === 'Meccan' ? @js(__('quran.meccan')) : @js(__('quran.medinan'))"></span> ·
-                        <span x-text="@js(__('quran.ayahs')).replace(':n', bnNum(surah?.ayahs ?? 0))"></span>
+                    <p class="mt-1 text-sm text-muted flex flex-wrap items-center justify-center gap-x-1.5 min-h-5">
+                        <span>{{ $en ? $meta['meaning'] : $meanings[$surah] }}</span>·
+                        <svg class="size-4" aria-hidden="true"><use href="{{ $meta['type'] === 'Meccan' ? '#ic-kaaba' : '#ic-madina' }}"/></svg>
+                        <span>{{ $meta['type'] === 'Meccan' ? __('quran.meccan') : __('quran.medinan') }}</span> ·
+                        <span>{{ __('quran.ayahs', ['n' => bn($meta['ayahs'])]) }}</span>
                     </p>
                     {{-- Hifz (owner 2026-12-11): progress, whole-surah mark, "only memorised" and revision mode --}}
                     <template x-if="me">
