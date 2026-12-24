@@ -54,7 +54,7 @@ return [
     'your_answer' => 'Your answer',
     'correct_answer' => 'Correct answer',
     'explanation_label' => 'Explanation',
-    'regrade_note' => 'এই পরীক্ষার উত্তরমালা পরবর্তীতে সংশোধন করা হয়েছে এবং ফলাফল পুনরায় গণনা করা হয়েছে।',
+    'regrade_note' => 'The answer key of this exam was corrected later and the results were recalculated.',
     'print' => 'Print / PDF',
     'print_name' => 'Student',
     'print_roll' => 'Roll',

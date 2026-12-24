@@ -36,6 +36,7 @@
         </fieldset>
         <div class="space-y-2">
             <label class="flex items-center gap-2 text-sm text-ink"><input type="checkbox" name="live_send_email" value="1" @checked($liveMail) class="rounded border-line text-brand"> {{ __('live.send_email') }}</label>
+            @include('admin.live-classes._mail-hint')
             <p class="text-xs text-muted">{{ __('live.lesson_reminder') }}</p>
         </div>
     </div>

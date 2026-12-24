@@ -231,6 +231,7 @@ class LiveClassService
         $class->unsetRelation('course');
         if ($moved) {
             $class->deliveries()->delete();   // the reminders are sent again for the new time
+            $class->emails()->delete();
         }
     }
 

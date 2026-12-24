@@ -182,6 +182,7 @@ return [
             'calendar_updated' => 'Calendar settings changed',
             'features_updated' => 'Features switched on/off',
             'general_updated' => 'General settings changed',
+            'live_reminders_updated' => 'Live class email reminders changed',
             'live_audio_updated' => 'Live audio setup changed',
             'mail_tested' => 'Email tested',
             'mail_updated' => 'Email setup changed',

@@ -217,6 +217,89 @@ class LiveClassTest extends TestCase
         $this->assertNotNull(AppNotification::query()->where('user_id', $mail->id)->sole()->read_at);
     }
 
+    private function mailTimes(string $before, bool $start = false): void
+    {
+        app(SettingService::class)->set(['live_mail_before' => $before, 'live_mail_start' => $start]);
+    }
+
+    public function test_emails_go_at_each_time_set_by_staff_and_when_the_class_begins(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-30 12:00'));
+        $class = $this->live();
+        $student = $this->makeStudent(['email' => 'a@example.com', 'notify_by_email' => true]);
+        $this->mailTimes('1440,60', true);
+
+        $sent = [];
+        foreach (['01-01 19:59', '01-01 20:00', '01-01 20:01', '01-02 18:59', '01-02 19:00', '01-02 19:01', '01-02 19:49', '01-02 19:50', '01-02 20:10'] as $time) {
+            $sent[$time] = $this->runAt('2027-'.$time);
+        }
+        $this->assertSame(['01-01 20:00', '01-02 19:00', '01-02 19:50'], array_keys(array_filter($sent, fn ($r) => $r['emailed'] === 1)));
+        $this->assertSame(['01-02 19:00', '01-02 19:50'], array_keys(array_filter($sent, fn ($r) => $r['notified'] === 1)));   // the bell keeps its own times
+        $this->assertSame([1440, 60, 0], $class->emails()->orderBy('id')->pluck('minutes_before')->all());
+        $subjects = Mail::sent(ExamNotification::class)->map(fn ($m) => $m->mailSubject)->all();
+        $this->assertSame(['লাইভ ক্লাস ১ দিন পর: সূরা নূর ক্লাস', 'লাইভ ক্লাস ১ ঘণ্টা পর: সূরা নূর ক্লাস', 'লাইভ ক্লাস শুরু হচ্ছে: সূরা নূর ক্লাস'], $subjects);
+
+        // Moved: everything is sent again for the new time.
+        $this->actingAs($this->makeAdmin())->put(route('admin.live-classes.update', $class), $this->form(['starts_at' => '2027-01-05T20:00']))->assertSessionHasNoErrors();
+        $this->assertSame(0, $class->emails()->count());
+        $this->assertSame(1, $this->runAt('2027-01-04 20:00')['emailed']);
+    }
+
+    public function test_a_class_made_late_sends_only_the_nearest_email(): void
+    {
+        $this->makeStudent(['email' => 'a@example.com', 'notify_by_email' => true]);
+        $this->mailTimes('10080,1440,60');
+        $class = $this->live(['starts_at' => '2027-01-05 20:00', 'ends_at' => '2027-01-05 21:00']);
+        $this->assertSame(0, $this->runAt('2027-01-02 12:00')['emailed']);      // three days ahead: the week-before one is not sent late
+        $this->assertSame(1, $this->runAt('2027-01-05 10:00')['emailed']);      // on the day it is
+        $this->assertSame([1440], $class->emails()->pluck('minutes_before')->all());
+
+        $this->mailTimes('120,60');
+        $near = $this->live(['starts_at' => '2027-01-05 11:10', 'ends_at' => null]);
+        $this->assertSame(0, $this->runAt('2027-01-05 10:00')['emailed']);      // the next one is ten minutes away
+        $this->assertSame(1, $this->runAt('2027-01-05 10:10')['emailed']);
+        $this->assertSame([60], $near->emails()->pluck('minutes_before')->all());
+    }
+
+    public function test_no_email_without_times_or_for_a_class_without_email(): void
+    {
+        $this->makeStudent(['email' => 'a@example.com', 'notify_by_email' => true]);
+        $class = $this->live();
+        $this->mailTimes('');
+        $this->assertSame(['notified' => 1, 'emailed' => 0], $this->runAt('2027-01-02 19:30'));
+        $class->update(['send_email' => false]);
+        $this->mailTimes('60', true);
+        $this->assertSame(['notified' => 1, 'emailed' => 0], $this->runAt('2027-01-02 19:55'));
+        Mail::assertNothingSent();
+    }
+
+    public function test_staff_set_the_reminder_times(): void
+    {
+        $page = route('admin.live-classes.reminders');
+        $this->actingAs($this->makeStudent())->get($page)->assertForbidden();
+        $this->put(route('admin.live-classes.reminders.update'), [])->assertForbidden();
+
+        $this->actingAs($this->makeAdmin())->get($page)->assertOk();
+        $save = fn (array $rows, array $more = []) => $this->from($page)->put(route('admin.live-classes.reminders.update'), $more + ['before' => $rows]);
+        $row = fn ($value, $unit) => ['value' => $value, 'unit' => $unit];
+        foreach ([[$row(5, 'minute')], [$row(8, 'day')], [$row(60, 'minute'), $row(1, 'hour')]] as $bad) {
+            $save($bad)->assertSessionHasErrors('before');
+        }
+        $save([$row('', 'day')])->assertSessionHasErrors('before.0.value');
+        $save([$row(1, 'year')])->assertSessionHasErrors('before.0.unit');
+        $save(array_map(fn ($n) => $row($n, 'hour'), range(1, 6)))->assertSessionHasErrors('before');
+
+        $schedule = app(\App\Services\Live\LiveReminderSchedule::class);
+        $this->assertSame([60], $schedule->before());                            // nothing saved by the refused ones
+        $save([$row(90, 'minute'), $row(2, 'day')], ['at_start' => 1])->assertSessionHasNoErrors()->assertRedirect($page);
+        $this->assertSame([2880, 90], $schedule->before());
+        $this->assertSame('২ দিন আগে, ১ ঘণ্টা ৩০ মিনিট আগে, ক্লাস শুরু হলে', $schedule->summary());
+        $this->assertDatabaseHas('audit_logs', ['action' => 'settings.live_reminders_updated']);
+        $this->get(route('admin.live-classes.create'))->assertOk()->assertSee($schedule->summary());
+        $save([])->assertSessionHasNoErrors();
+        $this->assertNull($schedule->summary());
+    }
+
     public function test_without_a_link_staff_are_told_and_students_wait(): void
     {
         $class = $this->live(['url' => null, 'send_email' => false]);
@@ -231,7 +314,7 @@ class LiveClassTest extends TestCase
         $this->assertSame(0, $this->runAt('2027-01-02 19:55')['notified']);
         $this->actingAs($student)->get(route('student.live.show', $class))->assertOk()->assertSee(__('live.link_soon'))->assertSee(__('live.state_waiting'));
         $this->assertSame(0, app(\App\Services\Live\LiveClassService::class)->openCountFor($student));
-        $this->get(route('student.dashboard'))->assertOk()->assertSee(__('live.state_upcoming'));
+        $this->get(route('student.dashboard'))->assertOk()->assertSee(__('live.state_waiting'));
         $class->update(['url' => self::MEET]);
         $this->assertSame(1, $this->runAt('2027-01-02 20:05')['notified']);
         Mail::assertNothingSent();
@@ -337,6 +420,52 @@ class LiveClassTest extends TestCase
         $this->assertSame('live_open', $kind());
         $class->update(['url' => null]);
         $this->assertSame('resume', $kind());
+    }
+
+    /** Design review 2026-12-24: the same words for a class wherever it is shown. */
+    public function test_a_class_is_described_alike_on_the_dashboard_and_in_the_list(): void
+    {
+        $student = $this->makeStudent();
+        $class = $this->live();
+        $shows = function (string $phase, string $action) use ($student, $class) {
+            $class->refresh();
+            $this->assertSame([$phase, __('live.'.$action)], [$class->phase(), $class->actionLabel()]);
+            $this->actingAs($student)->get(route('student.dashboard'))->assertOk()->assertSee(__('nav.live_classes').' — '.__('live.state_'.$phase))->assertSee(__('live.'.$action));
+            $this->get(route('student.live.index'))->assertOk()->assertSee(__('live.state_'.$phase))->assertSee(__('live.'.$action));
+        };
+        $shows('upcoming', 'details');
+        $this->travelTo(CarbonImmutable::parse('2027-01-02 19:55'));
+        $shows('open', 'join');
+        $this->travelTo(CarbonImmutable::parse('2027-01-02 20:05'));
+        $shows('live', 'join');
+        $class->update(['url' => self::YOUTUBE]);
+        $shows('live', 'watch');
+        $class->update(['url' => null]);
+        $shows('waiting', 'details');
+
+        // Our own audio is open but silent until the ustaz is on air: never "you can join".
+        $class->update(['mode' => 'audio']);
+        $shows('ustaz', 'details');
+        $this->get(route('student.live.show', $class))->assertOk()->assertDontSee(__('live.state_open'));
+        $class->forceFill(['broadcast_session' => 'session-1', 'broadcast_seen_at' => now()])->save();
+        $shows('live', 'listen');
+    }
+
+    public function test_staff_see_one_button_per_class_and_the_rest_in_the_menu(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2027-01-02 20:05'));
+        $class = $this->live(['series_id' => '7f0e4bfc-0000-4000-8000-000000000001']);
+        $html = $this->actingAs($this->makeAdmin())->get(route('admin.live-classes.index'))->assertOk()->getContent();
+        // The row is drawn twice: for wide screens and, under the title, for phones.
+        $this->assertSame(2, substr_count($html, 'class="row-action'));
+        $this->assertSame(2, substr_count($html, 'x-data="popMenu"'));
+        foreach (['live.end', 'live.cancel', 'live.cancel_all', 'ui.edit'] as $label) {
+            $this->assertMatchesRegularExpression('/role="menuitem">.*?<\/svg>\s*'.preg_quote(__($label), '/').'</s', $html, $label);
+        }
+
+        $class->update(['cancelled_at' => now()]);
+        $html = $this->get(route('admin.live-classes.index', ['tab' => 'past']))->assertOk()->assertSee(__('live.delete'))->getContent();
+        $this->assertSame(0, substr_count($html, 'x-data="popMenu"'));
     }
 
     public function test_the_switch_turns_everything_off(): void

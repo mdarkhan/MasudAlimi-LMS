@@ -55,7 +55,7 @@
                 {{-- Previous / next: the next class only when it is free too; otherwise the sign-up call. --}}
                 <div class="flex flex-col sm:flex-row gap-3">
                     @if ($previousLesson)
-                        <x-ui.button :href="route('courses.lesson', [$course, $previousLesson])" variant="secondary" class="flex-1 justify-start">
+                        <x-ui.button :href="route('courses.lesson', [$course, $previousLesson])" variant="secondary" class="min-w-0 flex-1 justify-start">
                             <x-ui.icon name="chevron" class="w-4 h-4 rotate-180" />
                             <span class="min-w-0 text-left">
                                 <span class="block text-xs text-muted font-normal">{{ __('lessons.previous_lesson') }}</span>
@@ -64,9 +64,9 @@
                         </x-ui.button>
                     @endif
                     @if ($nextLesson && $nextIsFree)
-                        <x-ui.button :href="route('courses.lesson', [$course, $nextLesson])" class="flex-1 justify-end">
+                        <x-ui.button :href="route('courses.lesson', [$course, $nextLesson])" class="min-w-0 flex-1 justify-end">
                             <span class="min-w-0 text-right">
-                                <span class="block text-xs text-brand-ink/70 font-normal">{{ __('lessons.next_lesson') }}</span>
+                                <span class="block text-xs text-brand-ink font-normal">{{ __('lessons.next_lesson') }}</span>
                                 <span class="block truncate">{{ $nextLesson->title }}</span>
                             </span>
                             <x-ui.icon name="chevron" class="w-4 h-4" />

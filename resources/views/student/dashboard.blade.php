@@ -38,15 +38,14 @@
 
     {{-- Today, right under the welcome (owner 2026-12-23): one focus card (the single next step) + three small facts. Everything here is a link. --}}
     @php
-        $focusLabel = $focus ? [
+        $focusLabel = $focus ? match ($focus['kind']) {
             'resume' => __('dashboard.resume_heading'),
-            'live_open' => __('nav.live_classes').' — '.__('live.state_open'),
-            'live_upcoming' => __('nav.live_classes').' — '.__('live.state_upcoming'),
+            'live_open', 'live_upcoming' => $focus['label'],
             'exam_open' => __('dashboard.exam_open_title'),
             'exam_upcoming' => __('dashboard.exam_upcoming_title'),
             'lesson' => $focus['meta'],   // "continue where you left off" / "up next"
-        ][$focus['kind']] : null;
-        $focusIcon = $focus ? ['resume' => 'clock', 'live_open' => 'video', 'live_upcoming' => 'video', 'exam_open' => 'exam', 'exam_upcoming' => 'calendar', 'lesson' => 'lessons'][$focus['kind']] : null;
+        } : null;
+        $focusIcon = $focus ? ['resume' => 'clock', 'live_open' => $focus['icon'] ?? '', 'live_upcoming' => $focus['icon'] ?? '', 'exam_open' => 'exam', 'exam_upcoming' => 'calendar', 'lesson' => 'lessons'][$focus['kind']] : null;
         $amolToday = $today['amol'];
         $amolPct = $amolToday['total'] > 0 ? (int) round($amolToday['done'] * 100 / $amolToday['total']) : 0;
         $latest = $today['result'];

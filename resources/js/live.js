@@ -122,6 +122,11 @@ export const liveAudio = (cfg) => {
         init() {
             this.loop();
             document.addEventListener('visibilitychange', () => document.hidden || this.state !== 'waiting' || this.check());
+            // The state badge on the same page says the same (live/_state).
+            this.$watch('state', (s) => {
+                const phase = { waiting: 'ustaz', idle: 'live', playing: 'live', ended: 'ended' }[s];
+                if (phase) this.$dispatch('live-state', { id: cfg.id, phase });
+            });
         },
         destroy() {
             clearTimeout(timer);

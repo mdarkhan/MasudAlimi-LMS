@@ -369,6 +369,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         Route::resource('lessons', Admin\LessonController::class)->except(['show']);
         // Live classes on Google Meet / Zoom / YouTube (owner 2026-12-23).
         Route::middleware('feature:live_classes')->group(function () {
+            Route::get('live-classes/reminders', [Admin\LiveReminderController::class, 'edit'])->name('live-classes.reminders');
+            Route::put('live-classes/reminders', [Admin\LiveReminderController::class, 'update'])->name('live-classes.reminders.update');
             Route::put('live-classes/{live_class}/cancel', [Admin\LiveClassController::class, 'cancel'])->name('live-classes.cancel');
             Route::put('live-classes/{live_class}/end', [Admin\LiveClassController::class, 'end'])->name('live-classes.end');
             Route::get('live-classes/{live_class}/studio', [Admin\LiveStudioController::class, 'show'])->name('live-classes.studio');

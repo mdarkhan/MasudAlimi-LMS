@@ -201,6 +201,9 @@ class SettingService
         // Recording a live audio class: ticked on a new class or not, and the quality (LiveRecordingService::KBPS).
         'rtc_record_default' => ['default' => true, 'type' => 'boolean', 'group' => 'rtc'],
         'rtc_record_kbps' => ['default' => 48, 'type' => 'integer', 'group' => 'rtc'],
+        // Reminder emails of live classes (LiveReminderSchedule): minutes before, separated by commas, and one as it begins.
+        'live_mail_before' => ['default' => '60', 'type' => 'string', 'group' => 'live'],
+        'live_mail_start' => ['default' => false, 'type' => 'boolean', 'group' => 'live'],
     ];
 
     /** Typed value for a key, falling back to the registered default. */

@@ -246,6 +246,7 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
   - When the owner asks to change "the Glass design" or "the Manuscript design", change only that design's files/CSS.
 - **Bengali glyphs overhang their box** (Kalpurush + size-adjust), so `.truncate` is overridden in app.css to
   `overflow: clip; overflow-clip-margin: .25em` — same ellipsis, no sliced first letter. Don't put it back to hidden.
+  It also sets `min-width: 0` (clip, unlike hidden, does not let a flex child shrink). A grid holding truncated text needs `grid-cols-1` on phones.
 - **The desktop sidebar keeps its scroll position** across page loads (`data-sidebar-scroll`, sessionStorage `sidebar-scroll`,
   restored by an inline script right after the nav so it never jumps; both designs' app layouts).
 - **Site logo collection (owner 2026-12-10)**: super admin → ডিজাইন ও রং → ওয়েবসাইটের লোগো (top section) picks `ui_logo` from
@@ -305,7 +306,8 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
   translation is not in common use, but ask the owner before changing existing wording. Settled by the owner (2026-12-24): আপডেট, রিভিউ,
   রিগ্রেড, ড্রাফট, ইডিট (this spelling, not এডিট), সেভ, বাটন, বন্ধ (not নিষ্ক্রিয়), স্কলারশিপ, পেন্ডিং, ওয়েটিং লিস্ট, মেসেজ, সার্চ, রেজিস্ট্রেশন,
   লেটেস্ট ভার্সন, শেষ. Kept on purpose: সংযোগ বিচ্ছিন্ন, প্রাপক ইমেইল, বিদ্যমান, and a book's সংস্করণ. A test checks the wording.
-- **One trail per page**: the header trail. Extra steps go in the layout's `:crumbs` prop, never an `x-ui.breadcrumbs` inside an admin page.
+- **One trail per page**: the header trail. Extra steps go in the layout's `:crumbs` prop, never an `x-ui.breadcrumbs` inside a panel page. On phones the
+  layout shows the same trail above the page's title, also for `heading=false` pages.
 - **Student amol page order**: verse → prayer times → date → checklist → ustaz's note → prayer reminder → figures. The reminder switch shows the
   real state (off and disabled while the browser blocks notifications); a blocked browser gets one small line, not a card.
 - **Leaderboards**: the circle is for the rank only; the roll is written out ("রোল ৪৩") under the name.
@@ -887,7 +889,7 @@ much text sits on it, also blurred (`blur`), because covers carry their own lett
 ## Email templates & staff recovery email (owner 2026-12-21)
 
 - **Email templates** (super admin → সিস্টেম → ইমেইল টেমপ্লেট, `Admin\MailTemplateController`, audited): every student mail and
-  the staff sign-up / new-device alerts, grouped (course, account, exam, zakat, staff) — 19 in all, incl. the five registration
+  the staff sign-up / new-device alerts, grouped (course, account, live, exam, zakat, staff) — 20 in all, incl. the five registration
   mails (received, scholarship, approved/receipt, rejected, revoked) — when each goes, a live preview with sample data (iframe
   `srcdoc`, nothing sent), and the editable subject / headline / body / button. `App\Support\MailTemplates` holds the defaults and
   the placeholders (`{name}`, `{course}`, `{roll}`, `{receipt_no}`, `{percent}`, `{amount_due}`, `{status_note}`, `{payment_note}`,
@@ -960,6 +962,9 @@ A class is `mode` **link** (Google Meet, Zoom, YouTube Live) or **audio** (our o
 sound or picture is stored or proxied by our server, and there is no meeting or YouTube API (a stream is started in YouTube, its link pasted here).
 
 - **`LiveClassService` is the only writer** of `live_classes`; `LiveClassNotificationService` of `live_class_deliveries`.
+- **One wording everywhere**: the badge is `live/_state` (`LiveClass::phase()`), the button text `LiveClass::actionLabel()`. An open audio class is
+  "উস্তাযের অপেক্ষায়" until the ustaz is on air, never "যোগ দেওয়া যাবে"; on a listening page the badge follows the player (`live-state` event). The staff
+  list shows one main button per class, the rest in the "⋯" menu.
 - **State follows the server clock** (`LiveClass::stateAt()`), no cron: joining opens 10 min before the start and stays open until `closes_at`, or
   until staff press "ক্লাস শেষ". `scopeCurrent` / `scopeOpenAt` are the same rule in SQL — change them together.
 - **Length (owner 2026-12-24)**: `ends_at` null = no time limit (minutes left empty). With minutes, `may_run_over` (default on) lets the ustaz go past them;
@@ -975,7 +980,9 @@ sound or picture is stored or proxied by our server, and there is no meeting or 
   A link may be added later; staff get one bell half an hour before a class that has none.
 - Weekly repeat = separate rows sharing `series_id` (at most 60); edit and cancel can cover the later ones, each keeping its own date.
 - **Reminders** `live:notify` (every minute, before `push:send`): within the last hour, and again when joining opens and there is a link (bell + push,
-  one refreshed row); one email per class (template `live.reminder`), 40 a run. Moving a class clears its deliveries and tells students; cancelling tells them.
+  one refreshed row); emails go at the times set in admin → লাইভ ক্লাস → ইমেইল রিমাইন্ডার
+  (owner 2026-12-24, `LiveReminderSchedule`: up to 5 times, 10 minutes – 7 days before, default one hour, plus optionally as the class begins; templates `live.reminder` /
+  `live.started`; `live_class_emails` = once per student, class and time), 40 a run. A class made late gets only the nearest email. Moving a class clears its deliveries and tells students; cancelling tells them.
 - Free limits (checked 2026-12): Meet 60 min / 100 people, Zoom 40 min / 100 people; the form warns above them, and the same button joins again.
 - **A course's class (lesson) can be live (owner 2026-12-24, mandatory)**: the lesson form has রেকর্ডেড | লাইভ, live has অডিও | ভিডিও, start time, minutes
   and who may join (the course's students, or anyone without an account). It saves a `live_classes` row with `lesson_id` through

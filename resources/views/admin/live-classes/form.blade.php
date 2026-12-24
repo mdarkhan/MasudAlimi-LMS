@@ -60,6 +60,7 @@
 
                 <div class="space-y-2">
                     <label class="flex items-center gap-2 text-sm text-ink"><input type="checkbox" name="send_email" value="1" @checked($sendEmail) class="rounded border-line text-brand"> {{ __('live.send_email') }}</label>
+                    @include('admin.live-classes._mail-hint')
                     <p class="text-xs text-muted">{{ __('live.reminder_hint') }}</p>
                     @if ($following > 0)
                         <label class="flex items-center gap-2 text-sm font-semibold text-ink"><input type="checkbox" name="following" value="1" @checked(old('following')) class="rounded border-line text-brand"> {{ __('live.apply_following', ['n' => bn($following)]) }}</label>

@@ -292,7 +292,9 @@ Alpine.data('popMenu', () => ({
         const b = this.$refs.trigger.getBoundingClientRect();
         const h = this.$refs.panel ? this.$refs.panel.offsetHeight : 0;
         const up = h > 0 && window.innerHeight - b.bottom < h + 12 && b.top > h + 12;
-        const right = Math.max(8, window.innerWidth - b.right);
+        // Lined up with the button's right edge, but never past the left edge of a phone.
+        const w = this.$refs.panel ? this.$refs.panel.offsetWidth : 0;
+        const right = Math.max(8, Math.min(window.innerWidth - b.right, window.innerWidth - w - 8));
         this.style = 'position:fixed;z-index:60;right:' + right + 'px;'
             + (up ? 'bottom:' + (window.innerHeight - b.top + 6) + 'px;' : 'top:' + (b.bottom + 6) + 'px;')
             + '--menu-origin:' + (up ? 'bottom right' : 'top right');

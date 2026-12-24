@@ -182,6 +182,7 @@ return [
             'calendar_updated' => 'ক্যালেন্ডারের সেটিংস পরিবর্তন',
             'features_updated' => 'ফিচার চালু/বন্ধ',
             'general_updated' => 'সাধারণ সেটিংস পরিবর্তন',
+            'live_reminders_updated' => 'লাইভ ক্লাসের ইমেইল রিমাইন্ডার পরিবর্তন',
             'live_audio_updated' => 'লাইভ অডিও সেটআপ পরিবর্তন',
             'mail_tested' => 'ইমেইল পরীক্ষা',
             'mail_updated' => 'ইমেইল সেটআপ পরিবর্তন',

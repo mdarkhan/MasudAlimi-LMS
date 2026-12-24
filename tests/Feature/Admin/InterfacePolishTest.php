@@ -124,7 +124,7 @@ class InterfacePolishTest extends TestCase
         foreach ([
             'admin.notices.index', 'admin.payment-accounts.index', 'admin.mail-templates.index', 'admin.books.create', 'admin.courses.create',
             'admin.lessons.create', 'admin.quizzes.index', 'admin.students.index', 'admin.students.create', 'admin.points.index',
-            'admin.points.bulk.form', 'admin.results.index', 'admin.posts.index', 'admin.zakat.edit', 'admin.live-classes.create', 'admin.live-classes.index',
+            'admin.points.bulk.form', 'admin.results.index', 'admin.posts.index', 'admin.zakat.edit', 'admin.live-classes.create', 'admin.live-classes.index', 'admin.live-classes.reminders',
         ] as $route) {
             $x = $this->page(route($route));
             $ids = [];

@@ -135,7 +135,7 @@
 
         {{-- A live class open to everyone: on now, or within a week (owner 2026-12-23) --}}
         @if ($liveClass)
-            @php $isLive = $liveClass->isOpen() && $liveClass->canJoin(); @endphp
+            @php $isLive = $liveClass->phase() === 'live'; @endphp
             <section data-reveal class="rounded-2xl border border-brand/30 bg-brand-tint/40 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
                 <div class="flex items-center gap-4 min-w-0">
                     <div class="w-11 h-11 rounded-xl bg-card text-brand grid place-items-center shrink-0 border border-line"><x-ui.icon name="video" class="w-5 h-5" /></div>
@@ -145,7 +145,7 @@
                         <p class="text-xs text-muted">{{ dt_label($liveClass->starts_at) }}</p>
                     </div>
                 </div>
-                <x-ui.button :href="route('live.show', $liveClass)" size="sm">{{ $isLive ? ($liveClass->isAudio() ? __('live.listen') : __('live.watch')) : __('live.details') }}</x-ui.button>
+                <x-ui.button :href="route('live.show', $liveClass)" size="sm">{{ $liveClass->actionLabel() }}</x-ui.button>
             </section>
         @endif
 

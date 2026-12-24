@@ -25,7 +25,7 @@
         @endif
 
         {{-- ── Overview ─────────────────────────────────────────────── --}}
-        <div class="grid gap-6 lg:grid-cols-[minmax(0,22rem)_1fr]">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
             <x-ui.card>
                 <div class="flex flex-col items-center text-center">
                     <div class="relative size-52">
@@ -83,7 +83,7 @@
             </div>
         </div>
 
-        <div class="grid gap-6 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {{-- Per course --}}
             <x-ui.card>
                 <h2 class="font-bold text-ink mb-4">{{ __('media.by_course') }}</h2>
