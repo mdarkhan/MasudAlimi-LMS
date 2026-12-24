@@ -9,7 +9,7 @@
             @if ($course->requiresEnrollment() && $access !== 'student')
                 {{-- A course that takes registrations (owner 2026-12-20) --}}
                 @php $left = $course->seatsLeft(); $open = $course->registrationOpenAt(); @endphp
-                {{-- Icon and fee on one row; no title or scholarship line (owner 2026-12-22) --}}
+                {{-- Icon and fee on one row; no title or scholarship line (owner 2026-12-22), no deadline: the tiles above have it (owner 2026-12-24) --}}
                 <div class="flex items-center gap-3">
                     <span class="w-11 h-11 shrink-0 rounded-2xl bg-white/15 ring-1 ring-white/25 grid place-items-center"><x-ui.icon name="user-plus" class="w-6 h-6" /></span>
                     <h3 class="font-black leading-tight">
@@ -28,9 +28,6 @@
                             <div class="h-2 rounded-full bg-white/20 overflow-hidden"><div class="h-full rounded-full bg-amber-300" style="width: {{ min(100, round(($row['total'] - $row['left']) / $row['total'] * 100)) }}%"></div></div>
                         </div>
                     @endforeach
-                @endif
-                @if ($open && $course->registration_closes_at)
-                    <p class="mt-3 text-sm text-white/85 flex items-center gap-1.5"><x-ui.icon name="flag" class="w-4 h-4" /> {{ __('registration.closes_on', ['date' => dt_label($course->registration_closes_at)]) }}</p>
                 @endif
                 @if ($open || auth()->check())
                     <a href="{{ route('courses.register', $course) }}"

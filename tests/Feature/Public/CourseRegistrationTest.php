@@ -77,6 +77,23 @@ class CourseRegistrationTest extends TestCase
         $this->get(route('home'))->assertOk()->assertSee(__('registration.open_badge'));
     }
 
+    public function test_seat_numbers_show_only_while_a_count_is_set_and_the_audience_has_its_icons(): void
+    {
+        $page = fn () => $this->get(route('courses.show', $this->course))->assertOk();
+        $line = __('registration.gender_male').': '.__('registration.seats_left_short', ['left' => bn(100), 'total' => bn(100)]);
+        $this->course->update(['seats' => null, 'seats_male' => 100, 'seats_female' => 30, 'registration_closes_at' => now()->addWeek()]);
+        // In the facts and on the green card; the deadline only in the facts.
+        $this->assertSame(2, substr_count($page()->getContent(), $line));
+        $this->assertSame(1, substr_count($page()->getContent(), dt_label($this->course->registration_closes_at)));
+
+        $this->course->update(['seats_male' => null, 'seats_female' => null]);
+        $page()->assertDontSee('বাকি')->assertDontSee(__('registration.fact_seats').'</p>', false)
+            ->assertSee(__('registration.audience_both'))->assertSee('href="#av-male"', false)->assertSee('href="#av-female"', false);
+
+        $this->course->update(['audience_female' => true]);
+        $page()->assertSee(__('registration.audience_female_only'))->assertDontSee('href="#av-male"', false);
+    }
+
     public function test_a_guest_is_asked_for_an_account_and_brought_back_afterwards(): void
     {
         $this->get(route('courses.register', $this->course))->assertOk()

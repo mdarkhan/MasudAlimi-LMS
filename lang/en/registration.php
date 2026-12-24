@@ -10,7 +10,6 @@ return [
     'my_status' => 'See my registration',
     'open_badge' => 'Registration open',
     'starts_on' => 'Starts :date',
-    'closes_on' => 'Registration closes: :date',
     'no_lessons_yet' => 'Classes will appear here once the course begins.',
 
     'fact_starts' => 'Classes start',

@@ -13,6 +13,7 @@
         ['flag', __('registration.fact_deadline'), $course->registration === \App\Models\Course::REGISTRATION_OPEN ? dt_label($course->registration_closes_at) : null],
         ['user-plus', __('registration.fact_eligibility'), $course->audienceLabel()],
     ], fn ($f) => filled($f[2]));
+    $genders = $course->audienceGenders();
 @endphp
 @if ($facts !== [])
     <ul role="list" @class([
@@ -21,6 +22,7 @@
         'grid-cols-1 sm:grid-cols-2' => $variant === 'card',
     ])>
         @foreach ($facts as [$icon, $label, $value])
+            @php $withAvatars = $icon === 'user-plus' && $genders !== []; @endphp
             @php $twoSeatLines = is_array($value) && $value[0]['key'] !== 'all'; @endphp
             <li @class([
                 'max-sm:col-span-2' => $twoSeatLines && $variant === 'hero',
@@ -35,6 +37,12 @@
                         @if (is_array($value))
                             {{-- The avatars stand in the tile's icon column, so each line keeps its full width. --}}
                             <span @class(['block space-y-1', '-ml-7 mt-1.5' => $twoSeatLines])>@foreach ($value as $row)@include('public.courses._seat-line')@endforeach</span>
+                        @elseif ($withAvatars)
+                            {{-- Men and women drawn beside the words (owner 2026-12-24) --}}
+                            <span class="flex items-center gap-2">
+                                <span class="flex shrink-0 gap-1">@foreach ($genders as $g)<x-ui.avatar bare :gender="$g" class="w-5 h-5" />@endforeach</span>
+                                <span class="min-w-0">{{ $value }}</span>
+                            </span>
                         @else
                             {{ $value }}
                         @endif

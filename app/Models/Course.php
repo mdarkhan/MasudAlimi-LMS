@@ -200,7 +200,7 @@ class Course extends Model
     /**
      * Who may take part, for display: "শুধু মহিলা", "নারী ও পুরুষ উভয়", "+ শিশু-কিশোর", then the free text.
      */
-    public function audienceLabel(): ?string
+    public function audienceLabel(): string
     {
         $parts = [];
         if ($this->audience_female && $this->audience_male) {
@@ -218,7 +218,20 @@ class Course extends Model
             $text = $text === '' ? $this->eligibility : $text.' · '.$this->eligibility;
         }
 
-        return $text === '' ? null : $text;
+        // Nothing ticked and nothing written = everyone may register, so say so.
+        return $text === '' ? __('registration.audience_both') : $text;
+    }
+
+    /**
+     * The avatars beside that text, men first. None when only a free text says who may take part.
+     *
+     * @return list<string>
+     */
+    public function audienceGenders(): array
+    {
+        $ticked = array_keys(array_filter([User::GENDER_MALE => $this->audience_male, User::GENDER_FEMALE => $this->audience_female]));
+
+        return $ticked !== [] || $this->audience_children || filled($this->eligibility) ? $ticked : [User::GENDER_MALE, User::GENDER_FEMALE];
     }
 
     /**

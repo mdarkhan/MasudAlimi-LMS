@@ -891,7 +891,9 @@ much text sits on it, also blurred (`blur`), because covers carry their own lett
   card comes before the details (no second register button in the hero — the owner removed it).
 - Seats per gender: men first, always (`Course::seatRows()`), one line each with the small avatar (`public/courses/_seat-line`,
   `x-ui.avatar bare`): "পুরুষ: ১০০টির মধ্যে ৯৯টি বাকি". The green join card shows icon + fee on one row — no "registration open" title, no
-  scholarship line (owner removed both).
+  scholarship line (owner removed both). No deadline there either: the tile above has it (owner 2026-12-24).
+- **Seat numbers show only while a seat count is set** in the admin form; empty = no seat line anywhere and no limit. The "who may join" tile carries the
+  man / woman avatars (`Course::audienceGenders()`); nothing ticked and nothing written = "পুরুষ ও মহিলা উভয়".
 - Approval says "অভিনন্দন" with the ustaz's du'a (ইলম বৃদ্ধি / উপকারী ইলম) in the mail; joining a free course sends NO mail, only the bell and
   a one-time pop-up with the same du'a (`joined_course` flash on the student courses page).
 - **Mails are compact**: facts go through `<x-mail::details :sections>` (html + text copies in `vendor/mail`), two in a row, long values
