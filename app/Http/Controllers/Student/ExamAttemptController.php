@@ -48,6 +48,10 @@ class ExamAttemptController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
+        if ($attempt->wasRecentlyCreated) {   // not when an attempt is resumed
+            app(\App\Services\Tracking\Tracking::class)->later('exam_start', ['exam_name' => $quiz->title]);
+        }
+
         return redirect()->route('student.attempts.show', $attempt);
     }
 
@@ -149,6 +153,9 @@ class ExamAttemptController extends Controller
     {
         $this->guardOwnership($request, $attempt);
 
+        if (! $attempt->isTerminal()) {   // a second click submits nothing. The score is never sent.
+            app(\App\Services\Tracking\Tracking::class)->later('exam_complete', ['exam_name' => $attempt->quiz->title]);
+        }
         $this->attempts->submit($attempt);
 
         return redirect()->route('student.attempts.result', $attempt);

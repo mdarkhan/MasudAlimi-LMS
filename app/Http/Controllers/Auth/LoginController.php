@@ -97,6 +97,7 @@ class LoginController extends Controller
         Auth::login($user, remember: $request->boolean('remember'));
         $request->session()->regenerate();
         $user->forceFill(['last_login_at' => now()])->save();
+        app(\App\Services\Tracking\Tracking::class)->later('login', ['method' => 'password']);
 
         return redirect()->intended($this->homeFor($user));
     }

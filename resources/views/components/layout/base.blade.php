@@ -12,12 +12,17 @@
     $fullTitle = $title ? $title.' — মাসউদ আলিমী' : 'মাসউদ আলিমী';
     // Super admin → Appearance. app.css keys the materials and brand colours off these two attributes.
     $look = app(\App\Services\Settings\Appearance::class);
+    // Super admin → ডেভেলপার সেটিংস: pasted GTM / GA4 / Meta code. Never for staff or on private pages (Tracking::active).
+    $tracking = app(\App\Services\Tracking\Tracking::class);
+    $track = $tracking->active();
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth" data-design="{{ $look->design() }}" data-palette="{{ $look->palette($area) }}" data-area="{{ $area }}" data-logo-icon="{{ logo_asset('icon-192.png') }}" data-logo-svg="{{ $look->logoIsSvg() ? 1 : 0 }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    @if ($track){!! $tracking->code('head') !!}@endif
+
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $fullTitle }}</title>
     {{-- Browser-tab icon = the super admin's logo choice (Appearance::LOGOS). --}}
@@ -125,8 +130,15 @@
     <noscript><style>[data-reveal] { opacity: 1 !important; transform: none !important; }</style></noscript>
 </head>
 <body class="min-h-screen antialiased">
+    @if ($track){!! $tracking->code('body') !!}@endif
+
     {{-- Keyboard users can jump past the header and sidebar straight to the page (first Tab stop). --}}
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-[200] focus:rounded-xl focus:bg-brand focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-brand-ink focus:shadow-lg">{{ __('ui.skip_to_content') }}</a>
     {{ $slot }}
+    @if ($track)
+        {!! $tracking->code('footer') !!}
+        {{-- Which tools are on, and this page's events: sent by resources/js/track.js. --}}
+        <script type="application/json" id="tracking-data">{!! json_encode($tracking->payload(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
+    @endif
 </body>
 </html>

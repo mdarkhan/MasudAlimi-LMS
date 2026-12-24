@@ -32,7 +32,7 @@
         @foreach ($links as $link)
             {{-- Always a white pill with dark text (not theme tokens): the store logos are
                  designed for a light background and would vanish on a dark card. --}}
-            <a href="{{ $link->url }}" target="_blank" rel="noopener nofollow"
+            <a href="{{ $link->url }}" data-track="book_buy_click" data-track-params="{{ json_encode(['store' => $link->website_name], JSON_UNESCAPED_UNICODE) }}" target="_blank" rel="noopener nofollow"
                aria-label="{{ $link->website_name }} — {{ __('public.buy_now') }}"
                class="inline-flex items-center rounded-lg border border-stone-200 bg-white font-semibold text-stone-800 shadow-sm hover:border-brand hover:shadow transition {{ $pill }}">
                 @if ($logo = $logoFor($link))

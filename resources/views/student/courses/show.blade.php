@@ -29,7 +29,7 @@
                                            const r = await fetch(@js(route('student.lessons.done', $lesson->slug)), { method: 'POST', credentials: 'same-origin',
                                                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
                                                body: JSON.stringify({ done: v }) });
-                                           if (r.ok) { const j = await r.json(); this.done = j.done; this.completed = j.completed; this.total = j.total; if (j.certificate) this.certificate = j.certificate; }
+                                           if (r.ok) { const j = await r.json(); this.done = j.done; if (j.done) window.track?.('lesson_complete', { lesson_name: @js($lesson->title) }, { once: true }); this.completed = j.completed; this.total = j.total; if (j.certificate) this.certificate = j.certificate; }
                                        } finally { this.busy = false; }
                                    } }"
                          @lesson-heard.window="set(true)">

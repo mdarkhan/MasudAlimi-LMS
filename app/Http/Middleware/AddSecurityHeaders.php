@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\Settings\SettingService;
+use App\Services\Tracking\Tracking;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Vite;
@@ -26,13 +27,15 @@ use Symfony\Component\HttpFoundation\Response;
  * - Allowed outside hosts, each for a feature: Google Fonts (Quran pages), Al Quran Cloud + jsDelivr (Quran text),
  *   Cloudflare R2 (lesson audio upload), Google Drive + YouTube (lesson embeds). Images and audio may come from any
  *   https address (book covers, reciters' audio, lesson audio links).
+ * - Tracking code pasted by the super admin adds its hosts only where it runs (Tracking::active / cspSources) — never in the
+ *   admin panel, a running exam or any other private page.
  * - Skipped while the Vite dev server runs (local `npm run dev` only).
  */
 class AddSecurityHeaders
 {
     private static ?bool $serverAddsBasics = null;
 
-    public function __construct(private readonly SettingService $settings) {}
+    public function __construct(private readonly SettingService $settings, private readonly Tracking $tracking) {}
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -76,24 +79,34 @@ class AddSecurityHeaders
             $r2[] = 'https://'.$public;
         }
 
-        $directives = [
-            "default-src 'self'",
+        $policy = [
+            'default-src' => ["'self'"],
             // Cloudflare Web Analytics (owner 2026-12-11): Cloudflare injects its beacon into every page; it loads from
-            // static.cloudflareinsights.com and reports to cloudflareinsights.com. The only outside script host.
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com",
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-            "font-src 'self' data: https://fonts.gstatic.com",
-            "img-src 'self' data: blob: https:",
-            "media-src 'self' data: blob: https:",
-            "connect-src 'self' https://api.alquran.cloud https://cdn.jsdelivr.net https://raw.githubusercontent.com https://cloudflareinsights.com ".implode(' ', $r2),
-            'frame-src https://drive.google.com https://docs.google.com https://www.youtube-nocookie.com https://www.youtube.com',
-            "worker-src 'self' blob:",
-            "manifest-src 'self'",
-            "object-src 'none'",
-            "base-uri 'self'",
-            "form-action 'self'",
-            "frame-ancestors 'none'",
+            // static.cloudflareinsights.com and reports to cloudflareinsights.com. The only outside script host, except
+            // on pages where the super admin's tracking code runs (below).
+            'script-src' => ["'self'", "'unsafe-inline'", "'unsafe-eval'", 'https://static.cloudflareinsights.com'],
+            'style-src' => ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+            'font-src' => ["'self'", 'data:', 'https://fonts.gstatic.com'],
+            'img-src' => ["'self'", 'data:', 'blob:', 'https:'],
+            'media-src' => ["'self'", 'data:', 'blob:', 'https:'],
+            'connect-src' => ["'self'", 'https://api.alquran.cloud', 'https://cdn.jsdelivr.net', 'https://raw.githubusercontent.com', 'https://cloudflareinsights.com', ...$r2],
+            'frame-src' => ['https://drive.google.com', 'https://docs.google.com', 'https://www.youtube-nocookie.com', 'https://www.youtube.com'],
+            'worker-src' => ["'self'", 'blob:'],
+            'manifest-src' => ["'self'"],
+            'object-src' => ["'none'"],
+            'base-uri' => ["'self'"],
+            'form-action' => ["'self'"],
+            'frame-ancestors' => ["'none'"],
         ];
+
+        // Super admin → ডেভেলপার সেটিংস: hosts for GTM / GA4 / Meta …, only on the pages where that code is printed.
+        if ($this->tracking->active($request)) {
+            foreach ($this->tracking->cspSources() as $directive => $sources) {
+                $policy[$directive] = array_merge($policy[$directive], $sources);
+            }
+        }
+
+        $directives = array_map(fn (string $name, array $sources) => $name.' '.implode(' ', $sources), array_keys($policy), $policy);
         if ($request->secure()) {
             $directives[] = 'upgrade-insecure-requests';
         }

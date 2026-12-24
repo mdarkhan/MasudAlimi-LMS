@@ -1,3 +1,10 @@
+@php
+    // "What we never do" (the fourth section) and the statistics section depend on whether tracking code is on.
+    $sections = __('privacy.sections');
+    if (app(\App\Services\Tracking\Tracking::class)->configured()) {
+        array_splice($sections, 3, 1, [__('privacy.tracking_never'), __('privacy.tracking')]);
+    }
+@endphp
 <x-layout.public :title="__('privacy.heading')" :description="__('privacy.intro')" :canonical="route('privacy')">
     <div class="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
         <header class="mb-6">
@@ -8,7 +15,7 @@
         <x-ui.card>
             <p class="text-ink leading-relaxed">{{ __('privacy.intro') }}</p>
             <div class="mt-6 space-y-6">
-                @foreach (__('privacy.sections') as [$title, $body])
+                @foreach ($sections as [$title, $body])
                     <section>
                         <h2 class="font-bold text-ink">{{ $title }}</h2>
                         <p class="text-muted leading-relaxed mt-1.5">{{ $body }}</p>

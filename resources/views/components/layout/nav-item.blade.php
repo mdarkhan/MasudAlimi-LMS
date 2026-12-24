@@ -21,7 +21,7 @@
         'checklist' => 'from-teal-400 to-teal-600', 'profile' => 'from-slate-400 to-slate-600',
         'students' => 'from-cyan-400 to-sky-600', 'user-plus' => 'from-cyan-400 to-sky-600', 'group' => 'from-cyan-400 to-sky-600',
         'settings' => 'from-zinc-400 to-zinc-600', 'audit' => 'from-stone-400 to-stone-600',
-        'mail' => 'from-blue-400 to-blue-600', 'palette' => 'from-pink-400 to-fuchsia-600', 'key' => 'from-amber-500 to-orange-600',
+        'mail' => 'from-blue-400 to-blue-600', 'palette' => 'from-pink-400 to-fuchsia-600', 'key' => 'from-amber-500 to-orange-600', 'code' => 'from-slate-500 to-slate-700',
         'megaphone' => 'from-red-400 to-red-600', 'calendar' => 'from-red-400 to-rose-600',
         'document' => 'from-sky-400 to-sky-600', 'pen' => 'from-orange-400 to-red-500', 'edit' => 'from-orange-400 to-red-500',
         'import' => 'from-teal-400 to-cyan-600', 'share' => 'from-blue-400 to-blue-600', 'shield' => 'from-emerald-500 to-teal-700',

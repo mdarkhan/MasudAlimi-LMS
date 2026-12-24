@@ -286,14 +286,16 @@ export function hadithChapter(cfg) {
         async share(h) {
             const data = { title: `${cfg.bookName} ${bnNum(h.n)}`, text: `${h.bn}\n\n${this.ref(h)}`, url: this.link(h) };
             if (navigator.share) {
-                try { await navigator.share(data); } catch { /* cancelled */ }
+                try { await navigator.share(data); this.shared('native', h); } catch { /* cancelled */ }
                 return;
             }
             try {
                 await navigator.clipboard.writeText(this.link(h));
+                this.shared('copy_link', h);
                 this.flash(cfg.t.link_copied);
             } catch { /* ignore */ }
         },
+        shared(method, h) { window.track('share', { method, content_type: 'hadith', item_id: `${location.pathname.split('/')[2]}:${h.n}` }); },
         flash(msg) {
             this.toast = msg;
             setTimeout(() => { if (this.toast === msg) this.toast = ''; }, 2000);

@@ -88,6 +88,7 @@
         $nav[] = ['label' => __('nav.backups'), 'group' => 'system', 'href' => route('admin.backups.index'), 'icon' => 'archive', 'active' => request()->routeIs('admin.backups.*')];
         $nav[] = ['label' => __('nav.features'), 'group' => 'system', 'href' => route('admin.features.edit'), 'icon' => 'sparkles', 'active' => request()->routeIs('admin.features.*')];
         $nav[] = ['label' => __('nav.appearance'), 'group' => 'system', 'href' => route('admin.appearance.edit'), 'icon' => 'palette', 'active' => request()->routeIs('admin.appearance.*')];
+        $nav[] = ['label' => __('nav.developer'), 'group' => 'system', 'href' => route('admin.developer.edit'), 'icon' => 'code', 'active' => request()->routeIs('admin.developer.*')];
         $nav[] = ['label' => __('nav.payment_accounts'), 'group' => 'system', 'href' => route('admin.payment-accounts.index'), 'icon' => 'key', 'active' => request()->routeIs('admin.payment-accounts.*')];
         $nav[] = ['label' => __('nav.mail_settings'), 'group' => 'system', 'href' => route('admin.mail-settings.edit'), 'icon' => 'mail', 'active' => request()->routeIs('admin.mail-settings.*')];
         $nav[] = ['label' => __('nav.mail_templates'), 'group' => 'system', 'href' => route('admin.mail-templates.index'), 'icon' => 'document', 'active' => request()->routeIs('admin.mail-templates.*')];

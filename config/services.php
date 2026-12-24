@@ -42,6 +42,11 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI', rtrim((string) env('APP_URL'), '/').'/auth/google/callback'),
     ],
 
+    // Pasted analytics code (super admin → developer settings) stays off on a local copy unless this is true.
+    'tracking' => [
+        'local' => env('TRACKING_LOCAL', false),
+    ],
+
     // Live audio (Cloudflare Realtime). The keys are set in the admin panel; only the address is here, for local tests.
     'realtime' => [
         'url' => env('REALTIME_URL', 'https://rtc.live.cloudflare.com/v1'),

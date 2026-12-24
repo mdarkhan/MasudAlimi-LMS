@@ -19,6 +19,8 @@ class CourseController extends Controller
     {
         abort_unless($course->is_published, 404);
 
+        app(\App\Services\Tracking\Tracking::class)->now('view_item', \App\Services\Tracking\Tracking::course($course));
+
         return view('public.courses.show', [
             'course' => $course,
             'lessons' => $course->publishedLessons()->load('liveClass'),

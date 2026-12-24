@@ -89,7 +89,9 @@ class CourseController extends Controller
     /** Free course: join at once, no approval. */
     public function join(Request $request, Course $course): RedirectResponse
     {
-        $this->enrollment->join($request->user(), $course);
+        if ($this->enrollment->join($request->user(), $course)) {
+            app(\App\Services\Tracking\Tracking::class)->later('join_group', ['group_id' => $course->slug, 'group_name' => $course->title]);
+        }
 
         return redirect()->route('student.courses.index', ['course' => $course->slug])->with('joined_course', $course->title);
     }
@@ -107,6 +109,7 @@ class CourseController extends Controller
     {
         $data = $request->validate(['message' => ['nullable', 'string', 'max:500']]);
         $this->enrollment->apply($request->user(), $course, $data['message'] ?? null);
+        app(\App\Services\Tracking\Tracking::class)->later('generate_lead', ['lead_source' => 'course_application', 'course' => $course->title]);
 
         return redirect()->route('student.courses.index')->with('success', __('enrollment.applied', ['course' => $course->title]));
     }

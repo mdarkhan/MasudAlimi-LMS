@@ -62,6 +62,7 @@ export function gameScreen(cfg) {
                 if (! r.ok) { this.error = data.message || this.t('error'); return; }
                 this.lastResult = { given, correct: data.correct, reveal: data.reveal };
                 this.results = [...this.results, this.lastResult];
+                if (this.results.length === this.rounds.length) window.track('game_complete', { game_name: this.game });
                 if (data.streak !== undefined) this.streak = data.streak;
                 if (this.game === 'ayah') this.stopAudio();
             } catch (e) {
@@ -139,11 +140,12 @@ export function gameScreen(cfg) {
         async share() {
             const text = this.shareText();
             try {
-                if (navigator.share) { await navigator.share({ text }); return; }
+                if (navigator.share) { await navigator.share({ text }); window.track('share', { method: 'native', content_type: 'game', item_id: this.game }); return; }
             } catch (e) { /* cancelled — fall back to copying */ }
             try {
                 await navigator.clipboard.writeText(text);
                 this.copied = true;
+                window.track('share', { method: 'copy', content_type: 'game', item_id: this.game });
                 setTimeout(() => { this.copied = false; }, 2000);
             } catch (e) { /* clipboard blocked */ }
         },

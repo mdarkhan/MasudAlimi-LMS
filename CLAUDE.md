@@ -1047,6 +1047,24 @@ something must never reach live by itself — the owner approves, then it is dep
   server does not (detected by `/etc/nginx/site-opts.d`; force with `SECURITY_HEADERS_BY_SERVER`). The app always sends
   `Permissions-Policy` and the **Content-Security-Policy**: scripts from this site only ('unsafe-inline' + 'unsafe-eval'
   stay — Alpine expressions, inline scripts, onchange handlers), `frame-ancestors 'none'`, `object-src 'none'`,
+## Tracking code & events (owner 2026-12-24)
+
+Super admin → সিস্টেম → ডেভেলপার সেটিংস (`Admin\DeveloperSettingController`, audited `settings.tracking_updated`): code printed as typed in `<head>`,
+right after `<body>` and before `</body>` (GTM, GA4, Meta Pixel, anything), an on/off switch and extra domains. Off by default.
+
+- **`App\Services\Tracking\Tracking::active()` is the one rule** for where the code runs: never for staff (an outside script must not share an admin
+  session) and never on `PRIVATE_ROUTES` (admin, running exam, password, messages, profile, amol, certificates, feedback forms). A new page with a
+  secret in its address or private text on it goes in that list. Off on a local copy unless `TRACKING_LOCAL=true`.
+- **The CSP follows it**: `cspSources()` adds the hosts of the detected tools (all known ones with GTM), those written in the code and the extra domains,
+  only on pages where the code runs. Domains are regex-checked (`parseDomains`), so nothing can be smuggled into the header.
+- **Events**: GA4 recommended names. In PHP `now()` = the page being shown, `later()` = before a redirect (waits in the session for the next measured
+  page). In JS `window.track(name, params, { once })`, or `data-track` on a link. `track-map.js` (tested by `npm test`) turns them into dataLayer / gtag /
+  Meta standard events. With GTM only the dataLayer is fed, unless GA4 / Meta code is also pasted directly.
+- **Never in an event**: name, roll, email, phone, transaction id, score, answer, message, Zakat amount. A search term that looks like an email or phone
+  is not sent. `purchase` = the student SENT fee details (staff still check them), with our own `REG-…` id.
+- A new event = the call + a row in `lang/*/developer.php` `events` (the list on the settings page).
+- The privacy page swaps "আমরা যা করি না" and adds "পরিসংখ্যান ও কুকি" while tracking is on (`privacy.tracking*`); keep it true.
+
   `base-uri`/`form-action 'self'`; outside hosts are an allow-list per feature (Cloudflare Web Analytics — the beacon Cloudflare injects, script from `static.cloudflareinsights.com`, reports to `cloudflareinsights.com`, owner 2026-12-11; Google Fonts; Al Quran Cloud + jsDelivr;
   `*.r2.cloudflarestorage.com` + the `r2_public_url` host; Drive/Docs/YouTube frames); images and audio from any https.
   **A new outside script, font, frame or fetch host must be added to `policy()` or the browser blocks it.** Skipped

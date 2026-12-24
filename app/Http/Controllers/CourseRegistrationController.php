@@ -34,18 +34,24 @@ class CourseRegistrationController extends Controller
             ? CourseEnrollmentRequest::query()->where('user_id', $user->getKey())->where('course_id', $course->getKey())->first()
             : null;
 
+        $state = match (true) {
+            $user === null => 'guest',
+            ! $user->isStudent() => 'staff',
+            $course->students()->whereKey($user->getKey())->exists() => 'enrolled',
+            $existing?->status === CourseEnrollmentRequest::PAYMENT_DUE => 'pay',
+            $existing?->isOpen() === true => 'waiting',
+            ! $course->registrationOpenAt() => 'closed',
+            ! $course->allowsGender($user->gender) => 'not_for_you',
+            default => 'form',
+        };
+        // The payment form is on screen. Coming back with a mistake to correct is the same visit, not a new one.
+        if ($course->hasFee() && in_array($state, ['form', 'pay'], true) && ! $request->session()->has('errors')) {
+            app(\App\Services\Tracking\Tracking::class)->now('begin_checkout', \App\Services\Tracking\Tracking::course($course, $state === 'pay' ? $existing->amountDue() : null));
+        }
+
         return view('public.courses.register', [
             'course' => $course,
-            'state' => match (true) {
-                $user === null => 'guest',
-                ! $user->isStudent() => 'staff',
-                $course->students()->whereKey($user->getKey())->exists() => 'enrolled',
-                $existing?->status === CourseEnrollmentRequest::PAYMENT_DUE => 'pay',
-                $existing?->isOpen() === true => 'waiting',
-                ! $course->registrationOpenAt() => 'closed',
-                ! $course->allowsGender($user->gender) => 'not_for_you',
-                default => 'form',
-            },
+            'state' => $state,
             'existing' => $existing?->loadMissing('account'),
             // Without a known gender (asked on the form) the seat warning waits for the answer.
             'seatsLeft' => $user?->isStudent() && ($user->gender !== null || ! $course->hasGenderSeats()) ? $course->seatsLeft($user->gender) : null,
@@ -77,6 +83,7 @@ class CourseRegistrationController extends Controller
         ] + $this->paymentRules($course, $paid), $this->messages(), $this->attributes());
 
         $row = $this->enrollment->register($request->user(), $course, ['scholarship' => $scholarship] + $data);
+        $this->measure($course, $row);
         if ($row->scholarship) {
             return redirect()->route('courses.register', $course)->with('success', __('registration.done_scholarship', ['course' => $course->title]));
         }
@@ -93,9 +100,24 @@ class CourseRegistrationController extends Controller
         abort_unless($course->is_published && $course->requiresEnrollment(), 404);
 
         $data = $request->validate($this->paymentRules($course, true), $this->messages(), $this->attributes());
-        $this->enrollment->payDue($request->user(), $course, $data);
+        $this->measure($course, $this->enrollment->payDue($request->user(), $course, $data));
 
         return redirect()->route('courses.register', $course)->with('success', __('registration.done', ['course' => $course->title]));
+    }
+
+    /**
+     * Analytics: a sent payment is a purchase (staff still check it by hand), anything else an application. The id is our
+     * own row, never the student's bKash / bank transaction id.
+     */
+    private function measure(Course $course, CourseEnrollmentRequest $row): void
+    {
+        $tracking = app(\App\Services\Tracking\Tracking::class);
+        if ($row->amount) {
+            $tracking->later('purchase', ['transaction_id' => 'REG-'.$row->getKey().'-'.$row->updated_at->getTimestamp()]
+                + \App\Services\Tracking\Tracking::course($course, (int) $row->amount));
+        } else {
+            $tracking->later('generate_lead', ['lead_source' => $row->scholarship ? 'scholarship' : 'course_application', 'course' => $course->title]);
+        }
     }
 
     private const PHONE = ['string', 'max:30', 'regex:/^[+০-৯0-9\s-]{6,30}$/u'];

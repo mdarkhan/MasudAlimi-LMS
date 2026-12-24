@@ -187,6 +187,7 @@ return [
             'mail_updated' => 'ইমেইল সেটআপ পরিবর্তন',
             'metal_prices_synced' => 'সোনা-রুপার দাম আপডেট',
             'zakat_updated' => 'যাকাতের সেটিংস পরিবর্তন',
+            'tracking_updated' => 'ট্র্যাকিং কোড পরিবর্তন',
             'zakat_print_updated' => 'যাকাতের প্রিন্ট সেটিংস পরিবর্তন',
         ],
         'staff' => [

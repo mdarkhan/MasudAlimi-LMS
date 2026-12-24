@@ -81,6 +81,7 @@ return [
     'announcements' => 'ঘোষণা',
     'site_stats' => 'পরিসংখ্যান',
     'features' => 'ফিচার চালু/বন্ধ',
+    'developer' => 'ডেভেলপার সেটিংস',
     'backups' => 'ব্যাকআপ',
     'certificates' => 'সার্টিফিকেট',
     'review' => 'ভুল প্রশ্নের অনুশীলন',

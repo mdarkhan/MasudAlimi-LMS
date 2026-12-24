@@ -20,6 +20,10 @@ class BlogController extends Controller
     {
         $q = trim($request->string('q')->toString());
 
+        if ($q !== '' && ! $request->has('page')) {
+            app(\App\Services\Tracking\Tracking::class)->search($q);
+        }
+
         $category = ($slug = $request->string('category')->toString()) !== ''
             ? PostCategory::query()->active()->where('slug', $slug)->first()
             : null;

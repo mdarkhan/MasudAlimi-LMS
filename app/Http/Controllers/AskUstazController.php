@@ -73,6 +73,9 @@ class AskUstazController extends Controller
             return back()->withInput($this->safeInput($request))->with('error', __('ask_ustaz.failed'));
         }
 
+        // Only that a message was sent — never anything from the form.
+        app(\App\Services\Tracking\Tracking::class)->later('generate_lead', ['lead_source' => 'ask_ustaz']);
+
         return redirect()->route('ask-ustaz.show')->with('success', __('ask_ustaz.sent'));
     }
 

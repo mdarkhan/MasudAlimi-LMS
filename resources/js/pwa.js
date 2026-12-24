@@ -11,7 +11,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
     installEvent = e;
     window.dispatchEvent(new CustomEvent('pwa-installable'));
 });
-window.addEventListener('appinstalled', () => { installEvent = null; window.dispatchEvent(new CustomEvent('pwa-installed')); });
+window.addEventListener('appinstalled', () => { installEvent = null; window.track('app_install'); window.dispatchEvent(new CustomEvent('pwa-installed')); });
 
 const registration = (cfg && 'serviceWorker' in navigator)
     ? navigator.serviceWorker.register(cfg.sw, { scope: '/' }).catch(() => null)
@@ -96,6 +96,7 @@ export function appPrompts(opts = {}) {
                 const res = await post(cfg.subscribe, sub.toJSON());
                 if (!res.ok) throw new Error('server');
                 this.subscribed = true;
+                window.track('push_subscribe');
                 window.dispatchEvent(new CustomEvent('pwa-push-state', { detail: { subscribed: true } }));
             } catch (e) {
                 this.error = opts.errorText || 'error';

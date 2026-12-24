@@ -13,6 +13,9 @@ return [
         ['Security', 'The site always runs over a secure connection (HTTPS). Passwords and one-time codes are stored only in encrypted form. Only authorised staff can see student information.'],
         ['Your rights', 'You can change your email and mobile number yourself from your profile and request name corrections. To delete your account or data, write to the address below — exam records are removed except what is needed to keep published leaderboards honest.'],
     ],
+    // Shown only while tracking code is on (super admin → developer settings); the first replaces "What we never do".
+    'tracking_never' => ['What we never do', 'We do not sell your information. We do not send your name, roll, email, mobile number, exam answers or marks, messages or Zakat amounts to analytics or advertising tools.'],
+    'tracking' => ['Statistics and cookies', 'To understand how the site is used and to promote our courses, we may use code from services such as Google and Meta. They set cookies and count the pages viewed, type of device, approximate area and some actions (such as signing up or enrolling in a course). This code does not run on password, message, profile, amol or running exam pages. You can turn cookies off in your browser settings.'],
     'contact' => 'Contact',
     'contact_body' => 'For any privacy question, email:',
     'footer_link' => 'Privacy Policy',

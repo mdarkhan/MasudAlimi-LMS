@@ -104,6 +104,8 @@ class RegisterController extends Controller
         $request->session()->regenerate();
         $student->forceFill(['last_login_at' => now()])->save();
 
+        app(\App\Services\Tracking\Tracking::class)->later('sign_up', ['method' => 'email']);
+
         return redirect()->intended(route('student.dashboard'))->with('signup_welcome', $student->roll);
     }
 

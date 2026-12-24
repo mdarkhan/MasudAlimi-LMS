@@ -1,4 +1,5 @@
 import Alpine from 'alpinejs';
+import './track';
 import './audio';
 import './bulk-lessons';
 import './datepicker';

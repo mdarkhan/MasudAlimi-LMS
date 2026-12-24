@@ -30,7 +30,7 @@
         {{-- apps --}}
         <div class="mt-4 grid grid-cols-4 gap-2 text-center">
             @foreach ($apps as $key => [$name, $tone, $path])
-                <a :href="socialUrl('{{ $key }}')" target="_blank" rel="noopener" class="press group flex flex-col items-center gap-1.5 rounded-xl py-2 hover:bg-ink/5">
+                <a :href="socialUrl('{{ $key }}')" @click="shared('{{ $key }}')" target="_blank" rel="noopener" class="press group flex flex-col items-center gap-1.5 rounded-xl py-2 hover:bg-ink/5">
                     <span class="grid place-items-center size-11 rounded-full text-white {{ $tone }} shadow-sm"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{!! $path !!}</svg></span>
                     <span class="text-xs font-semibold text-muted group-hover:text-ink">{{ $name }}</span>
                 </a>

@@ -201,6 +201,13 @@ class SettingService
         // Recording a live audio class: ticked on a new class or not, and the quality (LiveRecordingService::KBPS).
         'rtc_record_default' => ['default' => true, 'type' => 'boolean', 'group' => 'rtc'],
         'rtc_record_kbps' => ['default' => 48, 'type' => 'integer', 'group' => 'rtc'],
+        // Super admin → ডেভেলপার সেটিংস (App\Services\Tracking\Tracking): code for the header, after <body> and the footer
+        // (GTM, GA4, Meta Pixel …), and extra hosts the Content-Security-Policy must let it load from.
+        'tracking_enabled' => ['default' => false, 'type' => 'boolean', 'group' => 'tracking'],
+        'tracking_code_head' => ['default' => '', 'type' => 'string', 'group' => 'tracking'],
+        'tracking_code_body' => ['default' => '', 'type' => 'string', 'group' => 'tracking'],
+        'tracking_code_footer' => ['default' => '', 'type' => 'string', 'group' => 'tracking'],
+        'tracking_domains' => ['default' => '', 'type' => 'string', 'group' => 'tracking'],
     ];
 
     /** Typed value for a key, falling back to the registered default. */

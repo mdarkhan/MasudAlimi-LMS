@@ -44,7 +44,7 @@
     @include('live._audio')
 @elseif ($open && $class->url && $joinUrl)
     <div class="mt-6 text-center">
-        <x-ui.button :href="$joinUrl" size="lg" target="_blank" rel="noopener noreferrer" data-no-progress><x-ui.icon name="video" class="w-5 h-5" /> {{ __('live.join') }}</x-ui.button>
+        <x-ui.button :href="$joinUrl" data-track="live_class_join" data-track-params='{"method":"link"}' size="lg" target="_blank" rel="noopener noreferrer" data-no-progress><x-ui.icon name="video" class="w-5 h-5" /> {{ __('live.join') }}</x-ui.button>
         <p class="mt-3 text-sm text-muted">{{ __('live.rejoin_note') }}</p>
     </div>
 @elseif ($state === LiveClass::ENDED || $state === LiveClass::CANCELLED)

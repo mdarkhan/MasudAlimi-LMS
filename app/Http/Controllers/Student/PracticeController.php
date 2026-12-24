@@ -71,6 +71,8 @@ class PracticeController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
+        app(\App\Services\Tracking\Tracking::class)->later('practice_start', ['exam_name' => $quiz->title]);
+
         return redirect()->route('student.practice.show', $attempt);
     }
 

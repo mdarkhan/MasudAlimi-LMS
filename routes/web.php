@@ -573,6 +573,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
 
         // Database backups to R2 (list, back up now, download a decrypted copy).
         Route::get('backups', [Admin\BackupController::class, 'index'])->name('backups.index');
+        // Developer settings: code for the header / footer of the public and student pages (GTM, GA4, Meta Pixel …).
+        Route::get('developer', [Admin\DeveloperSettingController::class, 'edit'])->name('developer.edit');
+        Route::put('developer', [Admin\DeveloperSettingController::class, 'update'])->name('developer.update');
+
         Route::post('backups', [Admin\BackupController::class, 'store'])->middleware('throttle:5,10')->name('backups.store');
         Route::get('backups/download', [Admin\BackupController::class, 'download'])->middleware('throttle:10,10')->name('backups.download');
 

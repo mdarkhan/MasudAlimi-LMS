@@ -303,7 +303,7 @@ export function quranReader(cfg) {
             this.audio.addEventListener('timeupdate', () => {
                 this.progress = this.audio.duration ? (this.audio.currentTime / this.audio.duration) * 100 : 0;
             });
-            this.audio.addEventListener('play', () => { this.playing = true; });
+            this.audio.addEventListener('play', () => { this.playing = true; window.track('quran_play', { surah: cfg.surah }, { once: true }); });
             this.audio.addEventListener('pause', () => { this.playing = false; this.setLoading(false); });
             this.audio.addEventListener('waiting', () => this.setLoading(true));   // buffering: the file is still coming
             this.audio.addEventListener('playing', () => this.setLoading(false));
@@ -638,8 +638,10 @@ export function quranReader(cfg) {
             }[kind];
         },
         flashShare(msg) { this.shareFlash = msg; setTimeout(() => { if (this.shareFlash === msg) this.shareFlash = ''; }, 1800); },
+        shared(method) { window.track('share', { method, content_type: 'ayah', item_id: `${this.n}:${this.shareAyah?.n}` }); },
         async copyShareLink() {
             await navigator.clipboard?.writeText(this.verseLink(this.shareAyah));
+            this.shared('copy_link');
             this.flashShare(this.t.link_copied);
         },
         downloadShareImage() {
@@ -650,11 +652,13 @@ export function quranReader(cfg) {
             document.body.appendChild(link);
             link.click();
             link.remove();
+            this.shared('image');
         },
         get canCopyImage() { return !!(window.ClipboardItem && navigator.clipboard?.write); },
         async copyShareImage() {
             try {
                 await navigator.clipboard.write([new ClipboardItem({ 'image/png': this.shareBlob })]);
+                this.shared('image');
                 this.flashShare(this.t.image_copied);
             } catch { this.downloadShareImage(); }
         },
@@ -666,6 +670,7 @@ export function quranReader(cfg) {
             try {
                 if (file && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: data.title, text: data.url });
                 else await navigator.share(data);
+                this.shared('native');
             } catch { /* cancelled */ }
         },
         /* --- bookmarks & hifz (signed-in) --- */

@@ -113,6 +113,8 @@ class GoogleAuthController extends Controller
         $request->session()->regenerate();
         $student->forceFill(['last_login_at' => now()])->save();
 
+        app(\App\Services\Tracking\Tracking::class)->later('sign_up', ['method' => 'google']);
+
         return redirect()->intended(route('student.dashboard'))->with('signup_welcome', $student->roll);
     }
 
@@ -142,6 +144,7 @@ class GoogleAuthController extends Controller
         Auth::login($user, remember: true);
         $request->session()->regenerate();
         $user->forceFill(['last_login_at' => now()])->save();
+        app(\App\Services\Tracking\Tracking::class)->later('login', ['method' => 'google']);
 
         return redirect()->intended(route('student.dashboard'));
     }

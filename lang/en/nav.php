@@ -81,6 +81,7 @@ return [
     'announcements' => 'Announcements',
     'site_stats' => 'Statistics',
     'features' => 'Features on/off',
+    'developer' => 'Developer settings',
     'backups' => 'Backups',
     'certificates' => 'Certificates',
     'review' => 'Review mistakes',

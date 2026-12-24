@@ -231,6 +231,7 @@ Alpine.data('audioPlayer', (cfg) => ({
             // Heard 90 %: the lesson page marks it "done listening" (once per page).
             if (!this.heard && a.duration && a.currentTime / a.duration >= 0.9) {
                 this.heard = true;
+                window.track('lesson_complete', { lesson_name: cfg.title }, { once: true });
                 window.dispatchEvent(new CustomEvent('lesson-heard'));
             }
             if (Math.abs(a.currentTime - this.lastSaved) > 5) {
@@ -239,7 +240,7 @@ Alpine.data('audioPlayer', (cfg) => ({
             }
         });
         a.addEventListener('waiting', () => { this.loading = true; });
-        a.addEventListener('playing', () => { this.loading = false; this.playing = true; });
+        a.addEventListener('playing', () => { this.loading = false; this.playing = true; window.track('lesson_start', { lesson_name: cfg.title }, { once: true }); });
         a.addEventListener('pause', () => { this.playing = false; });
         a.addEventListener('ended', () => { this.playing = false; localStorage.removeItem(cfg.key); this.resumeAt = 0; });
         a.addEventListener('error', () => { this.failed = true; this.loading = false; });

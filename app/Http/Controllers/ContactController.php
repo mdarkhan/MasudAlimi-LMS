@@ -75,6 +75,9 @@ class ContactController extends Controller
             return back()->withInput($this->safeInput($request))->with('error', __('contact.failed'));
         }
 
+        // Only that a message was sent — never anything from the form.
+        app(\App\Services\Tracking\Tracking::class)->later('generate_lead', ['lead_source' => 'contact']);
+
         return redirect()->route('contact.show')->with('success', __('contact.sent'));
     }
 

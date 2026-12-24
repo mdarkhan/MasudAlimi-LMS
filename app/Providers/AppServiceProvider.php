@@ -17,6 +17,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // One instance per request so the cached settings map is read once.
         $this->app->singleton(SettingService::class);
+        $this->app->scoped(\App\Services\Tracking\Tracking::class);
 
         // Lesson audio bucket, rebuilt from the stored settings on every resolve so a credentials
         // change in the admin panel applies at once. Tests bind a fake instance instead.

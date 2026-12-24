@@ -203,6 +203,7 @@ export const liveAudio = (cfg) => {
                 packets = quiet = 0;
                 if (this.state === 'connecting') this.state = 'playing';
                 this.onScreen();
+                window.track('live_class_join', { method: 'audio' }, { once: true });
             } catch (e) {
                 if (mine !== attempt) return;
                 this.drop();

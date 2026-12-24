@@ -17,7 +17,7 @@
                                 <p class="mt-1 text-sm text-muted">{{ dt_label($class->starts_at) }} · {{ $class->durationLabel() }}</p>
                             </div>
                             @if ($open && $class->url && ! $class->isAudio() && ! $class->youtubeId())
-                                <x-ui.button :href="route('student.live.join', $class)" target="_blank" rel="noopener noreferrer">{{ __('live.join') }}</x-ui.button>
+                                <x-ui.button :href="route('student.live.join', $class)" data-track="live_class_join" data-track-params='{"method":"link"}' target="_blank" rel="noopener noreferrer">{{ __('live.join') }}</x-ui.button>
                             @else
                                 <x-ui.button :href="route('student.live.show', $class)" :variant="$open ? 'primary' : 'secondary'">{{ $open && $class->canJoin() ? ($class->isAudio() ? __('live.listen') : __('live.watch')) : __('live.details') }}</x-ui.button>
                             @endif

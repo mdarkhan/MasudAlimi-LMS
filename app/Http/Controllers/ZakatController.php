@@ -37,6 +37,9 @@ class ZakatController extends Controller
             $request->input('advance_paid'),
         );
 
+        // Only that the calculator was used — never an amount.
+        app(\App\Services\Tracking\Tracking::class)->now('zakat_calculate');
+
         return view('public.zakat', array_merge($this->pageData(), [
             'result' => $result,
             'old' => $request->all(),

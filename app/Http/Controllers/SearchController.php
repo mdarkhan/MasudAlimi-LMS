@@ -32,6 +32,8 @@ class SearchController extends Controller
             return view('public.search', ['q' => $q, 'courses' => collect(), 'books' => collect(), 'posts' => collect()]);
         }
 
+        app(\App\Services\Tracking\Tracking::class)->search($q);
+
         $patterns = array_map(
             fn (string $variant) => '%'.addcslashes($variant, '\\%_').'%',
             BengaliText::searchVariants($q),
