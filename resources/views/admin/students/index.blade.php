@@ -62,6 +62,9 @@
             <x-ui.button :href="route('admin.students.export', request()->query())" variant="ghost">
                 <x-ui.icon name="download" class="w-4 h-4" /> {{ __('admin.export_csv') }}
             </x-ui.button>
+            @if (\App\Support\Features::on('paper_admission') && auth()->user()->hasPermission('students.create') && auth()->user()->hasPermission('courses.manage'))
+                <x-ui.button :href="route('admin.students.admission')" variant="secondary"><x-ui.icon name="document" class="w-4 h-4" /> {{ __('admission.menu') }}</x-ui.button>
+            @endif
             @if (auth()->user()->hasPermission('students.create'))
                 <x-ui.button :href="route('admin.students.import.form')" variant="secondary"><x-ui.icon name="import" class="w-4 h-4" /> {{ __('dashboard.import') }}</x-ui.button>
                 <x-ui.button :href="route('admin.students.create')"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('students.new') }}</x-ui.button>

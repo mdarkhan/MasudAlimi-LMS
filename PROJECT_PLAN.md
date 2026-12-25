@@ -528,6 +528,9 @@ and no Tafsir lessons or legacy answers are fabricated.
 
 ---
 
+**Paper admission form (2026-12-25)**: printable two-per-A4 form and one-page staff entry (account + course + fee). Built and
+tested locally. Phone/SMS verification is not built, by decision.
+
 ## 12. Decisions taken and still open
 
 **D1 — Local PHP runtime. Resolved.** Side-by-side PHP 8.3 is installed at

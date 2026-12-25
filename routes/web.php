@@ -319,6 +319,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
     Route::put('students/bulk-gender', [Admin\StudentController::class, 'bulkGender'])->name('students.bulk-gender')->middleware('perm:students.update');
     Route::get('students/create', [Admin\StudentController::class, 'create'])->name('students.create')->middleware('perm:students.create');
     Route::post('students', [Admin\StudentController::class, 'store'])->name('students.store')->middleware('perm:students.create');
+    // Paper admission form (owner 2026-12-25): print it, then type a filled-in one — account, course and fee at once.
+    Route::middleware(['feature:paper_admission', 'perm:students.create', 'perm:courses.manage'])->controller(Admin\PaperAdmissionController::class)->group(function () {
+        Route::get('students/admission', 'create')->name('students.admission');
+        Route::post('students/admission', 'store')->name('students.admission.store');
+        Route::get('students/admission/paper', 'paper')->name('students.admission.paper');
+    });
     Route::get('students/import', [Admin\StudentImportController::class, 'form'])->name('students.import.form')->middleware('perm:students.create');
     Route::post('students/import/preview', [Admin\StudentImportController::class, 'preview'])->name('students.import.preview')->middleware('perm:students.create');
     Route::get('students/import/credentials/{token}', [Admin\StudentImportController::class, 'downloadCredentials'])->name('students.import.credentials')->middleware('perm:students.create');

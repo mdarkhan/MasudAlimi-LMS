@@ -92,10 +92,13 @@ class CourseEnrollmentService
      *
      * @param  array<string, mixed>  $data  phone, gender?, payment_account_id?, payment_method?, payer_number?, trx_id?,
      *                                      amount?, paid_on?, scholarship?, scholarship_percent?, message?
+     * @param  ?User  $staff  set only when staff type in a paper form (PaperAdmissionService, owner 2026-12-25): the form may
+     *                        reach the office after the deadline, so only that check is left out; the entry is audited as
+     *                        theirs, and nobody is told of a "new registration".
      *
      * @throws ValidationException
      */
-    public function register(User $student, Course $course, array $data): CourseEnrollmentRequest
+    public function register(User $student, Course $course, array $data, ?User $staff = null): CourseEnrollmentRequest
     {
         // The gender is a fact about the person: saved on the account first (once), even if this course then refuses it.
         if ($student->gender === null && $course->needsGender()) {
@@ -104,14 +107,14 @@ class CourseEnrollmentService
                 throw ValidationException::withMessages(['gender' => __('registration.gender_required')]);
             }
             $student->forceFill(['gender' => $gender])->save();
-            $this->audit->log('student.gender_set', $student, null, ['gender' => $gender], $student);
+            $this->audit->log('student.gender_set', $student, null, ['gender' => $gender], $staff ?? $student);
         }
 
-        $request = DB::transaction(function () use ($student, $course, $data) {
+        $request = DB::transaction(function () use ($student, $course, $data, $staff) {
             // Lock the course row so two last-seat registrations are counted one after the other.
             $course = Course::query()->lockForUpdate()->findOrFail($course->getKey());
 
-            if (! $course->registrationOpenAt()) {
+            if ($staff ? ! $course->requiresEnrollment() : ! $course->registrationOpenAt()) {
                 throw ValidationException::withMessages(['course' => __('registration.closed')]);
             }
             if ($course->students()->whereKey($student->getKey())->exists()) {
@@ -160,10 +163,12 @@ class CourseEnrollmentService
         $this->audit->log('enrollment.registered', $request, null, [
             'course_id' => $course->getKey(), 'status' => $request->status, 'scholarship' => $request->scholarship,
             'amount' => $request->amount,
-        ], $student);
+        ], $staff ?? $student);
 
-        $this->tellStaff($student, $course, $request);
-        $this->mailStudent($request, 'received');
+        if ($staff === null) {
+            $this->tellStaff($student, $course, $request);
+            $this->mailStudent($request, 'received');
+        }
 
         return $request;
     }

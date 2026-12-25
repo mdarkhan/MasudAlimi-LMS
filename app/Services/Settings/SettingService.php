@@ -123,6 +123,7 @@ class SettingService
         'feature_hadith' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_zakat_reminders' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_announcements' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
+        'feature_paper_admission' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_monthly_report' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_two_factor' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_backups' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],

@@ -907,6 +907,18 @@ much text sits on it, also blurred (`blur`), because covers carry their own lett
   (approve form), `course_user.attendance` the mode in force — changed only by `setAttendance()`. Staff filter, count and export by it in
   ভর্তির আবেদন and on the course's student list.
 
+## Paper admission form (owner 2026-12-25)
+
+For students without an email or a smartphone. No SMS / phone verification (owner: cost); they sign in with roll + password, and staff reset a
+forgotten one. Feature switch `paper_admission`, needs `students.create` + `courses.manage`. Admin → শিক্ষার্থী → কাগজের ফর্ম.
+
+- `students/admission/paper`: two forms on one A4 page, for a chosen course or blank. Always Bengali and light.
+- `students/admission`: one entry = account (next roll, one-time password) + course + fee, all or nothing. `PaperAdmissionService` adds no rules of
+  its own: course and fee go through `CourseEnrollmentService::register($…, staff: $admin)` + `approve()`, so seats, ledger and receipts are the same.
+  With `$staff` only the deadline check and the "new registration" notices are left out; an online registration behaves exactly as before.
+- A full course → waiting list, never over-filled. Same name + same mobile = stopped until staff confirm it is another person.
+- The password is flashed once (screen, printed slip, WhatsApp / SMS links that open the staff member's own app); never stored or logged.
+
 ## Email templates & staff recovery email (owner 2026-12-21)
 
 - **Email templates** (super admin → সিস্টেম → ইমেইল টেমপ্লেট, `Admin\MailTemplateController`, audited): every student mail and
