@@ -2,15 +2,11 @@
 
 // Paper admission form (owner 2026-12-25)
 return [
-    'menu' => 'Paper form',
-    'title' => 'Paper form entry',
+    'way_direct' => 'Direct entry',
+    'way_paper' => 'From a paper form',
     'print_form' => 'Print blank forms',
-    'who' => 'Student',
-    'who_new' => 'New student',
-    'who_existing' => 'Already has an account',
     'student' => 'Student details',
     'phone' => 'Mobile number',
-    'gender_if_missing' => 'If the account does not have it',
     'course' => 'Course and fee',
     'course_none' => 'No course now, account only',
     'course_free' => 'Free',
@@ -21,13 +17,13 @@ return [
     'payer_number' => 'Sent from (number)',
     'via' => 'Bank / channel name',
     'save' => 'Save',
-    'roll_unknown' => 'No student has this roll.',
+    'email_invalid' => 'Enter a valid email, or leave it empty.',
+    'email_taken' => 'An account with this email already exists.',
     'duplicate' => 'A student with the same name and mobile number already exists (roll :roll).',
     'confirm_new' => 'This is a different person, create a new account',
     'request_note' => 'Entered from a paper form',
 
     'done_new' => 'Account created',
-    'done_existing' => 'Enrolled in the course',
     'done_waitlisted' => 'All seats are taken, so this is on the waiting list. It can be approved from the applications page.',
     'once' => 'Write down, print or send the password now; it will not be shown again.',
     'print_slip' => 'Print slip',

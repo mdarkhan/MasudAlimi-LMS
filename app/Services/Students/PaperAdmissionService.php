@@ -31,22 +31,16 @@ class PaperAdmissionService
 
     /**
      * @param  array<string, mixed>  $data  validated by PaperAdmissionRequest
-     * @return array{student: User, password: ?string, course: ?Course, status: ?string}
+     * @return array{student: User, password: string, course: ?Course, status: ?string}
      *
      * @throws ValidationException
      */
     public function admit(array $data, User $admin): array
     {
         return DB::transaction(function () use ($data, $admin) {
-            $password = null;
-            if (filled($data['roll'] ?? null)) {
-                $student = $this->existing($data['roll']);
-            } else {
-                $this->refuseDuplicate($data);
-                $password = TemporaryPassword::generate();
-                $student = $this->create($data, $password, $admin);
-            }
-
+            $this->refuseDuplicate($data);
+            $password = TemporaryPassword::generate();
+            $student = $this->create($data, $password, $admin);
             $course = filled($data['course_id'] ?? null) ? Course::query()->findOrFail($data['course_id']) : null;
 
             return [
@@ -56,16 +50,6 @@ class PaperAdmissionService
                 'status' => $course ? $this->admitToCourse($student, $course, $data, $admin) : null,
             ];
         });
-    }
-
-    private function existing(string $roll): User
-    {
-        $student = User::query()->students()->where('roll', $roll)->first();
-        if ($student === null) {
-            throw ValidationException::withMessages(['roll' => __('admission.roll_unknown')]);
-        }
-
-        return $student;
     }
 
     /** The same name with the same mobile is almost surely the same form typed twice (a family shares one number, not one name). */
@@ -96,6 +80,7 @@ class PaperAdmissionService
                     'guardian_name_en' => StudentRegistrationService::cleanName($data['guardian_name_en'] ?? null) ?: null,
                     'gender' => $data['gender'],
                     'phone' => StudentRegistrationService::cleanPhone($data['phone']),
+                    'email' => $data['email'] ?? null,
                     'password' => Hash::make($password),
                     'status' => User::STATUS_ACTIVE,
                     'force_password_change' => true,
@@ -127,7 +112,7 @@ class PaperAdmissionService
 
         $waived = $course->hasFee() && ($data['fee_status'] ?? null) === 'waived';
         $row = $this->enrollment->register($student, $course, [
-            'phone' => filled($data['phone'] ?? null) ? StudentRegistrationService::cleanPhone($data['phone']) : (string) $student->phone,
+            'phone' => (string) $student->phone,
             'gender' => $data['gender'] ?? null,
             'scholarship' => $waived,
             'scholarship_percent' => $waived ? 100 : null,

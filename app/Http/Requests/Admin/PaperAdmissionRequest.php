@@ -24,14 +24,12 @@ class PaperAdmissionRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'roll' => $this->input('who') === 'existing' ? User::normaliseRoll((string) $this->input('roll')) : null,
             'amount' => filled($this->input('amount')) ? BengaliText::toLatinDigits(trim((string) $this->input('amount'))) : null,
         ]);
     }
 
     public function rules(): array
     {
-        $new = $this->input('who') !== 'existing';
         $course = filled($this->input('course_id')) ? Course::query()->where('is_published', true)->find((int) $this->input('course_id')) : null;
         $gated = $course !== null && $course->requiresEnrollment();
         $feeAsked = $gated && $course->hasFee();
@@ -41,16 +39,15 @@ class PaperAdmissionRequest extends FormRequest
         $attendance = $gated && $course->attendance_choice;
 
         return [
-            'who' => ['required', Rule::in(['new', 'existing'])],
-            'roll' => [Rule::requiredIf(! $new), 'nullable', 'string', 'max:50'],
-            'name' => ['exclude_unless:who,new', 'required', 'string', 'max:150'],
-            'name_en' => ['exclude_unless:who,new', 'nullable', 'string', 'max:150', self::ENGLISH],
-            'guardian_name' => ['exclude_unless:who,new', 'required', 'string', 'max:150'],
-            'guardian_name_en' => ['exclude_unless:who,new', 'nullable', 'string', 'max:150', self::ENGLISH],
-            'phone' => ['exclude_unless:who,new', 'required', 'string', 'max:30', self::PHONE],
-            'gender' => [Rule::requiredIf($new), 'nullable', Rule::in(User::GENDERS)],   // an existing student: only used when the account has none
+            'name' => ['required', 'string', 'max:150'],
+            'name_en' => ['nullable', 'string', 'max:150', self::ENGLISH],
+            'guardian_name' => ['required', 'string', 'max:150'],
+            'guardian_name_en' => ['nullable', 'string', 'max:150', self::ENGLISH],
+            'phone' => ['required', 'string', 'max:30', self::PHONE],
+            'gender' => ['required', Rule::in(User::GENDERS)],
+            'email' => ['nullable', 'email', 'max:190', Rule::unique('users', 'email')],
             'confirm_new' => ['sometimes', 'boolean'],
-            'course_id' => [Rule::requiredIf(! $new), 'nullable', 'integer', Rule::exists('courses', 'id')->where('is_published', true)],
+            'course_id' => ['nullable', 'integer', Rule::exists('courses', 'id')->where('is_published', true)],
             'attendance' => [Rule::excludeIf(! $attendance), 'required', Rule::in(Course::ATTENDANCES)],
             'attendance_reason' => [Rule::excludeIf(! $attendance), Rule::requiredIf($attendance && $course->online_needs_reason && $this->input('attendance') === 'online'),
                 'nullable', 'string', 'max:500'],
@@ -75,6 +72,8 @@ class PaperAdmissionRequest extends FormRequest
             'date' => __('registration.field_date'),
             'phone.regex' => __('registration.phone_invalid'),
             'payer_number.regex' => __('registration.phone_invalid'),
+            'email.email' => __('admission.email_invalid'),
+            'email.unique' => __('admission.email_taken'),
             'name_en.regex' => __('signup.needs_english'),
             'guardian_name_en.regex' => __('signup.needs_english'),
             'trx_id.regex' => __($cash ? 'registration.receipt_invalid' : 'registration.trx_invalid'),

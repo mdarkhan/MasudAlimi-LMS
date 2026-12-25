@@ -1,30 +1,20 @@
 {{-- One page to enter a filled-in paper form (owner 2026-12-25): account, course and fee together. Only the fields the
      chosen course needs are shown; hidden groups are disabled fieldsets, so they are not sent. --}}
-<x-layout.admin :title="__('admission.title')" :heading="__('admission.title')">
+<x-layout.admin :title="__('students.new_student')" :heading="__('students.new_student')">
     @if (session('admitted')) @include('admin.students._admission-slip', ['a' => session('admitted')]) @endif
 
-    <div class="max-w-3xl" x-data="{
-            rules: @js($rules), who: @js(old('who', 'new')), course: @js((string) old('course_id', '')), fee: @js(old('fee_status', 'paid')),
+    <div class="max-w-3xl">
+    @include('admin.students._new-tabs', ['on' => 'paper'])
+    <div x-data="{
+            rules: @js($rules), course: @js((string) old('course_id', '')), fee: @js(old('fee_status', 'paid')),
             method: @js(old('payment_method', 'cash')), attendance: @js(old('attendance', '')), sending: false,
             get rule() { return this.rules[this.course] || { fee: 0, attendance: false, reason: false, accounts: [] }; },
             get paying() { return this.rule.fee > 0 && this.fee === 'paid'; },
          }">
-        <div class="mb-4 flex justify-end">
-            <x-ui.button :href="route('admin.students.admission.paper')" variant="secondary"><x-ui.icon name="document" class="w-4 h-4" /> {{ __('admission.print_form') }}</x-ui.button>
-        </div>
-
         <form method="POST" action="{{ route('admin.students.admission.store') }}" class="space-y-6" @submit="sending = true">
             @csrf
             <x-ui.card>
                 <h2 class="mb-4 font-bold text-ink">{{ __('admission.student') }}</h2>
-                <div class="mb-5 flex flex-wrap gap-2" role="radiogroup" aria-label="{{ __('admission.who') }}">
-                    @foreach (['new', 'existing'] as $w)
-                        <label class="pay-choice press" :class="{ 'is-on': who === '{{ $w }}' }">
-                            <input type="radio" name="who" value="{{ $w }}" x-model="who" class="sr-only"><span class="pl-2 text-sm font-semibold">{{ __('admission.who_'.$w) }}</span>
-                        </label>
-                    @endforeach
-                </div>
-
                 @error('confirm_new')
                     <div class="mb-5 rounded-xl border border-amber-400/50 bg-amber-50 dark:bg-amber-500/10 p-3 text-sm text-ink">
                         <p>{{ $message }}</p>
@@ -33,27 +23,20 @@
                 @enderror
 
                 <div class="grid gap-4 sm:grid-cols-2">
-                    <fieldset class="contents" x-show="who === 'existing'" x-cloak :disabled="who !== 'existing'">
-                        <x-ui.field :label="__('students.roll_number')" name="roll" required>
-                            <x-ui.input name="roll" :value="old('roll')" inputmode="numeric" autocomplete="off" />
-                        </x-ui.field>
-                    </fieldset>
-                    <fieldset class="contents" x-show="who === 'new'" :disabled="who !== 'new'">
-                        <x-ui.field :label="__('students.name')" name="name" required><x-ui.input name="name" autocomplete="off" :value="old('name')" /></x-ui.field>
-                        <x-ui.field :label="__('students.name_en')" name="name_en"><x-ui.input name="name_en" autocomplete="off" lang="en" :value="old('name_en')" /></x-ui.field>
-                        <x-ui.field :label="__('students.guardian_name')" name="guardian_name" required><x-ui.input name="guardian_name" autocomplete="off" :value="old('guardian_name')" /></x-ui.field>
-                        <x-ui.field :label="__('students.guardian_name_en')" name="guardian_name_en"><x-ui.input name="guardian_name_en" autocomplete="off" lang="en" :value="old('guardian_name_en')" /></x-ui.field>
-                        <x-ui.field :label="__('admission.phone')" name="phone" required><x-ui.input name="phone" type="tel" inputmode="tel" autocomplete="off" :value="old('phone')" placeholder="01XXXXXXXXX" /></x-ui.field>
-                    </fieldset>
-                    <div class="space-y-1.5">
-                        <label for="gender" class="block text-sm font-semibold text-ink">{{ __('registration.gender') }} <span x-show="who === 'new'" class="text-danger">*</span></label>
+                    <x-ui.field :label="__('students.name')" name="name" required><x-ui.input name="name" autocomplete="off" :value="old('name')" /></x-ui.field>
+                    <x-ui.field :label="__('students.name_en')" name="name_en"><x-ui.input name="name_en" autocomplete="off" lang="en" :value="old('name_en')" /></x-ui.field>
+                    <x-ui.field :label="__('students.guardian_name')" name="guardian_name" required><x-ui.input name="guardian_name" autocomplete="off" :value="old('guardian_name')" /></x-ui.field>
+                    <x-ui.field :label="__('students.guardian_name_en')" name="guardian_name_en"><x-ui.input name="guardian_name_en" autocomplete="off" lang="en" :value="old('guardian_name_en')" /></x-ui.field>
+                    <x-ui.field :label="__('admission.phone')" name="phone" required><x-ui.input name="phone" type="tel" inputmode="tel" autocomplete="off" :value="old('phone')" placeholder="01XXXXXXXXX" /></x-ui.field>
+                    <x-ui.field :label="__('registration.gender')" name="gender" required>
                         <x-ui.select name="gender">
                             <option value="">—</option>
                             @foreach (['male', 'female'] as $g)<option value="{{ $g }}" @selected(old('gender') === $g)>{{ __('registration.gender_'.$g) }}</option>@endforeach
                         </x-ui.select>
-                        <p x-show="who === 'existing'" x-cloak class="text-xs text-muted">{{ __('admission.gender_if_missing') }}</p>
-                        @error('gender')<p id="{{ field_error_id('gender') }}" class="text-xs font-medium text-danger">{{ $message }}</p>@enderror
-                    </div>
+                    </x-ui.field>
+                    <x-ui.field :label="__('students.email_optional')" name="email" class="sm:col-span-2">
+                        <x-ui.input name="email" type="email" autocomplete="off" :value="old('email')" />
+                    </x-ui.field>
                 </div>
             </x-ui.card>
 
@@ -131,5 +114,6 @@
 
             <div class="flex justify-end"><x-ui.button type="submit" x-bind:disabled="sending">{{ __('admission.save') }}</x-ui.button></div>
         </form>
+    </div>
     </div>
 </x-layout.admin>

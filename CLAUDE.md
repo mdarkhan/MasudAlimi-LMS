@@ -910,12 +910,14 @@ much text sits on it, also blurred (`blur`), because covers carry their own lett
 ## Paper admission form (owner 2026-12-25)
 
 For students without an email or a smartphone. No SMS / phone verification (owner: cost); they sign in with roll + password, and staff reset a
-forgotten one. Feature switch `paper_admission`, needs `students.create` + `courses.manage`. Admin → শিক্ষার্থী → কাগজের ফর্ম.
+forgotten one. Feature switch `paper_admission`, needs `students.create` + `courses.manage`.
+Way in (owner): শিক্ষার্থী → নতুন, where `_new-tabs` offers direct entry or entry from a paper form; never a button on the list.
 
 - `students/admission/paper`: two forms on one A4 page, for a chosen course or blank. Always Bengali and light.
 - `students/admission`: one entry = account (next roll, one-time password) + course + fee, all or nothing. `PaperAdmissionService` adds no rules of
   its own: course and fee go through `CourseEnrollmentService::register($…, staff: $admin)` + `approve()`, so seats, ledger and receipts are the same.
   With `$staff` only the deadline check and the "new registration" notices are left out; an online registration behaves exactly as before.
+- **New students only (owner): the page never asks for a roll**, so a typing mistake cannot touch someone else's account. Email is optional.
 - A full course → waiting list, never over-filled. Same name + same mobile = stopped until staff confirm it is another person.
 - The password is flashed once (screen, printed slip, WhatsApp / SMS links that open the staff member's own app); never stored or logged.
 

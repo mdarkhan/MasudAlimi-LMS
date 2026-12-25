@@ -31,7 +31,7 @@ class PaperAdmissionTest extends TestCase
 
     private function form(array $o = []): array
     {
-        return array_merge(['who' => 'new', 'name' => 'আমিনা খাতুন', 'guardian_name' => 'আব্দুল করিম', 'phone' => '০১৭১১১১১১১১', 'gender' => 'female',
+        return array_merge(['name' => 'আমিনা খাতুন', 'guardian_name' => 'আব্দুল করিম', 'phone' => '০১৭১১১১১১১১', 'gender' => 'female',
             'course_id' => $this->course->id, 'fee_status' => 'paid', 'payment_method' => 'cash', 'trx_id' => '১২', 'amount' => '৭০০',
             'paid_on' => now()->toDateString()], $o);
     }
@@ -90,26 +90,36 @@ class PaperAdmissionTest extends TestCase
         $this->assertSame(0, CourseEnrollmentRequest::query()->count());
     }
 
-    public function test_a_late_form_a_waiver_a_free_course_and_an_existing_student(): void
+    public function test_a_late_form_a_waiver_and_a_free_course(): void
     {
         $this->course->update(['registration_closes_at' => now()->subDay()]);
         $this->enter()->assertSessionHasNoErrors();
 
-        $old = $this->makeStudent(['roll' => '500', 'gender' => 'male', 'phone' => null]);
-        $this->enter(['who' => 'existing', 'roll' => '৫০০', 'fee_status' => 'waived'])->assertSessionHasNoErrors();
-        $this->assertNull(session('admitted')['password']);
-        $row = CourseEnrollmentRequest::query()->where('user_id', $old->id)->sole();
+        $this->enter(['name' => 'মারইয়াম', 'fee_status' => 'waived'])->assertSessionHasNoErrors();
+        $row = CourseEnrollmentRequest::query()->latest('id')->first();
         $this->assertSame([CourseEnrollmentRequest::APPROVED, 100, null], [$row->status, $row->scholarship_granted, $row->trx_id]);
-        $this->enter(['who' => 'existing', 'roll' => '500', 'trx_id' => '99'])->assertSessionHasErrors('course');
-        $this->enter(['who' => 'existing', 'roll' => '999'])->assertSessionHasErrors('roll');
 
         $free = Course::factory()->create(['is_free' => true]);
-        $this->enter(['who' => 'existing', 'roll' => '500', 'course_id' => $free->id])->assertSessionHasNoErrors();
-        $this->assertTrue($free->students()->whereKey($old->id)->exists());
+        $this->enter(['name' => 'হাফসা', 'course_id' => $free->id])->assertSessionHasNoErrors();
+        $this->assertSame(['হাফসা'], $free->students()->pluck('name')->all());
 
         // The student's own online registration still obeys the deadline.
         $this->actingAs($this->makeStudent())->post(route('student.courses.register', $this->course), ['phone' => '01711111111', 'payment_method' => 'cash', 'trx_id' => '77', 'amount' => 700, 'paid_on' => now()->toDateString()])
             ->assertSessionHasErrors('course');
+    }
+
+    public function test_the_email_is_optional_checked_and_never_shared(): void
+    {
+        $this->enter(['course_id' => '', 'email' => 'amina@example.test'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('users', ['name' => 'আমিনা খাতুন', 'email' => 'amina@example.test']);
+        $this->enter(['course_id' => '', 'name' => 'বোন', 'email' => 'amina@example.test'])->assertSessionHasErrors('email');
+        $this->enter(['course_id' => '', 'name' => 'বোন', 'email' => 'abc'])->assertSessionHasErrors('email');
+
+        // A roll sent by hand is ignored: this page can never touch someone else's account.
+        $old = $this->makeStudent(['roll' => '500']);
+        $this->enter(['who' => 'existing', 'roll' => '500', 'name' => 'নতুন জন', 'phone' => '01722222222'])->assertSessionHasNoErrors();
+        $this->assertFalse($this->course->students()->whereKey($old->id)->exists());
+        $this->assertSame('501', User::query()->where('name', 'নতুন জন')->value('roll'));
     }
 
     public function test_a_full_course_puts_the_paper_form_on_the_waiting_list(): void
@@ -128,11 +138,14 @@ class PaperAdmissionTest extends TestCase
             ->assertSee('কোর্স ফি ৭০০ টাকা')->assertSee('পিতা / স্বামীর নাম (ইংরেজিতে)')->getContent();
         $this->assertSame(2, substr_count($html, '<section class="af">'));
         $this->get(route('admin.students.admission.paper'))->assertOk()->assertSee('অনলাইন হলে কারণ');
-        $this->get(route('admin.students.index'))->assertSee(route('admin.students.admission'));
+        // The way in is the "new student" page, not the list; the entry page never asks for a roll.
+        $this->get(route('admin.students.create'))->assertOk()->assertSee(route('admin.students.admission'));
+        $this->get(route('admin.students.index'))->assertOk()->assertDontSee(route('admin.students.admission'));
+        $this->get(route('admin.students.admission'))->assertOk()->assertSee(route('admin.students.create'))->assertDontSee('name="roll"', false)->assertSee('name="email"', false);
 
         app(SettingService::class)->set(['feature_paper_admission' => false]);
         $this->get(route('admin.students.admission'))->assertNotFound();
-        $this->get(route('admin.students.index'))->assertOk()->assertDontSee(route('admin.students.admission'));
+        $this->get(route('admin.students.create'))->assertOk()->assertDontSee(route('admin.students.admission'));
         app(SettingService::class)->set(['feature_paper_admission' => true]);
         $this->actingAs($this->makeStudent())->get(route('admin.students.admission'))->assertForbidden();
     }
