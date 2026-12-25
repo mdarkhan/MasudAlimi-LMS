@@ -295,9 +295,12 @@ class CourseEnrollmentService
      */
     public function correct(CourseEnrollmentRequest $request, User $admin, array $data): void
     {
-        DB::transaction(function () use ($request, $admin, $data) {
+        // Online / offline (owner 2026-12-25): fills it in for registrations made before the course asked. Blank = left as it is.
+        $mode = in_array($data['attendance'] ?? null, Course::ATTENDANCES, true) ? $data['attendance'] : null;
+
+        $row = DB::transaction(function () use ($request, $admin, $data, $mode) {
             $row = CourseEnrollmentRequest::query()->lockForUpdate()->findOrFail($request->getKey());
-            $fields = ['phone', 'payment_account_id', 'payment_method', 'payment_via', 'payer_number', 'trx_id', 'amount', 'paid_on', 'scholarship_percent', 'scholarship_granted'];
+            $fields = ['phone', 'payment_account_id', 'payment_method', 'payment_via', 'payer_number', 'trx_id', 'amount', 'paid_on', 'scholarship_percent', 'scholarship_granted', 'attendance', 'attendance_granted'];
             $before = $row->only($fields);
 
             $cash = ($data['payment_method'] ?? null) === CourseEnrollmentRequest::CASH;
@@ -318,10 +321,23 @@ class CourseEnrollmentService
                 'scholarship_percent' => $row->scholarship ? max(1, min(100, (int) ($data['scholarship_percent'] ?? $row->scholarship_percent ?? 100))) : null,
                 'scholarship_granted' => $row->scholarship && filled($data['scholarship_granted'] ?? null)
                     ? max(0, min(100, (int) $data['scholarship_granted'])) : $row->scholarship_granted,
-            ])->save();
+            ]);
+            if ($mode !== null && $row->status !== CourseEnrollmentRequest::APPROVED) {
+                // Not decided yet: what the student asks for; staff still grant it on approval.
+                $row->attendance = $mode;
+            }
+            $row->save();
 
             $this->audit->log('enrollment.corrected', $row, $before, $row->only($fields), $admin);
+
+            return $row;
         });
+
+        // An enrolled student's mode in force lives on course_user and changes only through setAttendance(). Filling in a mode
+        // that was never set tells no one; changing one that was set tells the student, as on the course's student list.
+        if ($mode !== null && $row->status === CourseEnrollmentRequest::APPROVED && $row->course && $row->student) {
+            $this->setAttendance($row->course, $row->student, $mode, $admin, notify: $row->attendanceMode() !== null);
+        }
     }
 
     /** Bell + email to the staff who manage courses about a new request / registration. */
@@ -654,10 +670,16 @@ class CourseEnrollmentService
     }
 
     /** Staff set how an enrolled student attends (online / offline). The registration row follows, so every list agrees. */
-    public function setAttendance(Course $course, User $student, string $mode, User $admin): void
+    public function setAttendance(Course $course, User $student, string $mode, User $admin, bool $notify = true): void
     {
         $before = DB::table('course_user')->where('course_id', $course->getKey())->where('user_id', $student->getKey())->first();
         if ($before === null || $before->attendance === $mode) {
+            // Already in force on the course; still record it on the registration if that was empty.
+            if ($before !== null) {
+                CourseEnrollmentRequest::query()->where('course_id', $course->getKey())->where('user_id', $student->getKey())
+                    ->where('status', CourseEnrollmentRequest::APPROVED)->whereNull('attendance_granted')->update(['attendance_granted' => $mode]);
+            }
+
             return;
         }
 
@@ -669,6 +691,9 @@ class CourseEnrollmentService
                 ['student_id' => $student->getKey(), 'attendance' => $mode], $admin);
         });
 
+        if (! $notify) {
+            return;
+        }
         $this->notifications->notify($student, 'enrollment_decision',
             '"'.$course->title.'" কোর্সে আপনি এখন '.__('registration.attendance_'.$mode, [], 'bn').' শিক্ষার্থী', null,
             route('student.courses.index', ['course' => $course->slug]), 'course_attendance', (int) $course->getKey());

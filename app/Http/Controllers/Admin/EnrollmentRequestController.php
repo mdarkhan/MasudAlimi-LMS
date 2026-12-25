@@ -113,6 +113,7 @@ class EnrollmentRequestController extends Controller
             'paid_on' => ['nullable', 'date', 'before_or_equal:today'],
             'scholarship_percent' => ['nullable', 'integer', 'min:1', 'max:100'],
             'scholarship_granted' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'attendance' => ['nullable', \Illuminate\Validation\Rule::in(Course::ATTENDANCES)],
         ], [
             'phone.regex' => __('registration.phone_invalid'),
             'payer_number.regex' => __('registration.phone_invalid'),

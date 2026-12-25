@@ -84,4 +84,5 @@ return [
     'free_join' => 'This is a free course. Just join.',
     'join_refused' => 'This course cannot be joined this way.',
     'leave_refused' => 'Message the ustaz to leave this course.',
+    'cancel' => 'Cancel',
 ];

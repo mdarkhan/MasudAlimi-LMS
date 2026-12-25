@@ -578,4 +578,35 @@ class CourseRegistrationTest extends TestCase
         $this->assertSame(__('registration.method_bank').' (ডাচ্-বাংলা ব্যাংক)', $r->methodLabel());
         $this->actingAs($this->makeAdmin())->get(route('admin.payments.index', ['status' => 'all']))->assertSee('ডাচ্-বাংলা ব্যাংক');
     }
+
+    public function test_the_super_admin_fills_in_online_or_offline_for_older_registrations(): void
+    {
+        // Registered before the course asked online / offline (owner 2026-12-25).
+        $s = $this->makeStudent(['email' => 'st@example.test']);
+        $this->actingAs($s)->post(route('student.courses.register', $this->course), $this->paid());
+        $row = CourseEnrollmentRequest::query()->sole();
+        $this->actingAs($this->makeAdmin())->post(route('admin.enrollment-requests.approve', $row));
+        $this->assertNull($row->fresh()->attendanceMode());
+        $this->course->update(['attendance_choice' => true]);
+        $super = $this->makeSuperAdmin();
+
+        $this->actingAs($super)->get(route('admin.enrollment-requests.index', ['status' => 'approved']))
+            ->assertOk()->assertSee('name="attendance"', false)->assertSee(__('enrollment.cancel'));
+
+        $keep = ['phone' => $row->phone, 'payment_method' => $row->payment_method, 'payer_number' => $row->payer_number,
+            'trx_id' => $row->trx_id, 'amount' => $row->amount, 'paid_on' => $row->paid_on?->toDateString()];
+        $this->actingAs($super)->put(route('admin.enrollment-requests.correct', $row), $keep + ['attendance' => 'online'])->assertSessionHas('success');
+        $this->assertSame('online', $row->fresh()->attendance_granted);
+        $this->assertSame('online', $this->course->students()->whereKey($s->id)->first()->pivot->attendance);
+        $this->assertDatabaseMissing('app_notifications', ['user_id' => $s->id, 'subject_type' => 'course_attendance']);   // filled in quietly
+
+        // Blank leaves it; a change of a set mode tells the student.
+        $this->actingAs($super)->put(route('admin.enrollment-requests.correct', $row), $keep + ['attendance' => ''])->assertSessionHas('success');
+        $this->assertSame('online', $row->fresh()->attendance_granted);
+        $this->actingAs($super)->put(route('admin.enrollment-requests.correct', $row), $keep + ['attendance' => 'offline'])->assertSessionHas('success');
+        $this->assertSame('offline', $this->course->students()->whereKey($s->id)->first()->pivot->attendance);
+        $this->assertDatabaseHas('app_notifications', ['user_id' => $s->id, 'subject_type' => 'course_attendance']);
+
+        $this->actingAs($super)->put(route('admin.enrollment-requests.correct', $row), $keep + ['attendance' => 'hybrid'])->assertSessionHasErrors('attendance');
+    }
 }

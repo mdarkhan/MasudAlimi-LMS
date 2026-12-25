@@ -166,7 +166,19 @@
                     <x-ui.field :label="__('registration.scholarship_percent')" name="scholarship_percent"><x-ui.input type="number" name="scholarship_percent" min="1" max="100" :value="$r->scholarship_percent" /></x-ui.field>
                     <x-ui.field :label="__('registration.scholarship_granted')" name="scholarship_granted"><x-ui.input type="number" name="scholarship_granted" min="0" max="100" :value="$r->scholarship_granted" /></x-ui.field>
                 @endif
-                <div class="sm:col-span-2 lg:col-span-4"><x-ui.button type="submit" size="sm">{{ __('enrollment.correct_save') }}</x-ui.button></div>
+                @if ($r->course?->attendance_choice || $r->attendanceMode())
+                    {{-- Online / offline (owner 2026-12-25): fills it in for registrations made before the course asked --}}
+                    <x-ui.field :label="__('registration.attendance')" name="attendance" :for="'attendance-'.$r->id">
+                        <x-ui.select name="attendance" :id="'attendance-'.$r->id">
+                            @unless ($r->attendanceMode())<option value="">{{ __('registration.attendance_unset') }}</option>@endunless
+                            @foreach (\App\Models\Course::ATTENDANCES as $m)<option value="{{ $m }}" @selected($r->attendanceMode() === $m)>{{ __('registration.attendance_'.$m) }}</option>@endforeach
+                        </x-ui.select>
+                    </x-ui.field>
+                @endif
+                <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap gap-2">
+                    <x-ui.button type="submit" size="sm">{{ __('enrollment.correct_save') }}</x-ui.button>
+                    <x-ui.button type="button" size="sm" variant="secondary" class="btn-outline" x-on:click="$el.closest('form').reset(); panel = null">{{ __('enrollment.cancel') }}</x-ui.button>
+                </div>
             </form>
 
             @if (! $open)
@@ -177,6 +189,7 @@
                     <x-ui.textarea name="note" rows="2" maxlength="500" placeholder="{{ __('enrollment.decision_note_ph') }}" aria-label="{{ __('enrollment.decision_note_ph') }}"></x-ui.textarea>
                     <button type="submit" class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white {{ $approved ? 'bg-rose-600 hover:bg-rose-700' : 'bg-brand hover:bg-brand-strong' }}">
                         {{ $approved ? __('enrollment.revoke') : __('enrollment.approve_again') }}</button>
+                    <x-ui.button type="button" size="sm" variant="secondary" class="btn-outline" x-on:click="$el.closest('form').reset(); panel = null">{{ __('enrollment.cancel') }}</x-ui.button>
                 </form>
             @endif
         </div>
