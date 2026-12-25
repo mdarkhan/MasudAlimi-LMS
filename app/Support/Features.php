@@ -21,6 +21,7 @@ final class Features
         'certificates' => 'results',
         'review' => 'practice',
         'quran_bookmarks' => 'quran',
+        'quran_words' => 'quran',
         'hadith' => 'book',
         'zakat_reminders' => 'calendar',
         'announcements' => 'megaphone',

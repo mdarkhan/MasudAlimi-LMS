@@ -31,6 +31,8 @@ class DeveloperSettingController extends Controller
             'values' => $this->values(),
             'detected' => $this->tracking->detected(),
             'disabledHere' => $this->tracking->disabledHere(),
+            'quranClientId' => (string) $this->settings->get('quran_api_client_id'),
+            'quranSecretSet' => (string) $this->settings->get('quran_api_client_secret') !== '',
         ]);
     }
 

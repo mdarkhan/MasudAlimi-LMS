@@ -129,4 +129,14 @@ return [
     'seo_title' => 'Surah :name: Arabic, Bengali meaning and recitation',
     'seo_index_title' => 'Al-Quran: Arabic, Bengali meaning and recitation',
     'seo_description' => 'Surah :name (no. :no, meaning: :meaning) — :n verses. Arabic text (Uthmani, IndoPak, Tajweed colours), Bengali translation and verse-by-verse recitation.',
+    // Word by word (owner 2026-12-25)
+    'wbw' => 'Word by word',
+    'wbw_short' => 'Word by word',
+    'wbw_show' => 'Show the meaning under each word',
+    'wbw_lang' => 'Language of the word meanings',
+    'wbw_translit' => 'Show the transliteration too',
+    'wbw_hint' => 'Tap a word to hear it. Shown in the verse-by-verse view.',
+    'wbw_loading' => 'Loading word by word…',
+    'wbw_failed' => 'Word by word could not be loaded.',
+    'wbw_source' => 'Word by word, transliteration and word audio: Quran.com (Quran Foundation)',
 ];

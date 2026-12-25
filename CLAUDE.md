@@ -728,8 +728,8 @@ tajweed colour legend dropdown, settings drawer, bottom player) in the site's ow
   server-side fetch, cache table or copied audio — the owner asked for no storage. Readers' preferences live in their own localStorage only;
   the surah list is fixed data bundled with the site (`quran-meta.js`, see below).
 - Al Quran Cloud terms: free; streaming/embedding allowed for personal and educational use; credit the source, translators by
-  name and reciters — the reader's footer line does this (`quran.source`). Quran.com's own API was rejected (keys, 7-day
-  Content-Sync rule for websites).
+  name and reciters — the reader's footer line does this (`quran.source`). Quran.com's own API was rejected for the text (keys, 7-day
+  Content-Sync rule for websites); it is used only for word by word (below).
 - Tajweed markup `[code[text]` / `[code:id[text]` is turned into `.tj-{code}` spans after HTML-escaping; colours are CSS vars
   (`--tj-*`, lighter set under `.dark`). The tajweed edition omits the bismillah from each first ayah; the page shows it
   separately (not for 1 and 9).
@@ -769,6 +769,16 @@ tajweed colour legend dropdown, settings drawer, bottom player) in the site's ow
   keeps a readable minimum; a long verse makes the post taller (up to 1920) instead; only 2:282-size verses go below it.
 - Verse numbers are centred on their measured ink (`--digit-shift`, from Scheherazade New 700 pixels) — re-measure if the
   digit font changes. Share links use the absolute `route()` URL as is (never prefix `location.origin`).
+- **Word by word (owner 2026-12-25, feature switch `quran_words`)** = Quran.com's data: each word's meaning (বাংলা / English),
+  transliteration and recitation (tap a word; `audio.qurancdn.com/wbw/`). Quran Foundation's official Content API needs an OAuth2
+  client-credentials key the browser may never hold, so — the ONE exception to "nothing proxied" — `QuranWordsService` (keys: super admin →
+  ডেভেলপার সেটিংস → Quran.com API, secret encrypted and write-only, saved only after a token is obtained) fetches a surah's words for
+  `quran.words` and passes them straight on: nothing stored but the access token, browser cache a day (their terms: ≤ 1 week, no
+  offering the data to others). Without keys, or when that fails, the browser asks the OLD open `api.quran.com/api/v4` itself
+  (`LEGACY_WORDS` in quran.js), deprecated by Quran Foundation on 2026-12-01 with no shut-down date yet. **Owner: when they switch it
+  off, remove `LEGACY_WORDS` and its fallback on the owner's word; only the official path stays.** `compactWords()` (JS) and
+  `QuranWordsService::compact()` build the same `{k, w:[{u,i,j,m,t}]}` shape — change both together. Quran.com's tajweed rule names
+  map to our `.tj-*` letters in `QC_TJ`. Shown only in the verse-by-verse view; the source line credits Quran.com.
 - **Scripts:** Uthmani and Tajweed come from Al Quran Cloud's `quran-tajweed` (colours on/off); **IndoPak** from the
   public-domain fawazahmed0/quran-api on jsDelivr (`ara-quranindopak`, a copy of the King Fahd Complex Nastaleeq text),
   fetched in the browser like everything else and drawn in Scheherazade New (`.quran-indopak`). If that source fails the

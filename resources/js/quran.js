@@ -8,6 +8,18 @@ const API = 'https://api.alquran.cloud/v1';
 // (a copy of the King Fahd Complex Nastaleeq text). Also streamed to the browser only.
 const INDOPAK = (n) => `https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/ara-quranindopak/${n}.json`;
 export const SCRIPTS = ['uthmani', 'indopak', 'tajweed'];
+// Word by word (owner 2026-12-25) — Quran.com's data. With the super admin's Quran Foundation keys our server fetches it
+// (quran.words, nothing stored); without them, or if that fails, the browser asks the old open api.quran.com, which
+// Quran Foundation marked deprecated on 2026-12-01. Owner: once they switch it off, remove LEGACY_WORDS and its fallback.
+const LEGACY_WORDS = (n, lang) => `https://api.quran.com/api/v4/verses/by_chapter/${n}?words=true&language=${lang}&word_fields=text_uthmani,text_indopak,text_uthmani_tajweed&fields=verse_key&per_page=300`;
+const WORD_AUDIO = (s, a, w) => `https://audio.qurancdn.com/wbw/${String(s).padStart(3, '0')}_${String(a).padStart(3, '0')}_${String(w).padStart(3, '0')}.mp3`;
+// Quran.com's tajweed rule names → the Al Quran Cloud letters our .tj-* colours use.
+const QC_TJ = {
+    ham_wasl: 'h', slnt: 's', laam_shamsiyah: 'l', madda_normal: 'n', madda_permissible: 'p', madda_necessary: 'm',
+    madda_obligatory: 'o', madda_obligatory_monfasel: 'o', madda_obligatory_mottasel: 'o', qalaqah: 'q', ghunnah: 'g',
+    ikhafa: 'f', ikhfa: 'f', ikhafa_shafawi: 'c', ikhfa_shafawi: 'c', iqlab: 'i', idgham_ghunnah: 'a', idgham_wo_ghunnah: 'u',
+    idgham_shafawi: 'w', idgham_mutajanisayn: 'd', idgham_mutaqaribayn: 'b',
+};
 const PREFS_KEY = 'quran:prefs';
 const LAST_KEY = 'quran:last';   // where this browser stopped reading — {s, a, at}; this browser only
 
@@ -57,6 +69,9 @@ const DEFAULTS = {
     speed: 1,
     repeat: false,
     autoscroll: true,
+    wbw: false,                   // word by word under the Arabic (verse by verse view)
+    wbwTranslit: false,           // …with each word's transliteration
+    wbwLang: 'bn',                // the words' meaning: 'bn' | 'en'
 };
 
 const isBn = () => (document.documentElement.lang || 'bn').startsWith('bn');
@@ -94,6 +109,39 @@ export function medal(n) {
 }
 const plainText = (text) => untag(text.replace(/^﻿/, ''), (_, code, inner) => inner);
 
+/**
+ * Quran.com's verses → [{k: '2:255', w: [{u, i, j, m, t}]}]: each WORD's Uthmani, IndoPak and tajweed text, meaning and
+ * transliteration; the verse-end sign is left out (the reader draws its own). QuranWordsService::compact() builds the same
+ * shape on the server — change both together.
+ */
+export function compactWords(verses) {
+    return (verses || []).map((v) => ({
+        k: String(v.verse_key || ''),
+        w: (v.words || []).filter((w) => w.char_type_name === 'word').map((w) => ({
+            u: w.text_uthmani || '', i: w.text_indopak || '', j: w.text_uthmani_tajweed || '',
+            m: w.translation?.text || '', t: w.transliteration?.text || '',
+        })),
+    }));
+}
+/** Quran.com's tajweed markup (<rule class=ghunnah>…</rule>) → escaped text with our .tj-* spans; any other tag dropped. */
+export function wordTajweedHtml(src, colour = true) {
+    let out = '';
+    const open = [];
+    for (const [piece, rule] of String(src).matchAll(/<rule class=["']?([\w-]+)["']?>|<\/rule>|<[^>]*>|[^<]+/g)) {
+        if (rule !== undefined) {
+            const code = colour ? QC_TJ[rule] : null;
+            open.push(!!code);
+            if (code) out += `<span class="tj tj-${code}">`;
+        } else if (piece === '</rule>') {
+            if (open.pop()) out += '</span>';
+        } else if (!piece.startsWith('<')) {
+            out += esc(piece);
+        }
+    }
+    while (open.length) if (open.pop()) out += '</span>';
+    return out;
+}
+
 async function getJson(url, raw = false) {
     const res = await fetch(url, { headers: { Accept: 'application/json' } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -121,6 +169,7 @@ function loadPrefs() {
         if (!['arabic', 'translation'].includes(p.readShow)) p.readShow = 'arabic';
         p.translations = (p.translations || []).filter((t) => TRANSLATIONS.some((x) => x.id === t));
         if (!RECITERS.some((r) => r.id === p.reciter)) p.reciter = DEFAULTS.reciter;
+        if (!['bn', 'en'].includes(p.wbwLang)) p.wbwLang = 'bn';
         return p;
     } catch {
         return { ...DEFAULTS };
@@ -278,6 +327,14 @@ export function quranReader(cfg) {
         shareImg: '',         // object URL of the preview image
         shareBusy: false,
         shareFlash: '',
+        // word by word (owner 2026-12-25): null = not loaded; else one list of words per verse, in order
+        wordsOn: !!cfg.words,
+        words: null,
+        wordsLang: null,
+        wordsLoading: false,
+        wordsFailed: false,
+        wordAudio: null,
+        sayingWord: null,     // 'ayah:word' while a word's recitation plays
 
         async init() {
             MARK = cfg.mark || 'classic';
@@ -299,6 +356,7 @@ export function quranReader(cfg) {
             this.audio.addEventListener('error', () => this.onAudioError());
 
             this.startRevisionFromLink();
+            if (this.wordsOn && this.prefs.wbw) this.loadWords();
             surahMeta().then((m) => { this.surahs = m.surahs; this.juzs = m.juzs; this.pageStarts = m.pages || []; this.$nextTick(() => this.scrollListToCurrent()); }).catch(() => {});
             await this.load();
         },
@@ -347,6 +405,61 @@ export function quranReader(cfg) {
         async setScript(sc) {
             if (sc === 'indopak') await this.loadIndopak();
             this.prefs.script = sc;
+        },
+
+        /* --- word by word (owner 2026-12-25) --- */
+        async loadWords() {
+            const lang = this.prefs.wbwLang;
+            if (!this.wordsOn || this.wordsLoading || (this.words && this.wordsLang === lang)) return;
+            this.wordsLoading = true;
+            this.wordsFailed = false;
+            let verses = null;
+            if (cfg.words.url) {   // the official API, through our server
+                try {
+                    const res = await fetch(`${cfg.words.url.replace('__N__', this.n)}?lang=${lang}`, { headers: { Accept: 'application/json' } });
+                    if (res.ok) verses = (await res.json()).verses;
+                } catch { /* fall back below */ }
+            }
+            if (!verses) {         // the old open api.quran.com
+                try {
+                    verses = compactWords((await getJson(LEGACY_WORDS(this.n, lang), true)).verses);
+                } catch { /* failed */ }
+            }
+            this.wordsLoading = false;
+            if (!verses || !verses.length) { this.wordsFailed = true; return; }
+            this.words = verses.map((v) => v.w);
+            this.wordsLang = lang;
+        },
+        setWbw(on) {
+            this.prefs.wbw = on;
+            if (on) { this.prefs.mode = 'translation'; if (this.prefs.verseShow === 'translation') this.prefs.verseShow = 'both'; this.loadWords(); }
+            this.$nextTick(() => this.observe());
+        },
+        setWbwLang(lang) {
+            this.prefs.wbwLang = lang;
+            if (this.prefs.wbw) this.loadWords();
+        },
+        /** Word by word is drawn for this verse: switched on, verse-by-verse view with Arabic, and the words have arrived. */
+        wbwFor(i) {
+            return this.wordsOn && this.prefs.wbw && this.prefs.mode === 'translation' && this.prefs.verseShow !== 'translation'
+                && !!this.words && !!this.words[i] && this.words[i].length > 0;
+        },
+        wordsOf(i) { return (this.words && this.words[i]) || []; },
+        wordArabic(w) {
+            if (this.prefs.script === 'indopak' && w.i) return esc(w.i.replace(/[\u200e\u200f]/g, ''));
+            if (w.j) return wordTajweedHtml(w.j, this.prefs.script === 'tajweed');
+            return esc(w.u);
+        },
+        sayWord(a, wi) {
+            if (!this.wordAudio) {
+                this.wordAudio = new Audio();
+                this.wordAudio.addEventListener('ended', () => { this.sayingWord = null; });
+                this.wordAudio.addEventListener('error', () => { this.sayingWord = null; });
+            }
+            if (this.playing) this.audio.pause();
+            this.sayingWord = `${a.n}:${wi + 1}`;
+            this.wordAudio.src = WORD_AUDIO(this.n, a.n, wi + 1);
+            this.wordAudio.play().catch(() => { this.sayingWord = null; });
         },
 
         async reloadTranslations() {
@@ -419,7 +532,8 @@ export function quranReader(cfg) {
             return `${text} ${medal(1)}`;
         },
         get sourceLine() {
-            return this.t.source.replace(':translators', this.prefs.translations.map((id) => this.trLabel(id)).join(', ') || '—').replace(':reciter', this.reciterLabel());
+            const line = this.t.source.replace(':translators', this.prefs.translations.map((id) => this.trLabel(id)).join(', ') || '—').replace(':reciter', this.reciterLabel());
+            return this.wordsOn && this.prefs.wbw ? `${line} · ${this.t.wbw_source}` : line;
         },
 
         /* --- scrolling & position --- */

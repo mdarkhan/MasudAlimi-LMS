@@ -120,6 +120,7 @@ class SettingService
         'feature_certificates' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_review' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_quran_bookmarks' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
+        'feature_quran_words' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_hadith' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_zakat_reminders' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_announcements' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
@@ -207,6 +208,11 @@ class SettingService
         // Reminder emails of live classes (LiveReminderSchedule): minutes before, separated by commas, and one as it begins.
         'live_mail_before' => ['default' => '60', 'type' => 'string', 'group' => 'live'],
         'live_mail_start' => ['default' => false, 'type' => 'boolean', 'group' => 'live'],
+
+        // Quran.com word by word (owner 2026-12-25, QuranWordsService): the Quran Foundation Content API keys. The secret is
+        // encrypted and write-only; only the server uses it, never the browser. Empty = the reader uses the old open api.quran.com.
+        'quran_api_client_id' => ['default' => '', 'type' => 'string', 'group' => 'quran_api'],
+        'quran_api_client_secret' => ['default' => '', 'type' => 'secret', 'group' => 'quran_api'],
 
         // Super admin → ডেভেলপার সেটিংস (App\Services\Tracking\Tracking): code for the header, after <body> and the footer
         // (GTM, GA4, Meta Pixel …), and extra hosts the Content-Security-Policy must let it load from.

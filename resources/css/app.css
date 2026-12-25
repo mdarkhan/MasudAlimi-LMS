@@ -1204,6 +1204,19 @@ html.dp-open { overflow: hidden; }
 .quran-veiled { cursor: pointer; }
 .quran-veiled .quran-text, .quran-veiled [lang='bn'], .quran-veiled [lang='en'] { filter: blur(9px); user-select: none; transition: filter .2s; }
 .quran-veil-hint { display: inline-flex; margin-bottom: .4rem; font-size: .75rem; font-weight: 700; color: var(--muted); }
+/* Word by word (owner 2026-12-25): each Arabic word with its meaning (and optional transliteration) under it, right to left;
+   a tap recites the word, which is tinted while it plays. */
+.quran-wbw { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .4rem .2rem; line-height: normal; }
+.quran-word { display: inline-flex; flex-direction: column; align-items: center; gap: .1rem; max-width: 10rem; padding: .25rem .45rem .45rem;
+    border-radius: .8rem; text-align: center; cursor: pointer; transition: background-color .15s; }
+.quran-word:hover { background: color-mix(in srgb, var(--brand) 7%, transparent); }
+.quran-word:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.quran-word.is-saying { background: color-mix(in srgb, var(--brand) 16%, transparent); }
+.quran-word-ar { line-height: 1.85; color: var(--ink); }
+.quran-word-tl { font-size: .75rem; line-height: 1.3; font-style: italic; color: var(--brand); }
+.quran-word-m { font-size: .8125rem; line-height: 1.35; color: var(--muted); }
+.quran-word.is-saying .quran-word-m { color: var(--ink); }
+.quran-word-end { align-self: flex-start; line-height: 1.85; padding-top: .25rem; }
 .quran-hifz-toast { position: fixed; z-index: 40; inset-inline: 0; margin-inline: auto; bottom: calc(1.25rem + env(safe-area-inset-bottom));
     width: max-content; max-width: calc(100vw - 2rem); display: flex; align-items: center; gap: .5rem; padding: .7rem 1.1rem;
     border-radius: 999px; background: #065f46; color: #fff; font-size: .875rem; font-weight: 700; box-shadow: 0 10px 30px rgb(0 0 0 / .25); }

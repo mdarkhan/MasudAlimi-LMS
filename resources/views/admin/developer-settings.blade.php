@@ -71,6 +71,35 @@
             </form>
         </x-ui.card>
 
+        {{-- Quran.com word by word (owner 2026-12-25): the Quran Foundation Content API keys, used by the server only. --}}
+        <x-ui.card id="quran-api">
+            <form method="POST" action="{{ route('admin.developer.quran-api') }}" class="{{ $section }}" autocomplete="off">
+                @csrf @method('PUT')
+                <div>
+                    <h2 class="font-bold text-ink">{{ __('developer.quran_heading') }}</h2>
+                    <p class="text-sm text-muted mt-1">{{ __('developer.quran_hint') }}</p>
+                    <p class="text-sm mt-2"><a href="https://dev-console.quran.foundation/" target="_blank" rel="noopener" class="tap text-brand font-semibold hover:underline">{{ __('developer.quran_console') }}</a></p>
+                </div>
+                <div class="space-y-4 min-w-0">
+                    <x-ui.badge :color="$quranSecretSet && $quranClientId !== '' ? 'success' : 'neutral'">
+                        {{ $quranSecretSet && $quranClientId !== '' ? __('developer.quran_on') : __('developer.quran_off') }}
+                    </x-ui.badge>
+                    <x-ui.field :label="__('developer.quran_client_id')" name="quran_api_client_id">
+                        <x-ui.input name="quran_api_client_id" dir="ltr" spellcheck="false" autocapitalize="off" class="font-mono" :value="old('quran_api_client_id', $quranClientId)" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('developer.quran_client_secret')" name="quran_api_client_secret" :hint="$quranSecretSet ? __('developer.quran_secret_kept') : null">
+                        <x-ui.input type="password" name="quran_api_client_secret" dir="ltr" autocomplete="new-password" class="font-mono" :placeholder="$quranSecretSet ? '••••••••' : ''" />
+                    </x-ui.field>
+                    <div class="flex flex-wrap justify-end gap-2">
+                        @if ($quranSecretSet || $quranClientId !== '')
+                            <x-ui.button type="submit" name="remove" value="1" variant="secondary" formnovalidate>{{ __('developer.quran_remove') }}</x-ui.button>
+                        @endif
+                        <x-ui.button type="submit">{{ __('developer.quran_save') }}</x-ui.button>
+                    </div>
+                </div>
+            </form>
+        </x-ui.card>
+
         <x-ui.card>
             <h2 class="font-bold text-ink">{{ __('developer.events_heading') }}</h2>
             <p class="text-sm text-muted mt-1">{{ __('developer.events_hint') }}</p>

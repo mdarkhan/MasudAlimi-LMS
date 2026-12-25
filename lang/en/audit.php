@@ -189,6 +189,7 @@ return [
             'mail_updated' => 'Email setup changed',
             'metal_prices_synced' => 'Gold and silver prices updated',
             'tracking_updated' => 'Tracking code changed',
+            'quran_api_updated' => 'Quran.com API keys changed',
             'zakat_updated' => 'Zakat settings changed',
             'zakat_print_updated' => 'Zakat print settings changed',
         ],

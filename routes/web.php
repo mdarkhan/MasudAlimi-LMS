@@ -88,6 +88,10 @@ Route::middleware(['auth', 'feature:quran_bookmarks'])->group(function () {
 });
 // Time-spent heartbeat (counters only) — two a minute per reader at most.
 Route::post('quran/usage', [QuranUsageController::class, 'store'])->middleware('throttle:12,1')->name('quran.usage');
+// Word by word (owner 2026-12-25): the Quran Foundation API needs a server-held key, so the words of one surah come through
+// here for the reader page only — nothing stored. 404 without keys; the reader then uses the old api.quran.com.
+Route::get('quran/words/{surah}', \App\Http\Controllers\QuranWordsController::class)->whereNumber('surah')
+    ->middleware(['feature:quran_words', 'throttle:30,1'])->name('quran.words');
 
 // খেলাঘর — daily games (owner 2026-12-11). Open to all; a game that needs an identity asks guests to sign in.
 Route::middleware('feature:games')->group(function () {
@@ -583,6 +587,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         // Developer settings: code for the header / footer of the public and student pages (GTM, GA4, Meta Pixel …).
         Route::get('developer', [Admin\DeveloperSettingController::class, 'edit'])->name('developer.edit');
         Route::put('developer', [Admin\DeveloperSettingController::class, 'update'])->name('developer.update');
+        Route::put('developer/quran-api', [Admin\QuranApiController::class, 'update'])->middleware('throttle:10,1')->name('developer.quran-api');
 
         // Database backups to R2 (list, back up now, download a decrypted copy).
         Route::get('backups', [Admin\BackupController::class, 'index'])->name('backups.index');

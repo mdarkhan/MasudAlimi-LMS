@@ -21,6 +21,11 @@
             'hifzSurahUrl' => route('quran.hifz.surah'),
             'mineUrl' => route('quran.mine'),
         ] : null,
+        // Word by word (owner 2026-12-25): our server's route only while the Quran Foundation keys are set; otherwise the
+        // browser asks the old api.quran.com itself.
+        'words' => \App\Support\Features::on('quran_words') ? [
+            'url' => app(\App\Services\Quran\QuranWordsService::class)->configured() ? route('quran.words', '__N__') : null,
+        ] : null,
     ];
     $playSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z"/></svg>';
     $pauseSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4.2" height="15" rx="1.3"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.3"/></svg>';
@@ -66,6 +71,15 @@
             <span class="flex-1"></span>
 
             <div class="hidden sm:block">@include('quran._mode_toggle')</div>
+
+            {{-- Word by word on/off (owner 2026-12-25) --}}
+            <button type="button" x-show="wordsOn" x-cloak @click="setWbw(!prefs.wbw)" :aria-pressed="prefs.wbw"
+                    class="press inline-flex items-center gap-1.5 rounded-full border px-3 h-9 text-sm font-semibold transition"
+                    :class="prefs.wbw ? 'border-brand bg-brand-tint text-brand' : 'border-line bg-card text-ink hover:border-brand/40'"
+                    title="{{ __('quran.wbw') }}">
+                <span class="quran-ar text-base leading-none" lang="ar" aria-hidden="true">كَلِمَة</span>
+                <span class="hidden md:inline">{{ __('quran.wbw_short') }}</span><span class="sr-only md:hidden">{{ __('quran.wbw') }}</span>
+            </button>
 
             {{-- Tajweed colour legend --}}
             <div class="relative" @click.outside="legendOpen = false">
@@ -281,6 +295,11 @@
             </div>
 
             {{-- Verse by verse --}}
+            <p x-show="wordsOn && prefs.wbw && prefs.mode === 'translation' && (wordsLoading || wordsFailed)" x-cloak role="status"
+               class="mb-3 rounded-xl bg-surface-raised px-4 py-2.5 text-sm text-muted">
+                <span x-show="wordsLoading">{{ __('quran.wbw_loading') }}</span>
+                <span x-show="wordsFailed && !wordsLoading">{{ __('quran.wbw_failed') }} <button type="button" class="tap font-semibold text-brand hover:underline" @click="loadWords()">{{ __('quran.retry') }}</button></span>
+            </p>
             <template x-if="!loading && !failed && prefs.mode === 'translation'">
                 <div>
                     <template x-for="(a, i) in ayahs" :key="a.n">
@@ -316,8 +335,22 @@
                                 {{-- Memorised verse (owner 2026-12-11): a clear "memorised" tag, not just the counter above --}}
                                 <p x-show="me && isMemorized(a)" x-cloak class="quran-hifz-tag"><x-ui.icon name="check" class="w-3.5 h-3.5" />{{ __('quran.memorized_badge') }}</p>
                                 <p x-show="isHiddenForRevision(a)" x-cloak class="quran-veil-hint">{{ __('quran.hifz_tap_to_show') }}</p>
-                                <p x-show="prefs.verseShow !== 'translation' || !prefs.translations.length" class="quran-ar quran-text" :class="scriptClass" lang="ar" dir="rtl" :style="`font-size:${arabicPx}px`"
+                                <p x-show="(prefs.verseShow !== 'translation' || !prefs.translations.length) && !wbwFor(i)" class="quran-ar quran-text" :class="scriptClass" lang="ar" dir="rtl" :style="`font-size:${arabicPx}px`"
                                    x-html="arabic(a) + ' ' + marker(a)"></p>
+                                {{-- Word by word (owner 2026-12-25): each word with its meaning under it; a tap recites the word --}}
+                                <template x-if="wbwFor(i)">
+                                    <div class="quran-wbw quran-text" dir="rtl">
+                                        <template x-for="(w, wi) in wordsOf(i)" :key="wi">
+                                            <button type="button" class="quran-word" :class="sayingWord === `${a.n}:${wi + 1}` && 'is-saying'" @click.stop="revise && isHiddenForRevision(a) ? reveal(a) : sayWord(a, wi)"
+                                                    :aria-label="w.m">
+                                                <span class="quran-ar quran-word-ar" :class="scriptClass" lang="ar" :style="`font-size:${arabicPx}px`" x-html="wordArabic(w)"></span>
+                                                <span x-show="prefs.wbwTranslit && w.t" class="quran-word-tl" lang="en" x-text="w.t"></span>
+                                                <span class="quran-word-m" :lang="wordsLang" dir="ltr" :style="`font-size:${Math.max(12, trPx - 2)}px`" x-text="w.m"></span>
+                                            </button>
+                                        </template>
+                                        <span class="quran-ar quran-word-end" lang="ar" :style="`font-size:${arabicPx}px`" x-html="marker(a)"></span>
+                                    </div>
+                                </template>
                                 <template x-for="id in (prefs.verseShow === 'arabic' ? [] : prefs.translations)" :key="id">
                                     <div class="mt-3 first:mt-0">
                                         <p class="text-ink leading-relaxed" :lang="id.startsWith('en') ? 'en' : 'bn'" :style="`font-size:${trPx}px`" x-text="a.tr[id]"></p>
@@ -410,6 +443,26 @@
                         <span class="tabular-nums" x-text="bnNum(prefs.arabicSize)"></span>
                         <button type="button" @click="sizeStep('arabicSize', 1, 8)" :disabled="prefs.arabicSize >= 8" aria-label="+">+</button>
                     </div>
+                </div>
+            </section>
+
+            <section x-show="wordsOn" x-cloak>
+                <h3 class="quran-set-h">{{ __('quran.wbw') }}</h3>
+                <label class="flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-sm cursor-pointer transition"
+                       :class="prefs.wbw ? 'border-brand bg-brand-tint text-brand font-semibold' : 'border-line text-ink hover:bg-ink/5'">
+                    <span>{{ __('quran.wbw_show') }}</span>
+                    <input type="checkbox" :checked="prefs.wbw" @change="setWbw($event.target.checked)" class="size-4 accent-[var(--brand)]">
+                </label>
+                <div x-show="prefs.wbw" x-cloak class="mt-3 space-y-3">
+                    <div class="segmented w-full" role="group" aria-label="{{ __('quran.wbw_lang') }}">
+                        <button type="button" class="segmented-item flex-1" :aria-current="prefs.wbwLang === 'bn'" @click="setWbwLang('bn')">বাংলা</button>
+                        <button type="button" class="segmented-item flex-1" :aria-current="prefs.wbwLang === 'en'" @click="setWbwLang('en')">English</button>
+                    </div>
+                    <label class="flex items-center justify-between gap-3 rounded-xl border border-line px-3 py-2.5 text-sm text-ink cursor-pointer hover:bg-ink/5">
+                        <span>{{ __('quran.wbw_translit') }}</span>
+                        <input type="checkbox" x-model="prefs.wbwTranslit" class="size-4 accent-[var(--brand)]">
+                    </label>
+                    <p class="text-xs text-muted">{{ __('quran.wbw_hint') }}</p>
                 </div>
             </section>
 
