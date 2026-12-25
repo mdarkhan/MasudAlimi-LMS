@@ -1,10 +1,12 @@
 <?php
 
-// Paper admission form (owner 2026-12-25)
+// New student entry and the printable paper form (owner 2026-12-25)
 return [
-    'way_direct' => 'Direct entry',
-    'way_paper' => 'From a paper form',
     'print_form' => 'Print blank forms',
+    'roll_auto' => 'Automatic if left empty (:roll)',
+    'roll_free' => 'Roll :roll is free.',
+    'roll_taken' => 'Roll :roll is already in use. Give another one, or leave this empty.',
+    'roll_taken_by' => 'Roll :roll is already in use (:name). Give another one, or leave this empty.',
     'student' => 'Student details',
     'phone' => 'Mobile number',
     'course' => 'Course and fee',
@@ -21,7 +23,7 @@ return [
     'email_taken' => 'An account with this email already exists.',
     'duplicate' => 'A student with the same name and mobile number already exists (roll :roll).',
     'confirm_new' => 'This is a different person, create a new account',
-    'request_note' => 'Entered from a paper form',
+    'request_note' => 'Entered by the office',
 
     'done_new' => 'Account created',
     'done_waitlisted' => 'All seats are taken, so this is on the waiting list. It can be approved from the applications page.',
@@ -31,7 +33,8 @@ return [
     'sms' => 'SMS',
     'open_student' => 'Student page',
     'password' => 'Password',
-    'message' => "Assalamu alaikum, :name.\nYour account on the Masud Alimi website is ready.:course\nRoll: :roll\nPassword: :password\nSign in: :url\nPlease set a new password after your first sign-in.",
+    'message' => "Assalamu alaikum, :name.\nYour account on the Masud Alimi website is ready.:course\nRoll: :roll\nPassword: :password\nSign in: :url:change",
+    'message_change' => "\nPlease set a new password after your first sign-in.",
     'message_course' => "\nCourse: :course",
 
     'paper_title' => 'Print admission forms',
@@ -39,5 +42,5 @@ return [
     'paper_course' => 'Form for which course',
     'paper_blank' => 'Leave the course blank',
     'paper_print' => 'Print / PDF',
-    'paper_back' => 'Back to entry',
+    'paper_back' => 'New student page',
 ];

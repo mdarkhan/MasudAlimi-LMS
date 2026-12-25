@@ -46,8 +46,8 @@ class StudentManagementTest extends TestCase
 
         $student = User::query()->where('roll', '201')->first();
         $this->assertTrue($student->force_password_change);
-        $response->assertSessionHas('temp_password');
-        $this->assertIsString(session('temp_password'));
+        $response->assertRedirect(route('admin.students.create'));
+        $this->assertTrue(Hash::check(session('admitted')['password'], $student->password));
     }
 
     public function test_guardian_name_is_required_on_create(): void

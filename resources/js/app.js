@@ -10,6 +10,7 @@ import { hadithBook, hadithChapter } from './hadith';
 import { appPrompts, prayerReminders } from './pwa';
 import { faqAdmin, faqHelp } from './faq';
 import { gameScreen } from './games';
+import { studentEntry } from './student-entry';
 import { liveAudio, liveCountdown, liveForm, liveStudio } from './live';
 import { liveRecording } from './live-recorder';
 
@@ -313,6 +314,7 @@ Alpine.data('popMenu', () => ({
 Alpine.data('faqAdmin', faqAdmin);
 Alpine.data('faqHelp', faqHelp);
 Alpine.data('gameScreen', gameScreen);
+Alpine.data('studentEntry', studentEntry);
 Alpine.data('liveCountdown', liveCountdown);
 Alpine.data('liveForm', liveForm);
 Alpine.data('liveAudio', liveAudio);

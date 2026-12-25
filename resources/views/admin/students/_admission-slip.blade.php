@@ -6,6 +6,7 @@
     $text = __('admission.message', [
         'name' => $a['name'], 'roll' => $a['roll'], 'password' => $a['password'], 'url' => route('login'),
         'course' => $a['course'] && $a['status'] === 'approved' ? __('admission.message_course', ['course' => $a['course']], 'bn') : '',
+        'change' => $a['temporary'] ? __('admission.message_change', [], 'bn') : '',
     ], 'bn');
 @endphp
 <x-ui.card class="mb-6 !border-brand/40">
@@ -60,6 +61,6 @@
                 <tr><td>পাসওয়ার্ড</td><td class="as-big as-pass">{{ $a['password'] }}</td></tr>
                 <tr><td>লগইন</td><td>{{ preg_replace('#^https?://#', '', route('login')) }}</td></tr>
             </table>
-            <p class="as-note">প্রথম লগইনের পর নতুন পাসওয়ার্ড দিন। পাসওয়ার্ড কাউকে জানাবেন না, ভুলে গেলে উস্তাযকে জানান।</p>
+            <p class="as-note">@if ($a['temporary'])প্রথম লগইনের পর নতুন পাসওয়ার্ড দিন। @endif পাসওয়ার্ড কাউকে জানাবেন না, ভুলে গেলে উস্তাযকে জানান।</p>
         </div>
     </template>

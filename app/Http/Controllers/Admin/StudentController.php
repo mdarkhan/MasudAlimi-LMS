@@ -8,15 +8,19 @@ use App\Http\Requests\Admin\StudentStoreRequest;
 use App\Http\Requests\Admin\StudentUpdateRequest;
 use App\Mail\TemporaryPasswordMail;
 use App\Models\Conversation;
-use App\Models\Role;
+use App\Models\Course;
+use App\Models\CourseEnrollmentRequest;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Services\Auth\StudentRegistrationService;
 use App\Services\Import\BengaliText;
+use App\Services\Students\StudentAdmissionService;
 use App\Services\Students\StudentPurgeService;
 use App\Support\PerPage;
 use App\Support\StudentSort;
 use App\Support\TemporaryPassword;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -126,49 +130,53 @@ class StudentController extends Controller
         return back()->with('success', __('students.bulk_gender_saved', ['n' => bn($count)]));
     }
 
-    public function create(): View
+    /** The one page for a new student: the account and, when staff may manage courses, the course and its fee. */
+    public function create(Request $request, StudentRegistrationService $registration): View
     {
-        return view('admin.students.create');
+        $withCourse = StudentStoreRequest::withCourse($request->user());
+        $courses = $withCourse ? StudentAdmissionService::courses() : collect();
+
+        return view('admin.students.create', [
+            'withCourse' => $withCourse,
+            'courses' => $courses,
+            'nextRoll' => $registration->nextRoll(),
+            // What the page needs to know about each course to show only the fields that matter.
+            'rules' => $courses->mapWithKeys(fn (Course $c) => [$c->id => [
+                'gated' => $c->requiresEnrollment(),
+                'fee' => $c->requiresEnrollment() && $c->hasFee() ? (int) $c->fee : 0,
+                'attendance' => $c->requiresEnrollment() && $c->attendance_choice,
+                'reason' => (bool) $c->online_needs_reason,
+                'accounts' => $c->requiresEnrollment() && $c->hasFee()
+                    ? $c->paymentAccounts()->map(fn ($a) => ['id' => $a->id, 'label' => $a->label])->values() : [],
+            ]]),
+            'methods' => array_merge([CourseEnrollmentRequest::CASH], array_diff(CourseEnrollmentRequest::PAYMENT_METHODS, [CourseEnrollmentRequest::CASH])),
+        ]);
     }
 
-    public function store(StudentStoreRequest $request): RedirectResponse
+    /** Is this roll still free? Asked while staff type it, so a used roll shows before the rest is filled in. */
+    public function rollCheck(Request $request): JsonResponse
     {
-        $data = $request->validated();
-        $generated = null;
+        $roll = trim((string) User::normaliseRoll(mb_substr((string) $request->query('roll'), 0, 50)));
+        $holder = $roll === '' ? null : User::query()->where('roll', $roll)->first(['id', 'name', 'name_en']);
 
-        if ($data['password_mode'] === 'generate') {
-            $generated = TemporaryPassword::generate();
-            $plain = $generated;
-        } else {
-            $plain = $data['password'];
-        }
+        return response()->json(['taken' => $holder !== null, 'message' => match (true) {
+            $roll === '' => '',
+            $holder === null => __('admission.roll_free', ['roll' => bn($roll)]),
+            $request->user()->hasPermission('students.view') => __('admission.roll_taken_by', ['roll' => bn($roll), 'name' => $holder->display_name]),
+            default => __('admission.roll_taken', ['roll' => bn($roll)]),
+        }]);
+    }
 
-        $student = DB::transaction(function () use ($data, $plain, $generated) {
-            $student = User::query()->create([
-                'roll' => $data['roll'],
-                'name' => $data['name'],
-                'name_en' => $data['name_en'] ?? null,
-                'guardian_name' => $data['guardian_name'] ?? null,
-                'guardian_name_en' => $data['guardian_name_en'] ?? null,
-                'email' => $data['email'] ?? null,
-                'phone' => $data['phone'] ?? null,
-                'gender' => $data['gender'] ?? null,
-                'password' => Hash::make($plain),   // hashed immediately; plaintext never stored
-                'status' => User::STATUS_ACTIVE,
-                'force_password_change' => $generated !== null,
-            ]);
-            $student->assignRole(Role::STUDENT);
+    public function store(StudentStoreRequest $request, StudentAdmissionService $admissions): RedirectResponse
+    {
+        $done = $admissions->admit($request->validated(), $request->user());
+        $student = $done['student'];
 
-            return $student;
-        });
-
-        $this->audit->log('student.created', $student, after: [
-            'roll' => $student->roll, 'name' => $student->name, 'status' => $student->status,
+        // Shown once, like every temporary password: flashed for the slip, never stored or logged in plain text.
+        return redirect()->route('admin.students.create')->with('admitted', [
+            'id' => $student->getKey(), 'name' => $student->name, 'roll' => $student->roll, 'phone' => $student->phone,
+            'password' => $done['password'], 'temporary' => $student->force_password_change, 'course' => $done['course']?->title, 'status' => $done['status'],
         ]);
-
-        return redirect()->route('admin.students.show', $student)
-            ->with('success', 'শিক্ষার্থী তৈরি করা হয়েছে।')
-            ->with($generated ? 'temp_password' : '_', $generated);
     }
 
     public function show(User $student): View

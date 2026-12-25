@@ -528,8 +528,8 @@ and no Tafsir lessons or legacy answers are fabricated.
 
 ---
 
-**Paper admission form (2026-12-25)**: printable two-per-A4 form and one-page staff entry (account + course + fee). Built and
-tested locally. Phone/SMS verification is not built, by decision.
+**New student entry and paper admission form (2026-12-25)**: printable two-per-A4 form, and ONE staff page for a new student (account, and if
+wanted course + fee), with a typed roll checked while typing. Built and tested locally. Phone/SMS verification is not built, by decision.
 
 ## 12. Decisions taken and still open
 

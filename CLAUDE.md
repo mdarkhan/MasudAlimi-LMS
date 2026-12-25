@@ -907,21 +907,24 @@ much text sits on it, also blurred (`blur`), because covers carry their own lett
   (approve form), `course_user.attendance` the mode in force — changed only by `setAttendance()`. Staff filter, count and export by it in
   ভর্তির আবেদন and on the course's student list.
 
-## Paper admission form (owner 2026-12-25)
+## New student entry & paper admission form (owner 2026-12-25)
 
 For students without an email or a smartphone. No SMS / phone verification (owner: cost); they sign in with roll + password, and staff reset a
-forgotten one. Feature switch `paper_admission`, needs `students.create` + `courses.manage`.
-Way in (owner): শিক্ষার্থী → নতুন, where `_new-tabs` offers direct entry or entry from a paper form; never a button on the list.
+forgotten one. **ONE page for a new student** (`students/create`, owner): never split it into "direct" and "from paper" again.
 
-- `students/admission/paper`: two forms on one A4 page, for a chosen course or blank. Always Bengali and light.
-- `students/admission`: one entry = account (next roll, one-time password) + course + fee, all or nothing. `PaperAdmissionService` adds no rules of
-  its own: course and fee go through `CourseEnrollmentService::register($…, staff: $admin)` + `approve()`, so seats, ledger and receipts are the same.
-  With `$staff` only the deadline check and the "new registration" notices are left out; an online registration behaves exactly as before.
-- **New students only (owner): the page never asks for a roll**, so a typing mistake cannot touch someone else's account. Email is optional.
+- `StudentAdmissionService` makes the account and, if a course is chosen, the enrolment and fee, all or nothing. It adds no rules of its own: course and
+  fee go through `CourseEnrollmentService::register($…, staff: $admin)` + `approve()`, so seats, ledger and receipts are the same. With `$staff` only
+  the deadline check and the "new registration" notices are left out; an online registration behaves exactly as before.
+- The course section and the print button need the feature switch `paper_admission` + `courses.manage`; without them the page still makes accounts.
+  Mobile and gender are required only when the chosen course uses registration.
+- **Roll**: empty = the next one. A typed roll is checked while typing (`students/roll-check`): a used one shows at once, with its holder's name, and
+  blocks saving; the server refuses it again. New students only: nothing on this page can change an existing account.
 - A full course → waiting list, never over-filled. Same name + same mobile = stopped until staff confirm it is another person.
+- The password (temporary, or set by staff) is flashed once (screen, printed slip, WhatsApp / SMS links that open the staff member's own app); never
+  stored or logged.
+- `students/admission/paper`: two forms on one A4 page, for a chosen course or blank. Always Bengali and light.
 - **An action must look like a button without hovering, in light and dark (owner)**: `x-ui.button variant="secondary" class="btn-outline"` beside a main
   button; never `variant="ghost"` for an action that stands alone (only "cancel" next to a save button).
-- The password is flashed once (screen, printed slip, WhatsApp / SMS links that open the staff member's own app); never stored or logged.
 
 ## Email templates & staff recovery email (owner 2026-12-21)
 

@@ -11,17 +11,18 @@ use App\Services\Auth\StudentRegistrationService;
 use App\Services\Courses\CourseEnrollmentService;
 use App\Support\TemporaryPassword;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Entry of a paper admission form (owner 2026-12-25): students without an email or a smartphone fill in a printed form
- * and staff type it in once — account, course and fee together, all or nothing. It adds no rules of its own: the roll
- * comes from StudentRegistrationService, the course and the fee go through CourseEnrollmentService, so seats, the
- * payment ledger and the receipt numbers are the same as for an online registration.
+ * A new student entered by staff (owner 2026-12-25), often from a printed admission form: the account and, if chosen, the course
+ * and the fee together, all or nothing. It adds no rules of its own: an empty roll comes from StudentRegistrationService, the
+ * course and the fee go through CourseEnrollmentService, so seats, the payment ledger and the receipt numbers are the same as
+ * for an online registration.
  */
-class PaperAdmissionService
+class StudentAdmissionService
 {
     public function __construct(
         private readonly StudentRegistrationService $registration,
@@ -30,7 +31,7 @@ class PaperAdmissionService
     ) {}
 
     /**
-     * @param  array<string, mixed>  $data  validated by PaperAdmissionRequest
+     * @param  array<string, mixed>  $data  validated by StudentStoreRequest
      * @return array{student: User, password: string, course: ?Course, status: ?string}
      *
      * @throws ValidationException
@@ -39,8 +40,9 @@ class PaperAdmissionService
     {
         return DB::transaction(function () use ($data, $admin) {
             $this->refuseDuplicate($data);
-            $password = TemporaryPassword::generate();
-            $student = $this->create($data, $password, $admin);
+            $chosen = ($data['password_mode'] ?? null) === 'manual' ? $data['password'] : null;
+            $password = $chosen ?? TemporaryPassword::generate();
+            $student = $this->create($data, $password, $chosen === null, $admin);
             $course = filled($data['course_id'] ?? null) ? Course::query()->findOrFail($data['course_id']) : null;
 
             return [
@@ -52,10 +54,16 @@ class PaperAdmissionService
         });
     }
 
+    /** The courses a new student can be entered for: paid first, like everywhere. */
+    public static function courses(): Collection
+    {
+        return Course::query()->where('is_published', true)->orderBy('is_free')->orderBy('sort_order')->orderBy('id')->get();
+    }
+
     /** The same name with the same mobile is almost surely the same form typed twice (a family shares one number, not one name). */
     private function refuseDuplicate(array $data): void
     {
-        if (! empty($data['confirm_new'])) {
+        if (! empty($data['confirm_new']) || blank($data['phone'] ?? null)) {
             return;
         }
         $tail = fn (?string $phone) => substr(StudentRegistrationService::cleanPhone($phone), -10);
@@ -66,26 +74,30 @@ class PaperAdmissionService
         }
     }
 
-    private function create(array $data, string $password, User $admin): User
+    private function create(array $data, string $password, bool $temporary, User $admin): User
     {
+        $roll = $data['roll'] ?? null;
         $student = null;
         for ($try = 0; $student === null; $try++) {
             try {
                 // A savepoint: when someone signs up online in the same instant the unique roll refuses one of the two.
                 $student = DB::transaction(fn () => User::query()->create([
-                    'roll' => $this->registration->nextRoll(),
+                    'roll' => $roll ?? $this->registration->nextRoll(),
                     'name' => StudentRegistrationService::cleanName($data['name']),
                     'name_en' => StudentRegistrationService::cleanName($data['name_en'] ?? null) ?: null,
                     'guardian_name' => StudentRegistrationService::cleanName($data['guardian_name']),
                     'guardian_name_en' => StudentRegistrationService::cleanName($data['guardian_name_en'] ?? null) ?: null,
-                    'gender' => $data['gender'],
-                    'phone' => StudentRegistrationService::cleanPhone($data['phone']),
+                    'gender' => $data['gender'] ?? null,
+                    'phone' => StudentRegistrationService::cleanPhone($data['phone'] ?? null) ?: null,
                     'email' => $data['email'] ?? null,
                     'password' => Hash::make($password),
                     'status' => User::STATUS_ACTIVE,
-                    'force_password_change' => true,
+                    'force_password_change' => $temporary,
                 ]));
             } catch (UniqueConstraintViolationException $e) {
+                if ($roll !== null) {   // taken in the moment between the check and the save
+                    throw ValidationException::withMessages(['roll' => __('admission.roll_taken', ['roll' => bn($roll)])]);
+                }
                 if ($try >= 5) {
                     throw $e;
                 }
@@ -93,7 +105,7 @@ class PaperAdmissionService
         }
         $student->assignRole(Role::STUDENT);
         $this->audit->log('student.created', $student, after: [
-            'roll' => $student->roll, 'name' => $student->name, 'status' => $student->status, 'source' => 'paper_form',
+            'roll' => $student->roll, 'name' => $student->name, 'status' => $student->status,
         ], actor: $admin);
 
         return $student;

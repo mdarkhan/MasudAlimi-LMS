@@ -92,7 +92,7 @@ class CourseEnrollmentService
      *
      * @param  array<string, mixed>  $data  phone, gender?, payment_account_id?, payment_method?, payer_number?, trx_id?,
      *                                      amount?, paid_on?, scholarship?, scholarship_percent?, message?
-     * @param  ?User  $staff  set only when staff type in a paper form (PaperAdmissionService, owner 2026-12-25): the form may
+     * @param  ?User  $staff  set only when staff type in a paper form (StudentAdmissionService, owner 2026-12-25): the form may
      *                        reach the office after the deadline, so only that check is left out; the entry is audited as
      *                        theirs, and nobody is told of a "new registration".
      *

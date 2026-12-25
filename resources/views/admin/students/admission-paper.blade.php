@@ -54,7 +54,7 @@
                 </x-ui.field>
             </div>
             <x-ui.button type="button" onclick="window.print()"><x-ui.icon name="printer" class="w-4 h-4" /> {{ __('admission.paper_print') }}</x-ui.button>
-            <x-ui.button :href="route('admin.students.admission')" variant="secondary" class="btn-outline">{{ __('admission.paper_back') }}</x-ui.button>
+            <x-ui.button :href="route('admin.students.create')" variant="secondary" class="btn-outline">{{ __('admission.paper_back') }}</x-ui.button>
         </form>
         <p class="mt-2 text-sm text-muted">{{ __('admission.paper_hint') }}</p>
     </div>
