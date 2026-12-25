@@ -92,4 +92,5 @@ return [
     // Round 2 (owner 2026-12-21)
     'kind_cash' => 'ক্যাশ / অফলাইন',
     'ref_col' => 'TrxID / রসিদ নং',
+    'unit_taka' => 'টাকা',
 ];

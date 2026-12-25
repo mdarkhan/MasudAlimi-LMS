@@ -14,9 +14,8 @@
         ['label' => __('payments.tile_scholarship'), 'value' => bn($r['scholarships']), 'sub' => __('payments.tile_scholarship_sub', ['amount' => $taka($r['waived'])]), 'icon' => 'user-plus', 'tone' => 'sky'],
         ['label' => __('payments.tile_flags'), 'value' => bn($r['underpaid'] + $dupTrx->count()), 'sub' => __('payments.tile_flags_sub', ['under' => bn($r['underpaid']), 'dup' => bn($dupTrx->count())]), 'icon' => 'flag', 'tone' => 'violet'],
     ];
-    $maxDay = max(1, collect($r['series'])->max('amount'));
+    $axis = \App\Support\ChartAxis::count(collect($r['series'])->max('amount') ?? 0, __('payments.unit_taka'));
     $monthly = ($r['series'][0]['monthly'] ?? false);
-    $labelEvery = max(1, (int) ceil(count($r['series']) / 12));
 @endphp
 <x-layout.admin :title="__('payments.ledger_title')" :heading="__('payments.ledger_title')">
     <p class="text-sm text-muted mb-5 max-w-3xl">{{ __('payments.ledger_intro') }}</p>
@@ -92,19 +91,15 @@
             <h2 class="font-bold text-ink">{{ $monthly ? __('payments.chart_monthly') : __('payments.chart_daily') }}</h2>
             <p class="text-xs text-muted">{{ __('payments.chart_note') }}</p>
         </div>
-        <div class="qs-plot gap-[2px]! sm:gap-1!" role="img" aria-label="{{ __('payments.chart_daily') }}">
+        <x-ui.bar-chart :axis="$axis" :label="$monthly ? __('payments.chart_monthly') : __('payments.chart_daily')"
+                        :labels="collect($r['series'])->map(fn ($b) => bn($b['date']->format($monthly ? 'm/y' : 'd/m')))->all()">
             @foreach ($r['series'] as $b)
-                <div class="group relative flex-1 h-full flex items-end">
-                    <span class="qs-bar w-full {{ $b['amount'] > 0 ? '' : 'is-empty' }}" style="height: {{ max($b['amount'] > 0 ? 4 : 2, round($b['amount'] / $maxDay * 100)) }}%"></span>
-                    <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover:block whitespace-nowrap rounded-lg bg-ink text-surface text-xs px-2 py-1 z-10">
-                        {{ $monthly ? bn($b['date']->format('m/Y')) : date_label($b['date']) }}: {{ $taka($b['amount']) }} · {{ __('payments.payments_n', ['n' => bn($b['count'])]) }}
-                    </span>
+                <div class="bc-slot">
+                    <span class="bc-bar" style="height: {{ $axis->height($b['amount']) }}%"></span>
+                    <span class="bc-tip">{{ $monthly ? bn($b['date']->format('m/Y')) : date_label($b['date']) }}: {{ $taka($b['amount']) }} · {{ __('payments.payments_n', ['n' => bn($b['count'])]) }}</span>
                 </div>
             @endforeach
-        </div>
-        <div class="mt-2 flex gap-[2px] sm:gap-1 text-xs text-muted text-center">
-            @foreach ($r['series'] as $i => $b)<span class="flex-1 truncate">{{ $i % $labelEvery === 0 ? bn($monthly ? $b['date']->format('m/y') : $b['date']->format('d/m')) : '' }}</span>@endforeach
-        </div>
+        </x-ui.bar-chart>
     </div>
 
     {{-- Breakdowns --}}

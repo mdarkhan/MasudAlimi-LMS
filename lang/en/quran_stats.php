@@ -38,4 +38,5 @@ return [
     'card_title' => 'Al-Quran (last 7 days)',
     'card_line' => ':visitors visitors · listened :listen',
     'card_link' => 'See statistics',
+    'unit_people' => 'People',
 ];

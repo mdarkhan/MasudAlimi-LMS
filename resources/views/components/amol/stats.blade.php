@@ -83,30 +83,25 @@
 
     {{-- One bar per day; height = share of the checklist completed. Pure CSS. --}}
     {{-- Every day is at least 24px wide so it can be tapped; on a phone the month scrolls sideways, opened at today. --}}
-    <div class="overflow-x-auto pt-1" x-data x-init="const t = $el.querySelector('[data-today]'); if (t) $el.scrollLeft = t.offsetLeft - $el.clientWidth / 2">
-    <div class="relative" style="min-width: {{ count($stats['days']) * 1.5 }}rem">
-    <div class="flex items-end h-32" role="group" aria-label="{{ __('amol.chart_label', ['month' => $monthLabel]) }}">
+    @php $axis = \App\Support\ChartAxis::percent(__('amol.unit_done')); @endphp
+    <x-ui.bar-chart :axis="$axis" :label="__('amol.chart_label', ['month' => $monthLabel])" role="group" :every="count($stats['days'])" :min-width="(count($stats['days']) * 1.5).'rem'"
+                    style="--bc-h: 8rem" :labels="collect($stats['days'])->values()->map(fn ($d) => bn($d['date']->format('j')))->all()">
         @foreach ($stats['days'] as $day)
             @php $full = $stats['total'] > 0 && $day['done'] >= $stats['total']; @endphp
             <a data-keep-scroll href="{{ route($route, array_merge($routeParams, ['month' => $m->format('Y-m'), 'date' => $day['date']->toDateString()])) }}"
                title="{{ bn($day['date']->format('d')) }} — {{ $day['future'] ? '' : bn($day['done']).'/'.bn($stats['total']) }}"
                aria-label="{{ date_label($day['date']) }}{{ $day['future'] ? '' : ' — '.bn($day['done']).'/'.bn($stats['total']) }}" @if ($day['is_today']) data-today @endif
-               class="flex-1 min-w-6 h-full flex items-end px-[1.5px] group/bar">
+               class="bc-slot min-w-6 group/bar">
                 <span @class([
-                    'w-full rounded-t-sm transition-opacity group-hover/bar:opacity-80',
+                    'w-[62%] max-w-[1.25rem] rounded-t-sm transition-opacity group-hover/bar:opacity-80',
                     'bg-brand' => $full,
                     'bg-brand/50' => ! $full && $day['done'] > 0,
                     'bg-line' => ! $full && $day['done'] === 0,
                     'ring-2 ring-brand/60' => $day['is_today'],
-                ]) style="height: {{ $day['future'] ? 4 : max(4, $day['percent']) }}%"></span>
+                ]) style="height: {{ $day['future'] ? 3 : max(3, $day['percent']) }}%"></span>
             </a>
         @endforeach
-    </div>
-    <div class="flex justify-between text-xs text-muted tabular-nums mt-1">
-        <span>{{ bn(1) }}</span><span>{{ bn(count($stats['days'])) }}</span>
-    </div>
-    </div>
-    </div>
+    </x-ui.bar-chart>
     <p class="text-xs text-muted mt-2 flex items-center gap-3">
         <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-brand"></span>{{ __('amol.legend_full') }}</span>
         <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-brand/50"></span>{{ __('amol.legend_partial') }}</span>

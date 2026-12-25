@@ -69,7 +69,7 @@
                                 </div>
                                 <ul class="shrink-0 space-y-1.5 text-sm text-muted whitespace-nowrap tabular-nums">
                                     <li class="flex items-center gap-1.5"><x-ui.icon name="results" class="w-4 h-4" /> {{ __('exams.marks', ['count' => bn($quiz->total_marks)]) }}</li>
-                                    <li class="flex items-center gap-1.5"><x-ui.icon name="points" class="w-4 h-4" /> {{ __('exams.points', ['count' => bn($quiz->point_cost)]) }}</li>
+                                    @if ($card['cost'] > 0)<li class="flex items-center gap-1.5"><x-ui.icon name="points" class="w-4 h-4" /> {{ __('exams.points', ['count' => bn($card['cost'])]) }}</li>@endif
                                     @if ($quiz->duration_seconds)<li class="flex items-center gap-1.5"><x-ui.icon name="clock" class="w-4 h-4" /> {{ __('exams.minutes', ['count' => bn(intdiv($quiz->duration_seconds, 60))]) }}</li>@endif
                                 </ul>
                             </div>
@@ -104,7 +104,7 @@
                                             <x-ui.button type="submit" size="sm" class="w-full">
                                                 <x-ui.icon name="exam" class="w-4 h-4" /> {{ __('exams.start') }}
                                             </x-ui.button>
-                                            <p class="text-xs text-muted text-center mt-1.5">{{ __('exams.start_cost_note', ['count' => bn($quiz->point_cost)]) }}</p>
+                                            @if ($card['cost'] > 0)<p class="text-xs text-muted text-center mt-1.5">{{ __('exams.start_cost_note', ['count' => bn($card['cost'])]) }}</p>@endif
                                         </form>
                                     @else
                                         <span class="text-danger">{{ __('exams.insufficient_points') }}</span>

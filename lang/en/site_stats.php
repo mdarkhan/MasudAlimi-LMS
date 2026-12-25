@@ -29,4 +29,5 @@ return [
     'exam_participation_hint' => "Of the students who could take it (today's active students with access to the course), how many did. Rates for older exams are approximate.",
     'participants' => ':n / :of',
     'nothing' => 'No data for this period.',
+    'unit_students' => 'Students',
 ];

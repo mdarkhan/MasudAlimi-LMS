@@ -5,7 +5,7 @@
     $dt = fn ($v) => $v ? \Illuminate\Support\Carbon::parse($v)->format('Y-m-d\TH:i') : '';
 @endphp
 
-<div x-data="{ course: '{{ old('course_id', $quiz->course_id ?? '') }}', lessonsByCourse: {{ \Illuminate\Support\Js::from($lessonsByCourse) }} }"
+<div x-data="{ course: '{{ old('course_id', $quiz->course_id ?? '') }}', paid: {{ \Illuminate\Support\Js::from($courses->where('is_free', false)->pluck('id')->values()) }}, lessonsByCourse: {{ \Illuminate\Support\Js::from($lessonsByCourse) }} }"
      class="grid gap-6 lg:grid-cols-3">
     <div class="lg:col-span-2 space-y-5">
         <x-ui.card>
@@ -82,6 +82,7 @@
                 </x-ui.field>
                 <x-ui.field :label="__('quizzes.point_cost')" name="point_cost" :hint="__('quizzes.point_cost_hint')">
                     <x-ui.input type="number" name="point_cost" min="0" :value="old('point_cost', $quiz->point_cost ?? 1)" />
+                    <p x-show="paid.includes(Number(course))" x-cloak class="mt-1.5 text-xs font-semibold text-brand">{{ __('quizzes.paid_course_no_points') }}</p>
                 </x-ui.field>
                 <x-ui.field :label="__('quizzes.duration_minutes')" name="duration_minutes" :hint="__('quizzes.duration_hint')">
                     <x-ui.input type="number" name="duration_minutes" min="1"

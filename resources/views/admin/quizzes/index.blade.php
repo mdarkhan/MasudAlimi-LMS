@@ -59,7 +59,7 @@
                     <td class="px-4 py-3">
                         <a href="{{ route('admin.quizzes.edit', $quiz) }}" class="font-semibold text-ink hover:text-brand">{{ $quiz->title }}</a>
                         <p class="text-xs text-muted">
-                            {{ bn($quiz->point_cost) }} {{ __('quizzes.points_suffix') }}
+                            {{ $quiz->coveredByCourseFee() ? __('quizzes.paid_course_badge') : bn($quiz->point_cost).' '.__('quizzes.points_suffix') }}
                             @if ($quiz->duration_seconds) · {{ bn(intdiv($quiz->duration_seconds, 60)) }} {{ __('quizzes.minutes_suffix') }} @endif
                             @if ($quiz->practice_enabled) · {{ __('quizzes.practice_suffix') }} @endif
                         </p>

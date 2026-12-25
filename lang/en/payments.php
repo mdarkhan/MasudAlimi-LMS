@@ -92,4 +92,5 @@ return [
     // Round 2 (owner 2026-12-21)
     'kind_cash' => 'Cash / offline',
     'ref_col' => 'TrxID / receipt no.',
+    'unit_taka' => 'Taka',
 ];

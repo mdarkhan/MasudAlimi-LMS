@@ -452,6 +452,10 @@ goodwill mark must survive an answer-key correction — there is a test for this
   attempt.
 - **Resuming never re-debits.** Guarded by `quiz_attempts.point_transaction_id`.
 - Practice costs nothing and sets `counts_toward_cumulative = false`.
+- **A paid course's fee covers its exams (owner 2026-12-25)**: a student enrolled in the exam's course (`course_user`, course not `is_free`) pays no
+  points, for every exam, also ones added later. `Quiz::pointCostFor($user)` is the one rule (debit and exam list); never read `point_cost`
+  directly to charge or show a student's cost. Free courses and exams without a course cost points as before.
+  An exam that costs the student nothing says nothing about points on their page, only the start button (owner).
 
 ### Reward points (bonuses)
 
@@ -926,6 +930,8 @@ forgotten one. **ONE page for a new student** (`students/create`, owner): never 
 - **A page's own button sits at the right end of its title row** (`<x-slot:actions>` of `x-layout.admin`, both designs).
 - **Dropdowns in dark mode (owner)**: an opened list is never the card's own colour. `--menu` / `--menu-line` in app.css colour every select list,
   `.menu-panel` and `.menu-surface`; a new hand-made popover takes one of those two classes.
+- **Every upright bar chart is `x-ui.bar-chart`** with a `ChartAxis` (owner): slim bars (28px at most), a scale and its unit at the left, bars measured
+  against the scale's top (`$axis->height()`), never against the tallest value. The tiny 7-day strips on cards are not charts and have no scale.
 - **An action must look like a button without hovering, in light and dark (owner)**: `x-ui.button variant="secondary" class="btn-outline"` beside a main
   button; never `variant="ghost"` for an action that stands alone (only "cancel" next to a save button).
 

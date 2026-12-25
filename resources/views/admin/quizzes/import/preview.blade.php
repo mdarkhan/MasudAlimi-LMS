@@ -32,7 +32,7 @@
     </div>
 
     <form method="POST" action="{{ route('admin.quizzes.import.confirm') }}"
-          x-data="{ course: '{{ old('course_id', $suggestion['course_id'] ?? '') }}', lessonsByCourse: {{ \Illuminate\Support\Js::from($lessonsByCourse) }} }">
+          x-data="{ course: '{{ old('course_id', $suggestion['course_id'] ?? '') }}', paid: {{ \Illuminate\Support\Js::from($courses->where('is_free', false)->pluck('id')->values()) }}, lessonsByCourse: {{ \Illuminate\Support\Js::from($lessonsByCourse) }} }">
         @csrf
         <input type="hidden" name="token" value="{{ $token }}">
         <input type="hidden" name="sheet" value="{{ $sheet }}">
@@ -63,6 +63,7 @@
                 </x-ui.field>
                 <x-ui.field :label="__('quizzes.point_cost_required')" name="point_cost" required>
                     <x-ui.input type="number" name="point_cost" min="0" :value="old('point_cost', 1)" />
+                    <p x-show="paid.includes(Number(course))" x-cloak class="mt-1.5 text-xs font-semibold text-brand">{{ __('quizzes.paid_course_no_points') }}</p>
                 </x-ui.field>
             </div>
             <p class="text-xs text-muted mt-3">{{ __('quizzes.imports_as_draft_note', ['draft' => __('admin.draft')]) }}</p>

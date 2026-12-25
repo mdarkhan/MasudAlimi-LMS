@@ -154,4 +154,6 @@ return [
     'purge_confirm' => "This quiz and all its attempts will be removed for good. Continue?",
     'purge_mismatch' => "The title did not match — nothing was removed.",
     'purge_done' => "\":title\" removed — :attempts attempt(s) deleted, :points point(s) refunded.",
+    'paid_course_no_points' => 'Paid course: its enrolled students need no points.',
+    'paid_course_badge' => 'No points for enrolled students',
 ];

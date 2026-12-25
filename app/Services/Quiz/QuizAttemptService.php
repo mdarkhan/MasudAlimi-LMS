@@ -102,14 +102,16 @@ class QuizAttemptService
                 'total_marks_snapshot' => $quiz->total_marks,
             ]);
 
-            if ($quiz->point_cost > 0) {
+            $cost = $quiz->pointCostFor($lockedUser);   // none for a paid course's own students
+
+            if ($cost > 0) {
                 // If this throws InsufficientPointsException, the whole transaction —
                 // including the attempt just created — rolls back. The student is
                 // never charged for an attempt that does not exist, and never gets an
                 // attempt they did not pay for.
                 $transaction = $this->points->debit(
                     user: $lockedUser,
-                    amount: $quiz->point_cost,
+                    amount: $cost,
                     type: PointTransaction::TYPE_DEDUCTION,
                     reason: "Quiz: {$quiz->slug}",
                     reference: $attempt,

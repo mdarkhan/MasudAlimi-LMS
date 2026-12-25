@@ -208,6 +208,26 @@ class Quiz extends Model
         return $this->ends_at === null || $now >= $this->ends_at;
     }
 
+    /**
+     * The points THIS student pays to sit the exam (owner 2026-12-25). A paid course's fee covers all of its exams, however many
+     * are added later: a student enrolled in it pays none. Being on the course's list is what counts, so an approved
+     * scholarship or a student staff added counts too. The one rule: the debit and the exam list both ask here.
+     */
+    public function pointCostFor(User $user): int
+    {
+        if ($this->point_cost <= 0 || $this->coveredByCourseFee() && $user->enrolledCourses()->whereKey($this->course_id)->exists()) {
+            return 0;
+        }
+
+        return (int) $this->point_cost;
+    }
+
+    /** An exam of a paid course: its enrolled students need no points. */
+    public function coveredByCourseFee(): bool
+    {
+        return $this->course !== null && ! $this->course->is_free;
+    }
+
     /** Recompute the cached total from the questions, which remain the truth. */
     public function recalculateTotalMarks(): int
     {

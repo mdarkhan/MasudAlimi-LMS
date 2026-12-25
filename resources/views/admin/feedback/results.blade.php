@@ -222,25 +222,22 @@
                                 @endforeach
                             </ul>
                         @elseif ($q->type === 'scale')
-                            @php $peak = max(1, collect($row['distribution'])->max('count')); $dist = collect($row['distribution'])->sortBy('star'); @endphp
+                            @php $dist = collect($row['distribution'])->sortBy('star')->values(); $axis = \App\Support\ChartAxis::count($dist->max('count') ?? 0, __('feedback.unit_answers')); @endphp
                             <div class="mt-4 flex flex-col sm:flex-row gap-6 sm:items-end">
                                 <div class="text-center sm:w-32 shrink-0">
                                     <p class="text-5xl font-black text-ink tabular-nums">{{ $row['average'] === null ? '—' : bn(number_format($row['average'], 1)) }}</p>
                                     <p class="text-xs text-muted mt-1">{{ __('feedback.out_of', ['max' => bn($row['max'])]) }} · {{ __('feedback.average_of', ['n' => bn($row['answered'])]) }}</p>
                                 </div>
-                                <div class="flex-1">
-                                    <div class="flex items-end gap-1 sm:gap-1.5 h-36">
+                                <div class="flex-1 min-w-0">
+                                    <x-ui.bar-chart :axis="$axis" :label="$q->body" :every="20" :labels="$dist->map(fn ($d) => bn($d['star']))->all()">
                                         @foreach ($dist as $d)
                                             @php $tone = $d['star'] <= 4 ? $red : ($d['star'] <= 7 ? $yellow : $green); @endphp
-                                            <div class="flex-1 h-full flex flex-col justify-end items-center gap-1" title="{{ bn($d['count']) }} · {{ bn($d['percent']) }}%">
-                                                <span class="text-xs text-muted tabular-nums">{{ $d['count'] > 0 ? bn($d['count']) : '' }}</span>
-                                                <div class="w-full rounded-t-md transition-all" style="height: {{ $d['count'] > 0 ? max(4, $d['count'] * 100 / $peak) : 0 }}%; {{ $gloss($tone, '90deg') }}"></div>
+                                            <div class="bc-slot" title="{{ bn($d['count']) }} · {{ bn($d['percent']) }}%">
+                                                <span class="bc-bar" style="height: {{ $axis->height($d['count']) }}%; {{ $gloss($tone, '90deg') }}"></span>
+                                                @if ($d['count'] > 0)<span class="bc-value" style="bottom: {{ $axis->height($d['count']) }}%">{{ bn($d['count']) }}</span>@endif
                                             </div>
                                         @endforeach
-                                    </div>
-                                    <div class="flex gap-1 sm:gap-1.5 border-t border-line pt-1">
-                                        @foreach ($dist as $d)<span class="flex-1 text-center text-xs text-muted tabular-nums">{{ bn($d['star']) }}</span>@endforeach
-                                    </div>
+                                    </x-ui.bar-chart>
                                 </div>
                             </div>
                         @elseif ($q->type === 'rating')

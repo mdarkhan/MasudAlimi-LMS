@@ -12,7 +12,7 @@
         ['label' => __('site_stats.attempts'), 'value' => bn($r['attempts_in_period']), 'sub' => __('site_stats.attempts_sub'), 'icon' => 'exam', 'tone' => 'amber'],
         ['label' => __('site_stats.participation'), 'value' => $r['avg_participation'] === null ? '—' : bn($r['avg_participation']).'%', 'sub' => __('site_stats.participation_sub'), 'icon' => 'results', 'tone' => 'violet'],
     ];
-    $maxMonth = max(1, $r['months']->max(fn ($m) => max($m->active, $m->new, $m->takers)));
+    $axis = \App\Support\ChartAxis::count($r['months']->max(fn ($m) => max($m->active, $m->new, $m->takers)) ?? 0, __('site_stats.unit_students'));
     $maxCourse = max(1, $r['courses']->max('active'));
 @endphp
 
@@ -62,22 +62,16 @@
                 <span class="inline-flex items-center gap-1"><span class="qs-dot bg-amber-500"></span>{{ __('site_stats.monthly_takers') }}</span>
             </p>
         </div>
-        <div class="qs-plot gap-2! sm:gap-3!" role="img" aria-label="{{ __('site_stats.monthly') }}">
+        <x-ui.bar-chart :axis="$axis" :label="__('site_stats.monthly')" :labels="$r['months']->values()->map(fn ($m) => $mon($m->month))->all()">
             @foreach ($r['months'] as $m)
-                <div class="group relative flex-1 h-full flex items-end gap-[2px]">
-                    @foreach ([['active', ''], ['new', 'qs-bar--sky'], ['takers', 'qs-bar--amber']] as [$field, $cls])
-                        @php $v = $m->{$field}; @endphp
-                        <span class="qs-bar {{ $cls }} {{ $v > 0 ? '' : 'is-empty' }}" style="height: {{ max($v > 0 ? 4 : 2, round($v / $maxMonth * 100)) }}%"></span>
+                <div class="bc-slot bc-slot--group">
+                    @foreach ([['active', ''], ['new', 'bc-bar--sky'], ['takers', 'bc-bar--amber']] as [$field, $cls])
+                        <span class="bc-bar {{ $cls }}" style="height: {{ $axis->height($m->{$field}) }}%"></span>
                     @endforeach
-                    <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover:block whitespace-nowrap rounded-lg bg-ink text-surface text-xs px-2 py-1 z-10">
-                        {{ $mon($m->month) }} {{ bn($m->month->format('Y')) }}: {{ __('site_stats.monthly_active') }} {{ bn($m->active) }} · {{ __('site_stats.monthly_new') }} {{ bn($m->new) }} · {{ __('site_stats.monthly_takers') }} {{ bn($m->takers) }}
-                    </span>
+                    <span class="bc-tip">{{ $mon($m->month) }} {{ bn($m->month->format('Y')) }}: {{ __('site_stats.monthly_active') }} {{ bn($m->active) }} · {{ __('site_stats.monthly_new') }} {{ bn($m->new) }} · {{ __('site_stats.monthly_takers') }} {{ bn($m->takers) }}</span>
                 </div>
             @endforeach
-        </div>
-        <div class="mt-2 flex gap-2 sm:gap-3 text-xs text-muted text-center">
-            @foreach ($r['months'] as $m)<span class="flex-1 truncate">{{ $mon($m->month) }}</span>@endforeach
-        </div>
+        </x-ui.bar-chart>
         <p class="text-xs text-muted mt-3">{{ __('site_stats.import_note') }}</p>
     </div>
 

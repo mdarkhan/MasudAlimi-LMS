@@ -88,20 +88,16 @@
                         <h2 class="font-bold text-ink">{{ $title }}</h2>
                         <span class="text-xs text-muted tabular-nums">{{ __('quran_stats.peak') }}: {{ $isTime ? $dur($max) : bn($max) }}</span>
                     </div>
-                    <div class="qs-plot qs-plot--{{ $tone }}" role="img" aria-label="{{ $title }}">
+                    @php $axis = $isTime ? \App\Support\ChartAxis::duration($max) : \App\Support\ChartAxis::count($max, __('quran_stats.unit_people')); @endphp
+                    <x-ui.bar-chart :axis="$axis" :label="$title" :every="8" :class="'bar-chart--'.$tone"
+                                    :labels="$days->values()->map(fn ($d) => bn($d->date->format('d/m')))->all()">
                         @foreach ($days as $d)
-                            @php $v = $d->{$field}; @endphp
-                            <span class="group relative flex-1 min-w-[3px] h-full flex items-end">
-                                <span class="qs-bar {{ $v > 0 ? '' : 'is-empty' }}" style="height: {{ max($v > 0 ? 4 : 2, round($v / $max * 100)) }}%"></span>
-                                <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover:block whitespace-nowrap rounded-lg bg-ink text-surface text-xs px-2 py-1 z-10">
-                                    {{ $day($d->date) }}: {{ $isTime ? $dur($v) : bn($v) }}
-                                </span>
-                            </span>
+                            <div class="bc-slot">
+                                <span class="bc-bar" style="height: {{ $axis->height($d->{$field}) }}%"></span>
+                                <span class="bc-tip">{{ $day($d->date) }}: {{ $isTime ? $dur($d->{$field}) : bn($d->{$field}) }}</span>
+                            </div>
                         @endforeach
-                    </div>
-                    <div class="mt-3 flex justify-between text-xs text-muted tabular-nums">
-                        <span>{{ $day($days->first()->date) }}</span><span>{{ $day($days->last()->date) }}</span>
-                    </div>
+                    </x-ui.bar-chart>
                 </div>
             @endforeach
         </div>

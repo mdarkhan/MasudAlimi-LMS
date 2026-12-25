@@ -14,7 +14,7 @@
                 <x-ui.badge color="brand">{{ bn($quiz->questions->count()) }} {{ __('quizzes.questions_suffix') }}</x-ui.badge>
                 <x-ui.badge color="neutral">{{ __('quizzes.total_suffix', ['count' => bn($quiz->total_marks)]) }}</x-ui.badge>
                 @if ($quiz->duration_seconds)<x-ui.badge color="neutral">{{ bn(intdiv($quiz->duration_seconds, 60)) }} {{ __('quizzes.minutes_suffix') }}</x-ui.badge>@endif
-                <x-ui.badge color="warning">{{ bn($quiz->point_cost) }} {{ __('quizzes.points_suffix') }}</x-ui.badge>
+                <x-ui.badge color="warning">{{ $quiz->coveredByCourseFee() ? __('quizzes.paid_course_badge') : bn($quiz->point_cost).' '.__('quizzes.points_suffix') }}</x-ui.badge>
             </div>
         </x-ui.card>
 

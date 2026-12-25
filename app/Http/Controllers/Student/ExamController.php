@@ -94,6 +94,7 @@ class ExamController extends Controller
     private function card(Quiz $quiz, ?QuizAttempt $attempt, ?int $practiceAttemptId, $user, CarbonImmutable $now): array
     {
         $state = $quiz->officialState($now);
+        $cost = $quiz->pointCostFor($user);
         $locked = ! $user->canAccessCourse($quiz->course_id);
         $completed = $attempt !== null && $attempt->isSubmitted();
         $inProgress = $attempt !== null && $attempt->isInProgress();
@@ -127,7 +128,8 @@ class ExamController extends Controller
             'locked' => $locked && ! $completed,
             'has_questions' => $quiz->active_questions_count > 0,
             'attempt_id' => $attempt?->id,
-            'enough_points' => $user->points_balance >= $quiz->point_cost,
+            'cost' => $cost,
+            'enough_points' => $user->points_balance >= $cost,
             'practice_available' => $practice,
             'practice_attempt_id' => $practice ? $practiceAttemptId : null,
             // A student sees their own score only once results are released.

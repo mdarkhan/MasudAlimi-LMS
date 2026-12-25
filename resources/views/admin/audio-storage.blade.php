@@ -7,7 +7,7 @@
     $tone = $pct >= 95 ? 'text-danger' : ($pct >= 80 ? 'text-amber-700 dark:text-amber-400' : 'text-brand');
     $r = 52; $circ = 2 * M_PI * $r;
     $dash = $circ * min(100, $pct) / 100;
-    $maxMonth = max(1, $s['months']->max('bytes'));
+    $axis = \App\Support\ChartAxis::bytes((int) $s['months']->max('bytes'));
     $maxCourse = max(1, (int) $s['by_course']->max('bytes'));
     $hours = fn (int|float $sec) => bn((string) round($sec / 3600, $sec >= 36000 ? 0 : 1));
     $courseColors = ['bg-brand', 'bg-sky-500', 'bg-amber-500', 'bg-violet-500', 'bg-rose-500', 'bg-teal-500', 'bg-orange-500'];
@@ -69,16 +69,15 @@
                         <h2 class="font-bold text-ink">{{ __('media.by_month') }}</h2>
                         <span class="text-xs text-muted">{{ __('media.last_six_months') }}</span>
                     </div>
-                    <div class="flex items-end gap-3 h-40">
+                    <x-ui.bar-chart :axis="$axis" :label="__('media.by_month')" class="pt-1"
+                                    :labels="collect($s['months'])->values()->map(fn ($m) => $m['label']->locale(app()->getLocale())->translatedFormat('M'))->all()">
                         @foreach ($s['months'] as $m)
-                            @php $h = $m['bytes'] > 0 ? max(4, round($m['bytes'] / $maxMonth * 100)) : 0; @endphp
-                            <div class="flex-1 flex flex-col items-center gap-1.5 h-full justify-end" title="{{ bn($m['files']) }} · {{ \App\Models\MediaFile::formatBytes($m['bytes']) }}">
-                                <span class="text-xs text-muted tabular-nums">{{ $m['bytes'] ? \App\Models\MediaFile::formatBytes($m['bytes']) : '' }}</span>
-                                <div class="w-full max-w-12 rounded-t-xl bg-gradient-to-t from-brand to-brand/60 storage-bar" style="height: {{ $h }}%"></div>
-                                <span class="text-xs text-ink">{{ $m['label']->locale(app()->getLocale())->translatedFormat('M') }}</span>
+                            <div class="bc-slot" title="{{ bn($m['files']) }} · {{ \App\Models\MediaFile::formatBytes($m['bytes']) }}">
+                                <span class="bc-bar bc-bar--brand" style="height: {{ $axis->height($m['bytes']) }}%"></span>
+                                @if ($m['bytes'])<span class="bc-value" style="bottom: {{ $axis->height($m['bytes']) }}%">{{ \App\Models\MediaFile::formatBytes($m['bytes']) }}</span>@endif
                             </div>
                         @endforeach
-                    </div>
+                    </x-ui.bar-chart>
                 </x-ui.card>
             </div>
         </div>

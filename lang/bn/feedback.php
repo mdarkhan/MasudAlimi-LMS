@@ -305,4 +305,5 @@ return [
     'identity_default_hint' => 'ফর্ম খুললে এটা আগে থেকে বাছাই করা থাকবে; উত্তরদাতা চাইলে বদলাতে পারবেন।',
     'pick_response' => 'উত্তরদাতা বাছুন',
     'share_link_label' => 'শেয়ার লিংক',
+    'unit_answers' => 'উত্তর',
 ];

@@ -305,4 +305,5 @@ return [
     'identity_default_hint' => 'The form opens with this chosen; the respondent can still switch.',
     'pick_response' => 'Choose a respondent',
     'share_link_label' => 'Share link',
+    'unit_answers' => 'Answers',
 ];

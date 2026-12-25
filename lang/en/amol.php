@@ -97,4 +97,5 @@ return [
     'reminder_body' => 'Pray, then tick it in your amol list.',
     'reminders' => 'Prayer-time reminders',
     'reminders_hint' => 'A reminder on this phone/computer when each prayer time begins.',
+    'unit_done' => 'Done',
 ];

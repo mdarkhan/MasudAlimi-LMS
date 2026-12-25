@@ -38,4 +38,5 @@ return [
     'card_title' => 'আল-কুরআন (গত ৭ দিন)',
     'card_line' => ':visitors জন পাঠক · শোনা :listen',
     'card_link' => 'পরিসংখ্যান দেখুন',
+    'unit_people' => 'জন',
 ];
