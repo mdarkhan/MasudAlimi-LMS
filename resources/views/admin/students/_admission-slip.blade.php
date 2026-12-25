@@ -10,7 +10,7 @@
 @endphp
 <x-ui.card class="mb-6 !border-brand/40">
     <div class="flex flex-wrap items-start gap-x-8 gap-y-4">
-        <div class="min-w-0 flex-1">
+        <div class="min-w-0 w-full sm:w-auto sm:flex-1">
             <h2 class="flex items-center gap-2 font-bold text-brand"><x-ui.icon name="check" class="w-5 h-5" /> {{ __('admission.done_new') }}</h2>
             <p class="mt-1 text-ink">{{ $a['name'] }}@if ($a['course']) · {{ $a['course'] }}@endif</p>
             @if ($a['status'] === 'waitlisted')<p class="mt-1 text-sm text-danger">{{ __('admission.done_waitlisted') }}</p>@endif
@@ -22,12 +22,12 @@
     </div>
     <p class="mt-3 text-sm text-muted">{{ __('admission.once') }}</p>
     <div class="mt-4 flex flex-wrap gap-2">
-        <x-ui.button type="button" size="sm" onclick="window.print()"><x-ui.icon name="document" class="w-4 h-4" /> {{ __('admission.print_slip') }}</x-ui.button>
+        <x-ui.button type="button" size="sm" onclick="window.print()"><x-ui.icon name="printer" class="w-4 h-4" /> {{ __('admission.print_slip') }}</x-ui.button>
         @if (strlen($intl) >= 10)
-            <x-ui.button :href="'https://wa.me/'.$intl.'?text='.rawurlencode($text)" target="_blank" rel="noopener noreferrer" size="sm" variant="secondary">{{ __('admission.whatsapp') }}</x-ui.button>
-            <x-ui.button :href="'sms:+'.$intl.'?body='.rawurlencode($text)" size="sm" variant="secondary">{{ __('admission.sms') }}</x-ui.button>
+            <x-ui.button :href="'https://wa.me/'.$intl.'?text='.rawurlencode($text)" target="_blank" rel="noopener noreferrer" size="sm" variant="secondary" class="btn-outline">{{ __('admission.whatsapp') }}</x-ui.button>
+            <x-ui.button :href="'sms:+'.$intl.'?body='.rawurlencode($text)" size="sm" variant="secondary" class="btn-outline">{{ __('admission.sms') }}</x-ui.button>
         @endif
-        <x-ui.button :href="route('admin.students.show', $a['id'])" size="sm" variant="ghost">{{ __('admission.open_student') }}</x-ui.button>
+        <x-ui.button :href="route('admin.students.show', $a['id'])" size="sm" variant="secondary" class="btn-outline">{{ __('admission.open_student') }}</x-ui.button>
     </div>
 </x-ui.card>
 

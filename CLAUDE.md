@@ -919,6 +919,8 @@ Way in (owner): শিক্ষার্থী → নতুন, where `_new-tab
   With `$staff` only the deadline check and the "new registration" notices are left out; an online registration behaves exactly as before.
 - **New students only (owner): the page never asks for a roll**, so a typing mistake cannot touch someone else's account. Email is optional.
 - A full course → waiting list, never over-filled. Same name + same mobile = stopped until staff confirm it is another person.
+- **An action must look like a button without hovering, in light and dark (owner)**: `x-ui.button variant="secondary" class="btn-outline"` beside a main
+  button; never `variant="ghost"` for an action that stands alone (only "cancel" next to a save button).
 - The password is flashed once (screen, printed slip, WhatsApp / SMS links that open the staff member's own app); never stored or logged.
 
 ## Email templates & staff recovery email (owner 2026-12-21)

@@ -1627,6 +1627,13 @@ html:has(.quran-reader.has-player) body { padding-bottom: calc(6rem + env(safe-a
 }
 .pay-choice.is-on .pay-check { display: grid; }
 
+/* A secondary action that must read as a button at a glance in both themes (owner 2026-12-25): tinted, clear border, solid on hover. */
+.btn-outline {
+    background: var(--color-brand-tint); color: var(--color-brand-strong);
+    border: 1px solid color-mix(in oklab, var(--color-brand) 60%, transparent);
+}
+.btn-outline:hover, .btn-outline:focus-visible { background: var(--color-brand); border-color: var(--color-brand); color: var(--color-brand-ink); }
+
 /* Sign-up (owner 2026-12-21): inside a section panel the field labels are smaller and calmer than the section title. */
 .signup-section label.block, .signup-section .signup-label { font-size: .8125rem; font-weight: 600; color: color-mix(in oklab, var(--color-ink) 78%, var(--color-muted)); }
 .gender-tile {

@@ -59,7 +59,7 @@
                     @endforeach
                 </div>
             </div>
-            <x-ui.button :href="route('admin.students.export', request()->query())" variant="ghost">
+            <x-ui.button :href="route('admin.students.export', request()->query())" variant="secondary">
                 <x-ui.icon name="download" class="w-4 h-4" /> {{ __('admin.export_csv') }}
             </x-ui.button>
             @if (auth()->user()->hasPermission('students.create'))

@@ -9,7 +9,7 @@
             @endforeach
         </nav>
         @if ($on === 'paper')
-            <x-ui.button :href="route('admin.students.admission.paper')" variant="ghost" class="sm:ml-auto"><x-ui.icon name="download" class="w-4 h-4" /> {{ __('admission.print_form') }}</x-ui.button>
+            <x-ui.button :href="route('admin.students.admission.paper')" variant="secondary" class="btn-outline sm:ml-auto"><x-ui.icon name="printer" class="w-4 h-4" /> {{ __('admission.print_form') }}</x-ui.button>
         @endif
     </div>
 @endif
