@@ -38,7 +38,7 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l1.42-1.42a5 5 0 0 0-7.07-7.07L10.29 5.6"/><path d="M14 11a5 5 0 0 0-7.07 0L5.5 12.42a5 5 0 0 0 7.07 7.07l1.13-1.12"/></svg>
             </button>
             <div x-show="linkOpen" x-cloak @mousedown.stop @click.outside="linkOpen = false"
-                 class="absolute z-30 mt-1 w-72 max-w-[80vw] rounded-xl border border-line bg-card p-3 shadow-lg space-y-2">
+                 class="absolute z-30 mt-1 w-72 max-w-[80vw] rounded-xl menu-surface border border-line bg-card p-3 shadow-lg space-y-2">
                 <input type="text" inputmode="url" x-model="linkUrl" x-ref="linkInput" @keydown.enter.prevent="applyLink()"
                        dir="ltr" placeholder="https://…" aria-label="{{ __('ui.rt_link') }}"
                        class="w-full rounded-lg border border-line bg-surface-raised px-2 py-1.5 text-base sm:text-sm text-ink outline-none focus:border-brand">

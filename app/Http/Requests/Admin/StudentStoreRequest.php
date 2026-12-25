@@ -57,7 +57,7 @@ class StudentStoreRequest extends FormRequest
             'guardian_name' => ['required', 'string', 'max:150'],
             'guardian_name_en' => ['nullable', 'string', 'max:150', self::ENGLISH],
             'phone' => [Rule::requiredIf($gated), 'nullable', 'string', 'max:30', self::PHONE],
-            'gender' => [Rule::requiredIf($gated), 'nullable', Rule::in(User::GENDERS)],
+            'gender' => ['required', Rule::in(User::GENDERS)],
             'email' => ['nullable', 'email', 'max:190', Rule::unique('users', 'email')],
             'password_mode' => ['required', Rule::in(['manual', 'generate'])],
             'password' => ['exclude_unless:password_mode,manual', 'required', Password::min(6)],
@@ -83,6 +83,7 @@ class StudentStoreRequest extends FormRequest
 
         return [
             'roll.unique' => __('admission.roll_taken', ['roll' => bn((string) $this->input('roll'))]),
+            'gender.required' => __('admission.gender_required'),
             'required' => __('registration.field_required'),
             'integer' => __('registration.field_number'),
             'date' => __('registration.field_date'),

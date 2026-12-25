@@ -1,14 +1,14 @@
 {{-- The one page for a new student (owner 2026-12-25): account, and if wanted course and fee, typed from a paper form or not.
      Only the fields the chosen course needs are shown; hidden groups are disabled fieldsets, so they are not sent. --}}
 <x-layout.admin :title="__('students.new_student')" :heading="__('students.new_student')">
+    @if ($withCourse)
+        <x-slot:actions>
+            <x-ui.button :href="route('admin.students.admission.paper')" variant="secondary" class="btn-outline"><x-ui.icon name="printer" class="w-4 h-4" /> {{ __('admission.print_form') }}</x-ui.button>
+        </x-slot:actions>
+    @endif
     @if (session('admitted')) @include('admin.students._admission-slip', ['a' => session('admitted')]) @endif
 
-    <div class="max-w-3xl">
-    @if ($withCourse)
-        <div class="mb-5 flex">
-            <x-ui.button :href="route('admin.students.admission.paper')" variant="secondary" class="btn-outline"><x-ui.icon name="printer" class="w-4 h-4" /> {{ __('admission.print_form') }}</x-ui.button>
-        </div>
-    @endif
+    <div>
     <div x-data="studentEntry(@js([
             'rules' => $rules, 'course' => (string) old('course_id', ''), 'fee' => old('fee_status', 'paid'), 'method' => old('payment_method', 'cash'),
             'attendance' => (string) old('attendance', ''), 'mode' => old('password_mode', 'generate'), 'roll' => (string) old('roll', ''),
@@ -43,11 +43,17 @@
                     <x-ui.field :label="__('students.guardian_name')" name="guardian_name" required><x-ui.input name="guardian_name" autocomplete="off" :value="old('guardian_name')" /></x-ui.field>
                     <x-ui.field :label="__('students.guardian_name_en')" name="guardian_name_en"><x-ui.input name="guardian_name_en" autocomplete="off" lang="en" :value="old('guardian_name_en')" /></x-ui.field>
                     <div class="space-y-1.5">
-                        <label for="gender" class="block text-sm font-semibold text-ink">{{ __('registration.gender') }} <span x-show="rule.gated" x-cloak class="text-danger">*</span></label>
-                        <x-ui.select name="gender">
-                            <option value="">—</option>
-                            @foreach (['male', 'female'] as $g)<option value="{{ $g }}" @selected(old('gender') === $g)>{{ __('registration.gender_'.$g) }}</option>@endforeach
-                        </x-ui.select>
+                        <p id="gender-label" class="text-sm font-semibold text-ink">{{ __('registration.gender') }} <span class="text-danger">*</span></p>
+                        <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-labelledby="gender-label">
+                            @foreach (['male', 'female'] as $g)
+                                <label class="gender-tile is-row press">
+                                    <input type="radio" name="gender" value="{{ $g }}" required @checked(old('gender') === $g) class="sr-only">
+                                    <span class="text-sm font-bold">{{ __('registration.gender_'.$g) }}</span>
+                                    <span class="gender-check" aria-hidden="true"><x-ui.icon name="check" class="w-3.5 h-3.5" /></span>
+                                    <x-ui.avatar :gender="$g" size="sm" class="ml-auto" />
+                                </label>
+                            @endforeach
+                        </div>
                         @error('gender')<p id="{{ field_error_id('gender') }}" class="text-xs font-medium text-danger">{{ $message }}</p>@enderror
                     </div>
                     <x-ui.field :label="__('students.email_optional')" name="email">

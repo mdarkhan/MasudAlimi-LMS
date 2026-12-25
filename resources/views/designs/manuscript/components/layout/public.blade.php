@@ -72,7 +72,7 @@
             <div x-show="open" x-cloak @click.outside="if (! $refs.menuButton.contains($event.target)) open = false"
                  x-transition:enter="transition duration-200 ease-out" x-transition:enter-start="opacity-0 -translate-y-2" x-transition:enter-end="opacity-100 translate-y-0"
                  x-transition:leave="transition duration-150 ease-in" x-transition:leave-start="opacity-100 translate-y-0" x-transition:leave-end="opacity-0 -translate-y-2"
-                 class="lg:hidden absolute inset-x-0 top-full border-y border-line bg-surface shadow-xl max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain" style="display:none">
+                 class="lg:hidden absolute inset-x-0 top-full menu-surface border-y border-line bg-surface shadow-xl max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain" style="display:none">
                 <nav class="max-w-6xl mx-auto px-4 py-2 space-y-1">
                     @foreach ($nav as $item)
                         <a href="{{ $item['href'] }}" @click="open = false" class="block px-3 py-2.5 rounded-lg text-sm font-medium text-ink hover:bg-ink/5">{{ $item['label'] }}</a>

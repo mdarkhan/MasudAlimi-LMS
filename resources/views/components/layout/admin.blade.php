@@ -115,5 +115,7 @@
 @endphp
 
 <x-layout.app :title="$title" :heading="$heading" :crumbs="$crumbs" :nav="$nav" :bottom-nav="$bottomNav" :context="$isSuper ? __('nav.context_super_admin') : __('nav.context_admin')" :search-route="route('admin.search.index')">
+    {{-- The page's own button(s), at the right end of its title row. --}}
+    <x-slot:actions>{{ $actions ?? '' }}</x-slot:actions>
     {{ $slot }}
 </x-layout.app>

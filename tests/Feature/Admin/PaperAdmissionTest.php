@@ -135,10 +135,12 @@ class PaperAdmissionTest extends TestCase
         $this->actingAs($this->makeStudent())->getJson(route('admin.students.roll-check', ['roll' => '100']))->assertForbidden();
     }
 
-    public function test_mobile_and_gender_are_asked_only_for_a_registration_course(): void
+    public function test_gender_is_always_asked_and_mobile_only_for_a_registration_course(): void
     {
         $this->enter(['phone' => '', 'gender' => ''])->assertSessionHasErrors(['phone', 'gender']);
-        $this->enter(['phone' => '', 'gender' => '', 'course_id' => ''])->assertSessionHasNoErrors();
+        $this->enter(['phone' => '', 'gender' => '', 'course_id' => ''])->assertSessionHasErrors('gender')->assertSessionDoesntHaveErrors('phone');
+        $this->assertSame(0, User::query()->students()->count());
+        $this->enter(['phone' => '', 'course_id' => ''])->assertSessionHasNoErrors();
         $this->get(route('admin.students.create'))->assertOk()->assertSee(session('admitted')['password'] ?? __('admission.done_new'))->assertDontSee('wa.me', false);
     }
 

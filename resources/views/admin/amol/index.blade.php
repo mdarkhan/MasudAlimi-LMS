@@ -152,7 +152,7 @@
 
                     {{-- Write the comment right here --}}
                     <div x-show="open" x-cloak x-transition.opacity.duration.150ms
-                         class="absolute inset-x-0 top-full mt-2 rounded-2xl border border-brand/40 bg-card p-4 shadow-xl ring-2 ring-brand/10">
+                         class="absolute inset-x-0 top-full mt-2 rounded-2xl menu-surface border border-brand/40 bg-card p-4 shadow-xl ring-2 ring-brand/10">
                         <form @submit.prevent="save()" class="space-y-2">
                             <textarea x-ref="box" x-model="draft" rows="3" maxlength="2000" required
                                       @keydown.meta.enter.prevent="save()" @keydown.ctrl.enter.prevent="save()" @keydown.escape="open = false"

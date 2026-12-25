@@ -195,7 +195,7 @@ class SelfSignupTest extends TestCase
     {
         $admin = $this->makeAdmin();
         $this->actingAs($admin)->post(route('admin.students.store'), [
-            'roll' => '500', 'name' => 'ইমেইল ছাড়া', 'name_en' => 'No Email', 'guardian_name' => 'অভিভাবক',
+            'roll' => '500', 'name' => 'ইমেইল ছাড়া', 'name_en' => 'No Email', 'guardian_name' => 'অভিভাবক', 'gender' => 'female',
             'password_mode' => 'generate',
         ])->assertSessionHasNoErrors();
 

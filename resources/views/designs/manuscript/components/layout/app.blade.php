@@ -148,7 +148,12 @@
                                 @endforeach
                             </p>
                         @endif
-                        @if ($pageHeading)<h1 class="text-xl sm:text-2xl font-bold text-ink leading-snug text-balance">{{ $pageHeading }}</h1>@endif
+                        @if ($pageHeading)
+                            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                                <h1 class="text-xl sm:text-2xl font-bold text-ink leading-snug text-balance">{{ $pageHeading }}</h1>
+                                {{ $actions ?? '' }}
+                            </div>
+                        @endif
                     </div>
                 @endif
                 {{ $slot }}

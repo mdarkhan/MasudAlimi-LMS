@@ -125,6 +125,10 @@
     --surface: #f5f7f4;         /* paper */
     --surface-raised: #ffffff;
     --card: #ffffff;
+    --menu: var(--card);        /* an opened dropdown; lighter than the card in dark mode */
+    --menu-line: var(--line);
+    --menu-chosen: var(--brand-tint);
+    --menu-chosen-ink: var(--brand);
     --ink: #1f2a26;             /* 13.8:1 on paper */
     --muted: #5b6a64;           /* 5.3:1 on paper */
     --line: #dce3de;            /* cloud */
@@ -164,6 +168,12 @@
     --surface: #0b1220;
     --surface-raised: #0f172a;  /* slate-900 */
     --card: #172033;
+    /* Every opened dropdown (owner 2026-12-25): on the card's own colour it melted into the page. In every palette, on it:
+       muted 4.9:1, brand >= 5:1, the chosen row >= 5.1:1. */
+    --menu: #253350;
+    --menu-line: #465878;
+    --menu-chosen: color-mix(in srgb, var(--brand) 20%, var(--menu));
+    --menu-chosen-ink: var(--brand-strong);
     --ink: #f1f5f9;             /* slate-100 */
     --muted: #94a3b8;           /* slate-400, 7.5:1 */
     --line: #263043;
@@ -618,6 +628,14 @@ table.is-sorted [data-reorder] { visibility: hidden; }
     min-width: 12rem;
     transform-origin: var(--menu-origin, top right);
 }
+/* Dark mode: every dropdown stands out from the card behind it. A popover that is not a .menu-panel takes .menu-surface.
+   The card and line tokens are re-pointed too, so whatever is inside (borders, separators) stays visible. */
+@media not print { html.dark :is(.menu-panel, .menu-surface) {
+    --card: var(--menu); --color-card: var(--menu);
+    --line: var(--menu-line); --color-line: var(--menu-line);
+    background-color: var(--menu);
+    border-color: var(--menu-line);
+} }
 .menu-item {
     display: flex;
     align-items: center;
@@ -697,7 +715,7 @@ select:not([multiple]):not([size]) {
 /* The opened option list follows the theme (Windows/Chrome draw it with these colours). */
 select option,
 select optgroup {
-    background-color: var(--card);
+    background-color: var(--menu);
     color: var(--ink);
 }
 
@@ -738,9 +756,9 @@ select optgroup {
     select:not([multiple]):not([size])::picker(select) {
         margin-block: 8px;
         padding: 4px;
-        border: 1px solid var(--line);
+        border: 1px solid var(--menu-line);
         border-radius: 12px;
-        background-color: var(--card);
+        background-color: var(--menu);
         color: var(--ink);
         box-shadow: 0 2px 6px rgb(0 0 0 / 0.05), 0 18px 40px -12px rgb(0 0 0 / 0.22);
         max-height: min(20rem, 60dvh);
@@ -776,8 +794,8 @@ select optgroup {
         outline: none;
     }
     select:not([multiple]):not([size]) option:checked {
-        background-color: var(--brand-tint);
-        color: var(--brand);
+        background-color: var(--menu-chosen);
+        color: var(--menu-chosen-ink);
         font-weight: 700;
     }
     select:not([multiple]):not([size]) option::checkmark {
@@ -799,7 +817,7 @@ select optgroup {
         color: var(--muted);
     }
     select:not([multiple]):not([size]) optgroup legend { padding: 0.5rem 12px 0.25rem; }
-    select:not([multiple]):not([size]) hr { margin: 4px 8px; border-color: var(--line); }
+    select:not([multiple]):not([size]) hr { margin: 4px 8px; border-color: var(--menu-line); }
 }
 
 /* Bengali glyphs (Kalpurush, size-adjusted) overhang their box a little — the "আ" of আল-বাকারা, the "সু" of সুপার —
@@ -1652,6 +1670,10 @@ html:has(.quran-reader.has-player) body { padding-bottom: calc(6rem + env(safe-a
     border-radius: 999px; background: var(--color-brand); color: var(--color-brand-ink);
 }
 .gender-tile:has(:checked) .gender-check { display: grid; }
+/* In a form row (new student): the name on the left, the drawing on the right, the tick beside the name. */
+.gender-tile.is-row { gap: .5rem; padding: .3rem .5rem .3rem .9rem; border-radius: .75rem; background: var(--color-surface-raised); }
+.gender-tile.is-row:has(:checked) { background: color-mix(in oklab, var(--color-brand) 12%, var(--color-card)); }
+.gender-tile.is-row .gender-check { position: static; }
 
 /* Homepage course card (owner 2026-12-22). Only the inner box lifts: the link itself stays still, so a pointer resting on
    the bottom edge never loses it (that made the card tremble). The picture is not scaled and nothing inside is blurred,

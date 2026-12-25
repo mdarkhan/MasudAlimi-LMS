@@ -7,6 +7,7 @@ return [
     'roll_free' => 'Roll :roll is free.',
     'roll_taken' => 'Roll :roll is already in use. Give another one, or leave this empty.',
     'roll_taken_by' => 'Roll :roll is already in use (:name). Give another one, or leave this empty.',
+    'gender_required' => 'Choose male or female.',
     'student' => 'Student details',
     'phone' => 'Mobile number',
     'course' => 'Course and fee',

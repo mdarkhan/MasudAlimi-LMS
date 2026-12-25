@@ -24,7 +24,7 @@
     </button>
 
     <div x-show="open" x-cloak @click.outside="open = false" x-transition
-         class="absolute right-0 mt-2 w-80 max-w-[90vw] max-sm:fixed max-sm:inset-x-3 max-sm:top-[4.25rem] max-sm:mt-0 max-sm:w-auto max-sm:max-w-none bg-card border border-line rounded-xl shadow-lg z-30 overflow-hidden">
+         class="absolute right-0 mt-2 w-80 max-w-[90vw] max-sm:fixed max-sm:inset-x-3 max-sm:top-[4.25rem] max-sm:mt-0 max-sm:w-auto max-sm:max-w-none menu-surface bg-card border border-line rounded-xl shadow-lg z-30 overflow-hidden">
         <div class="flex items-center justify-between px-4 py-3 border-b border-line">
             <p class="font-bold text-ink text-sm">{{ __('notifications.heading') }}</p>
             <button type="button" x-show="unread > 0" x-cloak @click="markAllRead()" class="text-xs font-semibold text-brand hover:text-brand-strong">

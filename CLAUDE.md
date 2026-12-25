@@ -916,13 +916,16 @@ forgotten one. **ONE page for a new student** (`students/create`, owner): never 
   fee go through `CourseEnrollmentService::register($…, staff: $admin)` + `approve()`, so seats, ledger and receipts are the same. With `$staff` only
   the deadline check and the "new registration" notices are left out; an online registration behaves exactly as before.
 - The course section and the print button need the feature switch `paper_admission` + `courses.manage`; without them the page still makes accounts.
-  Mobile and gender are required only when the chosen course uses registration.
+  Gender is always required (owner), as two tiles with the avatars; mobile only when the chosen course uses registration.
 - **Roll**: empty = the next one. A typed roll is checked while typing (`students/roll-check`): a used one shows at once, with its holder's name, and
   blocks saving; the server refuses it again. New students only: nothing on this page can change an existing account.
 - A full course → waiting list, never over-filled. Same name + same mobile = stopped until staff confirm it is another person.
 - The password (temporary, or set by staff) is flashed once (screen, printed slip, WhatsApp / SMS links that open the staff member's own app); never
   stored or logged.
 - `students/admission/paper`: two forms on one A4 page, for a chosen course or blank. Always Bengali and light.
+- **A page's own button sits at the right end of its title row** (`<x-slot:actions>` of `x-layout.admin`, both designs).
+- **Dropdowns in dark mode (owner)**: an opened list is never the card's own colour. `--menu` / `--menu-line` in app.css colour every select list,
+  `.menu-panel` and `.menu-surface`; a new hand-made popover takes one of those two classes.
 - **An action must look like a button without hovering, in light and dark (owner)**: `x-ui.button variant="secondary" class="btn-outline"` beside a main
   button; never `variant="ghost"` for an action that stands alone (only "cancel" next to a save button).
 

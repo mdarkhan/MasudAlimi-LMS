@@ -21,6 +21,7 @@ class StudentManagementTest extends TestCase
             'roll' => '২০০',
             'name' => 'নতুন শিক্ষার্থী',
             'guardian_name' => 'অভিভাবক',
+            'gender' => 'male',
             'password_mode' => 'manual',
             'password' => 'secret123',
         ])->assertRedirect();
@@ -41,6 +42,7 @@ class StudentManagementTest extends TestCase
             'roll' => '201',
             'name' => 'শিক্ষার্থী',
             'guardian_name' => 'অভিভাবক',
+            'gender' => 'male',
             'password_mode' => 'generate',
         ]);
 
@@ -57,6 +59,7 @@ class StudentManagementTest extends TestCase
         $this->actingAs($admin)->from(route('admin.students.create'))->post(route('admin.students.store'), [
             'roll' => '202',
             'name' => 'শিক্ষার্থী',
+            'gender' => 'male',
             'password_mode' => 'generate',
         ])->assertSessionHasErrors('guardian_name');
 
@@ -106,6 +109,7 @@ class StudentManagementTest extends TestCase
         $this->actingAs($admin)->from(route('admin.students.create'))->post(route('admin.students.store'), [
             'roll' => '৩০০',   // same roll in Bengali digits
             'name' => 'ডুপ্লিকেট',
+            'gender' => 'male',
             'password_mode' => 'generate',
         ])->assertSessionHasErrors('roll');
     }
