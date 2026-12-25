@@ -9,6 +9,7 @@ import { quranIndex, quranReader } from './quran';
 import { hadithBook, hadithChapter } from './hadith';
 import { appPrompts, prayerReminders } from './pwa';
 import { faqAdmin, faqHelp } from './faq';
+import { scrollRow } from './scroll-row';
 import { gameScreen } from './games';
 import { studentEntry } from './student-entry';
 import { liveAudio, liveCountdown, liveForm, liveStudio } from './live';
@@ -313,6 +314,7 @@ Alpine.data('popMenu', () => ({
 // Amol board (admin): write a day's comment straight on a student's card, without leaving the board.
 Alpine.data('faqAdmin', faqAdmin);
 Alpine.data('faqHelp', faqHelp);
+Alpine.data('scrollRow', scrollRow);
 Alpine.data('gameScreen', gameScreen);
 Alpine.data('studentEntry', studentEntry);
 Alpine.data('liveCountdown', liveCountdown);

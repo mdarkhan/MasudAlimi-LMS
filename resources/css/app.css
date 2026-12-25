@@ -464,6 +464,17 @@ html[lang='en'] {
     }
 }
 
+/* <x-ui.scroll-row>: the side that has more fades away under its arrow. */
+.scroll-row { --fade-l: 0px; --fade-r: 0px; -webkit-user-select: none; user-select: none;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent); }
+.scroll-row.has-left { --fade-l: 3.25rem; }
+.scroll-row.has-right { --fade-r: 3.25rem; }
+.scroll-row a { -webkit-user-drag: none; }
+.scroll-row-arrow { position: absolute; top: 50%; translate: 0 -50%; z-index: 1; display: grid; place-items: center; width: 2.25rem; height: 2.25rem;
+    border-radius: 9999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); box-shadow: 0 4px 14px -4px rgb(0 0 0 / .3); }
+.scroll-row-arrow:hover { color: var(--brand-strong); border-color: var(--brand); }
+
 /* Hide Alpine-cloaked elements until Alpine initialises. */
 [x-cloak] {
     display: none !important;

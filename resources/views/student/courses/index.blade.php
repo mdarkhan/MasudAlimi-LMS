@@ -33,18 +33,18 @@
     @if (! $enrollmentMode || $courses->isNotEmpty())
     {{-- Filters --}}
     <form method="GET" class="flex flex-col sm:flex-row gap-3 mb-6">
-        <div class="flex gap-2 overflow-x-auto hide-scrollbar pb-1">
-            <a href="{{ route('student.courses.index', ['q' => $search]) }}"
+        <x-ui.scroll-row class="sm:flex-1">
+            <a href="{{ route('student.courses.index', ['q' => $search]) }}" @if (! $courseFilter) aria-current="page" @endif
                class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap border transition-colors {{ ! $courseFilter ? 'bg-brand text-brand-ink border-brand' : 'bg-card text-muted border-line hover:text-ink' }}">
                 {{ __('courses.all') }}
             </a>
             @foreach ($courses as $course)
-                <a href="{{ route('student.courses.index', ['course' => $course->slug, 'q' => $search]) }}"
+                <a href="{{ route('student.courses.index', ['course' => $course->slug, 'q' => $search]) }}" @if ($courseFilter === $course->slug) aria-current="page" @endif
                    class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap border transition-colors {{ $courseFilter === $course->slug ? 'bg-brand text-brand-ink border-brand' : 'bg-card text-muted border-line hover:text-ink' }}">
                     {{ $course->title }}
                 </a>
             @endforeach
-        </div>
+        </x-ui.scroll-row>
         <div class="relative sm:ml-auto sm:w-64 shrink-0">
             <x-ui.icon name="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
             <input name="q" value="{{ $search }}" placeholder="{{ __('courses.search_placeholder') }}" aria-label="{{ __('courses.search_placeholder') }}"

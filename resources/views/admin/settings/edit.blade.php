@@ -30,7 +30,8 @@
          class="max-w-5xl">
 
         {{-- Tabs --}}
-        <nav class="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto mb-6" aria-label="{{ __('settings.heading') }}">
+        <nav class="-mx-1 mb-6" aria-label="{{ __('settings.heading') }}">
+            <x-ui.scroll-row>
             <div class="inline-flex gap-1 rounded-2xl border border-line bg-card p-1 shadow-(--shadow-soft)" role="tablist">
                 @foreach ($tabs as $key => $t)
                     <button type="button" role="tab" @click="go('{{ $key }}')" :aria-selected="tab === '{{ $key }}'"
@@ -41,6 +42,7 @@
                     </button>
                 @endforeach
             </div>
+            </x-ui.scroll-row>
         </nav>
 
         <x-ui.card :padded="false" class="p-5 sm:p-7">

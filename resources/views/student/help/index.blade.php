@@ -36,19 +36,19 @@
         <div class="rounded-2xl border border-dashed border-line bg-card px-6 py-14 text-center text-muted">{{ __('help.empty') }}</div>
     @else
         {{-- Section chips --}}
-        <div x-show="!searching" class="-mx-1 mb-5 flex gap-2 overflow-x-auto pb-1 px-1 [scrollbar-width:none]">
-            <button type="button" @click="section = 'all'" class="press shrink-0 inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold transition"
+        <x-ui.scroll-row x-show="!searching" class="-mx-1 mb-5">
+            <button type="button" @click="section = 'all'" :aria-pressed="section === 'all'" class="press shrink-0 inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold transition"
                     :class="section === 'all' ? 'border-brand bg-brand text-brand-ink shadow-sm' : 'border-line bg-card text-ink hover:border-brand/40'">
                 {{ __('help.all') }} <span class="text-xs opacity-80 tabular-nums">{{ bn($faqs->count()) }}</span>
             </button>
             @foreach ($groups as $g)
-                <button type="button" @click="section = '{{ $g['id'] }}'" class="press shrink-0 inline-flex items-center gap-2 rounded-full border ps-1.5 pe-3.5 py-1.5 text-sm font-semibold transition"
+                <button type="button" @click="section = '{{ $g['id'] }}'" :aria-pressed="section === '{{ $g['id'] }}'" class="press shrink-0 inline-flex items-center gap-2 rounded-full border ps-1.5 pe-3.5 py-1.5 text-sm font-semibold transition"
                         :class="section === '{{ $g['id'] }}' ? 'border-brand bg-brand-tint text-brand-strong ring-1 ring-brand/20' : 'border-line bg-card text-ink hover:border-brand/40'">
                     <x-faq.tile :icon="$g['icon']" :color="$g['color']" size="sm" />
                     {{ $g['name'] }} <span class="text-xs text-muted tabular-nums">{{ bn($faqs->where('faq_section_id', $g['id'] ?: null)->count()) }}</span>
                 </button>
             @endforeach
-        </div>
+        </x-ui.scroll-row>
 
         {{-- Most helpful --}}
         @if ($popularItems->isNotEmpty())

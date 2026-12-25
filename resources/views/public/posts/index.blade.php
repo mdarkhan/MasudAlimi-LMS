@@ -21,11 +21,13 @@
 
         {{-- Filters --}}
         <div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-6">
-            <nav class="flex items-center gap-2 overflow-x-auto pb-1" aria-label="{{ __('posts.categories') }}">
-                <a href="{{ route('blog.index') }}" @class(['shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold border', 'border-brand bg-brand text-brand-ink' => ! $activeCategory, 'border-line text-muted hover:border-brand/50' => $activeCategory])>{{ __('posts.all_categories') }}</a>
+            <nav class="min-w-0 sm:flex-1" aria-label="{{ __('posts.categories') }}">
+                <x-ui.scroll-row>
+                <a href="{{ route('blog.index') }}" @if (! $activeCategory) aria-current="page" @endif @class(['shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold border', 'border-brand bg-brand text-brand-ink' => ! $activeCategory, 'border-line text-muted hover:border-brand/50' => $activeCategory])>{{ __('posts.all_categories') }}</a>
                 @foreach ($categories as $cat)
-                    <a href="{{ route('blog.index', ['category' => $cat->slug]) }}" @class(['shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold border', 'border-brand bg-brand text-brand-ink' => $activeCategory && $activeCategory->id === $cat->id, 'border-line text-muted hover:border-brand/50' => ! ($activeCategory && $activeCategory->id === $cat->id)])>{{ $cat->name }}</a>
+                    <a href="{{ route('blog.index', ['category' => $cat->slug]) }}" @if ($activeCategory && $activeCategory->id === $cat->id) aria-current="page" @endif @class(['shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold border', 'border-brand bg-brand text-brand-ink' => $activeCategory && $activeCategory->id === $cat->id, 'border-line text-muted hover:border-brand/50' => ! ($activeCategory && $activeCategory->id === $cat->id)])>{{ $cat->name }}</a>
                 @endforeach
+                </x-ui.scroll-row>
             </nav>
             <form method="GET" action="{{ route('blog.index') }}" class="sm:ms-auto flex gap-2">
                 @if ($activeCategory)<input type="hidden" name="category" value="{{ $activeCategory->slug }}">@endif
