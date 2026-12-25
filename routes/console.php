@@ -74,3 +74,6 @@ Schedule::command('certificates:issue-completed')->everyFiveMinutes()->withoutOv
 
 // Monthly report for the ustaz (owner 2026-12-08): last month's figures on the 1st at 08:00, once.
 Schedule::command('reports:monthly')->monthlyOn(1, '08:00')->withoutOverlapping();
+
+// Uploaded pictures without a lasting copy yet (the copy failed at upload time, or they predate it).
+Schedule::command('uploads:sync')->everyTenMinutes()->withoutOverlapping();

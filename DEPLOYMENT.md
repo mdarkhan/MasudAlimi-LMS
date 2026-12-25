@@ -190,6 +190,9 @@ a backup.
 
 `quiz_submissions` (legacy) is never dropped by any migration in this project.
 
+Uploaded pictures (`storage/app/public`) are also kept in the R2 bucket under `uploads/` and come back by themselves
+after a deploy that empties the disk. This needs `APP_ENV=production` and the R2 keys (admin → audio storage).
+
 ---
 
 ## 10. Rollback

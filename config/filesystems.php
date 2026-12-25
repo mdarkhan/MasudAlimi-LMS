@@ -15,8 +15,8 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
-    // Disk for admin uploads (book covers, about photo). 'public' = local storage/app/public;
-    // set UPLOADS_DISK=r2 on hosts whose filesystem is wiped on every deploy (FlyNode).
+    // Disk for admin uploads (covers, payment QR images, about photo, signature). 'public' = storage/app/public with
+    // a lasting copy in R2 (see the disk below), so uploads survive a deploy without further settings.
     'uploads_disk' => env('UPLOADS_DISK', 'public'),
 
     /*
@@ -44,8 +44,11 @@ return [
             'report' => false,
         ],
 
+        // Staff uploads. `mirror`: also kept in the site's R2 bucket, because a deploy empties this folder on
+        // FlyNode (UploadMirror). Production only, so a laptop copy can never change live's files.
         'public' => [
-            'driver' => 'local',
+            'driver' => 'mirrored',
+            'mirror' => env('UPLOADS_MIRROR', env('APP_ENV') === 'production'),
             'root' => storage_path('app/public'),
             'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
             'visibility' => 'public',

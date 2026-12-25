@@ -30,6 +30,10 @@ Route::get('/', [PublicController::class, 'home'])->name('home');
 // External scheduler trigger (no cron on the host). 404 unless CRON_TOKEN matches.
 Route::get('cron/{token}', CronController::class)->name('cron.run')->middleware('throttle:120,1');
 
+// An uploaded picture missing from this server's disk (after a deploy): brought back from its lasting copy. No session,
+// so the picture can be cached like one the web server sends.
+Route::get('storage/{path}', \App\Http\Controllers\UploadController::class)->where('path', '[A-Za-z0-9_/-]+\.(?:webp|png|jpe?g|gif)')->withoutMiddleware('web')->middleware('throttle:300,1')->name('uploads.show');
+
 // Interface language toggle (available to everyone, including guests).
 Route::post('locale', [LocaleController::class, 'update'])->middleware('throttle:60,1')->name('locale.update');
 

@@ -999,6 +999,17 @@ links still work; a lesson's source is `media_provider` = `r2` | `google_drive` 
   `r2_alert_level`). Do NOT add multi-account "overflow" across several Cloudflare accounts (the owner asked, was advised against it —
   likely against Cloudflare's terms and would risk the account that also runs the domain).
 
+## Uploaded pictures survive a deploy (owner 2026-12-25)
+
+FlyNode empties the container's disk on EVERY deploy, `storage/app/public` included (course covers and the payment QR images were lost
+that way). The `public` disk is therefore `MirroredDisk`: each upload is also kept in the R2 bucket under `uploads/` by `UploadMirror`, with the
+keys of the audio storage page. `/storage/...` addresses are unchanged; a file missing on the server reaches `UploadController`,
+which brings it back once. `uploads:sync` (every 10 min) copies whatever has no copy yet.
+
+- **Write, read and delete uploads only through `Storage::disk(config('filesystems.uploads_disk'))`**, in a folder, as webp/png/jpg/gif.
+  Another type is not mirrored (`UploadMirror::accepts`) and would be lost at the next deploy.
+- Production only (`UPLOADS_MIRROR` overrides): a laptop copy must never change live's files. Without R2 set up, uploads last until the next deploy.
+
 ## Many classes at once (owner 2026-12-22)
 
 Admin → ক্লাস → "একসাথে অনেক ক্লাস" (`admin.lessons.bulk`, `BulkLessonController`, `BulkLessonService` = the only writer, `resources/js/bulk-lessons.js`).

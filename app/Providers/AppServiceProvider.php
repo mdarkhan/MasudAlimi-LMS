@@ -42,6 +42,13 @@ class AppServiceProvider extends ServiceProvider
         // but not Markdown, so "[label](url)" / "![](url)" would become a disguised link or a tracking image.
         \Illuminate\Mail\Markdown::withSecuredEncoding();
 
+        // The `public` disk with a lasting copy of every upload (MirroredDisk).
+        \Illuminate\Support\Facades\Storage::extend('mirrored', function ($app, array $config) {
+            $local = $app['filesystem']->createLocalDriver($config, 'public');
+
+            return new \App\Services\Media\MirroredDisk($local->getDriver(), $local->getAdapter(), $config);
+        });
+
         // Staff sign-in from a browser never seen before → "was this you?" email + bell (NewDeviceAlertService).
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, function (\Illuminate\Auth\Events\Login $event): void {
             if ($event->user instanceof \App\Models\User && (! app()->runningInConsole() || app()->runningUnitTests())) {
