@@ -955,6 +955,11 @@ forgotten one. **ONE page for a new student** (`students/create`, owner): never 
   `{scholarship_note}`); a `mail_templates` row overrides a default, deleting it = back to the default. Plain text, always escaped;
   the tables, receipt box and links stay automatic. Each mail also has an editable footnote (small print). Codes, passwords, receipt boxes and tables stay fixed.
   A new editable mail = an entry in `MailTemplates::all()` (with its `group`) + its call site using `MailTemplates::compose()`
+- **An EXISTING student on a course (owner 2026-12-26)**: admin → `course-admission` ("কোর্সে ভর্তি করুন"; the button sits on the student's page
+  and on ভর্তির আবেদন): find by roll / name / mobile, pick the course, fee paid / part scholarship (1–99 %, rest paid now or later →
+  `payment_due`) / waived. `StudentAdmissionService::enrolExisting()` → the same `register(staff:)` + `approve()` as a new student; the course
+  part of both forms is one partial (`admin/students/_course-fields`) and one rule set (`Concerns\CourseFeeRules`). A typed mobile only
+  fills an empty one on the account.
   + a sample in the controller's preview. Not templated on purpose: technical staff alerts (backup, errors, advisories, monthly
   report), announcements (written each time), Ask Ustaz / contact forwards.
   The staff new-device alert goes to `resetAddress()` (the recovery email), since staff `email` is a login name.

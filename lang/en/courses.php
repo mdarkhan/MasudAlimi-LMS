@@ -73,7 +73,7 @@ return [
     'certificate_lessons_hint' => 'Empty = every published class must be finished.',
     'free_blocked_payment' => 'This course has registrations whose payment is not checked yet. Decide those first, then make the course free.',
     'students_hint_free' => 'This is a free course — students join and leave it themselves. You can also add students here.',
-    'attendance_all' => 'Everyone',
+    'attendance_all' => 'All',
     'attendance_none' => 'Nobody in this list.',
     'attendance_saved' => ':name — class mode saved.',
 ];

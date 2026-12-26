@@ -14,7 +14,8 @@
         <div class="min-w-0 w-full sm:w-auto sm:flex-1">
             <h2 class="flex items-center gap-2 font-bold text-brand"><x-ui.icon name="check" class="w-5 h-5" /> {{ __('admission.done_new') }}</h2>
             <p class="mt-1 text-ink">{{ $a['name'] }}@if ($a['course']) · {{ $a['course'] }}@endif</p>
-            @if ($a['status'] === 'waitlisted')<p class="mt-1 text-sm text-danger">{{ __('admission.done_waitlisted') }}</p>@endif
+            @if ($a['status'] === 'waitlisted')<p class="mt-1 text-sm text-danger">{{ __('admission.done_waitlisted') }}</p>
+            @elseif ($a['status'] === 'payment_due')<p class="mt-1 text-sm text-ink">{{ __('admission.done_payment_due') }}</p>@endif
         </div>
         <dl class="flex gap-6">
             <div><dt class="text-xs text-muted">{{ __('students.roll_number') }}</dt><dd class="text-2xl font-black text-ink tabular-nums">{{ bn($a['roll']) }}</dd></div>

@@ -6,6 +6,11 @@
     $modeUrl = fn ($m) => route('admin.enrollment-requests.index', array_filter(['course' => $course?->id, 'status' => $status, 'attendance' => $m]));
 @endphp
 <x-layout.admin :title="__('enrollment.admin_title')" :heading="__('enrollment.admin_title')">
+    @if (\App\Http\Requests\Admin\StudentStoreRequest::withCourse(auth()->user()))
+        <x-slot:actions>
+            <x-ui.button :href="route('admin.course-admission.create', array_filter(['course' => $course?->id]))"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('admission.enrol_title') }}</x-ui.button>
+        </x-slot:actions>
+    @endif
     <p class="text-sm text-muted mb-5">{{ __('enrollment.admin_hint') }}</p>
 
     <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
@@ -42,8 +47,8 @@
 
     <nav class="segmented mb-5 flex-wrap" aria-label="{{ __('ui.status') }}">
         @foreach (\App\Http\Controllers\Admin\EnrollmentRequestController::STATUSES as $s)
-            <a href="{{ $tabUrl($s) }}" class="segmented-item" aria-current="{{ $status === $s ? 'true' : 'false' }}">
-                {{ __('enrollment.status_'.$s) }} <span class="tabular-nums">{{ bn($counts[$s] ?? 0) }}</span>
+            <a href="{{ $tabUrl($s) }}" class="segmented-item inline-flex items-center gap-1.5" aria-current="{{ $status === $s ? 'true' : 'false' }}">
+                {{ __('enrollment.status_'.$s) }} <x-ui.count :n="$counts[$s] ?? 0" />
             </a>
         @endforeach
     </nav>
@@ -54,9 +59,9 @@
             <span class="text-sm text-muted">{{ __('registration.attendance') }}:</span>
             @foreach ([null, 'offline', 'online', 'unset'] as $m)
                 <a href="{{ $modeUrl($m) }}" aria-current="{{ $attendance === $m ? 'true' : 'false' }}"
-                   class="press rounded-full border px-3.5 py-1.5 text-sm font-semibold {{ $attendance === $m ? 'border-brand bg-brand text-brand-ink' : 'border-line bg-card text-ink hover:border-brand/40' }}">
+                   class="press inline-flex items-center gap-2 rounded-full border py-1.5 pl-3.5 pr-1.5 text-sm font-semibold {{ $attendance === $m ? 'border-brand bg-brand text-brand-ink' : 'border-line bg-card text-ink hover:border-brand/40' }}">
                     {{ $m ? __('registration.attendance_'.$m) : __('courses.attendance_all') }}
-                    <span class="tabular-nums opacity-75">{{ bn($m ? ($attendanceCounts[$m] ?? 0) : $attendanceCounts->sum()) }}</span>
+                    <x-ui.count :n="$m ? ($attendanceCounts[$m] ?? 0) : $attendanceCounts->sum()" :on-brand="$attendance === $m" />
                 </a>
             @endforeach
         </nav>

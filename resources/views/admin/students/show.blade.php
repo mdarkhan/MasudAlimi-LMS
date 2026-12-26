@@ -1,5 +1,10 @@
 @php $me = auth()->user(); @endphp
 <x-layout.admin :title="$student->display_name" :heading="$student->display_name">
+    @if (\App\Http\Requests\Admin\StudentStoreRequest::withCourse($me))
+        <x-slot:actions>
+            <x-ui.button :href="route('admin.course-admission.create', ['student' => $student->id])"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('admission.enrol_title') }}</x-ui.button>
+        </x-slot:actions>
+    @endif
     <x-temp-password />
 
     <div class="grid gap-6 lg:grid-cols-3">

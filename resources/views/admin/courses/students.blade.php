@@ -20,8 +20,8 @@
                     <div class="px-5 py-3 border-b border-line">
                         <nav class="segmented flex-wrap" aria-label="{{ __('registration.attendance') }}">
                             @foreach ([null, 'offline', 'online', 'unset'] as $m)
-                                <a href="{{ route('admin.courses.students.index', array_filter([$course, 'attendance' => $m])) }}" class="segmented-item" aria-current="{{ $mode === $m ? 'true' : 'false' }}">
-                                    {{ $m ? __('registration.attendance_'.$m) : __('courses.attendance_all') }} <span class="tabular-nums opacity-70">{{ bn($m ? ($counts[$m] ?? 0) : $enrolled->count()) }}</span>
+                                <a href="{{ route('admin.courses.students.index', array_filter([$course, 'attendance' => $m])) }}" class="segmented-item inline-flex items-center gap-1.5" aria-current="{{ $mode === $m ? 'true' : 'false' }}">
+                                    {{ $m ? __('registration.attendance_'.$m) : __('courses.attendance_all') }} <x-ui.count :n="$m ? ($counts[$m] ?? 0) : $enrolled->count()" />
                                 </a>
                             @endforeach
                         </nav>

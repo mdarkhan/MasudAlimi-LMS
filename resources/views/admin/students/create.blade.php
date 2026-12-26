@@ -11,6 +11,7 @@
     <div>
     <div x-data="studentEntry(@js([
             'rules' => $rules, 'course' => (string) old('course_id', ''), 'fee' => old('fee_status', 'paid'), 'method' => old('payment_method', 'cash'),
+            'percent' => (string) old('scholarship_percent', ''), 'rest' => old('rest', 'now'),
             'attendance' => (string) old('attendance', ''), 'mode' => old('password_mode', 'generate'), 'roll' => (string) old('roll', ''),
             'rollUrl' => route('admin.students.roll-check'),
          ]))">
@@ -65,74 +66,7 @@
             @if ($withCourse)
             <x-ui.card>
                 <h2 class="mb-4 font-bold text-ink">{{ __('admission.course') }}</h2>
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <x-ui.field :label="__('nav.courses')" name="course_id" class="sm:col-span-2">
-                        <x-ui.select name="course_id" x-model="course">
-                            <option value="">{{ __('admission.course_none') }}</option>
-                            @foreach ($courses as $c)
-                                <option value="{{ $c->id }}">{{ $c->title }}{{ $c->is_free ? ' ('.__('admission.course_free').')' : ($c->hasFee() ? ' ('.__('registration.fee_amount', ['amount' => bn(number_format($c->fee))]).')' : '') }}</option>
-                            @endforeach
-                        </x-ui.select>
-                        @error('course')<p class="text-xs font-medium text-danger">{{ $message }}</p>@enderror
-                    </x-ui.field>
-
-                    <fieldset class="contents" x-show="rule.attendance" x-cloak :disabled="! rule.attendance">
-                        <x-ui.field :label="__('registration.attendance')" name="attendance" required>
-                            <x-ui.select name="attendance" x-model="attendance">
-                                <option value="">—</option>
-                                @foreach (['offline', 'online'] as $m)<option value="{{ $m }}">{{ __('registration.attendance_'.$m) }}</option>@endforeach
-                            </x-ui.select>
-                        </x-ui.field>
-                        <div x-show="rule.reason && attendance === 'online'">
-                            <x-ui.field :label="__('registration.attendance_reason')" name="attendance_reason" required>
-                                <x-ui.input name="attendance_reason" maxlength="500" autocomplete="off" :value="old('attendance_reason')" />
-                            </x-ui.field>
-                        </div>
-                    </fieldset>
-
-                    <fieldset class="contents" x-show="rule.fee > 0" x-cloak :disabled="rule.fee <= 0">
-                        <x-ui.field :label="__('admission.fee')" name="fee_status" required>
-                            <x-ui.select name="fee_status" x-model="fee">
-                                <option value="paid">{{ __('admission.fee_paid') }}</option>
-                                <option value="waived">{{ __('admission.fee_waived') }}</option>
-                            </x-ui.select>
-                        </x-ui.field>
-                    </fieldset>
-
-                    <fieldset class="contents" x-show="paying" x-cloak :disabled="! paying">
-                        <x-ui.field :label="__('registration.method')" name="payment_method" required>
-                            <x-ui.select name="payment_method" x-model="method">
-                                @foreach ($methods as $m)<option value="{{ $m }}">{{ __('registration.method_'.$m) }}</option>@endforeach
-                            </x-ui.select>
-                        </x-ui.field>
-                        <fieldset class="contents" x-show="method === 'bank' || method === 'other'" :disabled="method !== 'bank' && method !== 'other'">
-                            <x-ui.field :label="__('admission.via')" name="payment_via" required><x-ui.input name="payment_via" maxlength="60" autocomplete="off" :value="old('payment_via')" /></x-ui.field>
-                        </fieldset>
-                        <fieldset class="contents" x-show="method !== 'cash'" :disabled="method === 'cash'">
-                            <div x-show="rule.accounts.length > 0">
-                                <x-ui.field :label="__('admission.account')" name="payment_account_id" required>
-                                    <x-ui.select name="payment_account_id">
-                                        <template x-for="a in rule.accounts" :key="a.id"><option :value="a.id" x-text="a.label" :selected="a.id == {{ (int) old('payment_account_id') }}"></option></template>
-                                    </x-ui.select>
-                                </x-ui.field>
-                            </div>
-                            <x-ui.field :label="__('admission.payer_number')" name="payer_number" required><x-ui.input name="payer_number" type="tel" inputmode="tel" autocomplete="off" maxlength="30" :value="old('payer_number')" /></x-ui.field>
-                        </fieldset>
-                        <div class="space-y-1.5">
-                            <label for="trx_id" class="block text-sm font-semibold text-ink"><span x-text="method === 'cash' ? @js(__('registration.receipt_no')) : @js(__('registration.trx_id'))">{{ __('registration.receipt_no') }}</span> <span class="text-danger">*</span></label>
-                            <x-ui.input name="trx_id" maxlength="40" autocomplete="off" :value="old('trx_id')" />
-                            @error('trx_id')<p id="{{ field_error_id('trx_id') }}" class="text-xs font-medium text-danger">{{ $message }}</p>@enderror
-                        </div>
-                        <div class="space-y-1.5">
-                            <label for="amount" class="block text-sm font-semibold text-ink">{{ __('registration.amount') }} <span class="text-danger">*</span></label>
-                            <x-ui.input name="amount" inputmode="numeric" autocomplete="off" :value="old('amount')" x-bind:placeholder="rule.fee" />
-                            @error('amount')<p id="{{ field_error_id('amount') }}" class="text-xs font-medium text-danger">{{ $message }}</p>@enderror
-                        </div>
-                        <x-ui.field :label="__('registration.paid_on')" name="paid_on" required>
-                            <x-ui.input type="date" name="paid_on" :value="old('paid_on', now()->toDateString())" max="{{ now()->toDateString() }}" required />
-                        </x-ui.field>
-                    </fieldset>
-                </div>
+                @include('admin.students._course-fields', ['allowNone' => true])
             </x-ui.card>
 
             @endif

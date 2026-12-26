@@ -60,6 +60,26 @@ class StudentAdmissionService
         return Course::query()->where('is_published', true)->orderBy('is_free')->orderBy('sort_order')->orderBy('id')->get();
     }
 
+    /** What the course part of a staff entry needs to know about each course, to show only the fields that matter. */
+    public static function formRules(Collection $courses): Collection
+    {
+        return $courses->mapWithKeys(fn (Course $c) => [$c->id => [
+            'gated' => $c->requiresEnrollment(),
+            'fee' => $c->requiresEnrollment() && $c->hasFee() ? (int) $c->fee : 0,
+            'attendance' => $c->requiresEnrollment() && $c->attendance_choice,
+            'reason' => (bool) $c->online_needs_reason,
+            'gender' => $c->needsGender(),
+            'accounts' => $c->requiresEnrollment() && $c->hasFee()
+                ? $c->paymentAccounts()->map(fn ($a) => ['id' => $a->id, 'label' => $a->label])->values() : [],
+        ]]);
+    }
+
+    /** Payment ways for staff entry: cash in the office first. */
+    public static function methods(): array
+    {
+        return array_merge([CourseEnrollmentRequest::CASH], array_diff(CourseEnrollmentRequest::PAYMENT_METHODS, [CourseEnrollmentRequest::CASH]));
+    }
+
     /** The same name with the same mobile is almost surely the same form typed twice (a family shares one number, not one name). */
     private function refuseDuplicate(array $data): void
     {
@@ -111,7 +131,34 @@ class StudentAdmissionService
         return $student;
     }
 
-    /** "approved" (on the course now) or "waitlisted" (every seat is taken; staff decide on the applications page). */
+    /**
+     * An EXISTING student put on a course by staff (owner 2026-12-26), with the fee paid or a scholarship: the same steps as a
+     * new student's course part, so the registration, receipt and payment ledger are the same as for an online one.
+     *
+     * @param  array<string, mixed>  $data  validated by StudentCourseAdmissionRequest
+     * @return array{course: Course, status: string}
+     *
+     * @throws ValidationException
+     */
+    public function enrolExisting(User $student, array $data, User $admin): array
+    {
+        $course = Course::query()->where('is_published', true)->findOrFail($data['course_id']);
+
+        return DB::transaction(function () use ($student, $course, $data, $admin) {
+            // A number typed here fills an empty one on the account; an existing one is never changed from this page.
+            $phone = StudentRegistrationService::cleanPhone($data['phone'] ?? null);
+            if ($phone !== '' && blank($student->phone)) {
+                $student->forceFill(['phone' => $phone])->save();
+            }
+
+            return ['course' => $course, 'status' => $this->admitToCourse($student, $course, $data, $admin)];
+        });
+    }
+
+    /**
+     * "approved" (on the course now), "payment_due" (a part scholarship whose rest is still to be paid) or "waitlisted"
+     * (every seat is taken; staff decide on the applications page).
+     */
     private function admitToCourse(User $student, Course $course, array $data, User $admin): string
     {
         if (! $course->requiresEnrollment()) {
@@ -122,20 +169,26 @@ class StudentAdmissionService
             return CourseEnrollmentRequest::APPROVED;
         }
 
-        $waived = $course->hasFee() && ($data['fee_status'] ?? null) === 'waived';
+        $fee = $course->hasFee() ? ($data['fee_status'] ?? 'paid') : null;
+        $waived = $fee === 'waived';
+        $part = $fee === 'scholarship';
+        $percent = $waived ? 100 : ($part ? max(1, min(99, (int) ($data['scholarship_percent'] ?? 0))) : null);
+        $phone = StudentRegistrationService::cleanPhone($data['phone'] ?? null);
         $row = $this->enrollment->register($student, $course, [
-            'phone' => (string) $student->phone,
+            'phone' => $phone !== '' ? $phone : (string) $student->phone,
             'gender' => $data['gender'] ?? null,
-            'scholarship' => $waived,
-            'scholarship_percent' => $waived ? 100 : null,
-            'message' => __('admission.request_note', [], 'bn'),
+            'scholarship' => $waived || $part,
+            'scholarship_percent' => $percent,
+            // A part scholarship whose rest was paid in the office carries that payment at once.
+            'rest_paid' => $part && ($data['rest'] ?? null) === 'now',
+            'message' => trim((string) ($data['note'] ?? '')) ?: __('admission.request_note', [], 'bn'),
         ] + $data, $admin);
 
         if ($row->status === CourseEnrollmentRequest::WAITLISTED) {
             return CourseEnrollmentRequest::WAITLISTED;
         }
-        $this->enrollment->approve($row, $admin, null, $waived ? 100 : null);
+        $this->enrollment->approve($row, $admin, null, $percent);
 
-        return CourseEnrollmentRequest::APPROVED;
+        return $row->refresh()->status;
     }
 }

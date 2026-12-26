@@ -339,6 +339,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
     Route::get('students/{student}', [Admin\StudentController::class, 'show'])->name('students.show')->middleware('perm:students.view');
     Route::get('students/{student}/edit', [Admin\StudentController::class, 'edit'])->name('students.edit')->middleware('perm:students.update');
     Route::put('students/{student}', [Admin\StudentController::class, 'update'])->name('students.update')->middleware('perm:students.update');
+    // An existing student put on a course from the office, with the fee or a scholarship (owner 2026-12-26).
+    Route::get('course-admission', [Admin\CourseAdmissionController::class, 'create'])->name('course-admission.create')
+        ->middleware(['feature:paper_admission', 'perm:students.view', 'perm:courses.manage']);
+    Route::post('students/{student}/course-admission', [Admin\CourseAdmissionController::class, 'store'])->name('course-admission.store')
+        ->middleware(['feature:paper_admission', 'perm:students.view', 'perm:courses.manage']);
     Route::put('students/{student}/status', [Admin\StudentController::class, 'updateStatus'])->name('students.status')->middleware('perm:students.suspend');
     Route::put('students/{student}/gender', [Admin\StudentController::class, 'setGender'])->name('students.gender')->middleware('perm:students.update');
     Route::post('students/{student}/reset-password', [Admin\StudentController::class, 'resetPassword'])->name('students.reset-password')->middleware('perm:students.reset_password');

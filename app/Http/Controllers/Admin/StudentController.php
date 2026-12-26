@@ -8,8 +8,6 @@ use App\Http\Requests\Admin\StudentStoreRequest;
 use App\Http\Requests\Admin\StudentUpdateRequest;
 use App\Mail\TemporaryPasswordMail;
 use App\Models\Conversation;
-use App\Models\Course;
-use App\Models\CourseEnrollmentRequest;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Auth\StudentRegistrationService;
@@ -140,16 +138,8 @@ class StudentController extends Controller
             'withCourse' => $withCourse,
             'courses' => $courses,
             'nextRoll' => $registration->nextRoll(),
-            // What the page needs to know about each course to show only the fields that matter.
-            'rules' => $courses->mapWithKeys(fn (Course $c) => [$c->id => [
-                'gated' => $c->requiresEnrollment(),
-                'fee' => $c->requiresEnrollment() && $c->hasFee() ? (int) $c->fee : 0,
-                'attendance' => $c->requiresEnrollment() && $c->attendance_choice,
-                'reason' => (bool) $c->online_needs_reason,
-                'accounts' => $c->requiresEnrollment() && $c->hasFee()
-                    ? $c->paymentAccounts()->map(fn ($a) => ['id' => $a->id, 'label' => $a->label])->values() : [],
-            ]]),
-            'methods' => array_merge([CourseEnrollmentRequest::CASH], array_diff(CourseEnrollmentRequest::PAYMENT_METHODS, [CourseEnrollmentRequest::CASH])),
+            'rules' => StudentAdmissionService::formRules($courses),
+            'methods' => StudentAdmissionService::methods(),
         ]);
     }
 

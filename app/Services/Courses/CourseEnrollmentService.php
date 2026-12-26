@@ -136,7 +136,9 @@ class CourseEnrollmentService
             $scholarship = $fee !== null && ! empty($data['scholarship']);
             $percent = $scholarship ? max(1, min(100, (int) ($data['scholarship_percent'] ?? 100))) : null;
             // A scholarship request carries no payment: the ustaz decides the percentage first (then the rest is paid).
-            $paid = $fee !== null && ! $scholarship;
+            // Staff entering a part scholarship whose rest was paid in the office give both at once (owner 2026-12-26).
+            $restPaid = $staff !== null && $scholarship && $percent < 100 && ! empty($data['rest_paid']);
+            $paid = $fee !== null && (! $scholarship || $restPaid);
 
             $payment = $paid ? $this->paymentFields($course, $data, $row->exists ? (int) $row->getKey() : null) : [
                 'payment_account_id' => null, 'payment_method' => null, 'payment_via' => null, 'payer_number' => null, 'trx_id' => null,
@@ -149,11 +151,11 @@ class CourseEnrollmentService
             $row->fill([
                 'status' => $left !== null && $left <= 0 ? CourseEnrollmentRequest::WAITLISTED : CourseEnrollmentRequest::PENDING,
                 'message' => trim((string) ($data['message'] ?? '')) ?: null,
-                'phone' => trim((string) $data['phone']),
+                'phone' => trim((string) ($data['phone'] ?? '')) ?: null,   // staff may enter a student who has no mobile
                 'course_fee' => $fee,
                 'scholarship' => $scholarship,
                 'scholarship_percent' => $percent,
-                'scholarship_granted' => null,
+                'scholarship_granted' => $restPaid ? $percent : null,
                 'decided_by' => null, 'decided_at' => null, 'decision_note' => null,
             ] + $attendance + $payment)->save();
 
