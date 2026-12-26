@@ -48,6 +48,7 @@ return [
     'inactive' => 'Inactive',
     'unenroll' => 'Remove',
     'unenroll_confirm' => 'Remove :name from this course?',
+    'unenroll_confirm_registered' => 'Remove :name from this course? Their approved registration is cancelled too, the payment no longer counts as received, and the student is told.',
     'unenrolled_flash' => ':name was removed from the course.',
     'from_exams_title' => 'Add exam participants',
     'from_exams_hint' => 'Enrol everyone who sat any official exam of this course in one click.',

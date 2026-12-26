@@ -51,7 +51,7 @@
                                     </form>
                                 @endif
                                 <form method="POST" action="{{ route('admin.courses.students.destroy', [$course, $s]) }}"
-                                      data-confirm="{{ __('courses.unenroll_confirm', ['name' => $s->display_name]) }}">
+                                      data-confirm="{{ __(isset($registered[$s->id]) ? 'courses.unenroll_confirm_registered' : 'courses.unenroll_confirm', ['name' => $s->display_name]) }}">
                                     @csrf @method('DELETE')
                                     <button type="submit" class="p-1.5 rounded-lg text-muted hover:text-danger hover:bg-rose-500/10" title="{{ __('courses.unenroll') }}">
                                         <x-ui.icon name="close" class="w-4 h-4" />

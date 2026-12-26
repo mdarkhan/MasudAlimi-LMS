@@ -722,6 +722,21 @@ class CourseEnrollmentService
             route('student.courses.index', ['course' => $course->slug]), 'course_attendance', (int) $course->getKey());
     }
 
+    /**
+     * Staff take a student off a course from its student list (owner 2026-12-27). An APPROVED registration for that course is
+     * cancelled with it — the same step as "cancel approval" (changeDecision): the paid line leaves the money received, the seat
+     * goes to the waiting list and the student is told. Without one it is a plain unenrol, as before.
+     */
+    public function removeFromCourse(Course $course, User $student, User $actor): void
+    {
+        $row = CourseEnrollmentRequest::query()->where('course_id', $course->getKey())->where('user_id', $student->getKey())
+            ->where('status', CourseEnrollmentRequest::APPROVED)->first();
+        if ($row !== null && $this->changeDecision($row, $actor, CourseEnrollmentRequest::REJECTED, __('enrollment.removed_note', [], 'bn'))) {
+            return;
+        }
+        $this->unenroll($course, $student, $actor);
+    }
+
     public function unenroll(Course $course, User $student, User $actor): void
     {
         if ($course->students()->detach($student->getKey()) > 0) {

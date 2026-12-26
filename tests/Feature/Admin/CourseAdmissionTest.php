@@ -165,6 +165,36 @@ class CourseAdmissionTest extends TestCase
             ->assertDontSee(__('students.no_courses'));
     }
 
+    public function test_removing_a_student_from_the_course_cancels_their_approved_registration(): void
+    {
+        $this->course->update(['seats' => 1]);
+        $this->enrol(['trx_id' => '৭১'])->assertSessionHasNoErrors();
+        $waiting = $this->makeStudent(['roll' => '17', 'phone' => '01777777777', 'gender' => 'female']);
+        $this->enrol(['trx_id' => '৭২'], $waiting)->assertSessionHasNoErrors();
+        $this->assertSame(CourseEnrollmentRequest::WAITLISTED, CourseEnrollmentRequest::query()->where('user_id', $waiting->id)->sole()->status);
+
+        $this->actingAs($this->admin)->get(route('admin.courses.students.index', $this->course))->assertOk()
+            ->assertSee(e(__('courses.unenroll_confirm_registered', ['name' => $this->student->display_name])), false);
+        $this->delete(route('admin.courses.students.destroy', [$this->course, $this->student]))->assertSessionHas('success');
+
+        $row = CourseEnrollmentRequest::query()->where('user_id', $this->student->id)->sole();
+        $this->assertSame([CourseEnrollmentRequest::REJECTED, __('enrollment.removed_note', [], 'bn')], [$row->status, $row->decision_note]);
+        $this->assertFalse($this->course->students()->whereKey($this->student->id)->exists());
+        $this->assertDatabaseHas('audit_logs', ['action' => 'enrollment.decision_changed', 'user_id' => $this->admin->id]);
+        $this->assertDatabaseHas('app_notifications', ['user_id' => $this->student->id]);
+        // The freed seat moves the waiting list up; the cancelled payment no longer counts as received.
+        $this->assertSame(CourseEnrollmentRequest::PENDING, CourseEnrollmentRequest::query()->where('user_id', $waiting->id)->sole()->status);
+        $report = app(\App\Services\Courses\PaymentLedgerService::class)->report([
+            'from' => now()->subYear()->toImmutable(), 'to' => now()->toImmutable(), 'course' => null, 'account' => null, 'method' => null, 'source' => null, 'status' => 'approved']);
+        $this->assertSame(0, $report['received']);
+
+        // A student without a registration (open course access) is simply taken off, as before.
+        $plain = $this->makeStudent(['roll' => '18']);
+        app(\App\Services\Courses\CourseEnrollmentService::class)->enroll($this->course, [$plain->id], $this->admin);
+        $this->delete(route('admin.courses.students.destroy', [$this->course, $plain]))->assertSessionHas('success');
+        $this->assertFalse($this->course->students()->whereKey($plain->id)->exists());
+    }
+
     public function test_only_staff_who_manage_courses_and_only_students(): void
     {
         $this->actingAs($this->student)->get(route('admin.course-admission.create'))->assertForbidden();

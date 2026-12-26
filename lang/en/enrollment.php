@@ -85,4 +85,6 @@ return [
     'join_refused' => 'This course cannot be joined this way.',
     'leave_refused' => 'Message the ustaz to leave this course.',
     'cancel' => 'Cancel',
+    // A student taken off the course by staff: the cancelled registration's note (owner 2026-12-27)
+    'removed_note' => 'Removed from the course\'s student list.',
 ];

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
+use App\Models\CourseEnrollmentRequest;
 use App\Models\User;
 use App\Services\Courses\CourseEnrollmentService;
 use Illuminate\Http\RedirectResponse;
@@ -32,6 +33,9 @@ class CourseStudentController extends Controller
             'counts' => $counts,
             // Online / offline is shown for a course that asks it, or where someone already has it set.
             'showAttendance' => $course->attendance_choice || $counts->except('unset')->isNotEmpty(),
+            // Students whose approved registration is cancelled with the removal: the confirm says so.
+            'registered' => CourseEnrollmentRequest::query()->where('course_id', $course->getKey())
+                ->where('status', CourseEnrollmentRequest::APPROVED)->pluck('user_id')->flip(),
             'candidates' => User::query()->students()->where('status', User::STATUS_ACTIVE)
                 ->whereNotIn('id', $enrolled->modelKeys())->orderByRoll()->get(['id', 'name', 'name_en', 'roll']),
         ]);
@@ -80,7 +84,7 @@ class CourseStudentController extends Controller
 
     public function destroy(Request $request, Course $course, User $student): RedirectResponse
     {
-        $this->enrollment->unenroll($course, $student, $request->user());
+        $this->enrollment->removeFromCourse($course, $student, $request->user());
 
         return back()->with('success', __('courses.unenrolled_flash', ['name' => $student->name]));
     }

@@ -85,4 +85,6 @@ return [
     'join_refused' => 'এই কোর্সে সরাসরি যুক্ত হওয়ার সুযোগ নেই।',
     'leave_refused' => 'এই কোর্স ত্যাগ করতে উস্তাযকে মেসেজ পাঠান।',
     'cancel' => 'বাতিল',
+    // A student taken off the course by staff: the cancelled registration's note (owner 2026-12-27)
+    'removed_note' => 'কোর্সের শিক্ষার্থী তালিকা থেকে বাদ দেওয়া হয়েছে।',
 ];
