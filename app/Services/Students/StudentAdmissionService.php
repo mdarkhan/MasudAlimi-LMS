@@ -170,6 +170,12 @@ class StudentAdmissionService
         }
 
         $fee = $course->hasFee() ? ($data['fee_status'] ?? 'paid') : null;
+        // Welfare fund (owner 2026-12-27): a normal payment with a receipt, of which the whole or a part came from the fund.
+        $data['fund_amount'] = match ($fee) {
+            'fund_full' => (int) ($data['amount'] ?? 0),
+            'fund_part' => (int) ($data['fund_amount'] ?? 0),
+            default => null,
+        };
         $waived = $fee === 'waived';
         $part = $fee === 'scholarship';
         $percent = $waived ? 100 : ($part ? max(1, min(99, (int) ($data['scholarship_percent'] ?? 0))) : null);

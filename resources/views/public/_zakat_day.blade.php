@@ -113,7 +113,7 @@
                         <x-ui.icon name="bell" class="w-4 h-4" /> {{ $zd ? __('zakat.day_update') : __('zakat.day_save') }}
                     </button>
                     @if ($zd)
-                        <button type="submit" form="zakat-day-remove" class="press rounded-full border border-line px-4 py-2 text-sm font-semibold text-muted hover:text-rose-700">{{ __('zakat.day_remove') }}</button>
+                        <button type="submit" form="zakat-day-remove" class="press rounded-full border border-rose-500/50 bg-card px-4 py-2 text-sm font-semibold text-danger hover:bg-rose-600 hover:border-rose-600 hover:text-white">{{ __('zakat.day_remove') }}</button>
                     @endif
                 </div>
             </form>

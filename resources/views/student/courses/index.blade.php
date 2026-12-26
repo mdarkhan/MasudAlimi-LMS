@@ -67,7 +67,7 @@
     @if ($focused?->is_free && array_key_exists($focused->id, $enrolled))
         <form method="POST" action="{{ route('student.courses.leave', $focused) }}" class="-mt-2 mb-5 text-right" data-confirm="{{ __('enrollment.leave_confirm', ['course' => $focused->title]) }}">
             @csrf @method('DELETE')
-            <button type="submit" class="tap text-xs font-semibold text-muted hover:text-danger">{{ __('enrollment.leave') }}</button>
+            <x-ui.button type="submit" size="sm" variant="danger-outline">{{ __('enrollment.leave') }}</x-ui.button>
         </form>
     @endif
 

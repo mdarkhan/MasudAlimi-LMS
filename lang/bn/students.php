@@ -110,4 +110,10 @@ return [
     'signup_email' => 'ইমেইলে সাইন-আপ',
     'gender_saved' => ':name — লিঙ্গ সেভ করা হয়েছে।',
     'bulk_gender_saved' => ':n জন শিক্ষার্থীর লিঙ্গ সেভ করা হয়েছে।',
+
+    // Student page: their courses (owner 2026-12-27)
+    'courses_heading' => 'কোর্স',
+    'enrolled_on' => 'ভর্তি:',
+    'applied_on' => 'আবেদন:',
+    'no_courses' => 'এখনো কোনো কোর্সে ভর্তি হননি।',
 ];

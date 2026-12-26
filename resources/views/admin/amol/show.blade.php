@@ -57,9 +57,9 @@
                     <form method="POST" action="{{ route('admin.amol.note.destroy', $student) }}" data-confirm="{{ __('amol.confirm_delete_note') }}">
                         @csrf @method('DELETE')
                         <input type="hidden" name="date" value="{{ $date->toDateString() }}">
-                        <button type="submit" class="inline-flex items-center justify-center gap-2 text-sm font-semibold px-4 py-2.5 rounded-xl border border-rose-500/50 text-danger bg-card hover:bg-rose-600 hover:text-white hover:border-rose-600 transition-colors">
+                        <x-ui.button type="submit" variant="danger-outline">
                             <x-ui.icon name="trash" class="w-4 h-4" /> {{ __('amol.delete_note') }}
-                        </button>
+                        </x-ui.button>
                     </form>
                 </div>
             </div>

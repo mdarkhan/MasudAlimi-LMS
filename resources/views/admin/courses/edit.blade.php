@@ -44,7 +44,7 @@
 
             <div class="flex justify-between gap-3 border-t border-line pt-5">
                 {{-- Delete uses a separate form (declared below) to avoid nesting. --}}
-                <x-ui.button type="submit" form="course-delete" variant="ghost" class="text-danger">{{ __('ui.delete') }}</x-ui.button>
+                <x-ui.button type="submit" form="course-delete" variant="danger-outline"><x-ui.icon name="trash" class="w-4 h-4" /> {{ __('ui.delete') }}</x-ui.button>
                 <div class="flex gap-3">
                     <x-ui.button :href="route('admin.courses.index')" variant="ghost">{{ __('ui.cancel') }}</x-ui.button>
                     <x-ui.button type="submit">{{ __('admin.save_changes') }}</x-ui.button>

@@ -66,7 +66,7 @@
                             <audio :src="current.play_url" controls preload="none" class="w-full mt-3 h-10"></audio>
                             <div class="flex gap-2 mt-3">
                                 <x-ui.button size="sm" variant="secondary" @click="choose()"><x-ui.icon name="import" class="w-4 h-4" /> {{ __('media.replace') }}</x-ui.button>
-                                <x-ui.button size="sm" variant="ghost" @click="remove()"><x-ui.icon name="trash" class="w-4 h-4" /> {{ __('media.remove') }}</x-ui.button>
+                                <x-ui.button size="sm" variant="danger-outline" @click="remove()"><x-ui.icon name="trash" class="w-4 h-4" /> {{ __('media.remove') }}</x-ui.button>
                             </div>
                             <p x-show="initialId && current.id !== initialId" class="text-xs text-amber-700 dark:text-amber-400 mt-2">{{ __('media.old_will_go') }}</p>
                         </div>

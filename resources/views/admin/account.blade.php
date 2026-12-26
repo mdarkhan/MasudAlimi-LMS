@@ -64,7 +64,7 @@
                     <div><p class="text-xs text-muted">{{ __('admin.recovery_current') }}</p><p class="font-semibold text-ink break-all" dir="ltr">{{ $user->recovery_email }}</p></div>
                     <form method="POST" action="{{ route('admin.account.recovery.remove') }}" onsubmit="return confirm(@js(__('admin.recovery_remove_confirm')))">
                         @csrf @method('DELETE')
-                        <button type="submit" class="tap text-sm font-semibold text-danger hover:underline">{{ __('admin.recovery_remove') }}</button>
+                        <x-ui.button type="submit" size="sm" variant="danger-outline"><x-ui.icon name="trash" class="w-4 h-4" /> {{ __('admin.recovery_remove') }}</x-ui.button>
                     </form>
                 </div>
             @elseif (str_contains((string) $user->email, '@'))

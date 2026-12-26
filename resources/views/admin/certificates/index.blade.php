@@ -43,7 +43,7 @@
                                         @if ($active)
                                             <x-ui.badge color="success">{{ __('certificates.issued_badge') }}</x-ui.badge>
                                             <a href="{{ route('certificates.verify', $c->code) }}" target="_blank" class="tap text-xs text-brand font-semibold">{{ $c->serial }}</a>
-                                            <button type="submit" form="revoke-{{ $c->id }}" class="tap text-xs text-danger font-semibold">{{ __('certificates.revoke') }}</button>
+                                            <button type="submit" form="revoke-{{ $c->id }}" class="row-action is-danger">{{ __('certificates.revoke') }}</button>
                                         @else
                                             @if ($c)<x-ui.badge color="danger">{{ __('certificates.revoked_badge') }}</x-ui.badge>@endif
                                             @if ($r->eligible)<x-ui.badge color="brand">{{ __('certificates.eligible') }}</x-ui.badge>@endif

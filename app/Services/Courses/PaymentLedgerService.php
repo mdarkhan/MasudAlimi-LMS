@@ -21,8 +21,11 @@ class PaymentLedgerService
 {
     public const STATUSES = ['approved', 'open', 'rejected', 'all'];
 
+    /** Where the money came from (owner 2026-12-27): the student's own, or the masjid's সমাজ কল্যাণ ফান্ড (Zakat) in whole or part. */
+    public const SOURCES = ['own', 'fund'];
+
     /**
-     * @param  array{from: CarbonImmutable, to: CarbonImmutable, course: ?int, account: ?int, method: ?string, status: string}  $f
+     * @param  array{from: CarbonImmutable, to: CarbonImmutable, course: ?int, account: ?int, method: ?string, source?: ?string, status: string}  $f
      */
     public function report(array $f): array
     {
@@ -83,6 +86,8 @@ class PaymentLedgerService
             ->when($f['course'], fn ($q, $id) => $q->where('course_id', $id))
             ->when($f['account'], fn ($q, $id) => $q->where('payment_account_id', $id))
             ->when($f['method'], fn ($q, $m) => $q->where('payment_method', $m))
+            ->when(($f['source'] ?? null) === 'fund', fn ($q) => $q->where('fund_amount', '>', 0))
+            ->when(($f['source'] ?? null) === 'own', fn ($q) => $q->where(fn ($w) => $w->whereNull('fund_amount')->orWhere('fund_amount', 0)))
             ->with(['student:id,name,name_en,roll,gender', 'course:id,title,slug', 'account', 'decider:id,name,name_en']);
     }
 

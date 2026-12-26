@@ -73,4 +73,12 @@ return [
     'enrol_done_waitlisted' => '":course" is full, so the student is on the waiting list.',
     'enrol_see_request' => 'See in course applications',
     'enrol_another' => 'Enrol another student',
+
+    // Welfare-fund (Zakat) payments (owner 2026-12-27)
+    'fee_fund_full' => 'Whole fee from the welfare fund (Zakat)',
+    'fee_fund_part' => 'Part from the welfare fund (Zakat), rest by the student',
+    'fund_amount' => 'Amount from the fund',
+    'fund_amount_hint' => 'Enter the total paid in "Amount" below; the rest is the student\'s own.',
+    'fund_part_range' => 'The fund\'s part must be less than the course fee. If the fund paid it all, choose "Whole fee from the welfare fund".',
+    'fund_too_much' => 'The fund\'s part cannot be more than the amount paid.',
 ];

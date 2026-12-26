@@ -42,6 +42,7 @@
             <div class="flex flex-wrap items-center gap-2 mb-3">
                 @if ($r->account)<x-payment.badge :kind="$r->account->kind" :label="$r->account->label" />@endif
                 @if ($r->payment_method && ! $r->sameChannel())<x-payment.badge :kind="$r->payment_method" :label="$r->methodLabel()" />@endif
+                @if ($r->fromFund())<x-ui.badge color="info">{{ __('payments.fund_line', ['amount' => '৳ '.bn(number_format($r->fund_amount))]) }}</x-ui.badge>@endif
                 @if ($r->scholarship)
                     <x-ui.badge color="warning">{{ __('registration.scholarship_requested') }} · {{ bn($r->scholarship_percent ?? 100) }}%</x-ui.badge>
                     @if ($r->scholarship_granted !== null)<x-ui.badge color="success">{{ __('registration.scholarship_granted') }} · {{ bn($r->scholarship_granted) }}%</x-ui.badge>@endif
@@ -116,13 +117,13 @@
                 </form>
             @endif
             <div class="{{ $r->status === $Req::PAYMENT_DUE ? 'sm:col-span-2' : '' }}">
-                <x-ui.button type="button" variant="secondary" class="w-full" x-show="!rejecting" @click="rejecting = true">{{ __('enrollment.reject') }}</x-ui.button>
+                <x-ui.button type="button" variant="danger-outline" class="w-full" x-show="!rejecting" @click="rejecting = true">{{ __('enrollment.reject') }}</x-ui.button>
                 <form method="POST" action="{{ route('admin.enrollment-requests.reject', $r) }}" x-show="rejecting" x-cloak class="space-y-2">
                     @csrf
                     <x-ui.textarea name="note" rows="2" maxlength="500" placeholder="{{ __('enrollment.decision_note_ph') }}" aria-label="{{ __('enrollment.decision_note_ph') }}"></x-ui.textarea>
                     <div class="flex gap-2">
                         <x-ui.button type="button" variant="secondary" size="sm" @click="rejecting = false">{{ __('ui.cancel') }}</x-ui.button>
-                        <button type="submit" class="flex-1 inline-flex items-center justify-center gap-2 text-sm font-semibold px-3 py-1.5 rounded-xl border border-rose-500/50 text-danger bg-card hover:bg-rose-600 hover:text-white hover:border-rose-600 transition-colors">{{ __('enrollment.reject') }}</button>
+                        <x-ui.button type="submit" size="sm" variant="danger" class="flex-1">{{ __('enrollment.reject') }}</x-ui.button>
                     </div>
                 </form>
             </div>
@@ -134,12 +135,12 @@
 
     @if ($isSuper)
         <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-3 text-sm" x-data="{ panel: null }">
-            <button type="button" class="tap font-semibold text-brand hover:underline gap-1" @click="panel = panel === 'fix' ? null : 'fix'">
-                <x-ui.icon name="edit" class="w-4 h-4" /> {{ __('enrollment.correct') }}</button>
+            <x-ui.button type="button" size="sm" variant="secondary" class="btn-outline" @click="panel = panel === 'fix' ? null : 'fix'">
+                <x-ui.icon name="edit" class="w-4 h-4" /> {{ __('enrollment.correct') }}</x-ui.button>
             @if (! $open)
-                <button type="button" class="tap font-semibold hover:underline gap-1 {{ $approved ? 'text-danger' : 'text-brand' }}"
+                <x-ui.button type="button" size="sm" :variant="$approved ? 'danger-outline' : 'secondary'" :class="$approved ? '' : 'btn-outline'"
                         @click="panel = panel === 'decide' ? null : 'decide'">
-                    <x-ui.icon name="flag" class="w-4 h-4" /> {{ $approved ? __('enrollment.revoke') : __('enrollment.approve_again') }}</button>
+                    <x-ui.icon name="flag" class="w-4 h-4" /> {{ $approved ? __('enrollment.revoke') : __('enrollment.approve_again') }}</x-ui.button>
             @endif
             <span class="text-xs text-muted self-center">{{ __('enrollment.super_only') }}</span>
 
@@ -161,6 +162,7 @@
                 <x-ui.field :label="__('registration.payer_number')" name="payer_number"><x-ui.input name="payer_number" dir="ltr" maxlength="30" :value="$r->payer_number" /></x-ui.field>
                 <x-ui.field :label="__('payments.ref_col')" name="trx_id"><x-ui.input name="trx_id" dir="ltr" maxlength="40" :value="$r->trx_id" class="uppercase" /></x-ui.field>
                 <x-ui.field :label="__('registration.amount')" name="amount"><x-ui.input type="number" name="amount" min="0" :value="$r->amount" /></x-ui.field>
+                <x-ui.field :label="__('payments.fund_amount_fix')" name="fund_amount"><x-ui.input type="number" name="fund_amount" min="0" :value="$r->fund_amount" /></x-ui.field>
                 <x-ui.field :label="__('registration.paid_on')" name="paid_on"><x-ui.input type="date" name="paid_on" :value="$r->paid_on?->format('Y-m-d')" /></x-ui.field>
                 @if ($r->scholarship)
                     <x-ui.field :label="__('registration.scholarship_percent')" name="scholarship_percent"><x-ui.input type="number" name="scholarship_percent" min="1" max="100" :value="$r->scholarship_percent" /></x-ui.field>

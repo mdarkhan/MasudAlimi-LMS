@@ -46,12 +46,12 @@ class PaymentLedgerController extends Controller
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, ['receipt_no', 'paid_on', 'submitted_at', 'roll', 'name', 'course', 'account', 'method', 'payment_via', 'payer_number',
-                'trx_id', 'amount', 'due', 'course_fee', 'scholarship_percent', 'status', 'verified_by', 'verified_at']);
+                'trx_id', 'amount', 'fund_amount', 'own_amount', 'due', 'course_fee', 'scholarship_percent', 'status', 'verified_by', 'verified_at']);
             foreach ($rows as $r) {
                 fputcsv($out, array_map('csv_safe', [
                     $r->receiptNo(), $r->ledger_day, $r->created_at?->format('Y-m-d H:i'), $r->student?->roll, $r->student?->name,
                     $r->course?->title, $r->account?->label, $r->payment_method, $r->payment_via, $r->payer_number, $r->trx_id, $r->amount,
-                    $r->amountDue(), $r->course_fee, $r->scholarship ? ($r->scholarship_percent ?? 100) : '', $r->status,
+                    $r->fund_amount, $r->ownAmount(), $r->amountDue(), $r->course_fee, $r->scholarship ? ($r->scholarship_percent ?? 100) : '', $r->status,
                     $r->decider?->name, $r->decided_at?->format('Y-m-d H:i'),
                 ]));
             }
@@ -59,7 +59,7 @@ class PaymentLedgerController extends Controller
         }, 'payments-'.$f['from']->format('Ymd').'-'.$f['to']->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    /** @return array{from: CarbonImmutable, to: CarbonImmutable, preset: ?string, course: ?int, account: ?int, method: ?string, status: string} */
+    /** @return array{from: CarbonImmutable, to: CarbonImmutable, preset: ?string, course: ?int, account: ?int, method: ?string, source: ?string, status: string} */
     private function filters(Request $request): array
     {
         $first = CourseEnrollmentRequest::query()->min('created_at');
@@ -72,6 +72,7 @@ class PaymentLedgerController extends Controller
             'course' => $request->integer('course') ?: null,
             'account' => $request->integer('account') ?: null,
             'method' => in_array($request->query('method'), CourseEnrollmentRequest::PAYMENT_METHODS, true) ? $request->query('method') : null,
+            'source' => in_array($request->query('source'), PaymentLedgerService::SOURCES, true) ? $request->query('source') : null,
             'status' => in_array($request->query('status'), PaymentLedgerService::STATUSES, true) ? $request->query('status') : 'approved',
         ];
     }

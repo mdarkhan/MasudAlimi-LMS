@@ -145,6 +145,17 @@ class CourseEnrollmentService
                 'amount' => null, 'paid_on' => null,
             ];
 
+            // Welfare fund (owner 2026-12-27): staff say how much of the payment came from the সমাজ কল্যাণ ফান্ড (Zakat).
+            if ($paid) {
+                $fund = $staff !== null ? (int) ($data['fund_amount'] ?? 0) : 0;
+                if ($fund > (int) $payment['amount']) {
+                    throw ValidationException::withMessages(['fund_amount' => __('admission.fund_too_much')]);
+                }
+                $payment['fund_amount'] = $fund > 0 ? $fund : null;
+            } else {
+                $payment['fund_amount'] = null;
+            }
+
             $attendance = $this->attendanceFields($course, $data);
             $left = $course->seatsLeft($gender);
 
@@ -302,8 +313,12 @@ class CourseEnrollmentService
 
         $row = DB::transaction(function () use ($request, $admin, $data, $mode) {
             $row = CourseEnrollmentRequest::query()->lockForUpdate()->findOrFail($request->getKey());
-            $fields = ['phone', 'payment_account_id', 'payment_method', 'payment_via', 'payer_number', 'trx_id', 'amount', 'paid_on', 'scholarship_percent', 'scholarship_granted', 'attendance', 'attendance_granted'];
-            $before = $row->only($fields);
+            $fields = ['phone', 'payment_account_id', 'payment_method', 'payment_via', 'payer_number', 'trx_id', 'amount', 'fund_amount', 'paid_on', 'scholarship_percent', 'scholarship_granted', 'attendance', 'attendance_granted'];
+            // The class mode in force (owner 2026-12-27): for an enrolled student it lives on course_user and is set just after this
+            // transaction, so the log shows it under its own key, before and after, next to the registration's columns.
+            $enrolledMode = fn () => DB::table('course_user')->where('course_id', $row->course_id)->where('user_id', $row->user_id)->value('attendance');
+            $approved = $row->status === CourseEnrollmentRequest::APPROVED;
+            $before = $row->only($fields) + ['class_mode' => $approved ? ($enrolledMode() ?? $row->attendanceMode()) : $row->attendanceMode()];
 
             $cash = ($data['payment_method'] ?? null) === CourseEnrollmentRequest::CASH;
             $trx = strtoupper(preg_replace('/\s+/', '', \App\Services\Import\BengaliText::toLatinDigits((string) ($data['trx_id'] ?? ''))));
@@ -320,17 +335,23 @@ class CourseEnrollmentService
                 'trx_id' => $trx ?: null,
                 'amount' => isset($data['amount']) && $data['amount'] !== '' ? (int) $data['amount'] : null,
                 'paid_on' => $data['paid_on'] ?? null,
+                // The welfare fund's part (owner 2026-12-27): blank / 0 = the student's own money; never more than the amount.
+                'fund_amount' => array_key_exists('fund_amount', $data) ? ((int) $data['fund_amount'] ?: null) : $row->fund_amount,
                 'scholarship_percent' => $row->scholarship ? max(1, min(100, (int) ($data['scholarship_percent'] ?? $row->scholarship_percent ?? 100))) : null,
                 'scholarship_granted' => $row->scholarship && filled($data['scholarship_granted'] ?? null)
                     ? max(0, min(100, (int) $data['scholarship_granted'])) : $row->scholarship_granted,
             ]);
+            if ((int) $row->fund_amount > (int) $row->amount) {
+                throw ValidationException::withMessages(['fund_amount' => __('admission.fund_too_much')]);
+            }
             if ($mode !== null && $row->status !== CourseEnrollmentRequest::APPROVED) {
                 // Not decided yet: what the student asks for; staff still grant it on approval.
                 $row->attendance = $mode;
             }
             $row->save();
 
-            $this->audit->log('enrollment.corrected', $row, $before, $row->only($fields), $admin);
+            $after = $row->only($fields) + ['class_mode' => $approved ? ($mode ?? $before['class_mode']) : $row->attendanceMode()];
+            $this->audit->log('enrollment.corrected', $row, $before, $after, $admin);
 
             return $row;
         });

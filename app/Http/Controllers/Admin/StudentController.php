@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\StudentStoreRequest;
 use App\Http\Requests\Admin\StudentUpdateRequest;
 use App\Mail\TemporaryPasswordMail;
 use App\Models\Conversation;
+use App\Models\CourseEnrollmentRequest;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Auth\StudentRegistrationService;
@@ -186,7 +187,13 @@ class StudentController extends Controller
         // (MessageService::threadFor is reserved for an admin who actually writes in).
         $conversation = Conversation::query()->where('user_id', $student->id)->first();
 
-        return view('admin.students.show', compact('student', 'attempts', 'conversation'));
+        // Courses (owner 2026-12-27): the ones the student is on, with how they attend and the approved registration's receipt, and
+        // registrations still waiting (pending / waiting list / rest of the fee due).
+        $courses = $student->enrolledCourses()->withPivot('attendance')->orderBy('is_free')->orderBy('sort_order')->get(['courses.id', 'title', 'slug', 'is_free']);
+        $registrations = CourseEnrollmentRequest::query()->where('user_id', $student->getKey())
+            ->with('course:id,title')->latest('id')->get()->keyBy('course_id');
+
+        return view('admin.students.show', compact('student', 'attempts', 'conversation', 'courses', 'registrations'));
     }
 
     public function edit(User $student): View

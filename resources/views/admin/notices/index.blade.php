@@ -68,7 +68,7 @@
                             </form>
                             <form method="POST" action="{{ route('admin.notices.destroy', $notice) }}" data-confirm="{{ __('notices.delete_confirm') }}">
                                 @csrf @method('DELETE')
-                                <x-ui.button type="submit" variant="ghost" size="sm">{{ __('notices.delete') }}</x-ui.button>
+                                <x-ui.button type="submit" variant="danger-outline" size="sm">{{ __('notices.delete') }}</x-ui.button>
                             </form>
                         </div>
                     </div>

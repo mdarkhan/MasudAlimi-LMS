@@ -112,6 +112,59 @@ class CourseAdmissionTest extends TestCase
         $this->assertSame('01733333333', $other->fresh()->phone);
     }
 
+    public function test_the_welfare_fund_pays_the_whole_fee_or_a_part_and_the_ledger_sorts_it_out(): void
+    {
+        $this->enrol(['fee_status' => 'fund_full', 'trx_id' => '৫১'])->assertSessionHasNoErrors();
+        $full = CourseEnrollmentRequest::query()->sole();
+        $this->assertSame([CourseEnrollmentRequest::APPROVED, 1000, 1000, 0, false, '51'],
+            [$full->status, $full->amount, $full->fund_amount, $full->ownAmount(), (bool) $full->scholarship, $full->trx_id]);
+
+        $b = $this->makeStudent(['roll' => '15', 'phone' => '01755555555', 'gender' => 'female']);
+        $this->enrol(['fee_status' => 'fund_part', 'fund_amount' => '৬০০', 'trx_id' => '৫২'], $b)->assertSessionHasNoErrors();
+        $part = CourseEnrollmentRequest::query()->where('user_id', $b->id)->sole();
+        $this->assertSame([600, 400], [$part->fund_amount, $part->ownAmount()]);
+
+        // A receipt is always required; the fund's part is less than the fee and not more than the amount paid.
+        $c = $this->makeStudent(['roll' => '16', 'phone' => '01766666666', 'gender' => 'female']);
+        $this->enrol(['fee_status' => 'fund_full', 'trx_id' => ''], $c)->assertSessionHasErrors('trx_id');
+        $this->enrol(['fee_status' => 'fund_part', 'fund_amount' => '1000', 'trx_id' => '৫৩'], $c)->assertSessionHasErrors('fund_amount');
+        $this->enrol(['fee_status' => 'fund_part', 'fund_amount' => '900', 'amount' => '500', 'trx_id' => '৫৩'], $c)->assertSessionHasErrors('fund_amount');
+        $this->enrol(['fee_status' => 'paid', 'trx_id' => '৫৩'], $c)->assertSessionHasNoErrors();
+
+        $super = $this->makeSuperAdmin();
+        $this->actingAs($super)->get(route('admin.payments.index', ['source' => 'fund']))->assertOk()
+            ->assertSee('MA-REG', false)->assertSee($full->receiptNo())->assertSee($part->receiptNo())
+            ->assertDontSee(CourseEnrollmentRequest::query()->where('user_id', $c->id)->sole()->receiptNo());
+        $this->get(route('admin.payments.index', ['source' => 'own']))->assertOk()->assertDontSee($full->receiptNo())->assertDontSee($part->receiptNo());
+        $csv = $this->get(route('admin.payments.export', ['source' => 'fund']))->streamedContent();
+        $this->assertStringContainsString('fund_amount,own_amount', $csv);
+        $this->assertSame(2, substr_count(trim($csv), "\n"));   // header + two lines
+
+        // Super admin may fix the fund's part; never above the amount.
+        $keep = ['phone' => $part->phone, 'payment_method' => 'cash', 'trx_id' => '52', 'amount' => 1000, 'paid_on' => now()->toDateString()];
+        $this->put(route('admin.enrollment-requests.correct', $part), $keep + ['fund_amount' => '700'])->assertSessionHas('success');
+        $this->assertSame(700, $part->fresh()->fund_amount);
+        $this->put(route('admin.enrollment-requests.correct', $part), $keep + ['fund_amount' => '1200'])->assertSessionHasErrors('fund_amount');
+        $this->put(route('admin.enrollment-requests.correct', $part), $keep + ['fund_amount' => ''])->assertSessionHas('success');
+        $this->assertNull($part->fresh()->fund_amount);
+    }
+
+    public function test_the_student_page_lists_their_courses_and_open_registrations(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.students.show', $this->student))->assertOk()->assertSee(__('students.no_courses'));
+
+        $this->enrol(['fee_status' => 'fund_full', 'trx_id' => '৬১', 'attendance' => 'offline'])->assertSessionHasNoErrors();
+        $other = Course::factory()->create(['title' => 'তাফসীর ক্লাস', 'registration' => Course::REGISTRATION_OPEN, 'fee' => 500]);
+        app(\App\Services\Courses\CourseEnrollmentService::class)->register($this->student, $other, [
+            'phone' => '01711111111', 'payment_method' => 'cash', 'trx_id' => '62', 'amount' => 500, 'paid_on' => now()->toDateString(),
+        ]);
+
+        $receipt = CourseEnrollmentRequest::query()->where('course_id', $this->course->id)->sole()->receiptNo();
+        $this->actingAs($this->admin)->get(route('admin.students.show', $this->student))->assertOk()
+            ->assertSeeInOrder(['সূরা নূর', $receipt, __('payments.source_fund'), 'তাফসীর ক্লাস', __('enrollment.status_pending')])
+            ->assertDontSee(__('students.no_courses'));
+    }
+
     public function test_only_staff_who_manage_courses_and_only_students(): void
     {
         $this->actingAs($this->student)->get(route('admin.course-admission.create'))->assertForbidden();

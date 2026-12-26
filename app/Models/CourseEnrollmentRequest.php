@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** A student's request to join a course. Written only by CourseEnrollmentService. */
 #[Fillable(['user_id', 'course_id', 'status', 'message', 'phone', 'attendance', 'attendance_reason', 'attendance_granted', 'payment_account_id', 'payment_method', 'payment_via', 'payer_number', 'trx_id',
-    'amount', 'paid_on', 'course_fee', 'scholarship', 'scholarship_percent', 'scholarship_granted', 'decided_by', 'decided_at', 'decision_note'])]
+    'amount', 'fund_amount', 'paid_on', 'course_fee', 'scholarship', 'scholarship_percent', 'scholarship_granted', 'decided_by', 'decided_at', 'decision_note'])]
 class CourseEnrollmentRequest extends Model
 {
     public const PENDING = 'pending';
@@ -42,7 +42,7 @@ class CourseEnrollmentRequest extends Model
     {
         return [
             'decided_at' => 'datetime', 'scholarship' => 'boolean', 'paid_on' => 'date',
-            'amount' => 'integer', 'course_fee' => 'integer', 'scholarship_percent' => 'integer', 'scholarship_granted' => 'integer',
+            'amount' => 'integer', 'fund_amount' => 'integer', 'course_fee' => 'integer', 'scholarship_percent' => 'integer', 'scholarship_granted' => 'integer',
         ];
     }
 
@@ -102,6 +102,18 @@ class CourseEnrollmentRequest extends Model
     }
 
     /** Paid less than due (a flag for staff, never an automatic refusal). */
+    /** Paid (fully or partly) by the masjid's সমাজ কল্যাণ ফান্ড — Zakat (owner 2026-12-27). */
+    public function fromFund(): bool
+    {
+        return (int) $this->fund_amount > 0;
+    }
+
+    /** The part of the payment that is the student's own money. */
+    public function ownAmount(): ?int
+    {
+        return $this->amount === null ? null : max(0, (int) $this->amount - (int) $this->fund_amount);
+    }
+
     public function isUnderpaid(): bool
     {
         $due = $this->amountDue();

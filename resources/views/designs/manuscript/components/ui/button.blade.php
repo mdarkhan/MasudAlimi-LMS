@@ -14,6 +14,8 @@
         'secondary' => 'bg-card text-ink border border-line hover:bg-brand hover:border-brand hover:text-brand-ink',
         'ghost'     => 'text-muted hover:text-ink hover:bg-ink/5',
         'danger'    => 'bg-rose-600 text-white hover:bg-rose-700 shadow-sm',
+        // A negative action that is not the final confirm (delete, remove, reject, suspend…), owner 2026-12-27: red outline, solid red on hover.
+        'danger-outline' => 'bg-card text-danger border border-rose-500/50 hover:bg-rose-600 hover:border-rose-600 hover:text-white',
         'subtle'    => 'bg-brand-tint text-brand-strong hover:bg-brand/15',
     ];
 

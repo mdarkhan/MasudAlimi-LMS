@@ -960,6 +960,18 @@ forgotten one. **ONE page for a new student** (`students/create`, owner): never 
   `payment_due`) / waived. `StudentAdmissionService::enrolExisting()` → the same `register(staff:)` + `approve()` as a new student; the course
   part of both forms is one partial (`admin/students/_course-fields`) and one rule set (`Concerns\CourseFeeRules`). A typed mobile only
   fills an empty one on the account.
+- **Welfare fund (Zakat), owner 2026-12-27**: the masjid's সমাজ কল্যাণ ফান্ড gives an eligible student the fee and they pay it WITH a
+  receipt, so it is a payment, not a scholarship. Staff choose "fund_full" or "fund_part" (fund + rest by the student);
+  `course_enrollment_requests.fund_amount` = the fund's part of `amount` (null = own money; never above `amount`). The payment ledger filters
+  by it (`source` = own | fund) and the CSV has fund_amount / own_amount. "পুরো ফি মওকুফ" stays as its own choice.
+- **An EXISTING student on a course (owner 2026-12-26)**: admin → `course-admission` ("কোর্সে ভর্তি করুন"; the button sits on the student's page
+  and on ভর্তির আবেদন): find by roll / name / mobile, pick the course, fee paid / part scholarship (1–99 %, rest paid now or later →
+  `payment_due`) / waived. `StudentAdmissionService::enrolExisting()` → the same `register(staff:)` + `approve()` as a new student; the course
+  part of both forms is one partial (`admin/students/_course-fields`) and one rule set (`Concerns\CourseFeeRules`). A typed mobile only
+  fills an empty one on the account.
+- **Negative actions are red (owner 2026-12-27)**: delete, remove, reject, revoke, suspend, leave, discard = `x-ui.button variant="danger-outline"`
+  (red outline, solid red on hover; both designs' button), `.row-action.is-danger` in a table row, `.menu-item.is-danger` in a menu. Solid
+  `variant="danger"` only for the final confirm (the typed-title purge, "reject" inside the opened reject box). Never a bare red text link.
   + a sample in the controller's preview. Not templated on purpose: technical staff alerts (backup, errors, advisories, monthly
   report), announcements (written each time), Ask Ustaz / contact forwards.
   The staff new-device alert goes to `resetAddress()` (the recovery email), since staff `email` is a login name.

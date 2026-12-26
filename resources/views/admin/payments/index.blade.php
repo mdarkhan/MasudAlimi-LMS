@@ -5,7 +5,7 @@
     $taka = fn ($n) => '৳ '.bn(number_format((int) $n));
     $q = fn (array $extra) => route('admin.payments.index', array_filter(array_merge([
         'from' => $f['preset'] ? null : $f['from']->toDateString(), 'to' => $f['preset'] ? null : $f['to']->toDateString(),
-        'range' => $f['preset'], 'course' => $f['course'], 'account' => $f['account'], 'method' => $f['method'], 'status' => $f['status'],
+        'range' => $f['preset'], 'course' => $f['course'], 'account' => $f['account'], 'method' => $f['method'], 'source' => $f['source'], 'status' => $f['status'],
     ], $extra), fn ($v) => $v !== null && $v !== ''));
     $presets = ['7' => __('site_stats.last_7'), '30' => __('site_stats.last_30'), '90' => __('site_stats.last_90'), 'month' => __('site_stats.this_month'), 'year' => __('site_stats.last_year'), 'all' => __('site_stats.all_time')];
     $tiles = [
@@ -28,7 +28,7 @@
             @endforeach
         </div>
         <form method="GET" class="flex flex-wrap items-end gap-2">
-            @foreach (['course', 'account', 'method', 'status'] as $keep)
+            @foreach (['course', 'account', 'method', 'source', 'status'] as $keep)
                 @if ($f[$keep])<input type="hidden" name="{{ $keep }}" value="{{ $f[$keep] }}">@endif
             @endforeach
             <label class="text-xs text-muted">{{ __('site_stats.from') }}
@@ -62,6 +62,12 @@
             <x-ui.select name="method" onchange="this.form.submit()">
                 <option value="">{{ __('payments.all') }}</option>
                 @foreach (\App\Models\CourseEnrollmentRequest::PAYMENT_METHODS as $m)<option value="{{ $m }}" @selected($f['method'] === $m)>{{ __('registration.method_'.$m) }}</option>@endforeach
+            </x-ui.select>
+        </x-ui.field>
+        <x-ui.field :label="__('payments.source')" name="source">
+            <x-ui.select name="source" onchange="this.form.submit()">
+                <option value="">{{ __('payments.all') }}</option>
+                @foreach (\App\Services\Courses\PaymentLedgerService::SOURCES as $src)<option value="{{ $src }}" @selected($f['source'] === $src)>{{ __('payments.source_'.$src) }}</option>@endforeach
             </x-ui.select>
         </x-ui.field>
         <x-ui.button :href="route('admin.payments.export', request()->query())" variant="secondary" size="sm" class="ml-auto">
@@ -169,6 +175,7 @@
                     </td>
                     <td class="px-3 py-3 text-right tabular-nums whitespace-nowrap">
                         <span class="font-bold">{{ $l->amount ? $taka($l->amount) : '—' }}</span>
+                        @if ($l->fromFund())<span class="block text-xs font-semibold text-lapis">{{ __('payments.fund_line', ['amount' => $taka($l->fund_amount)]) }}</span>@endif
                         @if ($l->trx_id && $l->isUnderpaid())<span class="block text-xs text-danger">{{ __('payments.due_short', ['amount' => $taka($l->amountDue())]) }}</span>@endif
                     </td>
                     <td class="px-3 py-3 text-sm">

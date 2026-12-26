@@ -47,19 +47,19 @@
                             @if ($student->status === 'active')
                                 <form method="POST" action="{{ route('admin.students.status', $student) }}">
                                     @csrf @method('PUT')<input type="hidden" name="status" value="suspended">
-                                    <x-ui.button type="submit" variant="secondary" class="w-full justify-center text-amber-700 dark:text-amber-400">{{ __('students.suspend') }}</x-ui.button>
+                                    <x-ui.button type="submit" variant="danger-outline" class="w-full justify-center"><x-ui.icon name="lock" class="w-4 h-4" /> {{ __('students.suspend') }}</x-ui.button>
                                 </form>
                             @else
                                 <form method="POST" action="{{ route('admin.students.status', $student) }}">
                                     @csrf @method('PUT')<input type="hidden" name="status" value="active">
-                                    <x-ui.button type="submit" variant="secondary" class="w-full justify-center text-brand">{{ __('students.reactivate') }}</x-ui.button>
+                                    <x-ui.button type="submit" variant="secondary" class="btn-outline w-full justify-center"><x-ui.icon name="check" class="w-4 h-4" /> {{ __('students.reactivate') }}</x-ui.button>
                                 </form>
                             @endif
                             @if ($student->status !== 'archived')
                                 <form method="POST" action="{{ route('admin.students.status', $student) }}"
                                       data-confirm="{{ __('students.confirm_archive') }}">
                                     @csrf @method('PUT')<input type="hidden" name="status" value="archived">
-                                    <x-ui.button type="submit" variant="ghost" class="w-full justify-center">{{ __('students.archive_student') }}</x-ui.button>
+                                    <x-ui.button type="submit" variant="secondary" class="w-full justify-center"><x-ui.icon name="archive" class="w-4 h-4" /> {{ __('students.archive_student') }}</x-ui.button>
                                 </form>
                             @endif
                         @endif
@@ -67,7 +67,7 @@
                             <form method="POST" action="{{ route('admin.students.reset-password', $student) }}"
                                   data-confirm="{{ __('students.confirm_reset_password') }}">
                                 @csrf
-                                <x-ui.button type="submit" variant="secondary" class="w-full justify-center">{{ __('students.reset_password') }}</x-ui.button>
+                                <x-ui.button type="submit" variant="secondary" class="w-full justify-center"><x-ui.icon name="key" class="w-4 h-4" /> {{ __('students.reset_password') }}</x-ui.button>
                             </form>
                         @endif
                     </div>
@@ -97,6 +97,55 @@
 
         {{-- History --}}
         <div class="lg:col-span-2 space-y-6">
+            {{-- Courses (owner 2026-12-27): enrolled ones with how they attend, then registrations still open. --}}
+            @php
+                $Req = \App\Models\CourseEnrollmentRequest::class;
+                $waiting = $registrations->filter(fn ($r) => $r->isOpen() && ! $courses->contains('id', $r->course_id));
+                $canManage = $me->hasPermission('courses.manage');
+            @endphp
+            <x-ui.card :padded="false">
+                <div class="p-5 pb-3">
+                    <h3 class="font-bold text-ink">{{ __('students.courses_heading') }} <x-ui.count :n="$courses->count()" class="ml-1 align-middle" /></h3>
+                </div>
+                <div class="divide-y divide-line">
+                    @forelse ($courses as $c)
+                        @php $reg = $registrations->get($c->id); $mode = $c->pivot->attendance; @endphp
+                        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3">
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold text-ink truncate">
+                                    @if ($canManage)<a href="{{ route('admin.courses.students.index', $c) }}" class="hover:underline">{{ $c->title }}</a>@else{{ $c->title }}@endif
+                                </p>
+                                <p class="text-xs text-muted">
+                                    {{ __('students.enrolled_on') }} {{ $c->pivot->enrolled_at ? date_label(\Carbon\CarbonImmutable::parse($c->pivot->enrolled_at)) : '—' }}
+                                    @if ($reg && $reg->status === $Req::APPROVED && $reg->receiptNo()) · <span class="font-mono" dir="ltr">{{ $reg->receiptNo() }}</span>@endif
+                                </p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                @if ($c->is_free)<x-ui.badge color="info">{{ __('admission.course_free') }}</x-ui.badge>@endif
+                                @if ($mode)<x-ui.badge color="success">{{ __('registration.attendance_'.$mode) }}</x-ui.badge>@endif
+                                @if ($reg?->fromFund())<x-ui.badge color="info">{{ __('payments.source_fund') }}</x-ui.badge>
+                                @elseif ($reg?->scholarship)<x-ui.badge color="warning">{{ __('registration.scholarship_granted') }} · {{ bn($reg->scholarship_granted ?? $reg->scholarship_percent ?? 100) }}%</x-ui.badge>@endif
+                            </div>
+                        </div>
+                    @empty
+                        <div class="px-5 py-6 text-center text-sm text-muted">{{ __('students.no_courses') }}</div>
+                    @endforelse
+                    @foreach ($waiting as $r)
+                        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3 bg-ink/[0.02]">
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold text-ink truncate">{{ $r->course?->title ?? '—' }}</p>
+                                <p class="text-xs text-muted">{{ __('students.applied_on') }} {{ date_label($r->created_at) }}</p>
+                            </div>
+                            @if ($canManage)
+                                <a href="{{ route('admin.enrollment-requests.index', ['course' => $r->course_id, 'status' => $r->status]) }}"><x-ui.badge color="warning">{{ __('enrollment.status_'.$r->status) }}</x-ui.badge></a>
+                            @else
+                                <x-ui.badge color="warning">{{ __('enrollment.status_'.$r->status) }}</x-ui.badge>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            </x-ui.card>
+
             <x-ui.card :padded="false">
                 <div class="p-5 pb-3 flex items-center justify-between">
                     <h3 class="font-bold text-ink">{{ __('students.recent_points') }}</h3>

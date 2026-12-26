@@ -26,6 +26,7 @@ class StudentCourseAdmissionRequest extends FormRequest
         $this->merge([
             'amount' => filled($this->input('amount')) ? BengaliText::toLatinDigits(trim((string) $this->input('amount'))) : null,
             'scholarship_percent' => filled($this->input('scholarship_percent')) ? BengaliText::toLatinDigits(trim((string) $this->input('scholarship_percent'))) : null,
+            'fund_amount' => filled($this->input('fund_amount')) ? BengaliText::toLatinDigits(trim((string) $this->input('fund_amount'))) : null,
         ]);
     }
 

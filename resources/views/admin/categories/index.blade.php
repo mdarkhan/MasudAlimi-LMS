@@ -35,7 +35,7 @@
                     @if ($category->posts_count === 0)
                         <form method="POST" action="{{ route('admin.posts.categories.destroy', $category) }}" data-confirm="{{ __('posts.delete_confirm') }}">
                             @csrf @method('DELETE')
-                            <x-ui.button type="submit" variant="danger" size="sm">{{ __('posts.delete') }}</x-ui.button>
+                            <x-ui.button type="submit" variant="danger-outline" size="sm"><x-ui.icon name="trash" class="w-4 h-4" /> {{ __('posts.delete') }}</x-ui.button>
                         </form>
                     @endif
                 </div>

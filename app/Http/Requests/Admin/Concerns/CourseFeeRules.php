@@ -27,7 +27,8 @@ trait CourseFeeRules
         $feeAsked = $gated && $course->hasFee();
         $feeStatus = $this->input('fee_status');
         $part = $feeAsked && $feeStatus === 'scholarship';
-        $paid = $feeAsked && ($feeStatus === 'paid' || ($part && $this->input('rest') === 'now'));
+        $fundPart = $feeAsked && $feeStatus === 'fund_part';
+        $paid = $feeAsked && (in_array($feeStatus, ['paid', 'fund_full', 'fund_part'], true) || ($part && $this->input('rest') === 'now'));
         $method = $this->input('payment_method');
         $cash = $method === CourseEnrollmentRequest::CASH;
         $attendance = $gated && $course->attendance_choice;
@@ -37,7 +38,9 @@ trait CourseFeeRules
             'attendance' => [Rule::excludeIf(! $attendance), 'required', Rule::in(Course::ATTENDANCES)],
             'attendance_reason' => [Rule::excludeIf(! $attendance), Rule::requiredIf($attendance && $course->online_needs_reason && $this->input('attendance') === 'online'),
                 'nullable', 'string', 'max:500'],
-            'fee_status' => [Rule::excludeIf(! $feeAsked), 'required', Rule::in(['paid', 'scholarship', 'waived'])],
+            'fee_status' => [Rule::excludeIf(! $feeAsked), 'required', Rule::in(['paid', 'fund_full', 'fund_part', 'scholarship', 'waived'])],
+            // Part from the সমাজ কল্যাণ ফান্ড: less than the whole fee and not more than the amount paid (the rest is the student's own).
+            'fund_amount' => [Rule::excludeIf(! $fundPart), 'required', 'integer', 'min:1', 'max:'.max(1, (int) ($course?->fee ?? 1) - 1), 'lte:amount'],
             'scholarship_percent' => [Rule::excludeIf(! $part), 'required', 'integer', 'min:1', 'max:99'],
             'rest' => [Rule::excludeIf(! $part), 'required', Rule::in(['now', 'later'])],
             'payment_method' => [Rule::excludeIf(! $paid), 'required', Rule::in(CourseEnrollmentRequest::PAYMENT_METHODS)],
@@ -63,6 +66,8 @@ trait CourseFeeRules
             'payer_number.regex' => __('registration.phone_invalid'),
             'trx_id.regex' => __($cash ? 'registration.receipt_invalid' : 'registration.trx_invalid'),
             'paid_on.before_or_equal' => __('registration.paid_on_future'),
+            'fund_amount.max' => __('admission.fund_part_range'),
+            'fund_amount.lte' => __('admission.fund_too_much'),
             'scholarship_percent.min' => __('admission.percent_range'),
             'scholarship_percent.max' => __('admission.percent_range'),
         ];

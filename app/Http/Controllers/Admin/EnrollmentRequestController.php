@@ -110,6 +110,7 @@ class EnrollmentRequestController extends Controller
             'payer_number' => ['nullable', ...$phone],
             'trx_id' => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9০-৯\s\/-]{1,40}$/u'],
             'amount' => ['nullable', 'integer', 'min:0', 'max:1000000'],
+            'fund_amount' => ['nullable', 'integer', 'min:0', 'max:1000000'],
             'paid_on' => ['nullable', 'date', 'before_or_equal:today'],
             'scholarship_percent' => ['nullable', 'integer', 'min:1', 'max:100'],
             'scholarship_granted' => ['nullable', 'integer', 'min:0', 'max:100'],

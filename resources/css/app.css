@@ -1762,4 +1762,7 @@ a.course-card:hover .course-card-arrow, a.course-card:focus-visible .course-card
 .row-action:hover { border-color: color-mix(in srgb, var(--brand) 50%, var(--line)); background: var(--brand-tint); color: var(--brand-strong); }
 .row-action.is-main { border-color: color-mix(in srgb, var(--brand) 40%, transparent); background: var(--brand-tint); color: var(--brand-strong); }
 .row-action.is-main:hover { border-color: var(--brand); background: var(--brand); color: var(--brand-ink); }
+/* A negative row action (delete, remove…), owner 2026-12-27: red outline, solid red on hover — like x-ui.button "danger-outline". */
+.row-action.is-danger { border-color: rgb(244 63 94 / .5); color: var(--danger); }
+.row-action.is-danger:hover { border-color: #e11d48; background: #e11d48; color: #fff; }
 @media (pointer: coarse) { .row-action { min-height: 2.25rem; } }

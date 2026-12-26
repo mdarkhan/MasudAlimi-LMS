@@ -93,4 +93,11 @@ return [
     'kind_cash' => 'ক্যাশ / অফলাইন',
     'ref_col' => 'TrxID / রসিদ নং',
     'unit_taka' => 'টাকা',
+
+    // Where the money came from (owner 2026-12-27)
+    'source' => 'টাকার উৎস',
+    'source_own' => 'শিক্ষার্থীর নিজের',
+    'source_fund' => 'সমাজ কল্যাণ ফান্ড (যাকাত)',
+    'fund_amount_fix' => 'সমাজ কল্যাণ ফান্ড থেকে (টাকা, না হলে খালি)',
+    'fund_line' => 'সমাজ কল্যাণ ফান্ড · :amount',
 ];

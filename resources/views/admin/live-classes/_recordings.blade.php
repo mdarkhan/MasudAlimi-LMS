@@ -16,7 +16,7 @@
         <p class="mt-1 text-sm text-muted">{{ __('live.rec_ask_hint') }}</p>
         <div class="mt-4 flex flex-wrap gap-2">
             <x-ui.button size="sm" @click="send()"><x-ui.icon name="import" class="w-4 h-4" /> {{ __('live.rec_upload') }}</x-ui.button>
-            <x-ui.button size="sm" variant="secondary" @click="discard()">{{ __('live.rec_discard') }}</x-ui.button>
+            <x-ui.button size="sm" variant="danger-outline" @click="discard()">{{ __('live.rec_discard') }}</x-ui.button>
         </div>
     </div>
     <p x-show="state === 'discarded'" x-cloak role="status" class="mb-5 rounded-2xl border border-line bg-surface-raised p-5 text-sm font-semibold text-ink">{{ __('live.rec_discarded') }}</p>
@@ -34,7 +34,7 @@
         <div class="mt-4 flex flex-wrap gap-2">
             <x-ui.button size="sm" @click="send()">{{ __('live.rec_retry') }}</x-ui.button>
             <x-ui.button size="sm" variant="secondary" @click="save()"><x-ui.icon name="download" class="w-4 h-4" /> {{ __('live.rec_save') }}</x-ui.button>
-            <x-ui.button size="sm" variant="ghost" class="text-danger" @click="discard()">{{ __('live.rec_discard') }}</x-ui.button>
+            <x-ui.button size="sm" variant="danger-outline" @click="discard()">{{ __('live.rec_discard') }}</x-ui.button>
         </div>
     </div>
 
@@ -58,7 +58,7 @@
                             <x-ui.button type="submit" size="sm">{{ __('live.rec_publish') }}</x-ui.button>
                         </form>
                         <form method="POST" action="{{ route('admin.live-recordings.destroy', $file) }}" data-confirm="{{ __('live.rec_delete_confirm') }}">@csrf @method('DELETE')
-                            <x-ui.button type="submit" size="sm" variant="ghost" class="text-danger">{{ __('ui.delete') }}</x-ui.button>
+                            <x-ui.button type="submit" size="sm" variant="danger-outline">{{ __('ui.delete') }}</x-ui.button>
                         </form>
                     </div>
                 @endunless

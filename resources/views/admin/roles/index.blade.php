@@ -30,7 +30,7 @@
                             @if (! $role->isBuiltIn() && $role->users_count === 0)
                                 <form method="POST" action="{{ route('admin.roles.destroy', $role) }}" data-confirm="{{ __('roles.confirm_delete') }}">
                                     @csrf @method('DELETE')
-                                    <button class="tap text-danger font-semibold hover:underline text-sm">{{ __('roles.delete') }}</button>
+                                    <button class="row-action is-danger">{{ __('roles.delete') }}</button>
                                 </form>
                             @endif
                         </div>

@@ -135,7 +135,7 @@
                             </div>
                             <form method="POST" action="{{ route('admin.audio-storage.files.destroy', $f) }}" data-confirm="{{ __('media.delete_confirm', ['name' => $f->original_name]) }}">
                                 @csrf @method('DELETE')
-                                <x-ui.button type="submit" variant="ghost" size="sm"><x-ui.icon name="trash" class="w-4 h-4" /> {{ __('media.delete') }}</x-ui.button>
+                                <x-ui.button type="submit" variant="danger-outline" size="sm"><x-ui.icon name="trash" class="w-4 h-4" /> {{ __('media.delete') }}</x-ui.button>
                             </form>
                         </li>
                     @endforeach

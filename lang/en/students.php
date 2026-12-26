@@ -110,4 +110,10 @@ return [
     'signup_email' => 'Email sign-up',
     'gender_saved' => ':name — gender saved.',
     'bulk_gender_saved' => 'Gender saved for :n students.',
+
+    // Student page: their courses (owner 2026-12-27)
+    'courses_heading' => 'Courses',
+    'enrolled_on' => 'Enrolled:',
+    'applied_on' => 'Applied:',
+    'no_courses' => 'Not enrolled in any course yet.',
 ];

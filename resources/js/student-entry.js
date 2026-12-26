@@ -7,7 +7,7 @@ export const studentEntry = (cfg) => ({
 
     init() { if (this.roll.trim()) this.askRoll(); },
     get rule() { return this.rules[this.course] || { gated: false, fee: 0, attendance: false, reason: false, accounts: [] }; },
-    get paying() { return this.rule.fee > 0 && (this.fee === 'paid' || (this.fee === 'scholarship' && this.rest === 'now')); },
+    get paying() { return this.rule.fee > 0 && (['paid', 'fund_full', 'fund_part'].includes(this.fee) || (this.fee === 'scholarship' && this.rest === 'now')); },
     // The rest of the fee after a part scholarship, rounded like the server (CourseEnrollmentRequest::amountDue); null when not known.
     get due() {
         const p = parseInt(String(this.percent).replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d)), 10);

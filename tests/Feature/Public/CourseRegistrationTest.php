@@ -599,11 +599,18 @@ class CourseRegistrationTest extends TestCase
         $this->assertSame('online', $row->fresh()->attendance_granted);
         $this->assertSame('online', $this->course->students()->whereKey($s->id)->first()->pivot->attendance);
         $this->assertDatabaseMissing('app_notifications', ['user_id' => $s->id, 'subject_type' => 'course_attendance']);   // filled in quietly
+        // The correction's own log entry shows the class mode, before and after (owner 2026-12-27).
+        $log = \App\Models\AuditLog::query()->where('action', 'enrollment.corrected')->latest('id')->first();
+        $this->assertSame([null, 'online'], [$log->before['class_mode'], $log->after['class_mode']]);
 
         // Blank leaves it; a change of a set mode tells the student.
         $this->actingAs($super)->put(route('admin.enrollment-requests.correct', $row), $keep + ['attendance' => ''])->assertSessionHas('success');
         $this->assertSame('online', $row->fresh()->attendance_granted);
+        $log = \App\Models\AuditLog::query()->where('action', 'enrollment.corrected')->latest('id')->first();
+        $this->assertSame(['online', 'online'], [$log->before['class_mode'], $log->after['class_mode']]);
         $this->actingAs($super)->put(route('admin.enrollment-requests.correct', $row), $keep + ['attendance' => 'offline'])->assertSessionHas('success');
+        $log = \App\Models\AuditLog::query()->where('action', 'enrollment.corrected')->latest('id')->first();
+        $this->assertSame(['online', 'offline'], [$log->before['class_mode'], $log->after['class_mode']]);
         $this->assertSame('offline', $this->course->students()->whereKey($s->id)->first()->pivot->attendance);
         $this->assertDatabaseHas('app_notifications', ['user_id' => $s->id, 'subject_type' => 'course_attendance']);
 

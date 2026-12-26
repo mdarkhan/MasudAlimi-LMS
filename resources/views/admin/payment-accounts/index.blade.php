@@ -29,8 +29,8 @@
                             <form method="POST" action="{{ route('admin.payment-accounts.destroy', $a) }}" class="mt-3"
                                   onsubmit="return confirm(@js(($used[$a->id] ?? 0) ? __('payments.confirm_deactivate') : __('payments.confirm_delete')))">
                                 @csrf @method('DELETE')
-                                <button type="submit" class="tap text-sm font-semibold text-danger hover:underline gap-1"><x-ui.icon name="trash" class="w-4 h-4" />
-                                    {{ ($used[$a->id] ?? 0) ? __('payments.deactivate') : __('payments.delete') }}</button>
+                                <x-ui.button type="submit" size="sm" variant="danger-outline"><x-ui.icon name="trash" class="w-4 h-4" />
+                                    {{ ($used[$a->id] ?? 0) ? __('payments.deactivate') : __('payments.delete') }}</x-ui.button>
                             </form>
                         </div>
                     </details>

@@ -92,7 +92,7 @@
                     </x-ui.field>
                     <div class="flex flex-wrap justify-end gap-2">
                         @if ($quranSecretSet || $quranClientId !== '')
-                            <x-ui.button type="submit" name="remove" value="1" variant="secondary" formnovalidate>{{ __('developer.quran_remove') }}</x-ui.button>
+                            <x-ui.button type="submit" name="remove" value="1" variant="danger-outline" formnovalidate><x-ui.icon name="trash" class="w-4 h-4" /> {{ __('developer.quran_remove') }}</x-ui.button>
                         @endif
                         <x-ui.button type="submit">{{ __('developer.quran_save') }}</x-ui.button>
                     </div>

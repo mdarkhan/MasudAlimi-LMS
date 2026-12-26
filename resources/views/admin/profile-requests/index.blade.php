@@ -34,13 +34,13 @@
                             <x-ui.button type="submit" class="w-full"><x-ui.icon name="check" class="w-4 h-4" /> {{ __('profile_requests.approve') }}</x-ui.button>
                         </form>
                         <div>
-                            <x-ui.button type="button" variant="secondary" class="w-full" x-show="!rejecting" @click="rejecting = true">{{ __('profile_requests.reject') }}</x-ui.button>
+                            <x-ui.button type="button" variant="danger-outline" class="w-full" x-show="!rejecting" @click="rejecting = true">{{ __('profile_requests.reject') }}</x-ui.button>
                             <form method="POST" action="{{ route('admin.profile-requests.reject', $r) }}" x-show="rejecting" x-cloak class="space-y-2">
                                 @csrf
                                 <x-ui.textarea name="note" rows="2" maxlength="500" placeholder="{{ __('profile_requests.reject_note') }}"></x-ui.textarea>
                                 <div class="flex gap-2">
                                     <x-ui.button type="button" variant="secondary" size="sm" @click="rejecting = false">{{ __('ui.cancel') }}</x-ui.button>
-                                    <button type="submit" class="flex-1 inline-flex items-center justify-center gap-2 text-sm font-semibold px-3 py-1.5 rounded-xl border border-rose-500/50 text-danger bg-card hover:bg-rose-600 hover:text-white hover:border-rose-600 transition-colors">{{ __('profile_requests.reject_confirm') }}</button>
+                                    <x-ui.button type="submit" size="sm" variant="danger" class="flex-1">{{ __('profile_requests.reject_confirm') }}</x-ui.button>
                                 </div>
                             </form>
                         </div>

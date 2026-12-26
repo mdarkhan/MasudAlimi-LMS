@@ -1,5 +1,5 @@
 {{-- The course part of a staff entry (owner 2026-12-25/26), shared by the new-student page and the existing-student "put on a course"
-     page: course, online/offline, and the fee paid / part scholarship / waived. Lives inside a studentEntry() Alpine scope. --}}
+     page: course, online/offline, and the fee paid (by the student or the সমাজ কল্যাণ ফান্ড, whole or part) / part scholarship / waived. Lives inside a studentEntry() Alpine scope. --}}
 <div class="grid gap-4 sm:grid-cols-2">
     <x-ui.field :label="__('nav.courses')" name="course_id" class="sm:col-span-2">
         <x-ui.select name="course_id" x-model="course" :required="! $allowNone">
@@ -29,10 +29,20 @@
         <x-ui.field :label="__('admission.fee')" name="fee_status" required>
             <x-ui.select name="fee_status" x-model="fee">
                 <option value="paid">{{ __('admission.fee_paid') }}</option>
+                <option value="fund_full">{{ __('admission.fee_fund_full') }}</option>
+                <option value="fund_part">{{ __('admission.fee_fund_part') }}</option>
                 <option value="scholarship">{{ __('admission.fee_scholarship') }}</option>
                 <option value="waived">{{ __('admission.fee_waived') }}</option>
             </x-ui.select>
         </x-ui.field>
+        <fieldset class="contents" x-show="fee === 'fund_part'" :disabled="fee !== 'fund_part'">
+            <div class="space-y-1.5">
+                <label for="fund_amount" class="block text-sm font-semibold text-ink">{{ __('admission.fund_amount') }} <span class="text-danger">*</span></label>
+                <x-ui.input name="fund_amount" inputmode="numeric" maxlength="7" autocomplete="off" :value="old('fund_amount')" />
+                <p class="text-xs text-muted">{{ __('admission.fund_amount_hint') }}</p>
+                @error('fund_amount')<p id="{{ field_error_id('fund_amount') }}" class="text-xs font-medium text-danger">{{ $message }}</p>@enderror
+            </div>
+        </fieldset>
         <fieldset class="contents" x-show="fee === 'scholarship'" :disabled="fee !== 'scholarship'">
             <div class="space-y-1.5">
                 <label for="scholarship_percent" class="block text-sm font-semibold text-ink">{{ __('admission.percent') }} <span class="text-danger">*</span></label>

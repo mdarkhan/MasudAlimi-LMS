@@ -58,7 +58,7 @@
                             @if ($course->is_free)
                                 <form method="POST" action="{{ route('student.courses.leave', $course) }}" class="text-center" data-confirm="{{ __('enrollment.leave_confirm', ['course' => $course->title]) }}">
                                     @csrf @method('DELETE')
-                                    <button type="submit" class="tap text-xs font-semibold text-muted hover:text-danger">{{ __('enrollment.leave') }}</button>
+                                    <x-ui.button type="submit" size="sm" variant="danger-outline" class="w-full">{{ __('enrollment.leave') }}</x-ui.button>
                                 </form>
                             @endif
                         @elseif ($course->is_free)

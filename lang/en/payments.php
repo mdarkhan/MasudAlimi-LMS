@@ -93,4 +93,11 @@ return [
     'kind_cash' => 'Cash / offline',
     'ref_col' => 'TrxID / receipt no.',
     'unit_taka' => 'Taka',
+
+    // Where the money came from (owner 2026-12-27)
+    'source' => 'Source of money',
+    'source_own' => 'Student\'s own',
+    'source_fund' => 'Welfare fund (Zakat)',
+    'fund_amount_fix' => 'From the welfare fund (Tk, blank if none)',
+    'fund_line' => 'Welfare fund · :amount',
 ];

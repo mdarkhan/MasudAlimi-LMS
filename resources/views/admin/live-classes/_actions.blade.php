@@ -17,7 +17,7 @@
         @case ('link')<a href="{{ $class->url }}" target="_blank" rel="noopener noreferrer" class="row-action is-main">{{ __('live.open_link') }}</a>@break
         @case ('recording')<a href="{{ route('admin.live-classes.studio', $class) }}" class="row-action is-main">{{ __('live.rec_heading') }}</a>@break
         @case ('edit')<a href="{{ route('admin.live-classes.edit', $class) }}" class="row-action is-main">{{ __('ui.edit') }}</a>@break
-        @default<form method="POST" action="{{ route('admin.live-classes.destroy', $class) }}" data-confirm="{{ __('live.delete_confirm') }}">@csrf @method('DELETE')<button class="row-action">{{ __('live.delete') }}</button></form>
+        @default<form method="POST" action="{{ route('admin.live-classes.destroy', $class) }}" data-confirm="{{ __('live.delete_confirm') }}">@csrf @method('DELETE')<button class="row-action is-danger">{{ __('live.delete') }}</button></form>
     @endswitch
     @if ($main !== 'delete')
         <div x-data="popMenu">
