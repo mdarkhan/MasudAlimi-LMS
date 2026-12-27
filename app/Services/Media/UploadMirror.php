@@ -48,16 +48,20 @@ class UploadMirror
     }
 
     /** Copy a file just written to this server's disk. A failure is reported; uploads:sync tries again. */
-    public function keep(string $path, string $localPath): void
+    public function keep(string $path, string $localPath): bool
     {
         if (! $this->active() || ! self::accepts($path) || ! is_file($localPath)) {
-            return;
+            return false;
         }
         try {
             $this->bucket()->putFile(self::PREFIX.$path, $localPath, File::mimeType($localPath) ?: 'application/octet-stream');
             Cache::forget($this->missKey($path));
+
+            return true;
         } catch (\Throwable $e) {
             report($e);
+
+            return false;
         }
     }
 
@@ -116,6 +120,10 @@ class UploadMirror
 
     /**
      * Copy every local upload the bucket does not have (or has in another size). Returns how many were sent.
+     *
+     * Listing the whole bucket is the slow part, so it is skipped while the local files are exactly as they were after
+     * the last run in which every copy went through (2026-12-27: the listing made cron minutes slow). The remembered
+     * state lasts a day, so the bucket is still compared in full once a day even when nothing changes here.
      */
     public function sync(string $root): int
     {
@@ -123,17 +131,45 @@ class UploadMirror
             return 0;
         }
 
-        $kept = array_column($this->bucket()->list(self::PREFIX), 'size', 'key');
-        $sent = 0;
+        $files = [];
         foreach (File::allFiles($root) as $file) {
             $path = str_replace('\\', '/', $file->getRelativePathname());
-            if (self::accepts($path) && ($kept[self::PREFIX.$path] ?? null) !== $file->getSize()) {
-                $this->keep($path, $file->getPathname());
+            if (self::accepts($path)) {
+                $files[$path] = $file;
+            }
+        }
+        $state = $this->localState($files);
+        $stateKey = 'uploads:sync:state:'.sha1((string) $this->settings->get('r2_bucket').'|'.$root);
+        if (Cache::get($stateKey) === $state) {
+            return 0;
+        }
+
+        $kept = array_column($this->bucket()->list(self::PREFIX), 'size', 'key');
+        $sent = 0;
+        $failed = false;
+        foreach ($files as $path => $file) {
+            if (($kept[self::PREFIX.$path] ?? null) !== $file->getSize()) {
+                $failed = ! $this->keep($path, $file->getPathname()) || $failed;
                 $sent++;
             }
         }
+        if (! $failed) {
+            Cache::put($stateKey, $state, now()->addDay());
+        }
 
         return $sent;
+    }
+
+    /** @param  array<string, \SplFileInfo>  $files */
+    private function localState(array $files): string
+    {
+        ksort($files);
+        $lines = [];
+        foreach ($files as $path => $file) {
+            $lines[] = $path.'|'.$file->getSize().'|'.$file->getMTime();
+        }
+
+        return sha1(implode("\n", $lines));
     }
 
     private function bucket(): AudioBucket

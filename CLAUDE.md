@@ -1021,7 +1021,7 @@ links still work; a lesson's source is `media_provider` = `r2` | `google_drive` 
 FlyNode empties the container's disk on EVERY deploy, `storage/app/public` included (course covers and the payment QR images were lost
 that way). The `public` disk is therefore `MirroredDisk`: each upload is also kept in the R2 bucket under `uploads/` by `UploadMirror`, with the
 keys of the audio storage page. `/storage/...` addresses are unchanged; a file missing on the server reaches `UploadController`,
-which brings it back once. `uploads:sync` (every 10 min) copies whatever has no copy yet.
+which brings it back once. `uploads:sync` (hourly; it skips the bucket listing while no local file changed, and compares in full at least once a day) copies whatever has no copy yet.
 
 - **Write, read and delete uploads only through `Storage::disk(config('filesystems.uploads_disk'))`**, in a folder, as webp/png/jpg/gif.
   Another type is not mirrored (`UploadMirror::accepts`) and would be lost at the next deploy.

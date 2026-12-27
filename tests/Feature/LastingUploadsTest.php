@@ -111,6 +111,50 @@ class LastingUploadsTest extends TestCase
         $this->assertSame('ink', $this->bucket->files['uploads/zakat/sign.png']);
     }
 
+    public function test_sync_does_not_list_the_bucket_again_while_nothing_changed_here(): void
+    {
+        $bucket = new class extends FakeAudioBucket
+        {
+            public int $lists = 0;
+
+            public function list(string $prefix): array
+            {
+                $this->lists++;
+
+                return parent::list($prefix);
+            }
+        };
+        $this->app->instance(AudioBucket::class, $bucket);
+        Storage::disk('public')->put('courses/a.webp', 'picture');
+
+        $this->artisan('uploads:sync')->assertSuccessful();
+        $this->artisan('uploads:sync')->assertSuccessful();
+        $this->assertSame(1, $bucket->lists);
+
+        Storage::disk('public')->put('courses/b.webp', 'another');
+        $this->artisan('uploads:sync')->assertSuccessful();
+        $this->assertSame(2, $bucket->lists);
+    }
+
+    public function test_a_copy_that_fails_during_sync_is_tried_again_next_time(): void
+    {
+        Storage::disk('public')->put('courses/a.webp', 'picture');
+        unset($this->bucket->files['uploads/courses/a.webp'], $this->bucket->objects['uploads/courses/a.webp']);
+
+        $this->app->instance(AudioBucket::class, new class extends FakeAudioBucket
+        {
+            public function putFile(string $key, string $localPath, string $contentType): void
+            {
+                throw new \RuntimeException('down');
+            }
+        });
+        $this->artisan('uploads:sync')->assertSuccessful();
+
+        $this->app->instance(AudioBucket::class, $this->bucket);
+        $this->artisan('uploads:sync')->assertSuccessful();
+        $this->assertSame('picture', $this->bucket->files['uploads/courses/a.webp']);
+    }
+
     public function test_a_laptop_copy_never_touches_the_bucket(): void
     {
         $this->bucket->objects['uploads/courses/live.webp'] = 4;
