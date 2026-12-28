@@ -1,5 +1,11 @@
 {{-- A lesson's video / audio (shared by the student lesson page and the public free-class page).
      Needs $lesson (with course + audioFile) and $audioUrl (R2 or direct link, or null). --}}
+{{-- Warm up the connection to Google Drive for this lesson's own player; other pages do not need it. --}}
+@if ($lesson->media_provider === 'google_drive')
+    @push('head')
+        <link rel="preconnect" href="https://drive.google.com">
+    @endpush
+@endif
 {{-- Held live (owner 2026-12-24): countdown, then the live class itself. A free class's visitor without access to the course sees
      it only when it is open to everyone. --}}
 @if ($live = $lesson->activeLive())

@@ -12,14 +12,14 @@
                 {{-- Icon and fee on one row; no title or scholarship line (owner 2026-12-22); a countdown to the deadline (owner 2026-12-24) --}}
                 <div class="flex items-center gap-3">
                     <span class="w-11 h-11 shrink-0 rounded-2xl bg-white/15 ring-1 ring-white/25 grid place-items-center"><x-ui.icon name="user-plus" class="w-6 h-6" /></span>
-                    <h3 class="font-black leading-tight">
+                    <h2 class="font-black leading-tight">
                         @if (! $open)<span class="block text-lg">{{ __('registration.closed_title') }}</span>@endif
                         @if ($course->hasFee())
                             <span @class(['block tabular-nums', 'text-3xl' => $open, 'text-xl' => ! $open])>{{ __('registration.fee_amount', ['amount' => bn(number_format($course->fee))]) }}</span>
                         @elseif ($open)
                             <span class="block text-lg">{{ __('registration.open_badge') }}</span>
                         @endif
-                    </h3>
+                    </h2>
                 </div>
                 @if ($open)
                     @foreach ($course->seatRows() as $row)
@@ -43,7 +43,7 @@
             @elseif ($course->is_free && ! ($joined ?? false))
                 {{-- A free course: one click for a student, an account first for a guest (owner 2026-12-22) --}}
                 <span class="w-11 h-11 rounded-2xl bg-white/15 ring-1 ring-white/25 grid place-items-center mb-4"><x-ui.icon name="user-plus" class="w-6 h-6" /></span>
-                <h3 class="text-lg font-black">{{ __('public.course_free_title') }}</h3>
+                <h2 class="text-lg font-black">{{ __('public.course_free_title') }}</h2>
                 <p class="mt-1 text-sm text-white/80 leading-relaxed">{{ $access === 'guest' ? __('public.course_free_text_guest') : __('public.course_free_text') }}</p>
                 @if ($access === 'guest')
                     <a href="{{ route('courses.join', $course) }}" rel="nofollow"
@@ -62,7 +62,7 @@
                 @endif
             @elseif ($access === 'student')
                 <span class="w-11 h-11 rounded-2xl bg-white/15 ring-1 ring-white/25 grid place-items-center mb-4"><x-ui.icon name="check" class="w-6 h-6" /></span>
-                <h3 class="text-lg font-black">{{ __('public.course_open_title') }}</h3>
+                <h2 class="text-lg font-black">{{ __('public.course_open_title') }}</h2>
                 @if ($course->group_link)
                     <a href="{{ $course->group_link }}" target="_blank" rel="noopener"
                        class="press mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-white/15 ring-1 ring-white/30 px-4 py-2.5 font-bold text-white hover:bg-white/25">
@@ -75,7 +75,7 @@
                 </a>
             @else
                 <span class="w-11 h-11 rounded-2xl bg-white/15 ring-1 ring-white/25 grid place-items-center mb-4"><x-ui.icon :name="$access === 'apply' ? 'courses' : 'user-plus'" class="w-6 h-6" /></span>
-                <h3 class="text-lg font-black">{{ $access === 'apply' ? __('public.course_apply_title') : __('public.course_join_title') }}</h3>
+                <h2 class="text-lg font-black">{{ $access === 'apply' ? __('public.course_apply_title') : __('public.course_join_title') }}</h2>
                 <p class="mt-1 text-sm text-white/80 leading-relaxed">{{ $access === 'apply' ? __('public.course_apply_text') : __('public.course_join_text') }}</p>
                 <ul class="mt-4 space-y-2 text-sm">
                     @foreach (['audio', 'exams', 'progress'] as $benefit)

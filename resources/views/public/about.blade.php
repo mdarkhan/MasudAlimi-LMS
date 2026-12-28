@@ -2,6 +2,7 @@
      homepage only shows folded. Exists only while a bio is written (AboutController). --}}
 <x-layout.public :title="__('public.about_title')" :description="$description" :canonical="route('about')" :ogImage="$photo">
     @push('head')
+        {!! \App\Support\StructuredData::profile() !!}
         {!! \App\Support\StructuredData::breadcrumbs(['উস্তায পরিচিতি' => route('about')]) !!}
     @endpush
     <div class="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">

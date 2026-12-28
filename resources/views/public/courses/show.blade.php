@@ -17,7 +17,7 @@
     {!! \App\Support\StructuredData::course($course, $seoDescription) !!}
     {!! \App\Support\StructuredData::breadcrumbs([$course->title => route('courses.show', $course)]) !!}
 @endpush
-<x-layout.public :title="$course->title" :description="$seoDescription" :canonical="route('courses.show', $course)"
+<x-layout.public :title="$course->seoTitle()" :description="$seoDescription" :canonical="route('courses.show', $course)"
                  :ogImage="$course->coverUrl()">
     {{-- Hero --}}
     <section class="relative isolate overflow-hidden">

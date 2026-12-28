@@ -1,6 +1,9 @@
 @php $cfg = ['names' => $names, 'meanings' => $meanings, 'usageUrl' => route('quran.usage'), 'url' => route('quran.show', '__N__')]; $en = app()->getLocale() === 'en'; @endphp
 @include('quran._font')
 
+@push('head')
+    {!! \App\Support\StructuredData::breadcrumbs(['আল-কুরআন' => route('quran.index')]) !!}
+@endpush
 <x-layout.public :title="__('quran.seo_index_title')" :description="__('quran.intro')" :canonical="route('quran.index')">
     @include('quran._symbols')
     @include('quran._marks')

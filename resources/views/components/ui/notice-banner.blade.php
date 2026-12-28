@@ -40,7 +40,7 @@
                     </span>
                     <div class="relative min-w-0">
                         <p class="text-xs font-bold opacity-80">{{ __('notices.tone_'.$tone) }}</p>
-                        <h3 class="text-base sm:text-lg font-black leading-snug">{{ $notice->title ?: __('notices.tone_'.$tone) }}</h3>
+                        <h2 class="text-base sm:text-lg font-black leading-snug">{{ $notice->title ?: __('notices.tone_'.$tone) }}</h2>
                     </div>
                 </header>
 

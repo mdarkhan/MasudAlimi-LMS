@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Book;
 use App\Models\Course;
+use App\Models\Lesson;
 use App\Services\Settings\SettingService;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\HtmlString;
@@ -82,7 +83,7 @@ final class StructuredData
     public static function book(Book $book): HtmlString
     {
         // "A | B" = the people on the cover. Which of them translated is not recorded, so all are simply listed.
-        $people = array_values(array_filter(array_map('trim', explode('|', (string) $book->author))));
+        $people = $book->people();
 
         return self::script(array_filter([
             '@type' => 'Book',
@@ -96,7 +97,7 @@ final class StructuredData
             'publisher' => filled($book->publisher) ? ['@type' => 'Organization', 'name' => $book->publisher] : null,
             'numberOfPages' => $book->page_count,
             'image' => $book->coverUrl() ? self::absolute($book->coverUrl()) : null,
-            'description' => self::plain((string) $book->details, 300),
+            'description' => self::plain((string) $book->details, 300) ?: $book->seoDescription(),
         ]));
     }
 
@@ -114,10 +115,61 @@ final class StructuredData
             // Only a price staff actually set: a course with neither "free" nor a fee claims nothing.
             'offers' => match (true) {
                 $course->is_free || $course->fee === 0 => ['@type' => 'Offer', 'category' => 'Free', 'price' => 0, 'priceCurrency' => 'BDT'],
-                $course->hasFee() => ['@type' => 'Offer', 'category' => 'Paid', 'price' => (int) $course->fee, 'priceCurrency' => 'BDT'],
+                $course->hasFee() => array_filter(['@type' => 'Offer', 'category' => 'Paid', 'price' => (int) $course->fee, 'priceCurrency' => 'BDT',
+                    'url' => route('courses.show', $course),
+                    'availability' => $course->registrationOpenAt() ? 'https://schema.org/InStock' : null,
+                    'validThrough' => $course->registrationOpenAt() ? $course->registration_closes_at?->toAtomString() : null]),
                 default => null,
             },
+            // The dates staff entered; "both" only where the course asks online or offline.
+            'hasCourseInstance' => $course->requiresEnrollment() && $course->class_starts_on ? array_filter([
+                '@type' => 'CourseInstance',
+                'startDate' => $course->class_starts_on->toDateString(),
+                'endDate' => $course->class_ends_on?->toDateString(),
+                'courseMode' => $course->attendance_choice ? ['Onsite', 'Online'] : null,
+                'description' => $course->class_schedule,
+            ]) : null,
         ]));
+    }
+
+    /** A free class, open to anyone. */
+    public static function lesson(Course $course, Lesson $lesson, string $description): HtmlString
+    {
+        return self::script(array_filter([
+            '@type' => 'LearningResource',
+            '@id' => route('courses.lesson', [$course, $lesson]).'#class',
+            'name' => $lesson->title,
+            'description' => $description,
+            'url' => route('courses.lesson', [$course, $lesson]),
+            'inLanguage' => 'bn',
+            'learningResourceType' => 'Lecture',
+            'isAccessibleForFree' => true,
+            'timeRequired' => $lesson->duration_minutes ? 'PT'.$lesson->duration_minutes.'M' : null,
+            'isPartOf' => ['@type' => 'Course', '@id' => route('courses.show', $course).'#course', 'name' => $course->title, 'url' => route('courses.show', $course)],
+            'provider' => ['@id' => self::id('org')],
+        ]));
+    }
+
+    /** The about page: a page about one person, the ustaz of the site graph. */
+    public static function profile(): HtmlString
+    {
+        return self::script(['@type' => 'ProfilePage', 'url' => route('about'), 'inLanguage' => 'bn', 'mainEntity' => ['@id' => self::id('ustaz'), '@type' => 'Person', 'name' => self::SITE]]);
+    }
+
+    /** The questions and answers shown on the page itself. @param iterable<\App\Models\Faq> $faqs */
+    public static function faq(iterable $faqs): HtmlString
+    {
+        return self::script(['@type' => 'FAQPage', 'inLanguage' => 'bn', 'mainEntity' => collect($faqs)->map(fn ($faq) => [
+            '@type' => 'Question', 'name' => $faq->question, 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $faq->answer],
+        ])->values()->all()]);
+    }
+
+    /** A free tool that runs on the page (the Zakat calculator). */
+    public static function tool(string $name, string $description, string $url): HtmlString
+    {
+        return self::script(['@type' => 'WebApplication', 'name' => $name, 'description' => $description, 'url' => $url, 'inLanguage' => 'bn',
+            'applicationCategory' => 'FinanceApplication', 'operatingSystem' => 'Any', 'isAccessibleForFree' => true,
+            'offers' => ['@type' => 'Offer', 'price' => 0, 'priceCurrency' => 'BDT'], 'provider' => ['@id' => self::id('org')]]);
     }
 
     /** One line of plain text from HTML or text, cut at a word. */

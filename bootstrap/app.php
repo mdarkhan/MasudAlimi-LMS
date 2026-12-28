@@ -23,6 +23,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // scheme/host headers so generated URLs, redirects and secure cookies use https.
         $middleware->trustProxies(at: '*');
 
+        // One address per page: /index.php/... is sent to the same page without it.
+        $middleware->append(\App\Http\Middleware\RedirectIndexPhp::class);
+
         // The super admin's chosen design (view overrides) for every request, error pages included.
         $middleware->append(\App\Http\Middleware\ApplyAppearance::class);
 

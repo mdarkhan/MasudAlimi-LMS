@@ -58,6 +58,9 @@ class StructuredDataTest extends TestCase
 
         $trail = $this->ofType($this->jsonLd(route('hadith.chapter', ['bukhari', 1])), 'BreadcrumbList');
         $this->assertSame([1, 2, 3, 4], array_column($trail['itemListElement'], 'position'));
+        foreach (['quran.index', 'hadith.index', 'zakat.index', 'blog.index'] as $name) {
+            $this->assertCount(2, $this->ofType($this->jsonLd(route($name)), 'BreadcrumbList')['itemListElement'], $name);
+        }
     }
 
     public function test_books_and_courses_describe_themselves(): void
@@ -135,5 +138,76 @@ class StructuredDataTest extends TestCase
         $this->assertStringNotContainsString(route('games.show', 'daily_five'), $xml);
 
         $this->get(route('llms'))->assertSee('## Courses')->assertSee(route('courses.show', $course))->assertSee(route('games.index'));
+    }
+
+    public function test_index_php_is_sent_to_the_one_real_address(): void
+    {
+        foreach (['/index.php' => '/', '/index.php/quran' => '/quran', '/index.php?page=2' => '/?page=2', '/index.php//evil.test/x' => '/evil.test/x'] as $from => $to) {
+            $this->get($from)->assertStatus(301)->assertHeader('Location', url('/').'/'.ltrim($to, '/'));
+        }
+        $this->get('/index.phpx')->assertNotFound();
+    }
+
+    public function test_book_titles_stay_short_and_name_the_ustaz_once(): void
+    {
+        $title = fn (array $with) => (new Book($with))->seoTitle();
+        $this->assertSame('ছোট বই — লেখক এক, মাসউদ আলিমী', $title(['title' => 'ছোট বই', 'author' => 'লেখক এক | মাসউদ আলিমী']));
+        $this->assertSame('ছোট বই — মাসউদ আলিমী', $title(['title' => 'ছোট বই', 'author' => str_repeat('দীর্ঘ নাম ', 6).'| মাসউদ আলিমী']));
+        $this->assertSame(str_repeat('ক', 60), $title(['title' => str_repeat('ক', 60), 'author' => 'লেখক এক']));
+
+        $book = Book::factory()->create(['is_published' => true, 'title' => 'ছোট বই', 'author' => 'মাসউদ আলিমী', 'publisher' => 'সীরাত পাবলিকেশন', 'page_count' => 144, 'details' => null]);
+        $this->get(route('books.show', $book))->assertSee('<title>ছোট বই — মাসউদ আলিমী</title>', false)
+            ->assertSee('প্রকাশনী: সীরাত পাবলিকেশন। পৃষ্ঠা সংখ্যা: ১৪৪।">', false);
+    }
+
+    public function test_a_course_with_registration_gives_its_dates_and_fee(): void
+    {
+        $this->travelTo('2026-12-27 10:00');
+        $course = $this->course(['registration' => Course::REGISTRATION_OPEN, 'fee' => 700, 'class_starts_on' => '2027-01-02', 'class_ends_on' => '2027-01-30',
+            'class_schedule' => 'প্রতি শনিবার', 'attendance_choice' => true, 'registration_closes_at' => '2026-12-28 23:59']);
+        foreach (['ক্লাস শুরু', 'প্রতি শনিবার।', 'ফি ৭০০ টাকা।'] as $fact) {
+            $this->assertStringContainsString($fact, $course->seoDescription());
+        }
+
+        $data = $this->ofType($this->jsonLd(route('courses.show', $course)), 'Course');
+        $this->assertSame(['2027-01-02', '2027-01-30', ['Onsite', 'Online']], [$data['hasCourseInstance']['startDate'], $data['hasCourseInstance']['endDate'], $data['hasCourseInstance']['courseMode']]);
+        $this->assertSame('https://schema.org/InStock', $data['offers']['availability']);
+
+        $this->travelTo('2026-12-29 10:00');
+        $this->assertArrayNotHasKey('availability', $this->ofType($this->jsonLd(route('courses.show', $course)), 'Course')['offers']);
+    }
+
+    public function test_free_classes_the_zakat_calculator_the_about_page_and_the_faq_describe_themselves(): void
+    {
+        $course = $this->course();
+        $lesson = Lesson::query()->create(['course_id' => $course->id, 'slug' => 'seo-lesson', 'title' => 'প্রথম পাঠ', 'sort_order' => 1, 'is_published' => true, 'duration_minutes' => 90, 'media_provider' => 'google_drive', 'media_file_id' => 'abc123']);
+        $data = $this->ofType($this->jsonLd(route('courses.lesson', [$course, $lesson])), 'LearningResource');
+        $this->assertSame(['PT90M', 'সীরাত'], [$data['timeRequired'], $data['isPartOf']['name']]);
+
+        // Only a page with a Google Drive player connects to Google Drive.
+        $this->get(route('courses.lesson', [$course, $lesson]))->assertSee('rel="preconnect" href="https://drive.google.com"', false);
+        $this->get(route('home'))->assertDontSee('drive.google.com', false);
+
+        $this->assertSame(0, $this->ofType($this->jsonLd(route('zakat.index')), 'WebApplication')['offers']['price']);
+
+        app(SettingService::class)->set(['about_bio' => '<p>পরিচিতি</p>']);
+        $this->assertStringEndsWith('#ustaz', $this->ofType($this->jsonLd(route('about')), 'ProfilePage')['mainEntity']['@id']);
+
+        $this->assertNull(collect($this->jsonLd(route('home')))->firstWhere('@type', 'FAQPage'));
+        \App\Models\Faq::query()->create(['question' => 'কোর্স কি ফ্রি?', 'answer' => 'কিছু কোর্স ফ্রি।', 'audience' => 'public', 'is_published' => true]);
+        \App\Models\Faq::query()->create(['question' => 'খসড়া প্রশ্ন', 'answer' => 'গোপন', 'audience' => 'public', 'is_published' => false]);
+        \App\Models\Faq::query()->create(['question' => 'শিক্ষার্থীর প্রশ্ন', 'answer' => 'ভেতরের', 'audience' => 'students', 'is_published' => true]);
+        $faq = $this->ofType($this->jsonLd(route('home')), 'FAQPage')['mainEntity'];
+        $this->assertSame(['কোর্স কি ফ্রি?'], array_column($faq, 'name'));
+        $this->get(route('llms'))->assertSee('কোর্স কি ফ্রি? — কিছু কোর্স ফ্রি।')->assertDontSee('খসড়া প্রশ্ন')->assertDontSee('শিক্ষার্থীর প্রশ্ন');
+    }
+
+    public function test_robots_txt_lets_gemini_in_but_not_into_the_private_areas_and_names_no_other_training_bot(): void
+    {
+        $txt = $this->get('/robots.txt')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#User-agent: Google-Extended\nAllow: /\nDisallow: /admin\n#', $txt);
+        foreach (['GPTBot', 'ClaudeBot', 'CCBot', 'Applebot-Extended'] as $bot) {
+            $this->assertStringNotContainsString($bot, $txt);
+        }
     }
 }

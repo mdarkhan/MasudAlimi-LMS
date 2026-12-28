@@ -40,6 +40,7 @@ return [
     'daily_five_desc' => 'Five questions a day from past exams.',
     'ayah' => 'Name the Surah',
     'ayah_desc' => 'Hear the recitation or read the verse — which surah is it from?',
+    'ayah_seo' => 'Hear or read a verse of the Quran and name its surah. New verses every day, free, no sign-in needed.',
     'which_surah' => 'Which surah is this verse from?',
     'listen' => 'Listen',
     'pause' => 'Pause',

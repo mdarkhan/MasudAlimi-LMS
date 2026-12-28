@@ -306,12 +306,22 @@ class Course extends Model
             __('public.course_seo', ['title' => $this->title]),
             $written,
             $lessons > 0 ? __('public.course_seo_classes', ['n' => bn($lessons)]) : null,
+            // A course that takes registrations: when it starts, on which days and the fee, as staff entered them.
+            $this->requiresEnrollment() && $this->class_starts_on ? __('public.course_seo_starts', ['date' => date_label($this->class_starts_on)]) : null,
+            $this->requiresEnrollment() && filled($this->class_schedule) ? __('public.course_seo_schedule', ['days' => $this->class_schedule]) : null,
+            $this->requiresEnrollment() && $this->hasFee() ? __('public.course_seo_fee', ['amount' => __('registration.fee_amount', ['amount' => bn(number_format($this->fee))])]) : null,
             match (true) {
                 (bool) $this->is_free => __('public.course_seo_free'),
                 $free > 0 => __('public.course_seo_open', ['n' => bn($free)]),
                 default => null,
             },
         ])));
+    }
+
+    /** Page title for search results: "সীরাত" alone says little, so a title without the word gets it. */
+    public function seoTitle(): string
+    {
+        return preg_match('/কোর্স|course/iu', $this->title) ? $this->title : __('public.course_seo_title', ['title' => $this->title]);
     }
 
     /**

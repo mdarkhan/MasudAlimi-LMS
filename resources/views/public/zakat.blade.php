@@ -65,6 +65,10 @@
     $inputClass = 'w-full rounded-lg border border-line bg-surface-raised px-3 py-2 text-base sm:text-sm tabular-nums';
 @endphp
 
+@push('head')
+    {!! \App\Support\StructuredData::tool(__('zakat.heading', [], 'bn'), __('zakat.intro', [], 'bn'), route('zakat.index')) !!}
+    {!! \App\Support\StructuredData::breadcrumbs(['যাকাত ক্যালকুলেটর' => route('zakat.index')]) !!}
+@endpush
 <x-layout.public :title="__('zakat.heading')" :description="__('zakat.intro')" :canonical="route('zakat.index')">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12" x-data="zakatCalc(@js($boot))" x-on:beforeprint.window="stampPrint()">
         @include('public._zakat_print')

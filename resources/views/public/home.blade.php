@@ -1,3 +1,6 @@
+@push('head')
+    @if ($faqs->isNotEmpty()){!! \App\Support\StructuredData::faq($faqs) !!}@endif
+@endpush
 <x-layout.public :description="$hero['subtitle']" :canonical="route('home')">
     @php
         // Signed in → the homepage's login buttons become "Dashboard", same target as the header's button.
