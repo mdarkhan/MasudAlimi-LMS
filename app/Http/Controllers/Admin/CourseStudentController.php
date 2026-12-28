@@ -18,21 +18,31 @@ class CourseStudentController extends Controller
 {
     public function __construct(private readonly CourseEnrollmentService $enrollment) {}
 
-    /** ?attendance=online|offline|unset narrows the list to how the students attend (owner 2026-12-22). */
+    /**
+     * ?attendance=online|offline|unset and ?gender=male|female|unset narrow the list (owner 2026-12-22, 2026-12-28).
+     * The two work together: each one's counts are of the students the other one leaves ("offline" → how many are women).
+     */
     public function index(Request $request, Course $course): View
     {
         $enrolled = $course->students()->orderByRoll()->get(['users.id', 'name', 'name_en', 'roll', 'status', 'gender', 'phone']);
         $mode = in_array($request->query('attendance'), [...Course::ATTENDANCES, 'unset'], true) ? $request->query('attendance') : null;
-        $counts = $enrolled->countBy(fn (User $s) => $s->pivot->attendance ?? 'unset');
+        $gender = in_array($request->query('gender'), [...User::GENDERS, 'unset'], true) ? $request->query('gender') : null;
+        $modeOf = fn (User $s) => $s->pivot->attendance ?? 'unset';
+        $genderOf = fn (User $s) => $s->gender ?? 'unset';
+        $ofMode = $mode ? $enrolled->filter(fn (User $s) => $modeOf($s) === $mode) : $enrolled;
+        $ofGender = $gender ? $enrolled->filter(fn (User $s) => $genderOf($s) === $gender) : $enrolled;
 
         return view('admin.courses.students', [
             'course' => $course,
             'enrolled' => $enrolled,
-            'shown' => $mode ? $enrolled->filter(fn (User $s) => ($s->pivot->attendance ?? 'unset') === $mode)->values() : $enrolled,
+            'shown' => ($gender ? $ofMode->filter(fn (User $s) => $genderOf($s) === $gender) : $ofMode)->values(),
             'mode' => $mode,
-            'counts' => $counts,
+            'gender' => $gender,
+            'counts' => $ofGender->countBy($modeOf)->put('all', $ofGender->count()),
+            'genderCounts' => $ofMode->countBy($genderOf)->put('all', $ofMode->count()),
+            'genderMissing' => $enrolled->contains(fn (User $s) => $s->gender === null),
             // Online / offline is shown for a course that asks it, or where someone already has it set.
-            'showAttendance' => $course->attendance_choice || $counts->except('unset')->isNotEmpty(),
+            'showAttendance' => $course->attendance_choice || $enrolled->contains(fn (User $s) => $s->pivot->attendance !== null),
             // Students whose approved registration is cancelled with the removal: the confirm says so.
             'registered' => CourseEnrollmentRequest::query()->where('course_id', $course->getKey())
                 ->where('status', CourseEnrollmentRequest::APPROVED)->pluck('user_id')->flip(),

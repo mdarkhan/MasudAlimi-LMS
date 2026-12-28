@@ -30,6 +30,7 @@ final class Features
         'live_classes' => 'video',
         'live_comments' => 'message',
         'paper_admission' => 'document',
+        'student_view' => 'eye',
         'monthly_report' => 'document',
         'two_factor' => 'shield',
         'backups' => 'archive',

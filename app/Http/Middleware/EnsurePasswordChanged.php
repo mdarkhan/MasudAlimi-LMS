@@ -19,6 +19,7 @@ class EnsurePasswordChanged
 
         if ($user !== null
             && $user->force_password_change
+            && ! \App\Services\Students\StudentActing::active()   // the student still has to; staff looking in must not
             && ! $request->routeIs('password.change', 'password.change.update', 'logout')
         ) {
             // Remember where they were going (e.g. a shared feedback link) so the change can return there.

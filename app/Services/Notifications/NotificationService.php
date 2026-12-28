@@ -66,22 +66,36 @@ class NotificationService
         return $notification;
     }
 
+    /**
+     * What the person sees. A reminder about an anonymous form goes only to those who have not answered, so staff inside a
+     * student's panel do not see it.
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<AppNotification>
+     */
+    private function feed(User $user): \Illuminate\Database\Eloquent\Builder
+    {
+        return AppNotification::query()->where('user_id', $user->getKey())
+            ->when(\App\Services\Students\StudentActing::active(), fn ($q) => $q->whereNot(fn ($w) => $w
+                ->where('subject_type', \App\Services\Feedback\FeedbackFormService::NOTIFICATION_SUBJECT)
+                ->whereIn('subject_id', \App\Models\FeedbackForm::query()->where('is_anonymous', true)->select('id'))));
+    }
+
     public function unreadCountFor(User $user): int
     {
-        return AppNotification::query()->where('user_id', $user->getKey())->unread()->count();
+        return $this->feed($user)->unread()->count();
     }
 
     /** @return Collection<int, AppNotification> */
     public function recentFor(User $user): Collection
     {
-        return AppNotification::query()->where('user_id', $user->getKey())
+        return $this->feed($user)
             ->latest('updated_at')->limit(self::PREVIEW_LIMIT)->get();
     }
 
     /** @return LengthAwarePaginator<int, AppNotification> */
     public function paginatedFor(User $user): LengthAwarePaginator
     {
-        return AppNotification::query()->where('user_id', $user->getKey())
+        return $this->feed($user)
             ->latest('updated_at')->paginate(self::PER_PAGE);
     }
 

@@ -35,7 +35,7 @@ return [
         'feedback' => 'Feedback',
     ],
     'permissions' => [
-        'students' => ['view' => 'View students', 'create' => 'Add students', 'update' => 'Edit students', 'suspend' => 'Suspend or reactivate students', 'reset_password' => 'Reset passwords'],
+        'students' => ['view' => 'View students', 'create' => 'Add students', 'update' => 'Edit students', 'suspend' => 'Suspend or reactivate students', 'reset_password' => 'Reset passwords', 'view_as' => 'View a student’s panel (view only)', 'login_as' => 'Log in as a student (can edit)'],
         'points' => ['view' => 'View points', 'grant' => 'Give points', 'deduct' => 'Deduct points'],
         'courses' => ['manage' => 'Manage courses and enrolment'],
         'lessons' => ['manage' => 'Manage classes'],

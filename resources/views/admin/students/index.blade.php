@@ -5,6 +5,9 @@
     $canBulkStatus = auth()->user()->hasPermission('students.suspend');
     $canUpdate = auth()->user()->hasPermission('students.update');
     $canSelect = $canBulkStatus || $canUpdate;
+    $me = auth()->user();
+    $modes = \App\Support\Features::on('student_view')
+        ? array_filter(['view' => 'eye', 'edit' => 'login'], fn ($mode) => $me->hasPermission(\App\Services\Students\StudentActing::PERMISSIONS[$mode]), ARRAY_FILTER_USE_KEY) : [];
     // Optional columns: key => [label, shown by default]
     $optional = [
         'guardian' => [__('students.guardian_col'), true],
@@ -78,6 +81,7 @@
     @endif
 
     {{-- One-click gender (a separate form: the rows live inside the bulk form) --}}
+    @if ($modes)<form id="student-as" method="POST" class="hidden">@csrf</form>@endif
     <form id="gender-one" method="POST" class="hidden">@csrf @method('PUT')</form>
 
     @if ($students->isEmpty())
@@ -205,7 +209,28 @@
                         <td class="px-3 py-3 text-sm text-muted whitespace-nowrap" x-show="cols.joined" x-cloak>{{ date_label($student->created_at) }}</td>
                         <td class="px-3 py-3 text-sm text-muted whitespace-nowrap" x-show="cols.last_login" x-cloak>{{ $student->last_login_at ? dt_label($student->last_login_at) : '—' }}</td>
                         <td class="px-3 py-3 text-right">
-                            <a href="{{ route('admin.students.show', $student) }}" class="tap text-brand font-semibold hover:underline whitespace-nowrap">{{ __('students.details') }}</a>
+                            <div class="inline-flex items-center gap-1">
+                                <a href="{{ route('admin.students.show', $student) }}" class="tap text-brand font-semibold hover:underline whitespace-nowrap">{{ __('students.details') }}</a>
+                                @if ($modes && $student->isActive())
+                                    <div x-data="popMenu">
+                                        <button type="button" x-ref="trigger" @click="toggle()" :aria-expanded="open.toString()" aria-haspopup="menu"
+                                                class="press size-9 grid place-items-center rounded-full text-muted hover:text-ink hover:bg-ink/5" :class="open && 'bg-ink/5 text-ink'" aria-label="{{ __('students.panel_heading') }}: {{ $student->display_name }}" title="{{ __('students.panel_heading') }}">
+                                            <x-ui.icon name="more" class="w-5 h-5" />
+                                        </button>
+                                        <div x-ref="panel" x-show="open" x-cloak :style="style" @click.outside="close()" role="menu"
+                                             x-transition:enter="menu-enter" x-transition:enter-start="menu-from" x-transition:enter-end="menu-to"
+                                             x-transition:leave="menu-leave" x-transition:leave-start="menu-to" x-transition:leave-end="menu-from"
+                                             class="glass-panel menu-panel w-64 text-left">
+                                            {{-- The table sits in the bulk form, so these belong to #student-as outside it. --}}
+                                            @foreach ($modes as $mode => $icon)
+                                                <button type="submit" form="student-as" formaction="{{ route('admin.students.as', [$student, $mode]) }}" class="menu-item" role="menuitem"
+                                                        @if ($mode === 'edit') data-message="{{ __('students.confirm_login_as', ['name' => $student->display_name]) }}"
+                                                            @click.prevent="const f = $el.form, to = $el.formAction; $dispatch('app-confirm', { message: $el.dataset.message, action: () => { f.action = to; f.submit(); } })" @endif><x-ui.icon :name="$icon" />{{ __('students.as_'.$mode) }}</button>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                @endif
+                            </div>
                         </td>
                     </tr>
                 @endforeach

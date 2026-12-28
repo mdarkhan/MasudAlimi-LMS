@@ -23,7 +23,7 @@
     $track = $tracking->active();
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth" data-design="{{ $look->design() }}" data-palette="{{ $look->palette($area) }}" data-area="{{ $area }}" data-logo-icon="{{ logo_asset('icon-192.png') }}" data-logo-svg="{{ $look->logoIsSvg() ? 1 : 0 }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth" data-design="{{ $look->design() }}" data-palette="{{ $look->palette($area) }}" data-area="{{ $area }}" @if (\App\Services\Students\StudentActing::active()) data-acting @endif data-logo-icon="{{ logo_asset('icon-192.png') }}" data-logo-svg="{{ $look->logoIsSvg() ? 1 : 0 }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -37,7 +37,7 @@
     @endif
     <link rel="icon" href="{{ logo_asset('favicon-32.png') }}" type="image/png" sizes="32x32">
     <link rel="icon" href="{{ logo_asset('favicon-64.png') }}" type="image/png" sizes="64x64">
-    @php $pwaOn = \App\Support\Features::on('pwa'); $pushOn = \App\Support\Features::on('push'); @endphp
+    @php $pwaOn = \App\Support\Features::on('pwa'); $acting = \App\Services\Students\StudentActing::active(); $pushOn = \App\Support\Features::on('push') && ! $acting; @endphp
     @if ($pwaOn)
         {{-- Installable as a phone app (owner 2026-12-08): the logo as the home-screen icon. --}}
         <link rel="manifest" href="{{ route('manifest') }}">
@@ -127,6 +127,7 @@
 
     {{-- Keyboard users can jump past the header and sidebar straight to the page (first Tab stop). --}}
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-[200] focus:rounded-xl focus:bg-brand focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-brand-ink focus:shadow-lg">{{ __('ui.skip_to_content') }}</a>
+    <x-layout.acting-bar />
     {{ $slot }}
     @if ($track)
         {!! $tracking->code('footer') !!}

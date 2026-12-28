@@ -17,6 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             \App\Http\Middleware\SetLocale::class,
             \App\Http\Middleware\AddSecurityHeaders::class,
+            // A staff member inside a student's panel: view only, or as the student (StudentActing).
+            \App\Http\Middleware\ActingAsStudent::class,
             // A Link header for the page's CSS and JS (from @vite), so the browser — and Cloudflare's Early Hints,
             // which sends it before the page is ready — starts fetching them while the server is still working.
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,

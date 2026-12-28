@@ -13,7 +13,7 @@ class RoleSeeder extends Seeder
      * Adding a role later (ustaz, editor) is data only — no schema change.
      */
     private const PERMISSIONS = [
-        'students' => ['students.view', 'students.create', 'students.update', 'students.suspend', 'students.reset_password'],
+        'students' => ['students.view', 'students.create', 'students.update', 'students.suspend', 'students.reset_password', ...self::STUDENT_PANEL],
         'points' => ['points.view', 'points.grant', 'points.deduct'],
         'catalog' => ['courses.manage', 'lessons.manage', 'books.manage'],
         'quizzes' => ['quizzes.view', 'quizzes.create', 'quizzes.update', 'quizzes.publish', 'quizzes.import'],
@@ -32,9 +32,12 @@ class RoleSeeder extends Seeder
      */
     private const SITE = ['staff.manage', 'enrollments.correct', 'payments.setup', 'appearance.manage', 'features.manage', 'mail_templates.manage', 'audio_storage.manage'];
 
+    /** Into a student's panel (owner 2026-12-28): the ustaz's; an ordinary admin gets one only from the super admin's hand. */
+    private const STUDENT_PANEL = ['students.view_as', 'students.login_as'];
+
     private const ROLE_PERMISSIONS = [
         Role::USTAZ => '*',
-        Role::ADMIN => 'ordinary',   // everything but SITE
+        Role::ADMIN => 'ordinary',   // everything but SITE and STUDENT_PANEL
         Role::STUDENT => [],
     ];
 
@@ -71,7 +74,7 @@ class RoleSeeder extends Seeder
 
             if (is_string($grants)) {
                 $role->permissions()->syncWithoutDetaching(Permission::query()
-                    ->when($grants === 'ordinary', fn ($q) => $q->whereNotIn('name', self::SITE))
+                    ->when($grants === 'ordinary', fn ($q) => $q->whereNotIn('name', [...self::SITE, ...self::STUDENT_PANEL]))
                     ->when(! $role->wasRecentlyCreated, fn ($q) => $q->whereIn('id', $new))->pluck('id'));
             } elseif (is_array($grants) && $role->wasRecentlyCreated) {
                 $role->permissions()->sync($grants);

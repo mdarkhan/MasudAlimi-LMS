@@ -29,7 +29,7 @@
             <div class="menu-sep"></div>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
-                <button class="menu-item is-danger w-full"><x-ui.icon name="logout" />{{ __('nav.logout') }}</button>
+                <button class="menu-item is-danger w-full"><x-ui.icon name="logout" />{{ \App\Services\Students\StudentActing::active() ? __('students.acting_stop') : __('nav.logout') }}</button>
             </form>
         </div>
     </div>

@@ -185,6 +185,9 @@ Route::middleware('guest')->group(function () {
 Route::middleware(['auth', 'account.active'])->group(function () {
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
 
+    // Staff leaving a student's panel (Admin\StudentActingController, ActingAsStudent middleware).
+    Route::post('acting/stop', [Admin\StudentActingController::class, 'stop'])->name('acting.stop');
+
     // Forced/temporary password change — exempt from the password.changed guard.
     Route::get('password/change', [PasswordChangeController::class, 'show'])->name('password.change');
     Route::put('password/change', [PasswordChangeController::class, 'update'])->name('password.change.update');
@@ -359,6 +362,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         ->middleware(['feature:paper_admission', 'perm:students.view', 'perm:courses.manage']);
     Route::put('students/{student}/status', [Admin\StudentController::class, 'updateStatus'])->name('students.status')->middleware('perm:students.suspend');
     Route::put('students/{student}/gender', [Admin\StudentController::class, 'setGender'])->name('students.gender')->middleware('perm:students.update');
+    // Into the student's panel, view only or as the student; each mode has its own permission (StudentActing::PERMISSIONS).
+    Route::post('students/{student}/as/{mode}', [Admin\StudentActingController::class, 'start'])->whereIn('mode', array_keys(\App\Services\Students\StudentActing::PERMISSIONS))->middleware('feature:student_view')->name('students.as');
     Route::post('students/{student}/reset-password', [Admin\StudentController::class, 'resetPassword'])->name('students.reset-password')->middleware('perm:students.reset_password');
 
     // Points

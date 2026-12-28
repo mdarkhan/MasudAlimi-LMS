@@ -170,6 +170,10 @@ class LiveCommentTest extends TestCase
             $seen = $this->feed($class)['comments'][0];
             $this->assertSame([__('live.c_anonymous'), null, true, false], [$seen['name'], $seen['gender'], $seen['anonymous'], $seen['mine']]);
         }
+        // Not even staff who enter her panel (StudentActing).
+        $this->post(route('admin.students.as', [$amina, 'view']))->assertRedirect(route('student.dashboard'));
+        $this->assertFalse($this->feed($class)['comments'][0]['mine']);
+        $this->post(route('acting.stop'));
         $this->postJson(route('live.comments.store', $class), ['body' => 'উত্তর', 'anonymous' => true])->assertCreated()->assertJsonPath('comment.anonymous', false);
         $this->deleteJson(route('live.comments.destroy', $id))->assertOk();
         $log = AuditLog::query()->where('action', 'live_class.comment_removed')->sole();

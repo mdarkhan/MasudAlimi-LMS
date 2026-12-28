@@ -104,6 +104,11 @@ class LoginController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
+        // Staff inside a student's panel: "log out" there means going back to their own account.
+        if (\App\Services\Students\StudentActing::active()) {
+            return app(\App\Http\Controllers\Admin\StudentActingController::class)->stop($request);
+        }
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

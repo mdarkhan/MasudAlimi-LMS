@@ -38,6 +38,21 @@
                 @endif
             </x-ui.card>
 
+            @php $modes = array_filter(['view' => 'eye', 'edit' => 'login'], fn ($mode) => \App\Services\Students\StudentActing::mayUse($me, $student, $mode), ARRAY_FILTER_USE_KEY); @endphp
+            @if ($modes)
+                <x-ui.card>
+                    <h3 class="font-bold text-ink mb-3">{{ __('students.panel_heading') }}</h3>
+                    <div class="space-y-2">
+                        @foreach ($modes as $mode => $icon)
+                            <form method="POST" action="{{ route('admin.students.as', [$student, $mode]) }}" @if ($mode === 'edit') data-confirm="{{ __('students.confirm_login_as', ['name' => $student->display_name]) }}" @endif>
+                                @csrf
+                                <x-ui.button type="submit" variant="secondary" class="btn-outline w-full justify-center"><x-ui.icon :name="$icon" class="w-4 h-4" /> {{ __('students.as_'.$mode) }}</x-ui.button>
+                            </form>
+                        @endforeach
+                    </div>
+                </x-ui.card>
+            @endif
+
             {{-- Account actions --}}
             @if ($me->hasPermission('students.suspend') || $me->hasPermission('students.reset_password'))
                 <x-ui.card>

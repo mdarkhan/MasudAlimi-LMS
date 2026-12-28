@@ -130,6 +130,17 @@ class FeedbackForm extends Model
     }
 
     /**
+     * Staff inside a student's panel (StudentActing) never see an anonymous form there: whether the student has answered it
+     * would tell who wrote an answer.
+     *
+     * @param  Builder<FeedbackForm>  $query
+     */
+    public function scopeHiddenFromStaffVisit(Builder $query): void
+    {
+        $query->when(\App\Services\Students\StudentActing::active(), fn (Builder $q) => $q->where('is_anonymous', false));
+    }
+
+    /**
      * Forms addressed to this student (whatever their status — combine with visibleToStudents/openAt).
      * The single definition of "is this form for me", used by the list, the badge, the dashboard,
      * the form page and the submit guard.
@@ -138,6 +149,7 @@ class FeedbackForm extends Model
      */
     public function scopeAddressedTo(Builder $query, User $student): void
     {
+        $query->hiddenFromStaffVisit();
         $query->where(fn (Builder $q) => $q
             ->where('audience', self::AUDIENCE_ALL)
             ->orWhere(fn (Builder $c) => $c->where('audience', self::AUDIENCE_COURSE)

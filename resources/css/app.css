@@ -706,6 +706,8 @@ table.is-sorted [data-reorder] { visibility: hidden; }
     box-shadow: 0 1px 3px rgb(0 0 0 / 0.12), 0 0 0 0.5px rgb(0 0 0 / 0.04);
 }
 @media not print { .dark .segmented-item[aria-current='true'] { background-color: #334155; } }
+/* A segmented row that breaks into several lines on a phone: a pill that tall looks wrong, so softer corners there. */
+@media (max-width: 639px) { .segmented.flex-wrap { border-radius: 1rem; } }
 
 /* Every single-choice <select> in the app looks like the text fields beside it and shows the same iOS
    up/down chevron — whether it is the x-ui.select component or a hand-written one. Unlayered on purpose,
@@ -1684,6 +1686,10 @@ html:has(.quran-reader.has-player) body { padding-bottom: calc(6rem + env(safe-a
     background: color-mix(in oklab, var(--color-brand-ink) 22%, transparent);
 }
 .pay-choice.is-on .pay-check { display: grid; }
+
+/* Staff inside a student's panel (layout/acting-bar): what sticks to the top of the page sticks under that bar. */
+html[data-acting] .sticky.top-0:not(#acting-bar) { top: 3rem; }
+@media (min-width: 64rem) { html[data-acting] .app-sidebar { top: 3rem; height: calc(100dvh - 3rem); } }
 
 /* A secondary action that must read as a button at a glance in both themes (owner 2026-12-25): tinted, clear border, solid on hover. */
 .btn-outline {

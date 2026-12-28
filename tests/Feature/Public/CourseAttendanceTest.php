@@ -133,4 +133,24 @@ class CourseAttendanceTest extends TestCase
         $this->assertStringContainsString('offline', $this->actingAs($admin)->get(route('admin.courses.students.export', $this->course))->streamedContent());
         $this->actingAs($off)->put(route('admin.courses.students.attendance', [$this->course, $on]), ['attendance' => 'online'])->assertForbidden();
     }
+
+    public function test_the_course_page_counts_men_and_women_and_combines_with_how_they_attend(): void
+    {
+        foreach ([['male', 'offline'], ['male', 'online'], ['female', 'offline'], [null, null]] as [$gender, $mode]) {
+            $s = $this->makeStudent(['gender' => $gender]);
+            $this->course->students()->attach($s, ['attendance' => $mode, 'enrolled_at' => now()]);
+        }
+        $admin = $this->makeAdmin();
+        $page = fn (array $q = []) => $this->actingAs($admin)->get(route('admin.courses.students.index', [$this->course, ...$q]))->assertOk();
+
+        $all = $page()->assertSee(__('registration.attendance_unset'));
+        $this->assertEquals(['all' => 4, 'male' => 2, 'female' => 1, 'unset' => 1], $all->viewData('genderCounts')->all());
+
+        $offline = $page(['attendance' => 'offline']);
+        $this->assertEquals(['all' => 2, 'male' => 1, 'female' => 1], $offline->viewData('genderCounts')->all());
+        $women = $page(['gender' => 'female']);
+        $this->assertEquals(['all' => 1, 'offline' => 1], $women->viewData('counts')->all());
+        $this->assertCount(1, $page(['gender' => 'male', 'attendance' => 'online'])->viewData('shown'));
+        $this->assertCount(4, $page(['gender' => 'x'])->viewData('shown'));   // an unknown value is no filter
+    }
 }

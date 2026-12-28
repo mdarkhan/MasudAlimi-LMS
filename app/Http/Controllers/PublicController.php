@@ -98,6 +98,7 @@ class PublicController extends Controller
 
         return FeedbackForm::query()
             ->openAt()
+            ->hiddenFromStaffVisit()
             ->whereNotNull('published_at')
             ->whereNotNull('slug')
             ->when($student, fn ($q) => $q

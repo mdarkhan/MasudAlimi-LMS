@@ -34,7 +34,7 @@ class DeployKeepsStaffEditsTest extends TestCase
         $names = fn (string $role) => Role::query()->where('name', $role)->firstOrFail()->permissions()->pluck('name');
         $this->assertSame(Permission::query()->count(), $names(Role::USTAZ)->count());
         $this->assertEqualsCanonicalizing(
-            ['staff.manage', 'enrollments.correct', 'payments.setup', 'appearance.manage', 'features.manage', 'mail_templates.manage', 'audio_storage.manage'],
+            ['staff.manage', 'enrollments.correct', 'payments.setup', 'appearance.manage', 'features.manage', 'mail_templates.manage', 'audio_storage.manage', 'students.view_as', 'students.login_as'],
             $names(Role::USTAZ)->diff($names(Role::ADMIN))->values()->all());
     }
 

@@ -205,6 +205,10 @@ return [
             'password_reset' => 'Staff password reset',
         ],
         'student' => [
+            'viewed_as' => 'Viewed the student’s panel',
+            'logged_in_as' => 'Logged in as the student',
+            'changed_as' => 'Change made as the student',
+            'acting_ended' => 'Left the student’s panel',
             'created' => 'Student added',
             'updated' => 'Student edited',
             'deleted' => 'Student deleted',

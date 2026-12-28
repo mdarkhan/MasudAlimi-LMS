@@ -16,6 +16,9 @@
             @if (filled($me->guardian_name))
                 <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('profile.guardian') }}</dt><dd class="font-semibold text-ink text-right">{{ $me->guardian_name }}</dd></div>
             @endif
+            @if (! $me->roll && $me->email)
+                <div class="flex justify-between gap-3"><dt class="text-muted shrink-0">{{ __('students.email') }}</dt><dd class="font-semibold text-ink text-right break-all">{{ $me->email }}</dd></div>
+            @endif
             @if ($me->roll)
                 <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('dashboard.roll') }}</dt><dd class="font-semibold text-ink tabular-nums">{{ bn($me->roll) }}</dd></div>
             @endif
@@ -39,6 +42,13 @@
             </x-ui.field>
 
             <x-ui.button type="submit" class="w-full" size="lg">{{ __('auth.change_password') }}</x-ui.button>
+        </form>
+
+        {{-- The way out (owner 2026-12-28): this screen answers every address until the password is set, so without it a
+             person who forgot the temporary password, or came in on the wrong account, is stuck here. --}}
+        <form method="POST" action="{{ route('logout') }}" class="mt-5 border-t border-line pt-4">
+            @csrf
+            <x-ui.button type="submit" variant="secondary" class="btn-outline w-full"><x-ui.icon name="logout" class="w-4 h-4" /> {{ __('nav.logout') }}</x-ui.button>
         </form>
     </x-ui.card>
 </x-layout.guest>

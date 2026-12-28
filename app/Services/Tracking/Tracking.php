@@ -219,7 +219,7 @@ class Tracking
     {
         $user = $request->user();
 
-        return $user !== null && (! $user->isStudent() || $user->isAdmin());
+        return $user !== null && (! $user->isStudent() || $user->isAdmin() || \App\Services\Students\StudentActing::active());
     }
 
     private function event(string $name, array $params): array

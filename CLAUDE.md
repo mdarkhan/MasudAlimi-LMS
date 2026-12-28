@@ -927,6 +927,9 @@ much text sits on it, also blurred (`blur`), because covers carry their own lett
   with a reason. `course_enrollment_requests.attendance` / `attendance_reason` keep what was asked, `attendance_granted` what staff gave
   (approve form), `course_user.attendance` the mode in force — changed only by `setAttendance()`. Staff filter, count and export by it in
   ভর্তির আবেদন and on the course's student list.
+- **Men / women on the course's student list (owner 2026-12-28)**: counts that are also filters, combined with online / offline (each one's counts follow the other's
+  choice); "জানানো হয়নি" shows only while somebody has none.
+  The bar looks like the one on ভর্তির আবেদন (owner): a select for online / offline, chips in `x-ui.scroll-row` for men / women. Use that pattern for new list filters.
 
 ## New student entry & paper admission form (owner 2026-12-25)
 
@@ -966,6 +969,23 @@ Role `ustaz` (`Role::USTAZ`, "অ্যাডমিন (উস্তায)"): t
 - A staff login is an email or a login name with a letter in it (`StaffLogin`), so it never equals a roll.
 - `course_enrollment_requests.entered_by` = the staff member who typed a registration in (null = the student), shown on ভর্তির আবেদন. Names there come from
   `User::staffName()`: a super admin is written as "সুপার অ্যাডমিন", everyone else by name.
+
+## Inside a student's panel: view as / log in as (owner 2026-12-28)
+
+Student's page and the "⋯" of the student list → "শিক্ষার্থী হিসেবে দেখুন" (`students.view_as`) or "শিক্ষার্থী হিসেবে লগইন" (`students.login_as`), no
+password needed. Feature switch `student_view`. The super admin and the ustaz have both; an ordinary admin only when the super admin gives it.
+
+- `StudentActing` (session state, start / stop) + the `ActingAsStudent` middleware (the rules) are the only two places. The session IS the student's
+  meanwhile; `StudentActing::active()` tells the difference. Only an active student without a staff role can be entered.
+- **View mode keeps nothing**: a changing request is refused, and a GET runs in a transaction that is rolled back (so opening the messages does not
+  mark them read). A new route a listener or viewer needs there goes in `ALWAYS`; one the browser calls by itself in `SILENT`.
+- **Never, in either mode** (`NEVER`): the student's password and email, and an official exam (start, screen, answers, submit): a result must be the student's own work.
+- **Anonymity holds**: an anonymous feedback form and "my" mark on an anonymous live comment are hidden during a visit. Anything new that tells a student
+  "this one is yours / you have answered" about something anonymous must check `StudentActing::active()`.
+- Audit entries made meanwhile carry the staff member as the actor and `as_student_id`; each kind of change is written down once a visit (`student.changed_as`).
+- Leaving never uses `Auth::logout()` (it would sign the student out of their own phone). Every logout button leads back to the staff account.
+- `x-layout.acting-bar` (in `layout/base`, so on every page) shows whose panel it is and the way back; its two colours are fixed on purpose.
+- The forced password screen has a plain "লগআউট" button (nothing more, owner): it answers every address, so it must keep a way out.
 
 ## Email templates & staff recovery email (owner 2026-12-21)
 

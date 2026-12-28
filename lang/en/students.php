@@ -116,4 +116,17 @@ return [
     'enrolled_on' => 'Enrolled:',
     'applied_on' => 'Applied:',
     'no_courses' => 'Not enrolled in any course yet.',
+
+    // Into a student's panel (owner 2026-12-28)
+    'panel_heading' => 'Student panel',
+    'as_view' => 'View as student',
+    'as_edit' => 'Log in as student',
+    'confirm_login_as' => 'You will be logged in as :name. Anything you change is saved to this student’s account.',
+    'acting_view' => 'View only',
+    'acting_edit' => 'Edit mode',
+    'acting_stop' => 'Back to admin',
+    'acting_view_only' => 'Nothing can be changed in this mode.',
+    'acting_never' => 'The password, the email and a running exam are for the student alone.',
+    'acting_anonymous' => 'Only the student can open an anonymous form.',
+    'acting_over' => 'You have been brought back from the student’s panel.',
 ];

@@ -21,7 +21,7 @@ class FeedbackController extends Controller
         $student = $request->user();
 
         // Forms addressed to this student — plus any they answered before an audience change.
-        $forms = FeedbackForm::query()->visibleToStudents()
+        $forms = FeedbackForm::query()->visibleToStudents()->hiddenFromStaffVisit()
             ->where(fn ($q) => $q->addressedTo($student)
                 ->orWhereHas('responses', fn ($r) => $r->where('user_id', $student->getKey())))
             ->with(['course:id,title', 'responses' => fn ($q) => $q->where('user_id', $student->getKey())])
@@ -36,6 +36,7 @@ class FeedbackController extends Controller
     public function show(Request $request, FeedbackForm $feedbackForm, NotificationService $notifications): View
     {
         $student = $request->user();
+        abort_if($feedbackForm->is_anonymous && \App\Services\Students\StudentActing::active(), 403, __('students.acting_anonymous'));
         abort_unless($feedbackForm->published_at !== null && $feedbackForm->status !== FeedbackForm::STATUS_DRAFT, 404);
         // Not addressed to this student (another course / not picked) — unless they already answered it.
         abort_unless($feedbackForm->isAddressedTo($student) || $this->responses->responseFor($feedbackForm, $student) !== null, 404);
@@ -55,6 +56,7 @@ class FeedbackController extends Controller
 
     public function store(Request $request, FeedbackForm $feedbackForm): RedirectResponse
     {
+        abort_if($feedbackForm->is_anonymous && \App\Services\Students\StudentActing::active(), 403, __('students.acting_anonymous'));
         abort_unless($feedbackForm->published_at !== null && $feedbackForm->status !== FeedbackForm::STATUS_DRAFT, 404);
 
         $identity = $feedbackForm->identityOptional()

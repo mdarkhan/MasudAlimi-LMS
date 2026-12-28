@@ -7,7 +7,7 @@
         </div>
         <p class="text-sm text-muted mb-5">{{ $course->is_free ? __('courses.students_hint_free') : __('courses.students_hint') }}</p>
 
-        <div class="grid gap-5 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
             {{-- Enrolled --}}
             <x-ui.card :padded="false">
                 <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-line">
@@ -16,15 +16,27 @@
                         <a href="{{ route('admin.courses.students.export', $course) }}" class="tap text-sm font-semibold text-brand hover:underline gap-1"><x-ui.icon name="download" class="w-4 h-4" /> CSV</a>
                     @endif
                 </div>
-                @if ($showAttendance && $enrolled->isNotEmpty())
-                    <div class="px-5 py-3 border-b border-line">
-                        <nav class="segmented flex-wrap" aria-label="{{ __('registration.attendance') }}">
-                            @foreach ([null, 'offline', 'online', 'unset'] as $m)
-                                <a href="{{ route('admin.courses.students.index', array_filter([$course, 'attendance' => $m])) }}" class="segmented-item inline-flex items-center gap-1.5" aria-current="{{ $mode === $m ? 'true' : 'false' }}">
-                                    {{ $m ? __('registration.attendance_'.$m) : __('courses.attendance_all') }} <x-ui.count :n="$m ? ($counts[$m] ?? 0) : $enrolled->count()" />
+                {{-- The same filter bar as ভর্তির আবেদন (owner 2026-12-29): how they attend is a list with counts, men / women the chips under it. The two combine. --}}
+                @if ($enrolled->isNotEmpty())
+                    <div class="space-y-2.5 p-3 border-b border-line">
+                        @if ($showAttendance)
+                            <form method="GET">
+                                @if ($gender)<input type="hidden" name="gender" value="{{ $gender }}">@endif
+                                <x-ui.select name="attendance" class="min-h-11" onchange="this.form.submit()" aria-label="{{ __('registration.attendance') }}">
+                                    @foreach (['', 'offline', 'online', 'unset'] as $m)
+                                        <option value="{{ $m }}" @selected((string) $mode === $m)>{{ ($m ? __('registration.attendance_'.$m) : __('enrollment.all_modes')).' ('.bn($counts[$m ?: 'all'] ?? 0).')' }}</option>
+                                    @endforeach
+                                </x-ui.select>
+                            </form>
+                        @endif
+                        <x-ui.scroll-row>
+                            @foreach ([null, 'male', 'female', ...($genderMissing ? ['unset'] : [])] as $g)
+                                <a href="{{ route('admin.courses.students.index', array_filter([$course, 'gender' => $g, 'attendance' => $mode])) }}" aria-current="{{ $gender === $g ? 'page' : 'false' }}"
+                                   class="press inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full pl-3.5 pr-2 text-sm font-semibold {{ $gender === $g ? 'bg-brand text-brand-ink' : 'text-ink hover:bg-brand-tint' }}">
+                                    {{ match ($g) { null => __('courses.attendance_all'), 'unset' => __('registration.attendance_unset'), default => __('registration.gender_'.$g) } }} <x-ui.count :n="$genderCounts[$g ?? 'all'] ?? 0" :on-brand="$gender === $g" />
                                 </a>
                             @endforeach
-                        </nav>
+                        </x-ui.scroll-row>
                     </div>
                 @endif
                 @if ($enrolled->isNotEmpty() && $shown->isEmpty())

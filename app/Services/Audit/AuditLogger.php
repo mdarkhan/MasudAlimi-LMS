@@ -35,8 +35,14 @@ class AuditLogger
     ): AuditLog {
         $request = request();
 
+        // Done by staff inside a student's panel: the entry names the staff member, and says whose panel it was.
+        $acting = $actor === null ? \App\Services\Students\StudentActing::current() : null;
+        if ($acting !== null) {
+            $after = ($after ?? []) + ['as_student_id' => $acting['student']];
+        }
+
         return AuditLog::query()->create([
-            'user_id' => ($actor ?? Auth::user())?->getKey(),
+            'user_id' => $acting['staff'] ?? ($actor ?? Auth::user())?->getKey(),
             'action' => $action,
             'auditable_type' => $subject ? $subject::class : null,
             'auditable_id' => $subject?->getKey(),

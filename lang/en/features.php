@@ -26,4 +26,5 @@ return [
     'live_classes' => 'Live classes', 'live_classes_hint' => 'Schedule, reminders and a join button for classes on Google Meet, Zoom or YouTube Live.',
     'live_comments' => 'Live class comments', 'live_comments_hint' => 'Comments, replies and likes beside audio and YouTube live classes.',
     'paper_admission' => 'Paper admission form', 'paper_admission_hint' => 'A printable form for students without an email, and course and fee entry on the new student page.',
+    'student_view' => 'Entering a student’s panel', 'student_view_hint' => 'Staff with the permission can view a student’s panel, or log in as the student, without a password.',
 ];

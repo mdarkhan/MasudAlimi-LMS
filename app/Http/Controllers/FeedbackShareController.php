@@ -39,6 +39,7 @@ class FeedbackShareController extends Controller
                 : redirect()->route('admin.feedback.results', $form);
         }
 
+        abort_if($form->is_anonymous && \App\Services\Students\StudentActing::active(), 403, __('students.acting_anonymous'));
         abort_if($form->published_at === null || $form->status === FeedbackForm::STATUS_DRAFT, 404);
 
         $guestForm = $form->is_public && $form->public_token !== null;

@@ -223,12 +223,13 @@ class LiveCommentService
     public function present(Collection $comments, ?User $viewer): array
     {
         $comments = $comments->toBase();
+        $acting = \App\Services\Students\StudentActing::active();   // staff in a student's panel must not learn which anonymous comment is theirs
         $ids = $comments->pluck('id');
         $authors = User::query()->with('roles:id,name')->whereIn('id', $comments->pluck('user_id')->unique())->get(['id', 'name', 'name_en', 'gender'])->keyBy('id');
         $likes = DB::table('live_comment_likes')->whereIn('live_comment_id', $ids)->selectRaw('live_comment_id, COUNT(*) as n')->groupBy('live_comment_id')->pluck('n', 'live_comment_id');
         $liked = $viewer ? DB::table('live_comment_likes')->whereIn('live_comment_id', $ids)->where('user_id', $viewer->getKey())->pluck('live_comment_id')->flip() : collect();
 
-        return $comments->map(function (LiveComment $c) use ($authors, $likes, $liked, $viewer) {
+        return $comments->map(function (LiveComment $c) use ($authors, $likes, $liked, $viewer, $acting) {
             $base = ['id' => (int) $c->getKey(), 'parent' => $c->parent_id === null ? null : (int) $c->parent_id];
             if ($c->removed_at !== null) {
                 return $base + ['removed' => true];
@@ -243,7 +244,7 @@ class LiveCommentService
                 'gender' => $author?->gender,
                 'staff' => $c->by_staff,
                 'ustaz' => $c->by_staff && $author?->hasRole(Role::USTAZ),
-                'mine' => $viewer !== null && (int) $c->user_id === (int) $viewer->getKey(),
+                'mine' => $viewer !== null && (int) $c->user_id === (int) $viewer->getKey() && ! ($acting && $c->anonymous),
                 'time' => bn($c->created_at->format('g:i')).' '.__('messages.'.($c->created_at->format('A') === 'AM' ? 'am' : 'pm')),
                 'likes' => (int) ($likes[$c->getKey()] ?? 0),
                 'liked' => $liked->has($c->getKey()),
