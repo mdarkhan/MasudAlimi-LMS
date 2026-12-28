@@ -4,5 +4,8 @@
 @if (app(\App\Services\Settings\Appearance::class)->logoIsSvg())
     <x-ui.logo-mark {{ $attributes }} />
 @else
-    <img src="{{ logo_asset('mark.webp') }}" alt="" width="1162" height="962" decoding="async" {{ $attributes->merge(['class' => 'object-contain']) }}>
+    {{-- Shown at most ~70px wide, so resized copies (cdn_srcset) instead of the 1162px file; the original if one fails. --}}
+    @php $logo = logo_asset('mark.webp'); $logoSet = cdn_srcset($logo, [80, 160, 240]); @endphp
+    <img src="{{ $logoSet ? cdn_image($logo, 160) : $logo }}" @if ($logoSet) srcset="{{ $logoSet }}" sizes="72px" onerror="this.removeAttribute('srcset'); this.onerror = null; this.src = '{{ $logo }}'" @endif
+         alt="" width="1162" height="962" decoding="async" {{ $attributes->merge(['class' => 'object-contain']) }}>
 @endif

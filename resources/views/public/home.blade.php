@@ -1,4 +1,8 @@
 @push('head')
+    {{-- The hero's girih pattern is the page's largest paint (LCP). As a CSS background the browser finds it only
+         after the stylesheet, so preload it here at high priority: the small copy for phones, the full one above. --}}
+    <link rel="preload" as="image" href="{{ asset('images/home/girih-pattern-sm.webp') }}" media="(max-width: 640px)" fetchpriority="high">
+    <link rel="preload" as="image" href="{{ asset('images/home/girih-pattern.webp') }}" media="(min-width: 641px)" fetchpriority="high">
     @if ($faqs->isNotEmpty()){!! \App\Support\StructuredData::faq($faqs) !!}@endif
 @endpush
 <x-layout.public :description="$hero['subtitle']" :canonical="route('home')">
@@ -18,7 +22,7 @@
         <div class="hero-aurora absolute inset-0 -z-10" aria-hidden="true"></div>
         {{-- Girih pattern (owner 2026-12-09, owner-supplied art): the raised star lattice across the top, fading out
              downward. Multiply keeps only its soft shadows on the tinted ground; dark mode inverts it into faint light lines. --}}
-        <div class="hero-girih absolute inset-x-0 top-0 -z-10" style="background-image: url('{{ asset('images/home/girih-pattern.webp') }}')" aria-hidden="true"></div>
+        <div class="hero-girih absolute inset-x-0 top-0 -z-10" style="--girih: url('{{ asset('images/home/girih-pattern.webp') }}'); --girih-sm: url('{{ asset('images/home/girih-pattern-sm.webp') }}')" aria-hidden="true"></div>
 
         <div class="relative max-w-6xl mx-auto px-4 sm:px-6 pt-10 sm:pt-16 pb-16 sm:pb-20">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">

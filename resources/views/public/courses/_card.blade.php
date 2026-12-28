@@ -10,7 +10,7 @@
     class="course-card group block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
     <div class="course-card-box flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-(--shadow-soft) {{ $linked ? 'group-hover:shadow-xl group-hover:border-brand/40' : '' }}">
         <div class="relative h-36">
-            <x-course.cover :course="$course" />
+            <x-course.cover :course="$course" sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" />
             <div class="relative h-full p-4 flex flex-col justify-between">
                 <div class="flex items-start justify-between gap-2">
                     <span class="w-9 h-9 rounded-xl bg-black/35 ring-1 ring-white/25 text-white grid place-items-center">
