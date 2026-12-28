@@ -49,7 +49,8 @@ class DesignReviewFixesTest extends TestCase
         $course->forceFill(['cover_path' => 'courses/gone.webp'])->save();
 
         $html = $this->get(route('home'))->assertOk()->getContent();
-        $this->assertSame(2, substr_count($html, 'onerror="this.previousElementSibling.hidden = false; this.remove()"'));
+        // A resized copy that fails tries the original file first (data-original), then shows the drawn cover.
+        $this->assertSame(2, substr_count($html, 'else { this.previousElementSibling.hidden = false; this.remove() }"'));
     }
 
     public function test_no_id_is_used_twice_and_the_menu_has_the_new_icons_in_both_designs(): void

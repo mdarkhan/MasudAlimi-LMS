@@ -22,7 +22,7 @@
         {{-- Header --}}
         <section class="grid gap-6 sm:grid-cols-[auto_1fr]">
             <div class="relative w-32 sm:w-40 aspect-[3/4] rounded-2xl overflow-hidden bg-brand-tint border border-line shrink-0">
-                <x-book.cover :book="$book" eager />
+                <x-book.cover :book="$book" eager sizes="(min-width: 640px) 160px, 128px" />
             </div>
             <div>
                 <h1 class="text-2xl sm:text-3xl font-black text-ink leading-tight">{{ $book->title }}</h1>

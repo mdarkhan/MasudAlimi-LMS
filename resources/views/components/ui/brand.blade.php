@@ -10,7 +10,8 @@
     @else
         {{-- Dark mode shows a copy whose green is the site's bright green (scripts/logo-dark.php); print is always light. --}}
         <x-ui.site-logo class="site-logo-mark h-11 w-auto shrink-0 dark:hidden" />
-        <img src="{{ logo_asset('mark-dark.webp') }}" alt="" width="1162" height="962" loading="lazy" decoding="async" class="site-logo-mark hidden h-11 w-auto shrink-0 object-contain dark:block">
+        @php $darkLogo = logo_asset('mark-dark.webp'); $darkSet = cdn_srcset($darkLogo, [80, 160, 240]); @endphp
+        <img src="{{ $darkSet ? cdn_image($darkLogo, 160) : $darkLogo }}" @if ($darkSet) srcset="{{ $darkSet }}" sizes="72px" onerror="this.removeAttribute('srcset'); this.onerror = null; this.src = '{{ $darkLogo }}'" @endif alt="" width="1162" height="962" loading="lazy" decoding="async" class="site-logo-mark hidden h-11 w-auto shrink-0 object-contain dark:block">
     @endif
     @unless ($compact)<span class="brand-name font-black text-ink text-lg leading-none whitespace-nowrap">মাসউদ আলিমী</span>@endunless
 </a>

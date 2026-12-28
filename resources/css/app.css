@@ -1388,12 +1388,13 @@ html:has(.quran-reader.has-player) body { padding-bottom: calc(6rem + env(safe-a
     radial-gradient(circle at 7rem 5rem, color-mix(in srgb, var(--brand) 15%, transparent) 11rem, transparent 19rem),
     radial-gradient(circle at calc(100% - 6.25rem) calc(25% + 16rem), color-mix(in srgb, var(--brand) 10%, transparent) 12rem, transparent 20.5rem),
     radial-gradient(circle at calc(33% + 13rem) calc(100% - 5rem), color-mix(in srgb, var(--gold) 10%, transparent) 9rem, transparent 17rem); } }
-.hero-girih { height: min(100%, 46rem); background-size: 1000px auto; background-position: center top; background-repeat: repeat;
+.hero-girih { height: min(100%, 46rem); background-image: var(--girih); background-size: 1000px auto; background-position: center top; background-repeat: repeat;
     mix-blend-mode: multiply; opacity: .9;
     -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / .75) 45%, transparent 100%);
             mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / .75) 45%, transparent 100%); }
 @media not print { html.dark .hero-girih { filter: invert(1); mix-blend-mode: screen; opacity: .5; } }
-@media (max-width: 640px) { .hero-girih { background-size: 720px auto; } }
+/* phones: a 1440px copy (girih-pattern-sm.webp, ~65 KB) is sharp at 720px on 2x screens and loads in half the time */
+@media (max-width: 640px) { .hero-girih { background-image: var(--girih-sm, var(--girih)); background-size: 720px auto; } }
 /* Homepage bismillah (owner 2026-12-09): the ﷽ calligraphy alone, no badge; sized to fit any phone. */
 /* the glyph is ~11.5× its font size wide: shrink with the screen so it always fits the column */
 .hero-bismillah { width: fit-content; font-size: min(2.6rem, calc((100vw - 2.25rem) / 11.8)); line-height: 1.5; }

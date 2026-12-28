@@ -139,3 +139,42 @@ if (! function_exists('logo_asset')) {
         return app(\App\Services\Settings\Appearance::class)->logoAsset($file);
     }
 }
+
+if (! function_exists('cdn_image')) {
+    /**
+     * A resized, modern-format copy of a picture on this site, made by Cloudflare's image transformations
+     * (/cdn-cgi/image/...): the browser gets WebP or AVIF at the width it shows, not the full upload. Only this
+     * site's own files are resized; any other URL, or the switch off (config media.cdn_resize, off outside
+     * production), returns the URL unchanged. Cloudflare never enlarges (fit=scale-down).
+     */
+    function cdn_image(?string $url, int $width, int $quality = 80): ?string
+    {
+        if (! $url || ! config('media.cdn_resize')) {
+            return $url;
+        }
+        $path = parse_url($url, PHP_URL_PATH);
+        $host = parse_url($url, PHP_URL_HOST);
+        $ownHost = parse_url((string) config('app.url'), PHP_URL_HOST);
+        if (! $path || str_starts_with($path, '/cdn-cgi/') || ($host && $host !== $ownHost && $host !== request()->getHost())) {
+            return $url;
+        }
+        $query = parse_url($url, PHP_URL_QUERY);
+
+        return "/cdn-cgi/image/width={$width},quality={$quality},fit=scale-down,format=auto{$path}".($query ? "?{$query}" : '');
+    }
+}
+
+if (! function_exists('cdn_srcset')) {
+    /**
+     * A srcset of cdn_image() copies at the given widths ("…480w, …800w"), or null when nothing would be resized,
+     * so the img keeps only its src.
+     */
+    function cdn_srcset(?string $url, array $widths, int $quality = 80): ?string
+    {
+        if (! $url || cdn_image($url, $widths[0], $quality) === $url) {
+            return null;
+        }
+
+        return collect($widths)->map(fn (int $w) => cdn_image($url, $w, $quality)." {$w}w")->implode(', ');
+    }
+}

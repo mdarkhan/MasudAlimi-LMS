@@ -17,6 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             \App\Http\Middleware\SetLocale::class,
             \App\Http\Middleware\AddSecurityHeaders::class,
+            // A Link header for the page's CSS and JS (from @vite), so the browser — and Cloudflare's Early Hints,
+            // which sends it before the page is ready — starts fetching them while the server is still working.
+            \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
         ]);
 
         // The app runs behind the hosting platform's HTTPS reverse proxy: trust its forwarded
