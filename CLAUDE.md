@@ -169,7 +169,7 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
   `resources/css/app.css` as a plain `url('../fonts/kalpurush.woff2')`, and
   `vite.config.js`'s `build.assetsInlineLimit` force-inlines that one file regardless
   of Vite's normal 4 KiB threshold (Kalpurush isn't on Google/Bunny Fonts or
-  Fontsource, so `resources/fonts/kalpurush.woff2` is checked into the repo — a subset of the original TTF to exactly the `unicode-range` its `@font-face` declares (Bengali + danda/ZWJ/dotted circle; Latin comes from the system stack), kept as `kalpurush.ttf` for regenerating it with `subset.mjs.txt`; 98 KB vs 315 KB, hinting and all layout features kept, verified pixel-identical. Keep the subset and the `unicode-range` in step). This is
+  Fontsource, so `resources/fonts/kalpurush.woff2` is checked into the repo — a subset of the original TTF to exactly the `unicode-range` its `@font-face` declares (Bengali + danda/ZWJ/dotted circle; Latin comes from the system stack), kept as `kalpurush.ttf` for regenerating it with `subset.mjs.txt`; 50 KB vs 315 KB. All layout features kept; TrueType hinting dropped on the owner's choice (2026-12-28) to halve the inlined CSS: identical on Mac/iOS/Android, which ignore hints, small text may differ slightly on Windows. Keep the subset and the `unicode-range` in step). This is
   deliberate and came after two other approaches genuinely failed in production use:
   this app has **no client-side routing**, so every sidebar click is a fresh full
   page load, and a self-hosted font served as its own file is always a *second*

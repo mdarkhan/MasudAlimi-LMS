@@ -6,13 +6,14 @@ const src = fs.readFileSync('./kalpurush.ttf');
 // Only what the site's @font-face actually takes from Kalpurush: its unicode-range in resources/css/app.css
 // (Bengali block U+0980–09FF, the danda/double danda U+0964–0965, ZWNJ/ZWJ, dotted circle). Latin, digits,
 // punctuation and symbols come from the system font stack (owner 2026-12-07), and Kalpurush has no Arabic
-// glyphs, so keeping anything else only made every page's CSS bigger (2026-12-28: 109 KB -> 98 KB,
-// verified pixel-identical for Bengali text at 12-48px with HarfBuzz shaping). Keep hinting and every
-// layout feature: dropping the hints halves the file but changes how small text renders on Windows.
+// glyphs, so keeping anything else only made every page's CSS bigger. Hinting is dropped too (owner
+// 2026-12-28 chose this): 109 KB -> 50 KB. Mac, iOS and Android ignore TrueType hints, so text there looks
+// the same; on Windows small text can render slightly differently. Keep every layout feature (GSUB/GPOS):
+// Bengali conjuncts depend on them.
 // Keep this list in step with that unicode-range.
 // The 2026-12-28 file was made with fontTools instead, same result:
 //   pyftsubset kalpurush.ttf --unicodes=U+0980-09FF,U+0964-0965,U+200C-200D,U+25CC \
-//     --layout-features='*' --name-IDs='*' --flavor=woff2 --output-file=kalpurush.woff2
+//     --layout-features='*' --name-IDs='*' --no-hinting --flavor=woff2 --output-file=kalpurush.woff2
 const ranges = [
   [0x0964, 0x0965], [0x0980, 0x09ff],
   [0x200c, 0x200d], [0x25cc, 0x25cc],
@@ -20,7 +21,7 @@ const ranges = [
 let text = '';
 for (const [a, b] of ranges) for (let c = a; c <= b; c++) text += String.fromCodePoint(c);
 
-const woff2 = await subsetFont(src, text, { targetFormat: 'woff2' });
+const woff2 = await subsetFont(src, text, { targetFormat: 'woff2' } /* subset-font keeps hints; use the pyftsubset line above */);
 fs.writeFileSync('./kalpurush.subset.woff2', woff2);
 
 console.log(JSON.stringify({
