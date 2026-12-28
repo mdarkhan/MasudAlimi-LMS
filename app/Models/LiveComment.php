@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /** A comment, or a reply to one, beside a live class. Written only by LiveCommentService. */
-#[Fillable(['live_class_id', 'user_id', 'parent_id', 'body', 'by_staff', 'anonymous', 'rev', 'answered_at', 'removed_at'])]
+#[Fillable(['live_class_id', 'user_id', 'parent_id', 'reply_to_id', 'body', 'by_staff', 'anonymous', 'rev', 'answered_at', 'removed_at'])]
 class LiveComment extends Model
 {
     public const MAX_LENGTH = 500;

@@ -268,7 +268,7 @@
                         <x-ui.icon name="bell" class="w-4 h-4" /> {{ $remindersOn ? __('zakat.admin_day_on') : __('zakat.admin_day_off') }}
                     </span>
                     <span class="text-sm text-ink">{{ __('zakat.admin_day_count', ['n' => bn($savedDays)]) }}</span>
-                    @if (auth()->user()?->hasRole(\App\Models\Role::SUPER_ADMIN))
+                    @if (auth()->user()?->hasPermission('features.manage'))
                         <a href="{{ route('admin.features.edit') }}" class="tap text-sm font-semibold text-brand hover:underline">{{ __('zakat.admin_day_switch') }}</a>
                     @endif
                 </div>

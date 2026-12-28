@@ -42,6 +42,9 @@ return [
     'status_approved' => 'Approved',
     'status_rejected' => 'Rejected',
     'decided_by' => ':name, :date',
+    'entered_by' => 'Entered by',
+    'entered_self' => 'the student',
+    'all_modes' => 'All modes',
     'status_pending' => 'To check',
     'status_waitlisted' => 'Waiting list',
     'all_courses' => 'All courses',
@@ -58,7 +61,6 @@ return [
     'correct_save' => 'Save correction',
     'revoke' => 'Cancel approval',
     'approve_again' => 'Approve',
-    'super_only' => 'Super admin only',
     'revoke_hint' => 'The student is taken off the course and told by email. A freed seat moves the next person on the waiting list up.',
     'approve_again_hint' => 'The rejected registration is approved — the student is enrolled and gets the receipt by email.',
 

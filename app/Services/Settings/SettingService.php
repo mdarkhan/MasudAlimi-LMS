@@ -208,6 +208,7 @@ class SettingService
         'rtc_record_kbps' => ['default' => 48, 'type' => 'integer', 'group' => 'rtc'],
         // Reminder emails of live classes (LiveReminderSchedule): minutes before, separated by commas, and one as it begins.
         'live_mail_before' => ['default' => '60', 'type' => 'string', 'group' => 'live'],
+        'live_comments_days' => ['default' => 30, 'type' => 'integer', 'group' => 'live'],   // kept this long after the class; 0 = for good
         'live_comments_anonymous' => ['default' => true, 'type' => 'boolean', 'group' => 'live'],
         'live_mail_start' => ['default' => false, 'type' => 'boolean', 'group' => 'live'],
 

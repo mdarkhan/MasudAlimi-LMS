@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\PaymentAccount;
-use App\Models\Role;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -12,7 +11,7 @@ class PaymentAccountRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasRole(Role::SUPER_ADMIN) ?? false;
+        return $this->user()?->hasPermission('payments.setup') ?? false;
     }
 
     public function rules(): array

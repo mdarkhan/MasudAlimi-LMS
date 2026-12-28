@@ -34,6 +34,15 @@ abstract class TestCase extends BaseTestCase
         return $user->fresh();
     }
 
+    protected function makeUstaz(array $attributes = []): User
+    {
+        $this->seedRoles();
+        $user = User::factory()->staff()->create($attributes);
+        $user->assignRole(Role::USTAZ);
+
+        return $user->fresh();
+    }
+
     protected function makeSuperAdmin(array $attributes = []): User
     {
         $this->seedRoles();

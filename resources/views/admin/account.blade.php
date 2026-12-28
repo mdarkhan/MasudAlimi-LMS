@@ -6,7 +6,7 @@
             <p class="mt-3 font-bold text-ink text-lg break-words">{{ $user->display_name }}</p>
             <p class="text-sm text-muted break-all">{{ $user->email }}</p>
             <div class="mt-3">
-                <x-ui.badge color="brand">{{ $user->hasRole(\App\Models\Role::SUPER_ADMIN) ? __('nav.context_super_admin') : __('nav.context_admin') }}</x-ui.badge>
+                <x-ui.badge color="brand">{{ $user->staffTitle() }}</x-ui.badge>
             </div>
             {{-- Gender: picks the avatar (owner 2026-12-21). --}}
             <form method="POST" action="{{ route('admin.account.gender') }}" class="mt-4">

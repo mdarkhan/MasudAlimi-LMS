@@ -47,6 +47,7 @@ return [
 
     'context_student' => 'Student',
     'context_admin' => 'Admin',
+    'context_ustaz' => 'Ustaz',
 
     'subtitle' => 'Qur’an Tafsir & Seerah Course',
     'toggle_theme' => 'Toggle theme',

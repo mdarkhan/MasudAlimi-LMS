@@ -47,6 +47,7 @@ return [
 
     'context_student' => 'শিক্ষার্থী',
     'context_admin' => 'অ্যাডমিন',
+    'context_ustaz' => 'উস্তায',
 
     'subtitle' => 'কুরআন তাফসির ও সীরাত কোর্স',
     'toggle_theme' => 'থিম পরিবর্তন করুন',

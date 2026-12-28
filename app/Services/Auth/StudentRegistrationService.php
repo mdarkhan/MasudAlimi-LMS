@@ -175,7 +175,7 @@ class StudentRegistrationService
     public function staffWith(string $permission)
     {
         return User::query()
-            ->whereHas('roles', fn ($q) => $q->whereIn('name', [Role::SUPER_ADMIN, Role::ADMIN]))
+            ->whereHas('roles', fn ($q) => $q->whereIn('name', Role::STAFF))
             ->where('status', User::STATUS_ACTIVE)
             ->get()
             ->filter(fn (User $u) => $u->hasPermission($permission));

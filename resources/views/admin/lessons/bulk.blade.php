@@ -78,7 +78,7 @@
                     <div class="grid place-items-center h-full min-h-44 text-center text-sm text-muted">
                         <div>
                             <p>{{ __('media.form_not_ready') }}</p>
-                            @if (auth()->user()?->hasRole(\App\Models\Role::SUPER_ADMIN))
+                            @if (auth()->user()?->hasPermission('audio_storage.manage'))
                                 <x-ui.button :href="route('admin.audio-storage.index')" variant="secondary" size="sm" class="mt-3">{{ __('media.form_setup') }}</x-ui.button>
                             @endif
                         </div>

@@ -43,7 +43,7 @@
                 <div class="rounded-2xl border border-dashed border-line p-5 text-center text-sm text-muted">
                     <x-ui.icon name="volume" class="w-7 h-7 mx-auto text-muted/70" />
                     <p class="mt-2">{{ __('media.form_not_ready') }}</p>
-                    @if (auth()->user()?->hasRole(\App\Models\Role::SUPER_ADMIN))
+                    @if (auth()->user()?->hasPermission('audio_storage.manage'))
                         <x-ui.button :href="route('admin.audio-storage.index')" variant="secondary" size="sm" class="mt-3">{{ __('media.form_setup') }}</x-ui.button>
                     @endif
                 </div>

@@ -18,6 +18,7 @@ return [
             'recording_published' => 'লাইভ ক্লাসের রেকর্ডিং প্রকাশ',
             'recording_deleted' => 'লাইভ ক্লাসের রেকর্ডিং মুছে ফেলা',
             'comment_removed' => 'লাইভ ক্লাসের কমেন্ট মুছে ফেলা',
+            'comments_cleared' => 'লাইভ ক্লাসের সব কমেন্ট মুছে ফেলা',
             'comments_switched' => 'লাইভ ক্লাসের কমেন্ট চালু/বন্ধ',
         ],
         'account' => [
@@ -185,6 +186,7 @@ return [
             'calendar_updated' => 'ক্যালেন্ডারের সেটিংস পরিবর্তন',
             'features_updated' => 'ফিচার চালু/বন্ধ',
             'general_updated' => 'সাধারণ সেটিংস পরিবর্তন',
+            'live_comments_days_updated' => 'লাইভ ক্লাসের কমেন্ট কত দিন থাকবে',
             'live_anonymous_updated' => 'লাইভ ক্লাসে নাম গোপন রেখে কমেন্ট চালু/বন্ধ',
             'live_reminders_updated' => 'লাইভ ক্লাসের ইমেইল রিমাইন্ডার পরিবর্তন',
             'live_audio_updated' => 'লাইভ অডিও সেটআপ পরিবর্তন',

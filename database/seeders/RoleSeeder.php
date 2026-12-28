@@ -23,10 +23,18 @@ class RoleSeeder extends Seeder
         'amol' => ['amol.view'],
         'feedback' => ['feedback.manage'],
         'system' => ['settings.manage', 'audit.view'],
+        'site' => self::SITE,
     ];
 
+    /**
+     * Pages that were the super admin's alone until the ustaz got his own role (owner 2026-12-28). An ordinary admin does not
+     * get them; the super admin can still give one to any role by hand.
+     */
+    private const SITE = ['staff.manage', 'enrollments.correct', 'payments.setup', 'appearance.manage', 'features.manage', 'mail_templates.manage', 'audio_storage.manage'];
+
     private const ROLE_PERMISSIONS = [
-        Role::ADMIN => '*',
+        Role::USTAZ => '*',
+        Role::ADMIN => 'ordinary',   // everything but SITE
         Role::STUDENT => [],
     ];
 
@@ -49,6 +57,7 @@ class RoleSeeder extends Seeder
 
         $roles = [
             Role::SUPER_ADMIN => 'সুপার অ্যাডমিন',
+            Role::USTAZ => 'অ্যাডমিন (উস্তায)',
             Role::ADMIN => 'অ্যাডমিন',
             Role::STUDENT => 'শিক্ষার্থী',
         ];
@@ -60,8 +69,10 @@ class RoleSeeder extends Seeder
             // deliberately carries no explicit grants.
             $grants = self::ROLE_PERMISSIONS[$name] ?? null;
 
-            if ($grants === '*') {
-                $role->permissions()->syncWithoutDetaching($role->wasRecentlyCreated ? Permission::query()->pluck('id') : $new);
+            if (is_string($grants)) {
+                $role->permissions()->syncWithoutDetaching(Permission::query()
+                    ->when($grants === 'ordinary', fn ($q) => $q->whereNotIn('name', self::SITE))
+                    ->when(! $role->wasRecentlyCreated, fn ($q) => $q->whereIn('id', $new))->pluck('id'));
             } elseif (is_array($grants) && $role->wasRecentlyCreated) {
                 $role->permissions()->sync($grants);
             }

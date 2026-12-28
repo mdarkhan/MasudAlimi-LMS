@@ -3,7 +3,7 @@
     use App\Services\Live\LiveReminderSchedule;
     $hasOld = session()->hasOldInput();
     $config = ['rows' => $hasOld ? array_values((array) old('before', [])) : $rows, 'start' => $hasOld ? (bool) old('at_start') : $atStart];
-    $isSuper = auth()->user()->hasRole(\App\Models\Role::SUPER_ADMIN);
+    $mayEditMails = auth()->user()->hasPermission('mail_templates.manage');
 @endphp
 <x-layout.admin :title="__('live.mail_heading')" :heading="__('live.mail_heading')">
     <form method="POST" action="{{ route('admin.live-classes.reminders.update') }}" class="max-w-2xl">
@@ -39,7 +39,7 @@
             </x-ui.card>
         </div>
         <div class="mt-6 flex flex-wrap items-center justify-end gap-3">
-            @if ($isSuper)<x-ui.button :href="route('admin.mail-templates.index').'#group-live'" variant="ghost"><x-ui.icon name="mail" class="w-4 h-4" /> {{ __('live.mail_templates') }}</x-ui.button>@endif
+            @if ($mayEditMails)<x-ui.button :href="route('admin.mail-templates.index').'#group-live'" variant="ghost"><x-ui.icon name="mail" class="w-4 h-4" /> {{ __('live.mail_templates') }}</x-ui.button>@endif
             <x-ui.button type="submit">{{ __('live.save') }}</x-ui.button>
         </div>
     </form>

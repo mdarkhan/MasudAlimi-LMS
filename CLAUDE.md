@@ -884,7 +884,7 @@ much text sits on it, also blurred (`blur`), because covers carry their own lett
   - **Seats**: one total (`seats`) or women and men apart (`seats_female` / `seats_male`, then `seats` is null); `Course::seatsLeft($gender)` / `seatRows()` are the one rule; the waiting list moves up per gender.
   - `class_ends_on` (shown only when set). `details` is HTML from `x-ui.rich-editor`, cleaned by `RichText::toHtml` on save and shown by `Course::detailsHtml()` (older plain text → `PointList::toHtml`).
   - **Mails to the student** (`RegistrationMail`, kinds received | approved | rejected | revoked): approval is the receipt (receipt no. `MA-REG-YYYY-NNNNN`, payment and course details, group link). Sent synchronously; a failed send is logged.
-  - **Super admin only**: correct a registration's phone / payment details (`enrollment.corrected`, before/after audited) and change a decision — approved → cancelled (taken off the course) or rejected → approved (`CourseEnrollmentService::changeDecision`, `enrollment.decision_changed`).
+  - **Super admin and the ustaz (`enrollments.correct`)**: correct a registration's phone / payment details (`enrollment.corrected`, before/after audited) and change a decision — approved → cancelled (taken off the course) or rejected → approved (`CourseEnrollmentService::changeDecision`, `enrollment.decision_changed`).
   - **Payment ledger** (admin → পেমেন্ট হিসাব, `PaymentLedgerService`, read-only, `perm:courses.manage`): only APPROVED lines count as received; pending are "unverified"; flags for a TrxID used twice and for paying less than due; by period / course / account / app, chart, CSV.
   - Courses are numbered 1..N (`sort_order`); the up/down arrows renumber first, so a shared number can never freeze the order again.
 
@@ -951,6 +951,21 @@ forgotten one. **ONE page for a new student** (`students/create`, owner): never 
   against the scale's top (`$axis->height()`), never against the tallest value. The tiny 7-day strips on cards are not charts and have no scale.
 - **An action must look like a button without hovering, in light and dark (owner)**: `x-ui.button variant="secondary" class="btn-outline"` beside a main
   button; never `variant="ghost"` for an action that stands alone (only "cancel" next to a save button).
+
+## The ustaz's own account (owner 2026-12-28)
+
+Role `ustaz` (`Role::USTAZ`, "অ্যাডমিন (উস্তায)"): the main ustaz account, an admin with nearly every super admin page.
+
+- **Gate a page by its permission, not by `role:super_admin`**, when the ustaz should have it. The `site` permissions (`RoleSeeder::SITE`: staff,
+  registration correction, payment setup, appearance, features, mail templates, audio storage) go to the ustaz and never by themselves to `admin`.
+- **Super admin only, by role**: email setup, developer settings, backups (their feature switch too), roles & permissions, both permanent deletions.
+- **He has no power over a super admin**: he sees everybody on the staff page, but `User::mayManageStaff()` + `StaffController::assignableRoles()`
+  (`Role::GUARDED`) refuse any change to a super admin's or an ustaz's account and giving either role. Only a super admin may. Keep both checks on any new staff action.
+- `Role::STAFF` = the roles that enter `/admin`; use it instead of a hand-written list. Technical alerts (errors, backups, advisories) stay super admin only.
+- The "উস্তায" badge on live comments is his account's alone (`ustaz` in the payload); other staff show "অ্যাডমিন".
+- A staff login is an email or a login name with a letter in it (`StaffLogin`), so it never equals a roll.
+- `course_enrollment_requests.entered_by` = the staff member who typed a registration in (null = the student), shown on ভর্তির আবেদন. Names there come from
+  `User::staffName()`: a super admin is written as "সুপার অ্যাডমিন", everyone else by name.
 
 ## Email templates & staff recovery email (owner 2026-12-21)
 
@@ -1116,12 +1131,15 @@ sound or picture is stored or proxied by our server, and there is no meeting or 
   stamps it on the comment; pages poll (`?after=rev`, 4–10 s, no WebSocket) and get only what changed. A new kind of change must do the same or open pages miss it.
 - Reading follows the class (`LiveClass::followableBy()`, also the rule for listening): a guest reads on a public class. Writing, replying and liking need an account. Writing
   only while the class is open; staff may still write while comments are switched off (`comments_on`).
-- One level of replies. A staff reply marks the comment answered; staff can also mark it by hand (answered aloud). Staff = `lessons.manage`.
+- Branches as on YouTube (owner 2026-12-28): `parent_id` = the comment that starts the thread, `reply_to_id` = the reply answered. `branches()` in live-comments.js draws at most two steps in; deeper answers
+  join the same branch with "@name", and replies to a removed reply move up. The lines are CSS only (`.lc-branch`). A staff reply marks the comment answered; staff can also mark it by hand (answered aloud). Staff = `lessons.manage`.
 - Bodies are plain text (500 characters), `x-text` only. The payload never has a roll, email, phone or account id. Removing a comment erases its words and its replies'; the audit log
   records that it happened, never the text.
-- **Anonymous comments (owner 2026-12-27)**: a student picks "নিজের নামে" or "নাম গোপন রেখে"; one switch on admin → লাইভ ক্লাস (`live_comments_anonymous`, default on) allows it for every class.
+- **Anonymous comments (owner 2026-12-27)**: while writing (never otherwise: the room belongs to the comments, owner 2026-12-28) a student picks "নিজের নামে" or "নাম গোপন রেখে"; one switch on admin → লাইভ ক্লাস (`live_comments_anonymous`, default on) allows it for every class.
   An anonymous writer is never named to anyone, staff and the audit log included (`user_id` stays only for "mine", likes and removal). Sent anonymously while it is off = refused, never posted
   under the name. Staff are always named. Switching it off leaves earlier comments anonymous.
+- **Comments are not kept for good (owner 2026-12-28)**: `live-comments:prune` (daily 04:10) deletes them `live_comments_days` after the class ended (admin → লাইভ ক্লাস: 7, 30 default, 90,
+  0 = always). "সব কমেন্ট মুছুন" on `admin.live-classes.comments` clears a finished class at once (audited, count only). Deleting the class or its lesson takes them along.
 - Each comment route has its own throttle name (third part), so polling never uses up the right to write.
 
 ## Security updates (owner decision 2026-12-08)

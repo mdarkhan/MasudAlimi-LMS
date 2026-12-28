@@ -41,6 +41,9 @@ Schedule::call(fn () => app(EmailCodeService::class)->prune())->name('email-code
 // any partial object after a day so they stop counting against the R2 storage allowance.
 Schedule::call(fn () => app(AudioStorageService::class)->sweepAbandoned())->name('audio:sweep-abandoned')->daily();
 
+// Comments of live classes that ended longer ago than staff keep them (admin → লাইভ ক্লাস, owner 2026-12-28).
+Schedule::call(fn () => app(\App\Services\Live\LiveCommentService::class)->prune())->name('live-comments:prune')->dailyAt('04:10');
+
 // Daily security check (owner 2026-12-08): installed PHP packages vs Packagist's public advisory list.
 // One small request; a NEW advisory rings the super admins' bell and emails the staff notice list once.
 // Reports only — never updates or deploys anything.

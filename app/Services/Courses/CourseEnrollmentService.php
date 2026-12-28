@@ -65,6 +65,7 @@ class CourseEnrollmentService
             $row->fill([
                 'status' => CourseEnrollmentRequest::PENDING,
                 'message' => trim((string) $message) ?: null,
+                'entered_by' => null,
                 'phone' => null, 'payment_method' => null, 'payer_number' => null, 'trx_id' => null, 'scholarship' => false,
                 'decided_by' => null, 'decided_at' => null, 'decision_note' => null,
             ])->save();
@@ -162,6 +163,7 @@ class CourseEnrollmentService
             $row->fill([
                 'status' => $left !== null && $left <= 0 ? CourseEnrollmentRequest::WAITLISTED : CourseEnrollmentRequest::PENDING,
                 'message' => trim((string) ($data['message'] ?? '')) ?: null,
+                'entered_by' => $staff?->getKey(),
                 'phone' => trim((string) ($data['phone'] ?? '')) ?: null,   // staff may enter a student who has no mobile
                 'course_fee' => $fee,
                 'scholarship' => $scholarship,

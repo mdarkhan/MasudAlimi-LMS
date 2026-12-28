@@ -31,7 +31,11 @@ class DeployKeepsStaffEditsTest extends TestCase
         $this->assertSame(42, Lesson::query()->count());
         $this->assertSame(8, PostCategory::query()->count());
         $this->assertSame(10, Book::query()->count());
-        $this->assertSame(Permission::query()->count(), Role::query()->where('name', Role::ADMIN)->firstOrFail()->permissions()->count());
+        $names = fn (string $role) => Role::query()->where('name', $role)->firstOrFail()->permissions()->pluck('name');
+        $this->assertSame(Permission::query()->count(), $names(Role::USTAZ)->count());
+        $this->assertEqualsCanonicalizing(
+            ['staff.manage', 'enrollments.correct', 'payments.setup', 'appearance.manage', 'features.manage', 'mail_templates.manage', 'audio_storage.manage'],
+            $names(Role::USTAZ)->diff($names(Role::ADMIN))->values()->all());
     }
 
     public function test_edited_classes_and_courses_survive_a_deploy(): void

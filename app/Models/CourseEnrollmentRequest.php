@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** A student's request to join a course. Written only by CourseEnrollmentService. */
-#[Fillable(['user_id', 'course_id', 'status', 'message', 'phone', 'attendance', 'attendance_reason', 'attendance_granted', 'payment_account_id', 'payment_method', 'payment_via', 'payer_number', 'trx_id',
+#[Fillable(['user_id', 'course_id', 'status', 'message', 'entered_by', 'phone', 'attendance', 'attendance_reason', 'attendance_granted', 'payment_account_id', 'payment_method', 'payment_via', 'payer_number', 'trx_id',
     'amount', 'fund_amount', 'paid_on', 'course_fee', 'scholarship', 'scholarship_percent', 'scholarship_granted', 'decided_by', 'decided_at', 'decision_note'])]
 class CourseEnrollmentRequest extends Model
 {
@@ -172,6 +172,12 @@ class CourseEnrollmentRequest extends Model
     public function course(): BelongsTo
     {
         return $this->belongsTo(Course::class);
+    }
+
+    /** The staff member who typed it in; null = the student registered themselves. @return BelongsTo<User, $this> */
+    public function enterer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'entered_by');
     }
 
     /** @return BelongsTo<User, $this> */

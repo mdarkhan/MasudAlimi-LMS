@@ -82,26 +82,28 @@
     $nav[] = ['label' => __('nav.audit'), 'group' => 'system', 'href' => route('admin.audit.index'), 'icon' => 'audit', 'active' => request()->routeIs('admin.audit.*')];
     $nav[] = ['label' => __('nav.account'), 'group' => 'system', 'href' => route('admin.account.edit'), 'icon' => 'profile', 'active' => request()->routeIs('admin.account.*')];
 
-    // Staff & role management — super_admin only, deliberately not a perm: gate (see
-    // routes/web.php): a regular admin must never see or reach this area.
-    if ($user?->hasRole(\App\Models\Role::SUPER_ADMIN)) {
-        $nav[] = ['label' => __('nav.backups'), 'group' => 'system', 'href' => route('admin.backups.index'), 'icon' => 'archive', 'active' => request()->routeIs('admin.backups.*')];
-        $nav[] = ['label' => __('nav.features'), 'group' => 'system', 'href' => route('admin.features.edit'), 'icon' => 'sparkles', 'active' => request()->routeIs('admin.features.*')];
-        $nav[] = ['label' => __('nav.appearance'), 'group' => 'system', 'href' => route('admin.appearance.edit'), 'icon' => 'palette', 'active' => request()->routeIs('admin.appearance.*')];
-        $nav[] = ['label' => __('nav.developer'), 'group' => 'system', 'href' => route('admin.developer.edit'), 'icon' => 'code', 'active' => request()->routeIs('admin.developer.*')];
-        $nav[] = ['label' => __('nav.payment_accounts'), 'group' => 'system', 'href' => route('admin.payment-accounts.index'), 'icon' => 'key', 'active' => request()->routeIs('admin.payment-accounts.*')];
-        $nav[] = ['label' => __('nav.mail_settings'), 'group' => 'system', 'href' => route('admin.mail-settings.edit'), 'icon' => 'mail', 'active' => request()->routeIs('admin.mail-settings.*')];
-        $nav[] = ['label' => __('nav.mail_templates'), 'group' => 'system', 'href' => route('admin.mail-templates.index'), 'icon' => 'document', 'active' => request()->routeIs('admin.mail-templates.*')];
-        $nav[] = ['label' => __('nav.audio_storage'), 'group' => 'system', 'href' => route('admin.audio-storage.index'), 'icon' => 'volume', 'active' => request()->routeIs('admin.audio-storage.*')];
-        $nav[] = ['label' => __('nav.staff'), 'group' => 'system', 'href' => route('admin.staff.index'), 'icon' => 'students', 'active' => request()->routeIs('admin.staff.*')];
-        $nav[] = ['label' => __('nav.roles'), 'group' => 'system', 'href' => route('admin.roles.index'), 'icon' => 'key', 'active' => request()->routeIs('admin.roles.*')];
+    // The super admin's own pages, and those the ustaz's role shares (null = super admin only; see routes/web.php).
+    $isSuper = (bool) $user?->hasRole(\App\Models\Role::SUPER_ADMIN);
+    foreach ([
+        [null, ['label' => __('nav.backups'), 'group' => 'system', 'href' => route('admin.backups.index'), 'icon' => 'archive', 'active' => request()->routeIs('admin.backups.*')]],
+        ['features.manage', ['label' => __('nav.features'), 'group' => 'system', 'href' => route('admin.features.edit'), 'icon' => 'sparkles', 'active' => request()->routeIs('admin.features.*')]],
+        ['appearance.manage', ['label' => __('nav.appearance'), 'group' => 'system', 'href' => route('admin.appearance.edit'), 'icon' => 'palette', 'active' => request()->routeIs('admin.appearance.*')]],
+        [null, ['label' => __('nav.developer'), 'group' => 'system', 'href' => route('admin.developer.edit'), 'icon' => 'code', 'active' => request()->routeIs('admin.developer.*')]],
+        ['payments.setup', ['label' => __('nav.payment_accounts'), 'group' => 'system', 'href' => route('admin.payment-accounts.index'), 'icon' => 'key', 'active' => request()->routeIs('admin.payment-accounts.*')]],
+        [null, ['label' => __('nav.mail_settings'), 'group' => 'system', 'href' => route('admin.mail-settings.edit'), 'icon' => 'mail', 'active' => request()->routeIs('admin.mail-settings.*')]],
+        ['mail_templates.manage', ['label' => __('nav.mail_templates'), 'group' => 'system', 'href' => route('admin.mail-templates.index'), 'icon' => 'document', 'active' => request()->routeIs('admin.mail-templates.*')]],
+        ['audio_storage.manage', ['label' => __('nav.audio_storage'), 'group' => 'system', 'href' => route('admin.audio-storage.index'), 'icon' => 'volume', 'active' => request()->routeIs('admin.audio-storage.*')]],
+        ['staff.manage', ['label' => __('nav.staff'), 'group' => 'system', 'href' => route('admin.staff.index'), 'icon' => 'students', 'active' => request()->routeIs('admin.staff.*')]],
+        [null, ['label' => __('nav.roles'), 'group' => 'system', 'href' => route('admin.roles.index'), 'icon' => 'key', 'active' => request()->routeIs('admin.roles.*')]],
+    ] as [$needs, $item]) {
+        if ($needs === null ? $isSuper : $user?->hasPermission($needs)) {
+            $nav[] = $item;
+        }
     }
 
     // Sidebar sections (stable sort keeps each section's own order): overview, academic, content & communication, system.
     $groupOrder = ['main' => 0, 'academic' => 1, 'content' => 2, 'system' => 3];
     usort($nav, fn ($a, $b) => ($groupOrder[$a['group'] ?? 'system'] ?? 3) <=> ($groupOrder[$b['group'] ?? 'system'] ?? 3));
-
-    $isSuper = $user?->hasRole(\App\Models\Role::SUPER_ADMIN);
 
     // Phones: the staff's everyday destinations in the bottom tab bar — only those this person may open
     // (same permission checks as the sidebar), at most five.
@@ -114,7 +116,7 @@
     ]));
 @endphp
 
-<x-layout.app :title="$title" :heading="$heading" :crumbs="$crumbs" :nav="$nav" :bottom-nav="$bottomNav" :context="$isSuper ? __('nav.context_super_admin') : __('nav.context_admin')" :search-route="route('admin.search.index')">
+<x-layout.app :title="$title" :heading="$heading" :crumbs="$crumbs" :nav="$nav" :bottom-nav="$bottomNav" :context="$user?->staffTitle()" :search-route="route('admin.search.index')">
     {{-- The page's own button(s), at the right end of its title row. --}}
     <x-slot:actions>{{ $actions ?? '' }}</x-slot:actions>
     {{ $slot }}

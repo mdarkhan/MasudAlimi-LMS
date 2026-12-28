@@ -111,6 +111,21 @@ class LiveClassController extends Controller
         return back()->with('success', __($on ? 'live.c_anonymous_now_on' : 'live.c_anonymous_now_off'));
     }
 
+    /** How long comments are kept after a class. */
+    public function keepComments(Request $request, \App\Services\Live\LiveCommentService $comments): RedirectResponse
+    {
+        $comments->keepFor((int) $request->validate(['days' => ['required', 'integer', \Illuminate\Validation\Rule::in($comments::KEEP_DAYS)]])['days'], $request->user());
+
+        return back()->with('success', __('live.c_keep_saved'));
+    }
+
+    public function clearComments(Request $request, LiveClass $liveClass, \App\Services\Live\LiveCommentService $comments): RedirectResponse
+    {
+        $comments->clear($liveClass, $request->user());
+
+        return back()->with('success', __('live.c_cleared'));
+    }
+
     /** What the listeners write beside a class (a YouTube class has no studio page of its own). */
     public function comments(LiveClass $liveClass): View
     {

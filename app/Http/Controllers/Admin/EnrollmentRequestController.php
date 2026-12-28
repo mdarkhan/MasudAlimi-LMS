@@ -46,12 +46,12 @@ class EnrollmentRequestController extends Controller
                 ->groupBy('mode')->pluck('n', 'mode'),
             'rows' => $this->query($course, $status, $attendance)
                 ->with(['student:id,name,name_en,roll,phone,email,guardian_name,guardian_name_en,gender', 'course:id,title,fee,attendance_choice',
-                    'decider:id,name,name_en', 'account'])
+                    'decider:id,name,name_en', 'decider.roles:id,name', 'enterer:id,name,name_en', 'enterer.roles:id,name', 'account'])
                 ->paginate(PerPage::resolve($request))->withQueryString(),
             'seatRows' => $course?->seatRows() ?? [],
             'enrolled' => $course?->students()->count(),
             'accounts' => \App\Models\PaymentAccount::query()->ordered()->get(),
-            'isSuper' => $request->user()->hasRole(\App\Models\Role::SUPER_ADMIN),
+            'mayCorrect' => $request->user()->hasPermission('enrollments.correct'),
             // A transaction id given in more than one live registration is flagged on the card.
             'dupTrx' => CourseEnrollmentRequest::query()->whereNotNull('trx_id')->where('status', '!=', CourseEnrollmentRequest::REJECTED)
                 ->select('trx_id')->groupBy('trx_id')->havingRaw('COUNT(*) > 1')->pluck('trx_id')->flip(),
@@ -62,18 +62,18 @@ class EnrollmentRequestController extends Controller
     public function export(Request $request): StreamedResponse
     {
         [$course, $status, $attendance] = $this->filters($request);
-        $rows = $this->query($course, $status, $attendance)->with(['student:id,name,name_en,roll,phone,email,gender', 'course:id,title', 'account'])->get();
+        $rows = $this->query($course, $status, $attendance)->with(['student:id,name,name_en,roll,phone,email,gender', 'course:id,title', 'account', 'enterer:id,name,name_en', 'enterer.roles:id,name'])->get();
 
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, ['course', 'roll', 'name', 'gender', 'phone', 'email', 'status', 'attendance', 'attendance_requested', 'attendance_reason', 'account', 'payment_method', 'payment_via', 'payer_number',
-                'trx_id', 'amount', 'paid_on', 'course_fee', 'scholarship_percent', 'scholarship_granted', 'message', 'submitted_at']);
+                'trx_id', 'amount', 'paid_on', 'course_fee', 'scholarship_percent', 'scholarship_granted', 'message', 'submitted_at', 'entered_by']);
             foreach ($rows as $r) {
                 fputcsv($out, array_map('csv_safe', [
                     $r->course?->title, $r->student?->roll, $r->student?->name, $r->student?->gender, $r->phone ?: $r->student?->phone, $r->student?->email,
                     $r->status, $r->attendanceMode(), $r->attendance, $r->attendance_reason, $r->account?->label, $r->payment_method, $r->payment_via, $r->payer_number, $r->trx_id, $r->amount, $r->paid_on?->format('Y-m-d'),
-                    $r->course_fee, $r->scholarship ? ($r->scholarship_percent ?? 100) : '', $r->scholarship_granted, $r->message, $r->updated_at?->format('Y-m-d H:i'),
+                    $r->course_fee, $r->scholarship ? ($r->scholarship_percent ?? 100) : '', $r->scholarship_granted, $r->message, $r->updated_at?->format('Y-m-d H:i'), $r->enterer?->staffName() ?? 'student',
                 ]));
             }
             fclose($out);
@@ -98,7 +98,7 @@ class EnrollmentRequestController extends Controller
         return back()->with($ok ? 'success' : 'error', __($ok ? 'enrollment.rejected_flash' : 'enrollment.already_decided'));
     }
 
-    /** Super admin only (route group): fix a registration's phone or payment details typed wrongly. */
+    /** Super admin and the ustaz (perm:enrollments.correct): fix a registration's phone or payment details typed wrongly. */
     public function correct(Request $request, CourseEnrollmentRequest $enrollmentRequest): RedirectResponse
     {
         $phone = ['string', 'max:30', 'regex:/^[+০-৯0-9\s-]{6,30}$/u'];
@@ -128,7 +128,7 @@ class EnrollmentRequestController extends Controller
         return back()->with('success', __('enrollment.corrected_flash'));
     }
 
-    /** Super admin only (route group): approve a rejected registration, or cancel an approved one. */
+    /** Super admin and the ustaz (perm:enrollments.correct): approve a rejected registration, or cancel an approved one. */
     public function changeDecision(Request $request, CourseEnrollmentRequest $enrollmentRequest): RedirectResponse
     {
         $data = $request->validate([

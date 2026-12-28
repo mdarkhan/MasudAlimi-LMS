@@ -18,7 +18,7 @@
 
             @if (! $configured)
                 <x-ui.alert type="warning" class="mt-5">{{ __('live.audio_not_ready') }}
-                    @if (auth()->user()->hasRole(\App\Models\Role::SUPER_ADMIN))<a href="{{ route('admin.audio-storage.index').'#live-audio' }}" class="font-semibold underline">{{ __('live.setup_open') }}</a>@endif
+                    @if (auth()->user()->hasPermission('audio_storage.manage'))<a href="{{ route('admin.audio-storage.index').'#live-audio' }}" class="font-semibold underline">{{ __('live.setup_open') }}</a>@endif
                 </x-ui.alert>
             @elseif ($state === LiveClass::UPCOMING)
                 @include('live._player', ['joinUrl' => null])

@@ -1,5 +1,5 @@
 {{-- One registration / enrolment request (owner 2026-12-21). Every status shows the student and the full payment
-     details; open ones can be approved / rejected; the super admin may correct details and change a decision. --}}
+     details; open ones can be approved / rejected; the super admin and the ustaz may correct details and change a decision. --}}
 @php
     $Req = \App\Models\CourseEnrollmentRequest::class;
     $s = $r->student;
@@ -21,8 +21,8 @@
                     <span class="block text-lg font-black tabular-nums">{{ bn($s?->roll) }}</span></span>
             </span>
             <div class="min-w-0">
-                <a href="{{ $s ? route('admin.students.show', $s) : '#' }}" class="font-bold text-ink hover:text-brand">{{ $s?->display_name }}</a>
-                @if ($s?->gender)<x-ui.badge class="ml-1">{{ __('registration.gender_'.$s->gender) }}</x-ui.badge>@endif
+                {{-- The avatar is written first but sits in the padding after the last word: never alone on a line, and it adds no height. --}}
+                <p class="leading-6"><a href="{{ $s ? route('admin.students.show', $s) : '#' }}" class="relative font-bold text-ink hover:text-brand {{ $s?->gender ? 'pr-8' : '' }}">@if ($s?->gender)<span class="absolute bottom-0 right-0 flex h-full max-h-6 items-center" title="{{ __('registration.gender_'.$s->gender) }}"><x-ui.avatar :gender="$s->gender" size="xs" /><span class="sr-only">{{ __('registration.gender_'.$s->gender) }}</span></span>@endif{{ $s?->display_name }}</a></p>
                 @if ($s?->guardian_display_name)
                     <p class="text-sm text-muted">{{ __('registration.guardian') }}: {{ $s->guardian_display_name }}</p>
                 @endif
@@ -31,10 +31,10 @@
                 </p>
             </div>
         </div>
-        <div class="text-right space-y-1">
+        <div class="space-y-1 sm:text-right">
             <x-ui.badge color="brand">{{ $r->course?->title }}</x-ui.badge>
             <x-ui.badge :color="$statusColor">{{ __('enrollment.status_'.$r->status) }}</x-ui.badge>
-            <p class="text-xs text-muted tabular-nums">{{ __('registration.sent_on') }}: {{ dt_label($r->created_at) }}</p>
+            <p class="text-xs text-muted tabular-nums">{{ __('enrollment.entered_by') }}: <span class="font-semibold text-ink">{{ $r->enterer?->staffName() ?? __('enrollment.entered_self') }}</span> · {{ dt_label($r->created_at) }}</p>
             @if ($approved && ($r->trx_id || $r->scholarship))
                 <p class="text-xs font-mono text-muted" dir="ltr">{{ $r->receiptNo() }}</p>
             @endif
@@ -85,7 +85,7 @@
     @endif
 
     @if (! $open && $r->decided_at)
-        <p class="mt-3 text-xs text-muted">{{ __('enrollment.decided_by', ['name' => $r->decider?->display_name ?? '—', 'date' => dt_label($r->decided_at)]) }}
+        <p class="mt-3 text-xs text-muted">{{ __('enrollment.decided_by', ['name' => $r->decider?->staffName() ?? '—', 'date' => dt_label($r->decided_at)]) }}
             @if ($r->decision_note) — {{ $r->decision_note }}@endif</p>
     @endif
 
@@ -137,7 +137,7 @@
         @endif
     @endif
 
-    @if ($isSuper)
+    @if ($mayCorrect)
         <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-3 text-sm" x-data="{ panel: @js($retry ? 'fix' : null), kind: @js($v('fee_kind', $r->feeKind())) }">
             <x-ui.button type="button" size="sm" variant="secondary" class="btn-outline" @click="panel = panel === 'fix' ? null : 'fix'">
                 <x-ui.icon name="edit" class="w-4 h-4" /> {{ __('enrollment.correct') }}</x-ui.button>
@@ -146,7 +146,6 @@
                         @click="panel = panel === 'decide' ? null : 'decide'">
                     <x-ui.icon name="flag" class="w-4 h-4" /> {{ $approved ? __('enrollment.revoke') : __('enrollment.approve_again') }}</x-ui.button>
             @endif
-            <span class="text-xs text-muted self-center">{{ __('enrollment.super_only') }}</span>
 
             <form x-show="panel === 'fix'" x-cloak method="POST" action="{{ route('admin.enrollment-requests.correct', $r) }}" class="w-full grid gap-3 sm:grid-cols-2 lg:grid-cols-4 rounded-xl border border-line p-3">
                 @csrf @method('PUT')

@@ -132,7 +132,7 @@
             <legend class="text-sm font-medium text-ink">{{ __('registration.admin_accounts') }}</legend>
             @if ($allAccounts->isEmpty())
                 <p class="text-sm text-muted">{{ __('registration.admin_accounts_none') }}
-                    @if (auth()->user()?->hasRole(\App\Models\Role::SUPER_ADMIN))
+                    @if (auth()->user()?->hasPermission('payments.setup'))
                         <a href="{{ route('admin.payment-accounts.index') }}" class="tap font-semibold text-brand hover:underline">{{ __('nav.payment_accounts') }}</a>
                     @endif</p>
             @else

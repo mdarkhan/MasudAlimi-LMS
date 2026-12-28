@@ -187,7 +187,7 @@ class ProfileChangeService
     private function reviewers()
     {
         return User::query()
-            ->whereHas('roles', fn ($q) => $q->whereIn('name', [Role::SUPER_ADMIN, Role::ADMIN]))
+            ->whereHas('roles', fn ($q) => $q->whereIn('name', Role::STAFF))
             ->get()
             ->filter(fn (User $u) => $u->hasPermission('students.update'));
     }

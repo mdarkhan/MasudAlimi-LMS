@@ -10,7 +10,7 @@ return [
     'role_col' => 'Role',
     'status_col' => 'Status',
     'name' => 'Name',
-    'email' => 'Email',
+    'email' => 'Email or login name',
     'role' => 'Role',
     'create_staff' => 'Create staff',
     'details' => 'Details',
@@ -22,4 +22,6 @@ return [
     'reset_password' => 'Reset password',
     'confirm_reset_password' => 'Generate a new temporary password? Their current sessions will be ended.',
     'cannot_change_self' => 'Your own account cannot be changed from here.',
+    'not_yours' => 'Only a super admin can change this account.',
+    'login_invalid' => 'Enter a valid email or login name. A login name may use only letters, digits, . - and _.',
 ];

@@ -127,7 +127,7 @@ class MessageService
     private function adminsWithMessagingAccess(): Collection
     {
         return User::query()
-            ->whereHas('roles', fn ($q) => $q->whereIn('name', [Role::SUPER_ADMIN, Role::ADMIN]))
+            ->whereHas('roles', fn ($q) => $q->whereIn('name', Role::STAFF))
             ->get()
             ->filter(fn (User $u) => $u->hasPermission('messages.view'));
     }

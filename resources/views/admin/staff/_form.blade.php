@@ -4,7 +4,7 @@
         <x-ui.input name="name" :value="old('name', $staff->name ?? '')" autofocus />
     </x-ui.field>
     <x-ui.field :label="__('staff.email')" name="email" required>
-        <x-ui.input name="email" type="email" :value="old('email', $staff->email ?? '')" />
+        <x-ui.input name="email" autocomplete="off" dir="ltr" :value="old('email', $staff->email ?? '')" />
     </x-ui.field>
     <x-ui.field :label="__('staff.role')" name="role_id" required class="sm:col-span-2">
         <x-ui.select name="role_id" :disabled="$isEdit && $staff->id === auth()->id()">

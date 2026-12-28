@@ -30,7 +30,9 @@
                     </td>
                     <td class="px-4 py-3"><x-ui.status-badge :status="$member->status" /></td>
                     <td class="px-4 py-3 text-right">
-                        <a href="{{ route('admin.staff.edit', $member) }}" class="tap text-brand font-semibold hover:underline text-sm">{{ __('ui.edit') }}</a>
+                        @if (auth()->user()->mayManageStaff($member))
+                            <a href="{{ route('admin.staff.edit', $member) }}" class="row-action">{{ __('ui.edit') }}</a>
+                        @endif
                     </td>
                 </tr>
             @endforeach

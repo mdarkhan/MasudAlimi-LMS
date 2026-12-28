@@ -2,7 +2,8 @@
 
 namespace App\Http\Requests\Admin;
 
-use App\Models\Role;
+use App\Http\Controllers\Admin\StaffController;
+use App\Rules\StaffLogin;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -10,7 +11,7 @@ class StaffUpdateRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasRole(Role::SUPER_ADMIN) ?? false;
+        return $this->user()?->hasPermission('staff.manage') ?? false;
     }
 
     public function rules(): array
@@ -19,8 +20,8 @@ class StaffUpdateRequest extends FormRequest
 
         return [
             'name' => ['required', 'string', 'max:150'],
-            'email' => ['required', 'email', 'max:190', Rule::unique('users', 'email')->ignore($staff)],
-            'role_id' => ['required', 'integer', Rule::exists('roles', 'id')->where(fn ($q) => $q->where('name', '!=', Role::STUDENT))],
+            'email' => ['required', 'string', 'max:190', new StaffLogin, Rule::unique('users', 'email')->ignore($staff)],
+            'role_id' => ['required', 'integer', Rule::in(StaffController::assignableRoles($this->user(), $staff)->pluck('id'))],
         ];
     }
 
@@ -28,8 +29,9 @@ class StaffUpdateRequest extends FormRequest
     {
         return [
             'name.required' => 'নাম আবশ্যক।',
-            'email.required' => 'ইমেইল আবশ্যক।',
-            'email.unique' => 'এই ইমেইলটি ইতিমধ্যে ব্যবহৃত হয়েছে।',
+            'email.required' => 'ইমেইল বা লগইন নাম আবশ্যক।',
+            'email.unique' => 'এই ইমেইল বা লগইন নামটি ইতিমধ্যে ব্যবহৃত হয়েছে।',
+            'role_id.in' => 'এই রোলটি দেওয়া যাবে না।',
             'role_id.required' => 'একটি রোল বেছে নিন।',
         ];
     }

@@ -18,6 +18,7 @@ return [
             'recording_published' => 'Live class recording published',
             'recording_deleted' => 'Live class recording deleted',
             'comment_removed' => 'Live class comment removed',
+            'comments_cleared' => 'All comments of a live class deleted',
             'comments_switched' => 'Live class comments switched on/off',
         ],
         'account' => [
@@ -185,6 +186,7 @@ return [
             'calendar_updated' => 'Calendar settings changed',
             'features_updated' => 'Features switched on/off',
             'general_updated' => 'General settings changed',
+            'live_comments_days_updated' => 'How long live class comments are kept',
             'live_anonymous_updated' => 'Anonymous live class comments switched on/off',
             'live_reminders_updated' => 'Live class email reminders changed',
             'live_audio_updated' => 'Live audio setup changed',

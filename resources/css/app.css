@@ -1771,7 +1771,7 @@ a.course-card:hover .course-card-arrow, a.course-card:focus-visible .course-card
 /* ── Comments beside a live class (owner 2026-12-27) ── */
 .lc-beside { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 72rem) { .lc-beside { grid-template-columns: minmax(0, 1fr) 23rem; } .lc-beside > .lc { position: sticky; top: 5.5rem; height: min(40rem, calc(100vh - 7rem)); } }
-.lc { display: flex; flex-direction: column; min-width: 0; height: min(34rem, 75vh); overflow: hidden; border: 1px solid var(--line); border-radius: 1.25rem; background: var(--card); box-shadow: var(--shadow-soft); }
+.lc { display: flex; flex-direction: column; min-width: 0; height: calc(100dvh - 10.5rem); min-height: 24rem; max-height: 48rem; overflow: hidden; border: 1px solid var(--line); border-radius: 1.25rem; background: var(--card); box-shadow: var(--shadow-soft); }
 .lc-tall .lc { height: calc(100vh - 13rem); min-height: 26rem; }
 .lc-list { display: flex; flex-direction: column; gap: .25rem; height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: .75rem .5rem; }
 .lc-item { display: flex; gap: .625rem; padding: .375rem .5rem; border-radius: .875rem; transition: background-color .4s; }
@@ -1787,8 +1787,21 @@ a.course-card:hover .course-card-arrow, a.course-card:focus-visible .course-card
 button.lc-act:not(:disabled):hover { background: var(--surface-raised); color: var(--ink); }
 .lc-act.is-on, .lc-act.is-done { color: var(--brand-strong); }
 button.lc-act.is-danger:not(:disabled):hover { color: var(--danger); }
-.lc-replies { margin-left: 1.5rem; padding-left: .5rem; border-left: 2px solid var(--line); }
-.lc-replies .lc-face { width: 1.625rem; height: 1.625rem; font-size: .75rem; }
+/* Branches as on YouTube: a line runs down from a face and bends into each reply; the last one ends in the bend. */
+.lc { --lc-line: color-mix(in srgb, var(--ink) 20%, var(--card)); }
+.lc-item { position: relative; }
+.lc-thread { --spine: 1.5rem; --stem: 2.625rem; }
+.lc-branch { --in: 2.25rem; --bend: 1.1875rem; position: relative; padding-left: var(--in); }
+.lc-branch.is-deep { --in: 1.75rem; }
+.lc-item.has-kids::before { content: ''; position: absolute; top: var(--stem); bottom: 0; left: calc(var(--spine) - 1px); border-left: 2px solid var(--lc-line); }
+.lc-branch > .lc-item, .lc-branch > div { --spine: 1.3125rem; --stem: 2.25rem; }
+.lc-branch::before { content: ''; position: absolute; top: 0; left: calc(var(--spine) - 1px); width: calc(var(--in) + .5rem - var(--spine) - .125rem); height: var(--bend); border: solid var(--lc-line); border-width: 0 0 2px 2px; border-bottom-left-radius: .75rem; }
+.lc-branch:not(:last-child)::after { content: ''; position: absolute; top: 0; bottom: 0; left: calc(var(--spine) - 1px); border-left: 2px solid var(--lc-line); }
+.lc-branch .lc-face { width: 1.625rem; height: 1.625rem; font-size: .75rem; }
+.lc-branch.is-fold { --bend: 1.125rem; }
+.lc-fold { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.25rem; padding: 0 .75rem; border-radius: 9999px; font-size: .8125rem; font-weight: 700; color: var(--ink); }
+.lc-fold:hover { background: var(--surface-raised); }
+.lc-at { color: var(--lapis); font-weight: 600; }
 .lc-pill { pointer-events: auto; padding: .4rem .9rem; border-radius: 9999px; background: var(--brand); color: var(--brand-ink); font-size: .8125rem; font-weight: 700; box-shadow: 0 6px 18px -6px rgb(0 0 0 / .4); }
 .lc-write { flex: 1; min-width: 0; min-height: 2.75rem; max-height: 8rem; field-sizing: content; resize: none; padding: .6rem .9rem; border: 1px solid var(--line); border-radius: 1.375rem; background: var(--surface-raised); color: var(--ink); font-size: 1rem; line-height: 1.45; outline: none; }
 .lc-write:focus { border-color: var(--brand); }

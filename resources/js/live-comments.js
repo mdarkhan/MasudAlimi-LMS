@@ -13,6 +13,26 @@ export function merge(list, changes) {
     return [...byId.values()].filter((c) => c.parent === null || byId.has(c.parent)).sort((a, b) => a.id - b.id);
 }
 
+/**
+ * YouTube-like branches: `kids` = what stands under a comment, `at` = whom a deeper reply names, `total` = replies in a thread.
+ * Two steps in, never more: an answer further down joins the same branch. If the reply it answers was removed, it moves up.
+ */
+export function branches(list) {
+    const byId = new Map(list.map((c) => [c.id, c]));
+    const kids = {};
+    const at = {};
+    const total = {};
+    const target = (c) => { const t = byId.get(c.to); return t && t.parent === c.parent && t.id < c.id ? t : null; };
+    list.filter((c) => c.parent !== null).forEach((c) => {
+        let top = target(c);
+        if (top) at[c.id] = top.name;
+        while (top && target(top)) top = target(top);
+        (kids[top ? top.id : c.parent] ??= []).push(c);
+        total[c.parent] = (total[c.parent] ?? 0) + 1;
+    });
+    return { kids, at, total };
+}
+
 /** all | top (most liked first) | open (nobody has dealt with it yet; staff's own words are not questions). */
 export function threads(list, view) {
     const top = list.filter((c) => c.parent === null);
@@ -31,12 +51,15 @@ export const liveComments = (cfg) => {
 
     return {
         list: [],
+        tree: { kids: {}, at: {}, total: {} },
+        folded: {},        // threads whose replies the reader has hidden
         ready: false,
         open: cfg.open,
         on: cfg.on,
         view: 'all',
         body: '',
         mayHide: cfg.anonymous,
+        writing: false,    // the choice below shows only while writing, to leave the room to the comments
         hidden: false,     // write without one's name
         to: null,          // the comment being answered
         sending: false,
@@ -61,7 +84,11 @@ export const liveComments = (cfg) => {
         get shown() { return threads(this.list, this.view); },
         get waiting() { return threads(this.list, 'open').length; },
         get canWrite() { return cfg.canWrite && this.open && (this.on || cfg.staff); },
-        replies(id) { return this.list.filter((c) => c.parent === id); },
+        kids(id) { return this.tree.kids[id] ?? []; },
+        put(changes) {
+            this.list = merge(this.list, changes);
+            this.tree = branches(this.list);
+        },
         num(n) { return document.documentElement.lang.startsWith('en') ? String(n) : String(n).replace(/[0-9]/g, (d) => '০১২৩৪৫৬৭৮৯'[d]); },
 
         async call(method, url, data) {
@@ -101,11 +128,11 @@ export const liveComments = (cfg) => {
             const known = new Set(this.list.map((c) => c.id));
             const stick = this.atEnd();
             const first = !this.ready;
-            this.list = merge(this.list, changes);
+            this.put(changes);
             const added = changes.filter((c) => !c.removed && !known.has(c.id) && !c.mine);
             if (!first) {
-                const mine = added.find((c) => c.parent !== null && this.list.some((p) => p.id === c.parent && p.mine));
-                if (mine) this.answeredMine = mine.parent;
+                const mine = added.find((c) => c.parent !== null && this.list.some((p) => p.mine && p.id === (c.to ?? c.parent)));
+                if (mine) this.answeredMine = mine.id;
             }
             if (first || (stick && this.view === 'all')) this.settled(() => this.toEnd());
             else this.fresh += added.filter((c) => c.parent === null).length;
@@ -134,6 +161,7 @@ export const liveComments = (cfg) => {
         show(id) {
             this.view = 'all';
             this.answeredMine = null;
+            this.folded[this.list.find((c) => c.id === id)?.parent] = false;
             this.$nextTick(() => {
                 const el = this.$refs.list.querySelector(`[data-comment="${id}"]`);
                 if (!el) return;
@@ -147,6 +175,7 @@ export const liveComments = (cfg) => {
             this.problem = null;
             this.$nextTick(() => this.$refs.body.focus());
         },
+        rest() { if (!this.body.trim()) this.writing = false; },
         enter(e) {
             if (e.shiftKey || e.isComposing || matchMedia('(pointer: coarse)').matches) return;   // on a phone Enter is a new line
             e.preventDefault();
@@ -159,12 +188,12 @@ export const liveComments = (cfg) => {
             this.problem = null;
             try {
                 const { comment } = await this.call('POST', cfg.url, { body, to: this.to?.id ?? null, anonymous: this.hidden });
-                this.list = merge(this.list, [comment]);
+                this.put([comment]);
                 this.body = '';
                 this.to = null;
                 newsAt = Date.now();
                 this.view = 'all';
-                this.settled(() => (comment.parent === null ? this.toEnd() : this.show(comment.parent)));
+                this.settled(() => (comment.parent === null ? this.toEnd() : this.show(comment.id)));
                 this.poll();
             } catch (e) {
                 this.trouble(e);
@@ -208,7 +237,7 @@ export const liveComments = (cfg) => {
             this.asking = null;
             try {
                 await this.call('DELETE', cfg.removeUrl.replace('__ID__', c.id));
-                this.list = merge(this.list, [{ id: c.id, removed: true }]);
+                this.put([{ id: c.id, removed: true }]);
                 if (this.to?.id === c.id) this.to = null;
             } catch (e) { this.trouble(e); }
         },

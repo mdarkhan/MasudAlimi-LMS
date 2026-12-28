@@ -11,6 +11,7 @@ use App\Services\Audit\AuditLogger;
 use App\Support\PerPage;
 use App\Support\TableSort;
 use App\Support\TemporaryPassword;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,10 +21,9 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Admin/staff account management — deliberately super_admin-only (route middleware),
- * not delegable via `perm:`: creating another admin, or reassigning who holds which
- * role, is a super-user capability that a regular admin must never be able to grant
- * itself by having that permission handed to it.
+ * Admin/staff account management (perm:staff.manage — the super admin and the ustaz, owner 2026-12-28). Everyone listed is
+ * seen by both, but only a super admin may change a super admin's or the ustaz's account, or give those roles
+ * (User::mayManageStaff, assignableRoles): nobody can lift themselves up from here.
  */
 class StaffController extends Controller
 {
@@ -42,10 +42,10 @@ class StaffController extends Controller
         return view('admin.staff.index', compact('staff', 'sort'));
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
         return view('admin.staff.create', [
-            'roles' => Role::query()->where('name', '!=', Role::STUDENT)->orderBy('label')->get(),
+            'roles' => self::assignableRoles($request->user())->get(),
         ]);
     }
 
@@ -78,20 +78,20 @@ class StaffController extends Controller
             ->with('temp_password', $temp);
     }
 
-    public function edit(User $staff): View
+    public function edit(Request $request, User $staff): View
     {
-        $this->ensureStaff($staff);
+        $this->ensureMayManage($request, $staff);
 
         return view('admin.staff.edit', [
             'staff' => $staff,
-            'roles' => Role::query()->where('name', '!=', Role::STUDENT)->orderBy('label')->get(),
+            'roles' => self::assignableRoles($request->user(), $staff)->get(),
             'currentRoleId' => $staff->roles->first()?->id,
         ]);
     }
 
     public function update(StaffUpdateRequest $request, User $staff): RedirectResponse
     {
-        $this->ensureStaff($staff);
+        $this->ensureMayManage($request, $staff);
 
         $data = $request->validated();
         $isSelf = $staff->id === $request->user()->id;
@@ -121,7 +121,7 @@ class StaffController extends Controller
 
     public function updateStatus(Request $request, User $staff): RedirectResponse
     {
-        $this->ensureStaff($staff);
+        $this->ensureMayManage($request, $staff);
 
         $data = $request->validate([
             'status' => ['required', Rule::in([User::STATUS_ACTIVE, User::STATUS_SUSPENDED, User::STATUS_ARCHIVED])],
@@ -149,7 +149,7 @@ class StaffController extends Controller
 
     public function resetPassword(Request $request, User $staff): RedirectResponse
     {
-        $this->ensureStaff($staff);
+        $this->ensureMayManage($request, $staff);
 
         $temp = TemporaryPassword::generate();
 
@@ -168,8 +168,21 @@ class StaffController extends Controller
             ->with('temp_password', $temp);
     }
 
-    private function ensureStaff(User $staff): void
+    /**
+     * The roles this person may give; an account being edited keeps the one it has.
+     *
+     * @return Builder<Role>
+     */
+    public static function assignableRoles(User $by, ?User $staff = null): Builder
+    {
+        return Role::query()->where('name', '!=', Role::STUDENT)->orderBy('label')
+            ->unless($by->hasRole(Role::SUPER_ADMIN), fn (Builder $q) => $q->where(fn (Builder $w) => $w
+                ->whereNotIn('name', Role::GUARDED)->orWhereIn('id', $staff?->roles->modelKeys() ?? [])));
+    }
+
+    private function ensureMayManage(Request $request, User $staff): void
     {
         abort_if($staff->isStudent(), 404);
+        abort_unless($request->user()->mayManageStaff($staff), 403, __('staff.not_yours'));
     }
 }

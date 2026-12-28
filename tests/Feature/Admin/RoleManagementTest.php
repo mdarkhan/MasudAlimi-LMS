@@ -73,13 +73,13 @@ class RoleManagementTest extends TestCase
     public function test_a_role_still_in_use_cannot_be_deleted(): void
     {
         $superAdmin = $this->makeSuperAdmin();
-        $role = Role::query()->create(['name' => 'ustaz', 'label' => 'উস্তায']);
-        $this->makeAdmin()->assignRole('ustaz');
+        $role = Role::query()->create(['name' => 'helper', 'label' => 'উস্তায']);
+        $this->makeAdmin()->assignRole('helper');
 
         $this->actingAs($superAdmin)->delete(route('admin.roles.destroy', $role))
             ->assertSessionHasErrors('role');
 
-        $this->assertDatabaseHas('roles', ['name' => 'ustaz']);
+        $this->assertDatabaseHas('roles', ['name' => 'helper']);
     }
 
     public function test_an_unused_custom_role_can_be_deleted(): void

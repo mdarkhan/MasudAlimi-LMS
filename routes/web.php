@@ -302,7 +302,7 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'role:student']
 /*
  * Admin area
  */
-Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'password.changed', 'role:super_admin,admin'])->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'password.changed', 'role:'.implode(',', \App\Models\Role::STAFF)])->group(function () {
     Route::get('/', [Admin\DashboardController::class, 'index'])->name('dashboard');
 
     // The signed-in admin's own account (password). No perm: — everyone may manage their own.
@@ -404,9 +404,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
             Route::get('live-classes/reminders', [Admin\LiveReminderController::class, 'edit'])->name('live-classes.reminders');
             Route::put('live-classes/reminders', [Admin\LiveReminderController::class, 'update'])->name('live-classes.reminders.update');
             Route::put('live-classes/anonymous-comments', [Admin\LiveClassController::class, 'anonymousComments'])->middleware('feature:live_comments')->name('live-classes.anonymous');
+            Route::put('live-classes/keep-comments', [Admin\LiveClassController::class, 'keepComments'])->middleware('feature:live_comments')->name('live-classes.keep-comments');
             Route::put('live-classes/{live_class}/cancel', [Admin\LiveClassController::class, 'cancel'])->name('live-classes.cancel');
             Route::put('live-classes/{live_class}/end', [Admin\LiveClassController::class, 'end'])->name('live-classes.end');
             Route::get('live-classes/{live_class}/comments', [Admin\LiveClassController::class, 'comments'])->middleware('feature:live_comments')->name('live-classes.comments');
+            Route::delete('live-classes/{live_class}/comments', [Admin\LiveClassController::class, 'clearComments'])->name('live-classes.comments.clear');
             Route::get('live-classes/{live_class}/studio', [Admin\LiveStudioController::class, 'show'])->name('live-classes.studio');
             Route::post('live-classes/{live_class}/studio', [Admin\LiveStudioController::class, 'start'])->middleware('throttle:30,1')->name('live-classes.studio.start');
             Route::post('live-classes/{live_class}/studio/beat', [Admin\LiveStudioController::class, 'beat'])->middleware('throttle:60,1')->name('live-classes.studio.beat');
@@ -581,47 +583,34 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
     // Audit
     Route::get('audit', [Admin\AuditController::class, 'index'])->name('audit.index')->middleware('perm:audit.view');
 
-    // Staff & role management — super_admin only, deliberately gated by role: rather
-    // than perm:. Creating another admin, or editing what a role may do, is a
-    // super-user capability that must never be delegable by handing out a permission.
-    Route::middleware('role:super_admin')->group(function () {
-        // removing a quiz WITH its attempts and results — never delegable, like staff management
-        Route::delete('quizzes/{quiz}/purge', [Admin\QuizController::class, 'purge'])->name('quizzes.purge');
-        // deleting a student account for good (test/demo/mistaken accounts) — roll typed back
-        Route::delete('students/{student}/purge', [Admin\StudentController::class, 'purge'])->name('students.purge');
-
+    // Site management: the super admin and, since 2026-12-28, the ustaz (Role::USTAZ). Ordinary admins do not hold these permissions.
+    Route::middleware('perm:payments.setup')->group(function () {
         // Payment setup (owner 2026-12-21): where course fees are paid (Bangla QR merchant, bKash number, …).
         Route::get('payment-accounts', [Admin\PaymentAccountController::class, 'index'])->name('payment-accounts.index');
         Route::post('payment-accounts', [Admin\PaymentAccountController::class, 'store'])->name('payment-accounts.store');
         Route::put('payment-accounts/{paymentAccount}', [Admin\PaymentAccountController::class, 'update'])->name('payment-accounts.update');
         Route::delete('payment-accounts/{paymentAccount}', [Admin\PaymentAccountController::class, 'destroy'])->name('payment-accounts.destroy');
-        // A registration's payment details corrected, or a decision changed (rejected ↔ approved) — super admin only.
+    });
+
+    Route::middleware('perm:enrollments.correct')->group(function () {
+        // A registration's payment details corrected, or a decision changed (rejected ↔ approved).
         Route::put('enrollment-requests/{enrollmentRequest}', [Admin\EnrollmentRequestController::class, 'correct'])->name('enrollment-requests.correct');
         Route::post('enrollment-requests/{enrollmentRequest}/decision', [Admin\EnrollmentRequestController::class, 'changeDecision'])->name('enrollment-requests.decision');
+    });
 
+    Route::middleware('perm:appearance.manage')->group(function () {
         // Appearance: the site's design and colour palette (presentation only — features never change).
         Route::get('appearance', [Admin\AppearanceController::class, 'edit'])->name('appearance.edit');
         Route::put('appearance', [Admin\AppearanceController::class, 'update'])->name('appearance.update');
+    });
 
-        // Email setup: SMTP server, sender, staff notice recipients (password stored encrypted).
-        // Appearance: the site's design and colour palette (presentation only — features never change).
-        Route::get('appearance', [Admin\AppearanceController::class, 'edit'])->name('appearance.edit');
-        Route::put('appearance', [Admin\AppearanceController::class, 'update'])->name('appearance.update');
-
-        // Developer settings: code for the header / footer of the public and student pages (GTM, GA4, Meta Pixel …).
-        Route::get('developer', [Admin\DeveloperSettingController::class, 'edit'])->name('developer.edit');
-        Route::put('developer', [Admin\DeveloperSettingController::class, 'update'])->name('developer.update');
-        Route::put('developer/quran-api', [Admin\QuranApiController::class, 'update'])->middleware('throttle:10,1')->name('developer.quran-api');
-
-        // Database backups to R2 (list, back up now, download a decrypted copy).
-        Route::get('backups', [Admin\BackupController::class, 'index'])->name('backups.index');
-        Route::post('backups', [Admin\BackupController::class, 'store'])->middleware('throttle:5,10')->name('backups.store');
-        Route::get('backups/download', [Admin\BackupController::class, 'download'])->middleware('throttle:10,10')->name('backups.download');
-
+    Route::middleware('perm:features.manage')->group(function () {
         // Feature switches: turn each optional feature on/off site-wide (App\Support\Features).
         Route::get('features', [Admin\FeatureController::class, 'edit'])->name('features.edit');
         Route::put('features', [Admin\FeatureController::class, 'update'])->name('features.update');
+    });
 
+    Route::middleware('perm:audio_storage.manage')->group(function () {
         // Audio storage: the Cloudflare R2 bucket for lesson audio (secret stored encrypted) + usage dashboard.
         Route::get('audio-storage', [Admin\AudioStorageController::class, 'index'])->name('audio-storage.index');
         Route::put('audio-storage', [Admin\AudioStorageController::class, 'update'])->name('audio-storage.update');
@@ -633,15 +622,16 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         Route::get('live-audio', [Admin\LiveAudioSettingController::class, 'edit'])->name('live-audio.edit');
         Route::put('live-audio/recording', [Admin\LiveAudioSettingController::class, 'recording'])->name('live-audio.recording');
         Route::put('live-audio', [Admin\LiveAudioSettingController::class, 'update'])->middleware('throttle:20,1')->name('live-audio.update');
+    });
 
-        Route::get('mail-settings', [Admin\MailSettingController::class, 'edit'])->name('mail-settings.edit');
-        Route::put('mail-settings', [Admin\MailSettingController::class, 'update'])->name('mail-settings.update');
-        Route::post('mail-settings/test', [Admin\MailSettingController::class, 'test'])->middleware('throttle:10,10')->name('mail-settings.test');
+    Route::middleware('perm:mail_templates.manage')->group(function () {
         // Mail templates (owner 2026-12-21): edit the wording of the registration mails, with a live preview.
         Route::get('mail-templates', [Admin\MailTemplateController::class, 'index'])->name('mail-templates.index');
         Route::put('mail-templates/{key}', [Admin\MailTemplateController::class, 'update'])->where('key', '[a-z_.]+')->name('mail-templates.update');
         Route::delete('mail-templates/{key}', [Admin\MailTemplateController::class, 'reset'])->where('key', '[a-z_.]+')->name('mail-templates.reset');
+    });
 
+    Route::middleware('perm:staff.manage')->group(function () {
         Route::get('staff', [Admin\StaffController::class, 'index'])->name('staff.index');
         Route::get('staff/create', [Admin\StaffController::class, 'create'])->name('staff.create');
         Route::post('staff', [Admin\StaffController::class, 'store'])->name('staff.store');
@@ -649,6 +639,30 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         Route::put('staff/{staff}', [Admin\StaffController::class, 'update'])->name('staff.update');
         Route::put('staff/{staff}/status', [Admin\StaffController::class, 'updateStatus'])->name('staff.status');
         Route::post('staff/{staff}/reset-password', [Admin\StaffController::class, 'resetPassword'])->name('staff.reset-password');
+    });
+
+    // Super admin only, gated by role: rather than perm:, so it can never be handed out: what a role may do, permanent
+    // deletion, email setup, developer settings and backups.
+    Route::middleware('role:super_admin')->group(function () {
+        // removing a quiz WITH its attempts and results — never delegable, like staff management
+        Route::delete('quizzes/{quiz}/purge', [Admin\QuizController::class, 'purge'])->name('quizzes.purge');
+        // deleting a student account for good (test/demo/mistaken accounts) — roll typed back
+        Route::delete('students/{student}/purge', [Admin\StudentController::class, 'purge'])->name('students.purge');
+
+        // Developer settings: code for the header / footer of the public and student pages (GTM, GA4, Meta Pixel …).
+        Route::get('developer', [Admin\DeveloperSettingController::class, 'edit'])->name('developer.edit');
+        Route::put('developer', [Admin\DeveloperSettingController::class, 'update'])->name('developer.update');
+        Route::put('developer/quran-api', [Admin\QuranApiController::class, 'update'])->middleware('throttle:10,1')->name('developer.quran-api');
+
+        // Database backups to R2 (list, back up now, download a decrypted copy).
+        Route::get('backups', [Admin\BackupController::class, 'index'])->name('backups.index');
+        Route::post('backups', [Admin\BackupController::class, 'store'])->middleware('throttle:5,10')->name('backups.store');
+        Route::get('backups/download', [Admin\BackupController::class, 'download'])->middleware('throttle:10,10')->name('backups.download');
+
+        // Email setup: SMTP server, sender, staff notice recipients (password stored encrypted).
+        Route::get('mail-settings', [Admin\MailSettingController::class, 'edit'])->name('mail-settings.edit');
+        Route::put('mail-settings', [Admin\MailSettingController::class, 'update'])->name('mail-settings.update');
+        Route::post('mail-settings/test', [Admin\MailSettingController::class, 'test'])->middleware('throttle:10,10')->name('mail-settings.test');
 
         Route::get('roles', [Admin\RoleController::class, 'index'])->name('roles.index');
         Route::get('roles/create', [Admin\RoleController::class, 'create'])->name('roles.create');

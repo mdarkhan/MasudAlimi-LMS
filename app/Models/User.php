@@ -244,7 +244,30 @@ class User extends Authenticatable
 
     public function isAdmin(): bool
     {
-        return $this->hasAnyRole(Role::SUPER_ADMIN, Role::ADMIN);
+        return $this->hasAnyRole(...Role::STAFF);
+    }
+
+    /** May this person change that staff account? Everyone their own; a super admin's or the ustaz's only a super admin. */
+    public function mayManageStaff(self $staff): bool
+    {
+        return $this->hasRole(Role::SUPER_ADMIN) || $staff->is($this)
+            || ($this->hasPermission('staff.manage') && ! $staff->hasAnyRole(...Role::GUARDED));
+    }
+
+    /** The caption of the admin area and the account page. */
+    public function staffTitle(): string
+    {
+        return __('nav.context_'.match (true) {
+            $this->hasRole(Role::SUPER_ADMIN) => 'super_admin',
+            $this->hasRole(Role::USTAZ) => 'ustaz',
+            default => 'admin',
+        });
+    }
+
+    /** How a staff member is named beside something they did: the super admin by the role, everyone else by name. */
+    public function staffName(): string
+    {
+        return $this->hasRole(Role::SUPER_ADMIN) ? __('nav.context_super_admin') : $this->display_name;
     }
 
     public function hasPermission(string $permission): bool

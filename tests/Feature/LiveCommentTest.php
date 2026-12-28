@@ -190,6 +190,61 @@ class LiveCommentTest extends TestCase
         $this->say($class, 'নিজের নামে')->assertCreated()->assertJsonPath('comment.name', 'আমিনা খাতুন');
     }
 
+    public function test_a_reply_remembers_which_reply_it_answers(): void
+    {
+        $class = $this->live();
+        $this->actingAs($this->makeStudent());
+        $top = $this->say($class, 'প্রশ্ন')->json('comment.id');
+        $first = $this->say($class, 'রিপ্লাই', $top)->assertJsonPath('comment.to', null)->json('comment.id');
+        $deep = $this->say($class, 'রিপ্লাইয়ের রিপ্লাই', $first)->assertJsonPath('comment.parent', $top)->assertJsonPath('comment.to', $first)->json('comment.id');
+        // Removing the reply in between keeps what others answered; removing the first comment takes the whole thread.
+        $this->deleteJson(route('live.comments.destroy', $first))->assertOk();
+        $this->assertSame([$top, $deep], array_column($this->feed($class)['comments'], 'id'));
+        $this->deleteJson(route('live.comments.destroy', $top))->assertOk();
+        $this->assertSame([], $this->feed($class)['comments']);
+    }
+
+    public function test_comments_are_cleared_by_hand_or_after_the_days_staff_chose(): void
+    {
+        $class = $this->live();
+        $always = $this->live(['starts_at' => '2027-01-02 11:55']);
+        $student = $this->makeStudent();
+        $this->actingAs($student);
+        $id = $this->say($class, 'প্রশ্ন')->json('comment.id');
+        $this->say($class, 'রিপ্লাই', $id);
+        $this->putJson(route('live.comments.like', $id), ['liked' => true])->assertOk();
+        $this->say($always, 'অন্য ক্লাস');
+        $clear = route('admin.live-classes.comments.clear', $class);
+        $this->delete($clear)->assertForbidden();
+        $admin = $this->makeAdmin();
+        $this->actingAs($admin)->delete($clear)->assertSessionHasErrors('live_class');   // still running
+        $this->assertSame(3, LiveComment::query()->count());
+
+        $class->forceFill(['ended_at' => now()])->save();
+        $this->get(route('admin.live-classes.comments', $class))->assertOk()->assertSee(__('live.c_clear'))->assertSee(date_label(now()->addDays(30)));
+        $this->delete($clear)->assertSessionHas('success');
+        $this->assertSame(1, LiveComment::query()->count());
+        $this->assertDatabaseCount('live_comment_likes', 0);
+        $log = AuditLog::query()->where('action', 'live_class.comments_cleared')->sole();
+        $this->assertStringNotContainsString('প্রশ্ন', json_encode($log->toArray(), JSON_UNESCAPED_UNICODE));
+        $this->get(route('admin.live-classes.comments', $class))->assertOk()->assertDontSee(__('live.c_clear'));
+
+        // By itself: not a day early, never while staff chose "always", and the class stays.
+        $comments = app(\App\Services\Live\LiveCommentService::class);
+        $always->forceFill(['ended_at' => now()])->save();
+        $this->put(route('admin.live-classes.keep-comments'), ['days' => 5])->assertSessionHasErrors('days');
+        $this->put(route('admin.live-classes.keep-comments'), ['days' => 0])->assertSessionHas('success');
+        $this->travel(100)->days();
+        $this->assertSame(0, $comments->prune());
+        $this->put(route('admin.live-classes.keep-comments'), ['days' => 90]);
+        $this->travelTo($always->ended_at->addDays(89));
+        $this->assertSame(0, $comments->prune());
+        $this->travelTo($always->ended_at->addDays(91));
+        $this->assertSame(1, $comments->prune());
+        $this->assertNotNull($always->fresh());
+        $this->assertDatabaseHas('audit_logs', ['action' => 'settings.live_comments_days_updated']);
+    }
+
     public function test_the_panel_stands_on_every_page_of_an_open_class(): void
     {
         $audio = $this->live();
