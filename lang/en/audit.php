@@ -17,6 +17,8 @@ return [
             'deleted' => 'Live class deleted',
             'recording_published' => 'Live class recording published',
             'recording_deleted' => 'Live class recording deleted',
+            'listener_removed' => 'Listener removed from live class',
+            'listener_readmitted' => 'Removed listener let back into live class',
             'comment_removed' => 'Live class comment removed',
             'comments_cleared' => 'All comments of a live class deleted',
             'comments_switched' => 'Live class comments switched on/off',

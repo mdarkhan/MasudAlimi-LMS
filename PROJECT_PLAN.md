@@ -514,6 +514,8 @@ Zakat live preview matching the server, dark mode.
   `tests/Feature/LiveTimingAndRecordingTest.php`, `tests/js/m4a.test.mjs`. Tried in Chrome with a generated sound and stand-ins for Cloudflare and R2 (refresh
   mid-class, failed upload + retry, takeover, sharp end, publish; the file checked with ffmpeg and Apple's decoder). NOT yet tried: real microphone, real R2
   upload, iPhone / Safari / Firefox, an hour-long class.
+- Phase 4 (2026-12-29): live classes on course pages, list of listeners with remove, sound that starts by itself, countdown for staff, sound bars. Tests:
+  `tests/Feature/LiveListenerTest.php`, `tests/js/live-level.test.mjs`. Tried in a browser with generated sound; not yet on a real iPhone or against Cloudflare.
 - Phase 3 (2026-12-27, built and tested locally, NOT deployed): comments, replies and likes beside audio and YouTube classes. Tests: `tests/Feature/LiveCommentTest.php`,
   `tests/js/live-comments.test.mjs`. Not tried yet with a full class writing at once.
 - Not tried yet: a real Meet / Zoom / YouTube Live class on the live site.

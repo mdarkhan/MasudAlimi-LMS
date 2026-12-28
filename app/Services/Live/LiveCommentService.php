@@ -32,7 +32,9 @@ class LiveCommentService
 
     public const OFF = 'off';
 
-    public function __construct(private readonly AuditLogger $audit, private readonly SettingService $settings) {}
+    public const REMOVED = 'removed';
+
+    public function __construct(private readonly AuditLogger $audit, private readonly SettingService $settings, private readonly LiveListenerService $listeners) {}
 
     public static function moderates(?User $user): bool
     {
@@ -112,6 +114,7 @@ class LiveCommentService
         return match (true) {
             ! $class->hasComments() || ! $class->isOpen() => self::CLOSED,
             ! $class->comments_on && ! self::moderates($user) => self::OFF,
+            $this->listeners->isUserRemoved($class, $user) => self::REMOVED,
             default => null,
         };
     }

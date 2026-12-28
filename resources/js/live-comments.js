@@ -208,7 +208,7 @@ export const liveComments = (cfg) => {
             if (this.body.trim()) this.problem = 'named';
         },
         trouble(e) {
-            this.problem = e.status === 429 ? 'slow' : (['closed', 'off', 'gone', 'named'].includes(e.reason) ? e.reason : 'failed');
+            this.problem = e.status === 429 ? 'slow' : (['closed', 'off', 'gone', 'named', 'removed'].includes(e.reason) ? e.reason : 'failed');
             if (this.problem === 'gone') this.to = null;
             if (this.problem === 'named') this.naming(false);
             if (this.problem === 'closed') this.open = false;

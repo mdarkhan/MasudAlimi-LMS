@@ -10,25 +10,15 @@
 @endphp
 @if ($before || $waiting)
     @php
-        $clock = ['now' => (int) now()->getTimestampMs(), 'starts' => (int) $class->starts_at->getTimestampMs(),
-            'opens' => $open ? null : (int) $class->opensAt()->getTimestampMs(), 'waiting' => $waiting,
-            'units' => ['d' => __('live.unit_d'), 'h' => __('live.unit_h'), 'm' => __('live.unit_m'), 's' => __('live.unit_s')]];
+        $clock = $class->clock() + ['opens' => $open ? null : (int) $class->opensAt()->getTimestampMs(), 'waiting' => $waiting];
     @endphp
     <div x-data="liveCountdown(@js($clock))" class="mt-6 rounded-2xl border border-line bg-surface-raised p-5 text-center">
         @if ($before)
             <div x-show="left > 0">
-                <p class="text-sm font-semibold text-muted">{{ __('live.starts_in') }}</p>
-                <div class="mt-3 flex justify-center gap-2 sm:gap-3" role="timer">
-                    <template x-for="p in parts()" :key="p.k">
-                        <span class="min-w-16 rounded-xl border border-line bg-card px-2 py-2.5">
-                            <span class="block text-2xl font-black text-ink tabular-nums" x-text="p.n"></span>
-                            <span class="block text-xs text-muted" x-text="p.label"></span>
-                        </span>
-                    </template>
-                </div>
+                @include('live._countdown')
             </div>
         @endif
-        <p class="mt-3 text-sm text-muted">{{ $waiting ? __('live.link_soon') : ($open ? '' : __('live.opens_note', ['n' => bn(LiveClass::JOIN_BEFORE_MINUTES)])) }}</p>
+        @if ($waiting || ! $open)<p class="mt-3 text-sm text-muted">{{ $waiting ? __('live.link_soon') : __($note ?? 'live.opens_note', ['n' => bn(LiveClass::JOIN_BEFORE_MINUTES)]) }}</p>@endif
     </div>
 @endif
 

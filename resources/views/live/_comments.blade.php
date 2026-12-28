@@ -20,11 +20,13 @@
                 <span class="lc-switch" :class="{ 'is-on': on }" aria-hidden="true"></span>
             </button>
         @endif
-        <div class="segmented {{ $staff ? 'w-full' : 'ms-auto' }}" role="group" aria-label="{{ __('live.c_title') }}" x-show="list.length" x-cloak>
-            <button type="button" class="segmented-item {{ $staff ? 'flex-1' : '!px-3' }}" :aria-current="(view === 'all').toString()" @click="look('all')">{{ __('live.c_all') }}</button>
-            <button type="button" class="segmented-item {{ $staff ? 'flex-1' : '!px-3' }}" :aria-current="(view === 'top').toString()" @click="look('top')">{{ __('live.c_top') }}</button>
-            @if ($staff)<button type="button" class="segmented-item flex-1" :aria-current="(view === 'open').toString()" @click="look('open')">{{ __('live.c_waiting') }} <span class="tabular-nums" x-text="num(waiting)"></span></button>@endif
-        </div>
+        @if ($staff)
+            <div class="segmented w-full" role="group" aria-label="{{ __('live.c_title') }}" x-show="list.length" x-cloak>
+                <button type="button" class="segmented-item flex-1" :aria-current="(view === 'all').toString()" @click="look('all')">{{ __('live.c_all') }}</button>
+                <button type="button" class="segmented-item flex-1" :aria-current="(view === 'top').toString()" @click="look('top')">{{ __('live.c_top') }}</button>
+                <button type="button" class="segmented-item flex-1" :aria-current="(view === 'open').toString()" @click="look('open')">{{ __('live.c_waiting') }} <span class="tabular-nums" x-text="num(waiting)"></span></button>
+            </div>
+        @endif
     </header>
 
     <div class="relative min-h-0 flex-1">
@@ -62,7 +64,7 @@
         </div>
     </div>
 
-    <footer class="border-t border-line p-2.5">
+    <footer class="lc-foot border-t border-line p-2.5">
         <p x-show="! open" @if ($class->isOpen()) x-cloak @endif class="text-center text-sm text-muted">{{ __('live.c_closed') }}</p>
         @guest
             <div x-show="open" class="flex flex-wrap items-center justify-center gap-3 text-sm text-ink">{{ __('live.c_login') }}
@@ -87,7 +89,7 @@
                     <button type="submit" class="press grid size-11 shrink-0 place-items-center rounded-full bg-brand text-brand-ink transition-opacity disabled:opacity-75" :disabled="sending || ! body.trim()" aria-label="{{ __('live.c_send') }}"><x-ui.icon name="send" class="w-5 h-5" /></button>
                 </div>
             </form>
-            @foreach (['slow', 'gone', 'named', 'failed'] as $p)<p x-show="problem === '{{ $p }}'" x-cloak role="alert" class="mt-1.5 text-sm font-semibold text-danger">{{ __('live.c_problem_'.$p) }}</p>@endforeach
+            @foreach (['slow', 'gone', 'named', 'removed', 'failed'] as $p)<p x-show="problem === '{{ $p }}'" x-cloak role="alert" class="mt-1.5 text-sm font-semibold text-danger">{{ __('live.c_problem_'.$p) }}</p>@endforeach
         @endguest
     </footer>
 </section>

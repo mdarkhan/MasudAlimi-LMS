@@ -12,7 +12,7 @@ import { faqAdmin, faqHelp } from './faq';
 import { scrollRow } from './scroll-row';
 import { gameScreen } from './games';
 import { studentEntry } from './student-entry';
-import { liveAudio, liveCountdown, liveForm, liveStudio } from './live';
+import { liveAudio, liveCountdown, liveForm, livePeople, liveStudio } from './live';
 import { liveRecording } from './live-recorder';
 import { liveComments } from './live-comments';
 
@@ -322,6 +322,7 @@ Alpine.data('liveCountdown', liveCountdown);
 Alpine.data('liveForm', liveForm);
 Alpine.data('liveAudio', liveAudio);
 Alpine.data('liveStudio', liveStudio);
+Alpine.data('livePeople', livePeople);
 Alpine.data('liveRecording', liveRecording);
 Alpine.data('liveComments', liveComments);
 

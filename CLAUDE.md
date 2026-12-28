@@ -246,6 +246,7 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
   - When the owner asks to change "the Glass design" or "the Manuscript design", change only that design's files/CSS.
 - **Bengali glyphs overhang their box** (Kalpurush + size-adjust), so `.truncate` is overridden in app.css to
   `overflow: clip; overflow-clip-margin: .25em` — same ellipsis, no sliced first letter. Don't put it back to hidden.
+  `line-clamp-*` and `.about-bio` must stay hidden, so the rule beside it widens them by .25em a side; a new box that cuts Bengali text needs one of the two.
   It also sets `min-width: 0` (clip, unlike hidden, does not let a flex child shrink). A grid holding truncated text needs `grid-cols-1` on phones.
 - **The desktop sidebar keeps its scroll position** across page loads (`data-sidebar-scroll`, sessionStorage `sidebar-scroll`,
   restored by an inline script right after the nav so it never jumps; both designs' app layouts).
@@ -1095,8 +1096,10 @@ sound or picture is stored or proxied by our server, and there is no meeting or 
 
 - **`LiveClassService` is the only writer** of `live_classes`; `LiveClassNotificationService` of `live_class_deliveries`.
 - **One wording everywhere**: the badge is `live/_state` (`LiveClass::phase()`), the button text `LiveClass::actionLabel()`. An open audio class is
-  "উস্তাযের অপেক্ষায়" until the ustaz is on air, never "যোগ দেওয়া যাবে"; on a listening page the badge follows the player (`live-state` event). The staff
+  "উস্তাযের অপেক্ষায়" until the ustaz is on air, never "যোগ দেওয়া যাবে", but its button already says "ক্লাসে যোগ দিন" (the sound starts by itself on that page); on a listening page the badge follows the player (`live-state` event). The staff
   list shows one main button per class, the rest in the "⋯" menu.
+- **Course pages show the course's next 3 live classes (owner 2026-12-29)**, `LiveClass::comingFor()` + `live/_card` (also the student's live list), with the same button, so
+  a course that has no class yet does not look empty. Whoever is not on the course sees title and time with a lock, no way in.
 - **State follows the server clock** (`LiveClass::stateAt()`), no cron: joining opens 10 min before the start and stays open until `closes_at`, or
   until staff press "ক্লাস শেষ". `scopeCurrent` / `scopeOpenAt` are the same rule in SQL — change them together.
 - **Length (owner 2026-12-24)**: `ends_at` null = no time limit (minutes left empty). With minutes, `may_run_over` (default on) lets the ustaz go past them;
@@ -1130,7 +1133,17 @@ sound or picture is stored or proxied by our server, and there is no meeting or 
     writer of `broadcast_*`: one tab holds the key, a second must take over on purpose; a beat every 20 s, on air = seen within 70 s; on air keeps the class
     open past its end (see Length); PHP `onAir()` / `canJoin()` and the scopes `onAirAt` / `joinableAt` are one rule in two forms.
   - Listeners (`LiveListenController`, `liveAudio` in live.js) need no account anywhere else, and none here for a public class. They get a sealed ticket, never a
-    Cloudflare session id. Nothing about them is stored. A lost connection mends itself on both sides.
+    Cloudflare session id. A lost connection mends itself on both sides.
+  - **The sound starts by itself for listeners (owner 2026-12-29)**, no "listen" button; that button appears only after they stopped it or a failure. Browsers that
+    play nothing before a touch (mostly iPhone) get one "শব্দ চালু করুন" button, and any tap on the page does the same. That one tap cannot be removed.
+  - **Who has joined (owner 2026-12-29)**: `LiveListenerService` = only writer of `live_listeners`; the listener's page says "still here" with each status question
+    (`?on=`), 75 s of silence = left. The studio lists them (`_people`) with "রিমুভ" / "আবার যোগ দিতে দিন". Removing cuts the sound at Cloudflare (`RealtimeSfu::cut`) and refuses
+    listening and commenting until let back in; staff cannot be removed. A guest has no name and can come back in another browser. Rows go a day after
+    the class: it is not an attendance record. Meet / Zoom / YouTube classes have no such list. Staff in a student's panel never mark the student present.
+  - **Countdown for staff too**: `live/_countdown` in the studio, one line per class in the list (`_clock`), then "এখনই লাইভে যান".
+  - **Sound bars** (`live-level.js`, `live/_wave`) are the same on both sides and work in decibels; never go back to a linear scale (it was full at a whisper).
+  - **Comments on phones**: the list is short, the page scrolls, and the writing row is sticky above the dock (`--dock-room`). Never make the panel as tall as
+    the screen there, or stop the list from passing the scroll on: the writing row then hides under the dock.
   - No TURN server: a very strict office network may block it.
   - **Recording (owner 2026-12-24)**: Cloudflare keeps nothing, so the ustaz's own browser records (`live-recorder.js`: MediaRecorder → IndexedDB pieces every
     4 s, so a refresh or crash loses seconds at most). After the class **nothing is sent until the ustaz presses "আপলোড করুন"; "মুছে ফেলুন" (not "বাতিল": the warning's own way back is called that) warns, then deletes it from the
@@ -1147,6 +1160,7 @@ sound or picture is stored or proxied by our server, and there is no meeting or 
 
 - For our own audio and YouTube classes only (`LiveClass::hasComments()`; Meet and Zoom have their own chat). One panel, `live/_comments`, on the student page, the public
   page, a lesson held live, the studio, and `admin.live-classes.comments` (a YouTube class has no studio). Shown while the class is open, afterwards only if something was written.
+- **"Most liked" is for staff only (owner 2026-12-29)**; students see one plain list, without tabs.
 - **`LiveCommentService` is the only writer** of `live_comments` / `live_comment_likes`. Every change takes the class's next `comments_rev` in its transaction and
   stamps it on the comment; pages poll (`?after=rev`, 4–10 s, no WebSocket) and get only what changed. A new kind of change must do the same or open pages miss it.
 - Reading follows the class (`LiveClass::followableBy()`, also the rule for listening): a guest reads on a public class. Writing, replying and liking need an account. Writing

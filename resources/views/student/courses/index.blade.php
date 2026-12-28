@@ -71,7 +71,17 @@
         </form>
     @endif
 
-    @if ($lessons->isEmpty())
+    {{-- A course's coming live classes, so a course that has no class yet does not look empty (owner 2026-12-29) --}}
+    @if ($liveClasses->isNotEmpty())
+        <section class="mb-6">
+            <h2 class="mb-3 font-bold text-ink">{{ __('live.heading') }}</h2>
+            <ul class="space-y-3">@foreach ($liveClasses as $class)<li>@include('live._card')</li>@endforeach</ul>
+        </section>
+        @if ($lessons->isNotEmpty())<h2 class="mb-3 font-bold text-ink">{{ __('public.course_classes') }}</h2>@endif
+    @endif
+
+    @if ($lessons->isEmpty() && $liveClasses->isNotEmpty())
+    @elseif ($lessons->isEmpty())
         <x-ui.card>@if ($courseFilter && $search === '')<x-ui.empty :title="__('registration.no_lessons_yet')" />@else<x-ui.empty :title="__('courses.none_found')">{{ __('courses.none_found_hint') }}</x-ui.empty>@endif</x-ui.card>
     @else
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

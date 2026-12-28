@@ -445,7 +445,7 @@ class LiveClassTest extends TestCase
 
         // Our own audio is open but silent until the ustaz is on air: never "you can join".
         $class->update(['mode' => 'audio']);
-        $shows('ustaz', 'details');
+        $shows('ustaz', 'join');
         $this->get(route('student.live.show', $class))->assertOk()->assertDontSee(__('live.state_open'));
         $class->forceFill(['broadcast_session' => 'session-1', 'broadcast_seen_at' => now()])->save();
         $shows('live', 'listen');
@@ -479,5 +479,39 @@ class LiveClassTest extends TestCase
         $this->travelTo(CarbonImmutable::parse('2027-01-02 19:30'));
         $this->artisan('live:notify')->assertSuccessful();
         $this->assertSame(0, AppNotification::query()->count());
+    }
+
+    /** Owner 2026-12-29: a course whose first class is a coming live one must not look empty. */
+    public function test_a_courses_pages_show_its_coming_live_class(): void
+    {
+        $course = Course::factory()->create(['is_published' => true, 'is_free' => false, 'registration' => 'open']);
+        $other = Course::factory()->create(['is_published' => true]);
+        $class = $this->live(['audience' => 'course', 'course_id' => $course->id, 'title' => 'প্রথম লাইভ', 'mode' => 'audio', 'url' => null]);
+        $this->live(['audience' => 'course', 'course_id' => $other->id, 'title' => 'অন্য কোর্সের লাইভ']);
+        $in = $this->makeStudent();
+        $in->enrolledCourses()->attach($course);
+        $link = route('student.live.show', $class);
+        $list = route('student.courses.index', ['course' => $course->slug]);
+        $page = route('courses.show', $course);
+
+        foreach ([$list, $page] as $url) {
+            $this->actingAs($in)->get($url)->assertOk()->assertSee('প্রথম লাইভ')->assertSee($link, false)
+                ->assertDontSee('অন্য কোর্সের লাইভ')->assertDontSee(__('registration.no_lessons_yet'));
+        }
+        $this->travelTo(CarbonImmutable::parse('2027-01-02 19:55'));
+        $this->get($list)->assertOk()->assertSee(__('live.join'));
+
+        // Not on the course: its page says a live class is coming, without a way in; the list never names it.
+        $out = $this->makeStudent();
+        $this->actingAs($out)->get($page)->assertOk()->assertSee('প্রথম লাইভ')->assertDontSee($link, false)->assertSee('#join', false);
+        $this->get(route('student.courses.index'))->assertOk()->assertDontSee('প্রথম লাইভ');
+        auth()->logout();
+        $this->get($page)->assertOk()->assertSee('প্রথম লাইভ')->assertDontSee($link, false);
+
+        // A meeting link never reaches the page; over, or the switch off, and it is gone.
+        $class->update(['mode' => 'link', 'url' => self::MEET]);
+        $this->actingAs($in)->get($list)->assertOk()->assertSee(route('student.live.join', $class), false)->assertDontSee(self::MEET, false);
+        $class->update(['ended_at' => now()]);
+        $this->get($list)->assertOk()->assertDontSee('প্রথম লাইভ')->assertSee(__('registration.no_lessons_yet'));
     }
 }

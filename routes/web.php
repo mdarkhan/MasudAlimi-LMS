@@ -46,6 +46,7 @@ Route::get('live/{liveClass}', [\App\Http\Controllers\LiveClassController::class
 // because a whole class may sit behind one internet connection.
 Route::middleware('feature:live_classes')->controller(\App\Http\Controllers\LiveListenController::class)->group(function () {
     Route::get('live/{liveClass}/status', 'status')->whereNumber('liveClass')->middleware('throttle:1200,1')->name('live.status');
+    Route::delete('live/{liveClass}/status', 'leave')->whereNumber('liveClass')->middleware('throttle:300,1')->name('live.leave');
     Route::post('live/{liveClass}/listen', 'listen')->whereNumber('liveClass')->middleware('throttle:300,1')->name('live.listen');
     Route::put('live/{liveClass}/listen', 'answer')->whereNumber('liveClass')->middleware('throttle:300,1')->name('live.answer');
 });
@@ -417,6 +418,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
             Route::get('live-classes/{live_class}/studio', [Admin\LiveStudioController::class, 'show'])->name('live-classes.studio');
             Route::post('live-classes/{live_class}/studio', [Admin\LiveStudioController::class, 'start'])->middleware('throttle:30,1')->name('live-classes.studio.start');
             Route::post('live-classes/{live_class}/studio/beat', [Admin\LiveStudioController::class, 'beat'])->middleware('throttle:60,1')->name('live-classes.studio.beat');
+            Route::get('live-classes/{live_class}/listeners', [Admin\LiveListenerController::class, 'index'])->name('live-classes.listeners');
+            Route::put('live-classes/{live_class}/listeners/{listener}', [Admin\LiveListenerController::class, 'update'])->middleware('throttle:60,1')->name('live-classes.listeners.update');
             Route::put('live-classes/{live_class}/studio/extend', [Admin\LiveStudioController::class, 'extend'])->name('live-classes.studio.extend');
             Route::post('live-classes/{live_class}/recordings', [Admin\LiveRecordingController::class, 'store'])->middleware('throttle:30,1')->name('live-recordings.store');
             Route::put('live-recordings/{media}/publish', [Admin\LiveRecordingController::class, 'publish'])->name('live-recordings.publish');

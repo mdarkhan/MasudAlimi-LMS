@@ -21,10 +21,14 @@
                     @if (auth()->user()->hasPermission('audio_storage.manage'))<a href="{{ route('admin.audio-storage.index').'#live-audio' }}" class="font-semibold underline">{{ __('live.setup_open') }}</a>@endif
                 </x-ui.alert>
             @elseif ($state === LiveClass::UPCOMING)
-                @include('live._player', ['joinUrl' => null])
-                <p class="mt-3 text-center text-sm text-muted">{{ __('live.studio_early', ['n' => bn(LiveClass::JOIN_BEFORE_MINUTES)]) }}</p>
+                @include('live._player', ['joinUrl' => null, 'note' => 'live.studio_early'])
             @elseif ($open)
-                <div x-data="liveStudio(@js($studioCfg))" class="mt-6 rounded-2xl border border-line bg-surface-raised p-6 text-center">
+                <div x-data="liveStudio(@js($studioCfg))" class="mt-6 rounded-2xl border border-line bg-surface-raised p-4 text-center sm:p-6">
+                    {{-- Until the ustaz is live: how long is left, then that it is time. --}}
+                    <div x-data="liveCountdown(@js($class->clock()))" x-show="! on && ! busy" class="mb-6">
+                        <div x-show="left > 0" @if (now()->gte($class->starts_at)) x-cloak @endif>@include('live._countdown')</div>
+                        <p x-show="left === 0" @if (now()->lt($class->starts_at)) x-cloak @endif class="rounded-xl bg-brand-tint px-4 py-3 font-bold text-brand-strong" role="status">{{ __('live.time_is_now') }}</p>
+                    </div>
                     <span class="mx-auto grid size-20 place-items-center rounded-full transition-colors" :class="state === 'live' && ! muted ? 'bg-rose-600 text-white' : 'bg-brand-tint text-brand'">
                         <x-ui.icon name="microphone" class="w-9 h-9" />
                     </span>
@@ -53,9 +57,7 @@
                     <p x-show="on && ! sharp && left !== null && left <= 0" x-cloak class="mt-2 text-sm text-muted">{{ __('live.time_over') }}</p>
 
                     <div x-show="on || busy" x-cloak class="mx-auto mt-5 max-w-sm">
-                        <div class="h-3 overflow-hidden rounded-full bg-line/60" role="meter" aria-label="{{ __('live.studio_level') }}" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="level">
-                            <div class="h-full rounded-full bg-brand transition-[width] duration-100" :style="`width: ${level}%`"></div>
-                        </div>
+                        <div role="meter" aria-label="{{ __('live.studio_level') }}" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="level">@include('live._wave')</div>
                         <p class="mt-2 text-xs text-muted" x-show="! silent && ! muted">{{ __('live.studio_level') }}</p>
                         <p class="mt-2 text-sm font-semibold text-danger" x-show="silent" x-cloak role="alert">{{ __('live.studio_silent') }}</p>
                         <p class="mt-2 text-sm font-semibold text-danger" x-show="muted" x-cloak>{{ __('live.studio_muted') }}</p>
@@ -75,6 +77,7 @@
                 <p class="mt-6 rounded-2xl border border-line bg-surface-raised p-5 text-center text-sm font-semibold text-ink">{{ __('live.is_'.$state) }}</p>
             @endif
         </x-ui.card>
+        @if ($open && $configured)@include('admin.live-classes._people')@endif
         @if ($class->isRecorded() && $class->lesson && in_array($state, [LiveClass::OPEN, LiveClass::ENDED], true))
             {{-- While the class is open only a device that was taken over sends its part; the card itself comes afterwards. --}}
             @include('admin.live-classes._recordings', ['lesson' => $class->lesson, 'auto' => ! $open])

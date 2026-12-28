@@ -43,6 +43,8 @@ Schedule::call(fn () => app(AudioStorageService::class)->sweepAbandoned())->name
 
 // Comments of live classes that ended longer ago than staff keep them (admin → লাইভ ক্লাস, owner 2026-12-28).
 Schedule::call(fn () => app(\App\Services\Live\LiveCommentService::class)->prune())->name('live-comments:prune')->dailyAt('04:10');
+// Who was in a live class, a day after it (owner 2026-12-29).
+Schedule::call(fn () => app(\App\Services\Live\LiveListenerService::class)->prune())->name('live-listeners:prune')->dailyAt('04:15');
 
 // Daily security check (owner 2026-12-08): installed PHP packages vs Packagist's public advisory list.
 // One small request; a NEW advisory rings the super admins' bell and emails the staff notice list once.

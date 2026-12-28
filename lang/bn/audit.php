@@ -17,6 +17,8 @@ return [
             'deleted' => 'লাইভ ক্লাস মুছে ফেলা',
             'recording_published' => 'লাইভ ক্লাসের রেকর্ডিং প্রকাশ',
             'recording_deleted' => 'লাইভ ক্লাসের রেকর্ডিং মুছে ফেলা',
+            'listener_removed' => 'লাইভ ক্লাস থেকে শ্রোতা রিমুভ',
+            'listener_readmitted' => 'রিমুভ করা শ্রোতাকে আবার যোগ দিতে দেওয়া',
             'comment_removed' => 'লাইভ ক্লাসের কমেন্ট মুছে ফেলা',
             'comments_cleared' => 'লাইভ ক্লাসের সব কমেন্ট মুছে ফেলা',
             'comments_switched' => 'লাইভ ক্লাসের কমেন্ট চালু/বন্ধ',

@@ -14,8 +14,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ActingAsStudent
 {
-    /** Leaving, and hearing a live class (nothing is stored about a listener). */
-    private const ALWAYS = ['acting.stop', 'logout', 'live.listen', 'live.answer'];
+    /** Leaving, and hearing a live class (the student is not counted as present, LiveListenerService). */
+    private const ALWAYS = ['acting.stop', 'logout', 'live.listen', 'live.answer', 'live.leave'];
 
     /** The browser sends these by itself: reading time and this device's notifications are the staff member's, not the student's. */
     private const SILENT = ['quran.usage', 'push.*'];

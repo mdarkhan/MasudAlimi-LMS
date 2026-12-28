@@ -266,4 +266,11 @@ class LiveCommentTest extends TestCase
         $this->get(route('admin.live-classes.comments', $video))->assertOk()->assertSee(__('live.c_waiting'));
         $this->get(route('admin.live-classes.index'))->assertOk()->assertSee(route('admin.live-classes.comments', $video), false);
     }
+
+    public function test_only_staff_have_the_most_liked_view(): void
+    {
+        $class = $this->live();
+        $this->actingAs($this->makeStudent())->get(route('student.live.show', $class))->assertOk()->assertDontSee("look('top')", false);
+        $this->actingAs($this->makeAdmin())->get(route('admin.live-classes.studio', $class))->assertOk()->assertSee("look('top')", false);
+    }
 }

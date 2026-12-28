@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Course;
 use App\Models\Lesson;
+use App\Models\LiveClass;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -21,11 +22,14 @@ class CourseController extends Controller
 
         app(\App\Services\Tracking\Tracking::class)->now('view_item', \App\Services\Tracking\Tracking::course($course));
 
+        $access = $this->access($request, $course);
+
         return view('public.courses.show', [
             'course' => $course,
             'lessons' => $course->publishedLessons()->load('liveClass'),
+            'liveClasses' => LiveClass::comingFor([$course->getKey()], $access === 'student' ? $request->user() : null),
             'freeIds' => $course->freeLessonIds()->flip(),
-            'access' => $this->access($request, $course),
+            'access' => $access,
             'joined' => (bool) $request->user()?->enrolledCourses()->whereKey($course->getKey())->exists(),
         ]);
     }

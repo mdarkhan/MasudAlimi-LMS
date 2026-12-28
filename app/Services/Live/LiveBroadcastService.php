@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 
 /**
  * The site's own live audio (owner 2026-12-24) — the only writer of live_classes.broadcast_*. One browser tab holds the
- * broadcast key; a second one has to take over on purpose. Listeners are not recorded anywhere.
+ * broadcast key; a second one has to take over on purpose. Who is listening is LiveListenerService's.
  */
 class LiveBroadcastService
 {
@@ -60,12 +60,13 @@ class LiveBroadcastService
         }
     }
 
-    /** @return array{sdp: string, ticket: string, rev: string} */
+    /** @return array{sdp: string, ticket: string, rev: string, session: string, mid: ?string} session and mid never leave the server */
     public function listen(LiveClass $class): array
     {
         $made = $this->sfu->subscribe((string) $class->broadcast_session);
 
-        return ['sdp' => $made['sdp'], 'ticket' => Crypt::encryptString($class->getKey().'|'.$made['session']), 'rev' => $this->rev($class)];
+        return ['sdp' => $made['sdp'], 'ticket' => Crypt::encryptString($class->getKey().'|'.$made['session']), 'rev' => $this->rev($class),
+            'session' => $made['session'], 'mid' => $made['mid']];
     }
 
     /** The ticket is sealed, so a listener can finish only the connection this site opened for them. */

@@ -100,7 +100,11 @@
                         <span class="w-1.5 h-6 rounded-full bg-brand" aria-hidden="true"></span>{{ __('public.course_classes') }}
                     </h2>
                 @endif
-                @if ($lessons->isEmpty())
+                @if ($liveClasses->isNotEmpty())
+                    <ul class="mb-6 space-y-3">@foreach ($liveClasses as $class)<li>@include('live._card')</li>@endforeach</ul>
+                @endif
+                @if ($lessons->isEmpty() && $liveClasses->isNotEmpty())
+                @elseif ($lessons->isEmpty())
                     <x-ui.empty :title="$course->requiresEnrollment() ? __('registration.no_lessons_yet') : __('public.course_no_lessons')" />
                 @else
                     <ol class="rounded-2xl border border-line bg-card divide-y divide-line overflow-hidden">

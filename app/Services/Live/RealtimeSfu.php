@@ -40,15 +40,22 @@ class RealtimeSfu
         return ['session' => $session, 'sdp' => $this->sdp($reply)];
     }
 
-    /** @return array{session: string, sdp: string} the listener's new session and Cloudflare's offer */
+    /** @return array{session: string, sdp: string, mid: ?string} the listener's new session and Cloudflare's offer */
     public function subscribe(string $publisher): array
     {
         $session = $this->newSession();
         $reply = $this->call('POST', "/sessions/{$session}/tracks/new", [
             'tracks' => [['location' => 'remote', 'sessionId' => $publisher, 'trackName' => self::TRACK]],
         ]);
+        $mid = $reply['tracks'][0]['mid'] ?? null;
 
-        return ['session' => $session, 'sdp' => $this->sdp($reply)];
+        return ['session' => $session, 'sdp' => $this->sdp($reply), 'mid' => is_scalar($mid) ? mb_substr((string) $mid, 0, 20) : null];
+    }
+
+    /** Stop sending the class to one listener, without their browser's help. */
+    public function cut(string $session, string $mid): void
+    {
+        $this->call('PUT', "/sessions/{$session}/tracks/close", ['tracks' => [['mid' => $mid]], 'force' => true]);
     }
 
     public function answer(string $session, string $sdp): void

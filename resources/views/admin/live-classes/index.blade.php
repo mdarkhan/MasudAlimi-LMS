@@ -56,11 +56,12 @@
                         <p class="mt-0.5 text-xs text-muted">{{ $class->audienceLabel() }}@if ($class->series_id) · {{ __('live.weekly') }}@endif</p>
                         <div class="md:hidden">
                             <p class="mt-1 text-xs text-muted">{{ dt_label($class->starts_at) }} · {{ $class->durationLabel() }}</p>
+                            @include('admin.live-classes._clock')
                             <p @class(['mt-1 text-xs', 'text-muted' => $service, 'font-semibold text-danger' => ! $service])>{{ __('live.service_'.($service ?? 'none')) }}</p>
                             <div class="mt-2 flex flex-wrap items-center gap-2">@include('live._state') @include('admin.live-classes._actions')</div>
                         </div>
                     </td>
-                    <td class="px-4 py-3 text-center hidden md:table-cell"><span class="block text-ink">{{ dt_label($class->starts_at) }}</span><span class="text-xs text-muted">{{ $class->durationLabel() }}</span></td>
+                    <td class="px-4 py-3 text-center hidden md:table-cell"><span class="block text-ink">{{ dt_label($class->starts_at) }}</span><span class="text-xs text-muted">{{ $class->durationLabel() }}</span>@include('admin.live-classes._clock')</td>
                     <td @class(['px-4 py-3 text-center hidden lg:table-cell', 'text-muted' => $service, 'font-semibold text-danger' => ! $service])>{{ __('live.service_'.($service ?? 'none')) }}</td>
                     <td class="px-4 py-3 text-center hidden md:table-cell">@include('live._state')</td>
                     <td class="px-4 py-3 hidden md:table-cell"><div class="flex justify-end">@include('admin.live-classes._actions')</div></td>

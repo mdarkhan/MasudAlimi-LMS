@@ -1,4 +1,5 @@
 // Live classes (owner 2026-12-23).
+import { loudness, wave } from './live-level';
 import { record, recordsAac } from './live-recorder';
 
 /** Countdown on a class page. The server decides when joining opens: at that moment the page simply reloads. */
@@ -29,6 +30,11 @@ export const liveCountdown = (cfg) => ({
         const s = this.left;
         const all = [['d', Math.floor(s / 86400)], ['h', Math.floor(s / 3600) % 24], ['m', Math.floor(s / 60) % 60], ['s', s % 60]];
         return all.filter(([k, n]) => k !== 'd' || n > 0).map(([k, n]) => ({ k, n: digits(n), label: cfg.units[k] }));
+    },
+    /** One line for a list: "২ দিন ৩ ঘণ্টা", and within the last day the seconds too. */
+    short() {
+        const all = this.parts();
+        return (all[0].k === 'd' ? all.slice(0, 2) : all.slice(this.left < 3600 ? 1 : 0)).map((p) => `${p.n} ${p.label}`).join(' ');
     },
 });
 
@@ -104,7 +110,10 @@ const clock = (seconds) => {
     return document.documentElement.lang.startsWith('en') ? text : text.replace(/[0-9]/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
 };
 
-/** A listener. idle → connecting → playing; waiting = the ustaz is not on air; blocked = the browser wants one more tap. */
+/**
+ * A listener. The sound starts by itself (owner 2026-12-29): connecting → playing; waiting = the ustaz is not on air; idle = the
+ * listener stopped it; removed = by staff; blocked = the browser plays no sound before a tap, and then any tap on the page does.
+ */
 export const liveAudio = (cfg) => {
     let pc = null;
     let rev = null;
@@ -113,15 +122,26 @@ export const liveAudio = (cfg) => {
     let packets = 0;
     let quiet = 0;
     let asked = 0;   // when the server was last asked how the class stands
+    let draw = null;
+    let measuring = false;
 
     return {
-        state: cfg.onAir ? 'idle' : 'waiting',
-        wanted: false,
-        heard: false,   // was connected at least once, so a drop is mended without another tap
+        state: cfg.onAir ? 'connecting' : 'waiting',
+        wanted: true,
+        heard: false,     // was connected at least once
+        needsTap: false,  // this browser will not play before the page is touched
+        plain: false,     // this browser does not say how loud it is
 
         init() {
             this.loop();
-            document.addEventListener('visibilitychange', () => document.hidden || this.state !== 'waiting' || this.check());
+            cfg.onAir ? this.connect() : this.check();
+            document.addEventListener('visibilitychange', () => document.hidden || !['waiting', 'removed'].includes(this.state) || this.check());
+            window.addEventListener('pagehide', () => { fetch(cfg.statusUrl, { method: 'DELETE', keepalive: true, credentials: 'same-origin', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content } }).catch(() => {}); });
+            window.addEventListener('pageshow', (e) => e.persisted && this.check());
+            ['click', 'touchend', 'keydown'].forEach((type) => document.addEventListener(type, () => this.touched(), { capture: true, passive: true }));
+            this.mayPlay();
+            draw = wave(this.$refs.wave);
+            setInterval(() => this.measure(), 130);
             // The state badge on the same page says the same (live/_state).
             this.$watch('state', (s) => {
                 const phase = { waiting: 'ustaz', idle: 'live', playing: 'live', ended: 'ended' }[s];
@@ -132,50 +152,82 @@ export const liveAudio = (cfg) => {
             clearTimeout(timer);
             this.drop();
         },
-        /** While playing the sound itself is watched; the server is asked when it stops, and otherwise once a minute. */
+        /** Ask before the class begins, not in the middle of its first words. */
+        async mayPlay() {
+            const Context = window.AudioContext;
+            if (!Context || navigator.userActivation?.hasBeenActive) return;
+            const probe = new Context();
+            await new Promise((done) => setTimeout(done, 400));
+            this.needsTap = probe.state !== 'running' && !navigator.userActivation?.hasBeenActive;
+            probe.close();
+        },
+        /** play() inside a tap: phones then also allow the sound that arrives later. */
+        touched() {
+            if (this.state === 'blocked') return this.unblock();
+            if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+            if (this.needsTap && ['waiting', 'connecting'].includes(this.state)) {
+                const el = this.$refs.audio;
+                el.srcObject ??= new MediaStream();
+                el.play().catch(() => {});
+            }
+            this.needsTap = false;
+        },
+        async measure() {
+            if (this.state !== 'playing' || !pc || document.hidden || measuring) return;
+            measuring = true;
+            let peak;
+            try { (await pc.getStats()).forEach((r) => { if (r.type === 'inbound-rtp' && r.audioLevel !== undefined) peak = r.audioLevel; }); } catch (e) { /* closed meanwhile */ }
+            measuring = false;
+            this.plain = peak === undefined;
+            if (!this.plain) draw(loudness(peak * 0.35));   // it is a peak; the scale is for the average
+        },
+        /** While playing the sound itself is watched; the server is asked when it stops, and otherwise twice a minute. */
         loop() {
             clearTimeout(timer);
             if (this.state === 'ended') return;
             const wait = this.state === 'playing' ? 3000 : 8000 + Math.random() * 4000;
             timer = setTimeout(async () => {
                 if (this.state === 'playing') await this.watchSound();
-                else if (['idle', 'waiting'].includes(this.state) && (!document.hidden || this.wanted)) await this.check();
+                else if (['idle', 'waiting', 'failed', 'blocked', 'removed'].includes(this.state) && (!document.hidden || this.wanted)) await this.check();
                 this.loop();
             }, wait);
         },
         async check(hearing = false) {
             asked = Date.now();
             let s;
-            try { s = await send('GET', cfg.statusUrl); } catch (e) {
+            try { s = await send('GET', `${cfg.statusUrl}?on=${this.state === 'playing' ? 1 : 0}`); } catch (e) {
                 if (e.status === 404) this.finish();
                 return;
             }
+            if (s.state === 'removed') return this.out();
             if (s.state !== 'open') return this.finish();
             if (!s.on_air) {
                 // Sound still arriving outweighs a late sign of life from the ustaz's page.
                 if (!hearing && this.state !== 'connecting') { this.drop(); this.state = 'waiting'; }
-            } else if (this.wanted && (this.state === 'waiting' || s.rev !== rev)) {
+            } else if (this.wanted && (['waiting', 'removed'].includes(this.state) || s.rev !== rev)) {
                 await this.connect();
-            } else if (this.state === 'waiting') {
+            } else if (['waiting', 'removed'].includes(this.state)) {
                 this.state = 'idle';
             }
         },
         async watchSound() {
             const peer = pc;
             if (!peer) return;
+            // Stopped by the phone (a call, the headset pulled out): go on, or ask for a tap.
+            if (this.$refs.audio.paused) this.$refs.audio.play().catch(() => { if (peer === pc) this.state = 'blocked'; });
             let now = 0;
             (await peer.getStats()).forEach((r) => { if (r.type === 'inbound-rtp') now += r.packetsReceived || 0; });
             quiet = now > packets ? 0 : quiet + 1;
             packets = now;
             if (quiet < 2 && peer.connectionState !== 'failed') {
-                if (Date.now() - asked > 60000) await this.check(true);
+                if (Date.now() - asked > 30000) await this.check(true);
                 return;
             }
             quiet = 0;
             rev = null;   // even if the ustaz is still on air, this connection is dead: make a new one
             await this.check();
         },
-        /** The button. play() runs inside the tap, so phones allow the sound that arrives a moment later. */
+        /** The button after a stop or a failure. */
         listen() {
             this.wanted = true;
             const el = this.$refs.audio;
@@ -204,17 +256,18 @@ export const liveAudio = (cfg) => {
                 if (mine !== attempt) return;
                 rev = offer.rev;
                 window.track('live_class_join', { method: 'audio' }, { once: true });
-                asked = Date.now() - Math.random() * 30000;   // so a whole class does not ask in the same second
+                asked = Date.now() - 20000 - Math.random() * 8000;   // tell the ustaz's list soon, but so a whole class does not ask in the same second
                 this.heard = true;
                 packets = quiet = 0;
                 if (this.state === 'connecting') this.state = 'playing';
                 this.onScreen();
             } catch (e) {
                 if (mine !== attempt) return;
+                if (e.reason === 'removed') return this.out();
                 this.drop();
-                // Off air, or a listener who was already in: wait and connect by itself. Otherwise say so; the button tries again.
+                rev = null;
+                // Tried again by itself in a few seconds; the button tries at once.
                 this.state = e.reason === 'off_air' || this.heard ? 'waiting' : 'failed';
-                if (this.state === 'failed') this.wanted = false;
             }
             this.loop();
         },
@@ -225,6 +278,13 @@ export const liveAudio = (cfg) => {
             this.wanted = false;
             this.drop();
             this.state = 'idle';
+            this.loop();
+        },
+        /** Removed by staff. The page keeps asking, so being let back in needs nothing from the listener. */
+        out() {
+            this.drop();
+            rev = null;
+            this.state = 'removed';
             this.loop();
         },
         finish() {
@@ -258,6 +318,7 @@ export const liveStudio = (cfg) => {
     let heardAt = 0;
     let since = 0;
     let recorder = null;
+    let draw = null;
     const skew = cfg.now - Date.now();   // the class ends by the server's clock
 
     return {
@@ -281,6 +342,7 @@ export const liveStudio = (cfg) => {
             window.addEventListener('beforeunload', (e) => { if (this.on) e.preventDefault(); });
             window.addEventListener('pagehide', () => this.off());
             document.addEventListener('visibilitychange', () => document.hidden || !this.on || this.stayAwake());
+            draw = wave(this.$refs.wave);
             setInterval(() => this.meter(), 120);
             this.watchTime();
             setInterval(() => this.watchTime(), 1000);
@@ -448,7 +510,7 @@ export const liveStudio = (cfg) => {
             const data = new Uint8Array(analyser.fftSize);
             analyser.getByteTimeDomainData(data);
             const loud = Math.sqrt(data.reduce((sum, v) => sum + ((v - 128) / 128) ** 2, 0) / data.length);
-            this.level = this.muted ? 0 : Math.min(100, Math.round(loud * 400));
+            this.level = Math.round(draw(this.muted ? 0 : loudness(loud)) * 100);
             if (loud > 0.008) heardAt = Date.now();
             this.silent = this.state === 'live' && !this.muted && Date.now() - heardAt > 10000;
             if (this.on) this.time = clock(Math.floor((Date.now() - since) / 1000));
@@ -471,3 +533,37 @@ export const liveStudio = (cfg) => {
         },
     };
 };
+
+/** Who is in the class, on the ustaz's page: a fresh list every few seconds while the page is in view. */
+export const livePeople = (cfg) => ({
+    here: cfg.people.here,
+    removed: cfg.people.removed,
+    busy: null,
+    failed: false,
+
+    init() {
+        setInterval(() => document.hidden || this.busy || this.refresh(), 5000);
+        document.addEventListener('visibilitychange', () => document.hidden || this.refresh());
+    },
+    num(n) { return document.documentElement.lang.startsWith('en') ? String(n) : String(n).replace(/[0-9]/g, (d) => '০১২৩৪৫৬৭৮৯'[d]); },
+    get listening() { return this.here.filter((p) => p.listening).length; },
+    show(people) {
+        this.here = people.here;
+        this.removed = people.removed;
+    },
+    async refresh() {
+        try {
+            const people = await send('GET', cfg.url);
+            if (!this.busy) this.show(people);
+        } catch (e) { /* the next one */ }
+    },
+    remove(p) {
+        this.$dispatch('app-confirm', { message: cfg.confirm.replace(':name', p.name), action: () => this.change(p, true) });
+    },
+    async change(p, removed) {
+        this.busy = p.id;
+        this.failed = false;
+        try { this.show(await send('PUT', `${cfg.url}/${p.id}`, { removed })); } catch (e) { this.failed = true; }
+        this.busy = null;
+    },
+});

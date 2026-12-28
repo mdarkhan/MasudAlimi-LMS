@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Support\PerPage;
 use App\Models\Course;
 use App\Models\Lesson;
+use App\Models\LiveClass;
 use App\Services\Courses\CourseEnrollmentService;
 use App\Services\Progress\LessonProgressService;
 use Illuminate\Http\RedirectResponse;
@@ -51,6 +52,7 @@ class CourseController extends Controller
         $focus = $courseFilter ? $courses->firstWhere('slug', $courseFilter) : null;
 
         return view('student.courses.index', [
+            'liveClasses' => $search === '' ? LiveClass::comingFor(($focus ? $courses->where('id', $focus->id) : $courses)->modelKeys(), $user) : collect(),
             'progressOn' => $progressOn,
             'doneIds' => $doneIds,
             'focusProgress' => $progressOn && $focus ? $this->progress->courseProgress($user, $focus) : null,

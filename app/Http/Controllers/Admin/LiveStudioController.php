@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\LiveClass;
 use App\Services\Live\LiveBroadcastService;
 use App\Services\Live\LiveClassService;
+use App\Services\Live\LiveListenerService;
 use App\Services\Live\LiveRecordingService;
 use App\Services\Live\RealtimeException;
 use App\Services\Live\RealtimeSfu;
@@ -20,7 +21,7 @@ class LiveStudioController extends Controller
 {
     public function __construct(private readonly LiveBroadcastService $broadcast) {}
 
-    public function show(LiveClass $liveClass, RealtimeSfu $sfu, AudioStorageService $storage, LiveRecordingService $recordings): View
+    public function show(LiveClass $liveClass, LiveListenerService $listeners, RealtimeSfu $sfu, AudioStorageService $storage, LiveRecordingService $recordings): View
     {
         abort_unless($liveClass->isAudio(), 404);
 
@@ -29,6 +30,7 @@ class LiveStudioController extends Controller
             'configured' => $sfu->configured(),
             'canRecord' => $storage->configured(),
             'kbps' => $recordings->kbps(),
+            'people' => $listeners->people($liveClass),
             'hoursLeft' => $recordings->hoursLeft($recordings->kbps()),
         ]);
     }

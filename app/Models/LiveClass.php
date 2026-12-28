@@ -179,11 +179,19 @@ class LiveClass extends Model
     public function actionLabel(?CarbonInterface $now = null): string
     {
         return __('live.'.match (true) {
+            // Our own audio is joined before the ustaz is on air too: the sound then starts by itself on that page.
+            $this->isAudio() && $this->isOpen($now) => $this->onAir($now) ? 'listen' : 'join',
             ! $this->isOpen($now) || ! $this->canJoin($now) => 'details',
-            $this->isAudio() => 'listen',
             $this->youtubeId() !== null => 'watch',
             default => 'join',
         });
+    }
+
+    /** What the countdown needs (liveCountdown in live.js). @return array{now: int, starts: int, units: array<string, string>} */
+    public function clock(): array
+    {
+        return ['now' => (int) now()->getTimestampMs(), 'starts' => (int) $this->starts_at->getTimestampMs(),
+            'units' => ['d' => __('live.unit_d'), 'h' => __('live.unit_h'), 'm' => __('live.unit_m'), 's' => __('live.unit_s')]];
     }
 
     public function durationMinutes(): ?int
@@ -311,6 +319,23 @@ class LiveClass extends Model
             ->orWhere(fn (Builder $c) => $c->where('audience', self::AUDIENCE_COURSE)
                 ->whereHas('course', fn ($course) => $course->where('is_published', true))
                 ->when($allowed !== null, fn (Builder $w) => $w->whereIn('course_id', $allowed))));
+    }
+
+    /**
+     * The next live classes of these courses, for the course pages (owner 2026-12-29). With $student only what they may see.
+     *
+     * @param  array<int, int>  $courseIds
+     * @return \Illuminate\Support\Collection<int, LiveClass>
+     */
+    public static function comingFor(array $courseIds, ?User $student = null, int $limit = 3): \Illuminate\Support\Collection
+    {
+        if (! \App\Support\Features::on('live_classes')) {
+            return collect();
+        }
+
+        return self::query()->current()->released()->whereIn('course_id', $courseIds)
+            ->when($student, fn (Builder $q) => $q->visibleTo($student))
+            ->with('course')->orderBy('starts_at')->orderBy('id')->limit($limit)->get();
     }
 
     /** May this person open the class: anyone for a public one, a student it is meant for, or staff who manage classes. */

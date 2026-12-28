@@ -4,26 +4,7 @@
     @else
         <ul class="space-y-3">
             @foreach ($classes as $class)
-                @php $open = $class->isOpen(); @endphp
-                <li>
-                    <x-ui.card @class(['!p-4 sm:!p-5', 'ring-2 ring-brand/40' => $open])>
-                        <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
-                            <div class="min-w-0 flex-1 basis-60">
-                                <div class="flex flex-wrap items-center gap-1.5">
-                                    @include('live._state')
-                                    <x-ui.badge color="neutral">{{ $class->audienceLabel() }}</x-ui.badge>
-                                </div>
-                                <p class="mt-2 font-bold text-ink"><a href="{{ route('student.live.show', $class) }}" class="hover:text-brand">{{ $class->title }}</a></p>
-                                <p class="mt-1 text-sm text-muted">{{ dt_label($class->starts_at) }} · {{ $class->durationLabel() }}</p>
-                            </div>
-                            @if ($open && $class->url && ! $class->isAudio() && ! $class->youtubeId())
-                                <x-ui.button :href="route('student.live.join', $class)" data-track="live_class_join" data-track-params='{"method":"link"}' target="_blank" rel="noopener noreferrer">{{ $class->actionLabel() }}</x-ui.button>
-                            @else
-                                <x-ui.button :href="route('student.live.show', $class)" :variant="$open ? 'primary' : 'secondary'">{{ $class->actionLabel() }}</x-ui.button>
-                            @endif
-                        </div>
-                    </x-ui.card>
-                </li>
+                <li>@include('live._card')</li>
             @endforeach
         </ul>
     @endif
