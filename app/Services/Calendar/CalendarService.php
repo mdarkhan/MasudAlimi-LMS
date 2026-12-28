@@ -264,11 +264,8 @@ class CalendarService
     /**
      * The next occurrence of each occasion in {@see self::EVENTS}, soonest first.
      *
-     * Finds "the next Gregorian day whose Hijri date is month/day" via a bounded forward
-     * scan through the already-tested {@see self::hijri()} conversion (checked at local
-     * noon, so the sunset rollover within a single calendar day never matters here) —
-     * deliberately NOT a hand-derived Islamic→JDN inverse formula. A civil Islamic year is
-     * ~354–355 days, so 400 days always finds every occasion at least once.
+     * Whole days only, through {@see self::nextHijriDate()} (day arithmetic with the admin offset applied, no sunset):
+     * this runs on every homepage visit, and working out the sunset of every day scanned took a third of its time.
      *
      * @return array<int, array{key:string, label_en:string, date:CarbonImmutable, days_until:int}>
      */
@@ -278,7 +275,7 @@ class CalendarService
 
         $occurrences = collect(self::EVENTS)->map(function (array $event) use ($today) {
             [$month, $day, $labelKey, $labelEn] = $event;
-            $date = $this->nextOccurrenceOf($month, $day, $today);
+            $date = $this->nextHijriDate($month, $day, $today);
 
             return [
                 'key' => $labelKey,
@@ -289,22 +286,6 @@ class CalendarService
         });
 
         return $occurrences->sortBy('days_until')->take($count)->values()->all();
-    }
-
-    /** The soonest date (today or later) whose Hijri date is $month/$day. */
-    private function nextOccurrenceOf(int $month, int $day, CarbonImmutable $fromDate): CarbonImmutable
-    {
-        for ($i = 0; $i <= 400; $i++) {
-            $candidate = $fromDate->addDays($i);
-            $h = $this->hijri($candidate->setTime(12, 0));
-
-            if ($h['month'] === $month && $h['day'] === $day) {
-                return $candidate;
-            }
-        }
-
-        // Unreachable: every Hijri (month, day) recurs within one civil year (~355 days).
-        return $fromDate;
     }
 
     // ── Everything, for the widget ───────────────────────────────────────────────

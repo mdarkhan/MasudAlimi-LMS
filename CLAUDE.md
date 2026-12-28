@@ -793,7 +793,14 @@ tajweed colour legend dropdown, settings drawer, bottom player) in the site's ow
   `medal()` in quran.js and `quran/_mark.blade.php` build the same markup — change both together.
 - **Heading colour** is a super-admin choice: ডিজাইন ও রং → কুরআন পাতার রং (`quran_accent`: gold_dark default | gold | green),
   applied as `.quran-accent-*` on the page root. Presentation only.
-- Arabic font: Amiri Quran from Google Fonts, linked only on these pages (`quran/_font`, `@stack('head')` in base layout).
+- **Arabic fonts are our own files** (2026-12-28, was a render-blocking Google stylesheet): `public/fonts/arabic/`, the same files Google serves,
+  declared in `quran/_font` (and `hadith/_font` for Amiri), only on the pages that include them. The verse numbers and the ﷽ sign use
+  tiny cuts of Scheherazade New (`Quran Digits` = bold ٠-٩, `Quran Bismillah` = U+FDFD only; made with pyftsubset). `/fonts` is cached for
+  a year, so a changed file needs a new name.
+- **A long surah is drawn in steps** (`drawAll()` in quran.js, sizes from `draw-steps.js`): ten verses at once, the rest in blocks of
+  about 12 ms, because drawing all of Al-Baqarah at once froze phones for over a second. Never go back to one `x-for` over `ayahs` in the
+  verse-by-verse view, or one growing list (each step would compare every verse again). Anything that goes to a verse uses `scrollToAyah()`, which
+  waits until that verse is drawn. The sidebar's rows are made only for the open tab, on phones only once the sidebar is opened.
 - **Public header menu (owner 2026-12-23)** = `x-layout.public-nav`, one file for both designs: from `lg` the items marked `main` in the
   layouts' `$nav` (home, courses, Quran, Hadith, fatwa) sit in the bar and the rest under "আরও"; from `2xl` all sit in the bar; below
   `lg` the ☰ menu. At most five `main` items — more do not fit at 1024px. Articles is `main` only while a public post exists.
@@ -823,7 +830,7 @@ Tirmidhi, Nasa'i, Ibn Majah, Muwatta Malik, Nawawi's Forty.
   super admin picks the design under ডিজাইন ও রং → হাদীসের গম্বুজ (`hadith_dome`: `classic` default = logo green |
   `nabawi` = the Green Dome in its real colours). The page root carries `.hd-{design}`, which positions and sizes the
   number per design. Numbers are white and sized for four digits. Presentation only.
-- **Header** = `x-hadith.hero`, with the owner-supplied night artwork of Masjid an-Nabawi
+- **Header** = `x-hadith.hero` (below `lg` a lighter copy of the picture through `cdn_image()`), with the owner-supplied night artwork of Masjid an-Nabawi
   (`public/images/hadith/masjid-nabawi-night.webp`, cropped). Same height on every hadith page (`.hadith-hero`
   min-height). The book page's "all collections" link sits below the hero, not in it.
 - Sitemap and `/llms.txt` list the collections and chapters while the switch is on.
