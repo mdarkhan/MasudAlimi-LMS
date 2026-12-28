@@ -964,6 +964,9 @@ forgotten one. **ONE page for a new student** (`students/create`, owner): never 
   receipt, so it is a payment, not a scholarship. Staff choose "fund_full" or "fund_part" (fund + rest by the student);
   `course_enrollment_requests.fund_amount` = the fund's part of `amount` (null = own money; never above `amount`). The payment ledger filters
   by it (`source` = own | fund) and the CSV has fund_amount / own_amount. "পুরো ফি মওকুফ" stays as its own choice.
+- **Changing it afterwards (owner 2026-12-27)**: ভর্তির আবেদন → তথ্য সংশোধন (super admin) has "ফি কীভাবে" with the same five choices (`CourseEnrollmentRequest::feeKind()`,
+  `CourseEnrollmentService::applyFeeKind()`). "fund_full" sets the fund's part to the whole amount. "waived" clears the payment fields, so the ledger no longer counts the money. A settled entry
+  moved to paid / fund / part scholarship needs an amount and a receipt number. A `payment_due` entry that is now covered goes back to pending.
 - **An EXISTING student on a course (owner 2026-12-26)**: admin → `course-admission` ("কোর্সে ভর্তি করুন"; the button sits on the student's page
   and on ভর্তির আবেদন): find by roll / name / mobile, pick the course, fee paid / part scholarship (1–99 %, rest paid now or later →
   `payment_due`) / waived. `StudentAdmissionService::enrolExisting()` → the same `register(staff:)` + `approve()` as a new student; the course
@@ -1097,6 +1100,22 @@ sound or picture is stored or proxied by our server, and there is no meeting or 
   - **The screen stays on while on air** (`stayAwake()`, Screen Wake Lock, asked again whenever it is lost; a red line when the device refuses). A web page
     cannot stop the power button, and with the screen off iPhones may cut its microphone, so never promise recording with the screen off.
   - Local test without Cloudflare: `REALTIME_URL` points the server at another address.
+
+### Comments beside a live class (owner 2026-12-27, feature switch `live_comments`)
+
+- For our own audio and YouTube classes only (`LiveClass::hasComments()`; Meet and Zoom have their own chat). One panel, `live/_comments`, on the student page, the public
+  page, a lesson held live, the studio, and `admin.live-classes.comments` (a YouTube class has no studio). Shown while the class is open, afterwards only if something was written.
+- **`LiveCommentService` is the only writer** of `live_comments` / `live_comment_likes`. Every change takes the class's next `comments_rev` in its transaction and
+  stamps it on the comment; pages poll (`?after=rev`, 4–10 s, no WebSocket) and get only what changed. A new kind of change must do the same or open pages miss it.
+- Reading follows the class (`LiveClass::followableBy()`, also the rule for listening): a guest reads on a public class. Writing, replying and liking need an account. Writing
+  only while the class is open; staff may still write while comments are switched off (`comments_on`).
+- One level of replies. A staff reply marks the comment answered; staff can also mark it by hand (answered aloud). Staff = `lessons.manage`.
+- Bodies are plain text (500 characters), `x-text` only. The payload never has a roll, email, phone or account id. Removing a comment erases its words and its replies'; the audit log
+  records that it happened, never the text.
+- **Anonymous comments (owner 2026-12-27)**: a student picks "নিজের নামে" or "নাম গোপন রেখে"; one switch on admin → লাইভ ক্লাস (`live_comments_anonymous`, default on) allows it for every class.
+  An anonymous writer is never named to anyone, staff and the audit log included (`user_id` stays only for "mine", likes and removal). Sent anonymously while it is off = refused, never posted
+  under the name. Staff are always named. Switching it off leaves earlier comments anonymous.
+- Each comment route has its own throttle name (third part), so polling never uses up the right to write.
 
 ## Security updates (owner decision 2026-12-08)
 

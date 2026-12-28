@@ -113,6 +113,7 @@ class SettingService
         'feature_help' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_games' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_live_classes' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
+        'feature_live_comments' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_push' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_prayer_reminders' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_email_prompt' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
@@ -207,6 +208,7 @@ class SettingService
         'rtc_record_kbps' => ['default' => 48, 'type' => 'integer', 'group' => 'rtc'],
         // Reminder emails of live classes (LiveReminderSchedule): minutes before, separated by commas, and one as it begins.
         'live_mail_before' => ['default' => '60', 'type' => 'string', 'group' => 'live'],
+        'live_comments_anonymous' => ['default' => true, 'type' => 'boolean', 'group' => 'live'],
         'live_mail_start' => ['default' => false, 'type' => 'boolean', 'group' => 'live'],
 
         // Quran.com word by word (owner 2026-12-25, QuranWordsService): the Quran Foundation Content API keys. The secret is

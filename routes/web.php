@@ -50,6 +50,19 @@ Route::middleware('feature:live_classes')->controller(\App\Http\Controllers\Live
     Route::put('live/{liveClass}/listen', 'answer')->whereNumber('liveClass')->middleware('throttle:300,1')->name('live.answer');
 });
 
+// Comments beside a live class (owner 2026-12-27). Reading follows the class itself; writing needs an account. Each limit has its
+// own counter (third part), so reading often never uses up the right to write.
+Route::middleware(['feature:live_classes', 'feature:live_comments'])->controller(\App\Http\Controllers\LiveCommentController::class)->group(function () {
+    Route::get('live/{liveClass}/comments', 'index')->whereNumber('liveClass')->middleware('throttle:2400,1,live-comments')->name('live.comments.index');
+    Route::middleware(['auth', 'account.active', 'password.changed'])->group(function () {
+        Route::post('live/{liveClass}/comments', 'store')->whereNumber('liveClass')->middleware('throttle:15,1,live-comments-write')->name('live.comments.store');
+        Route::put('live/{liveClass}/comments/switch', 'switch')->whereNumber('liveClass')->middleware('throttle:30,1,live-comments-switch')->name('live.comments.switch');
+        Route::put('live-comments/{liveComment}/like', 'like')->whereNumber('liveComment')->middleware('throttle:90,1,live-comments-like')->name('live.comments.like');
+        Route::put('live-comments/{liveComment}/answered', 'answered')->whereNumber('liveComment')->middleware('throttle:90,1,live-comments-staff')->name('live.comments.answered');
+        Route::delete('live-comments/{liveComment}', 'destroy')->whereNumber('liveComment')->middleware('throttle:60,1,live-comments-staff')->name('live.comments.destroy');
+    });
+});
+
 Route::get('articles', [BlogController::class, 'index'])->name('blog.index');
 Route::get('articles/{post:slug}', [BlogController::class, 'show'])->name('blog.show');
 
@@ -390,8 +403,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         Route::middleware('feature:live_classes')->group(function () {
             Route::get('live-classes/reminders', [Admin\LiveReminderController::class, 'edit'])->name('live-classes.reminders');
             Route::put('live-classes/reminders', [Admin\LiveReminderController::class, 'update'])->name('live-classes.reminders.update');
+            Route::put('live-classes/anonymous-comments', [Admin\LiveClassController::class, 'anonymousComments'])->middleware('feature:live_comments')->name('live-classes.anonymous');
             Route::put('live-classes/{live_class}/cancel', [Admin\LiveClassController::class, 'cancel'])->name('live-classes.cancel');
             Route::put('live-classes/{live_class}/end', [Admin\LiveClassController::class, 'end'])->name('live-classes.end');
+            Route::get('live-classes/{live_class}/comments', [Admin\LiveClassController::class, 'comments'])->middleware('feature:live_comments')->name('live-classes.comments');
             Route::get('live-classes/{live_class}/studio', [Admin\LiveStudioController::class, 'show'])->name('live-classes.studio');
             Route::post('live-classes/{live_class}/studio', [Admin\LiveStudioController::class, 'start'])->middleware('throttle:30,1')->name('live-classes.studio.start');
             Route::post('live-classes/{live_class}/studio/beat', [Admin\LiveStudioController::class, 'beat'])->middleware('throttle:60,1')->name('live-classes.studio.beat');

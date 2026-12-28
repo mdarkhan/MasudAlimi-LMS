@@ -1,0 +1,195 @@
+<?php
+
+namespace App\Services\Live;
+
+use App\Models\LiveClass;
+use App\Models\LiveComment;
+use App\Models\User;
+use App\Services\Audit\AuditLogger;
+use App\Services\Settings\SettingService;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Comments beside a live class (owner 2026-12-27): signed-in listeners write, reply and like; staff also mark a comment as
+ * answered, remove any, and switch the comments off. The only writer of live_comments and live_comment_likes.
+ *
+ * Every change takes the class's next `comments_rev` inside its transaction. That update locks the class row until commit, so
+ * numbers become visible in order and "everything after N" (feed) can never skip one.
+ */
+class LiveCommentService
+{
+    /** A page that has just opened gets this many of the newest comments, with their replies. */
+    public const FIRST_LOAD = 200;
+
+    public const CLOSED = 'closed';
+
+    public const OFF = 'off';
+
+    public function __construct(private readonly AuditLogger $audit, private readonly SettingService $settings) {}
+
+    public static function moderates(?User $user): bool
+    {
+        return $user !== null && ! $user->isStudent() && $user->hasPermission('lessons.manage');
+    }
+
+    /** May students hide their name (owner 2026-12-27): one switch for every class, on admin → লাইভ ক্লাস. */
+    public function anonymousAllowed(): bool
+    {
+        return (bool) $this->settings->get('live_comments_anonymous');
+    }
+
+    /** Comments already written without a name stay that way. */
+    public function allowAnonymous(bool $allowed, User $actor): void
+    {
+        $was = $this->anonymousAllowed();
+        if ($was === $allowed) {
+            return;
+        }
+        $this->settings->set(['live_comments_anonymous' => $allowed]);
+        $this->audit->log('settings.live_anonymous_updated', null, ['allowed' => $was], ['allowed' => $allowed], $actor);
+    }
+
+    /** Why this person cannot write right now; null = they can. Staff may write while the comments are off for students. */
+    public function refusal(LiveClass $class, User $user): ?string
+    {
+        return match (true) {
+            ! $class->hasComments() || ! $class->isOpen() => self::CLOSED,
+            ! $class->comments_on && ! self::moderates($user) => self::OFF,
+            default => null,
+        };
+    }
+
+    /**
+     * What changed after $since (0 = a page that has just opened).
+     *
+     * @return array{rev: int, open: bool, on: bool, anonymous: bool, comments: list<array<string, mixed>>}
+     */
+    public function feed(LiveClass $class, ?User $viewer, int $since): array
+    {
+        // Read before the comments: one written in between is simply fetched again next time.
+        $rev = (int) DB::table('live_classes')->where('id', $class->getKey())->value('comments_rev');
+
+        return [
+            'rev' => $rev,
+            'open' => $class->isOpen(),
+            'on' => (bool) $class->comments_on,
+            'anonymous' => $this->anonymousAllowed(),
+            'comments' => $rev > $since ? $this->present($this->changed($class, $since), $viewer) : [],
+        ];
+    }
+
+    /** @return Collection<int, LiveComment> */
+    private function changed(LiveClass $class, int $since): Collection
+    {
+        $all = LiveComment::query()->where('live_class_id', $class->getKey());
+        if ($since > 0) {
+            return $all->where('rev', '>', $since)->orderBy('id')->get();
+        }
+        $threads = (clone $all)->whereNull('parent_id')->whereNull('removed_at')->orderByDesc('id')->limit(self::FIRST_LOAD)->pluck('id');
+
+        return $all->whereNull('removed_at')->where(fn ($q) => $q->whereIn('id', $threads)->orWhereIn('parent_id', $threads))->orderBy('id')->get();
+    }
+
+    public function post(LiveClass $class, User $user, string $body, ?LiveComment $to = null, bool $anonymous = false): LiveComment
+    {
+        return DB::transaction(function () use ($class, $user, $body, $to, $anonymous) {
+            $staff = self::moderates($user);
+            $rev = $this->nextRev($class);
+            $parent = $to?->parent_id ?? $to?->getKey();   // a reply to a reply joins the same thread
+            if ($staff && $parent !== null) {
+                LiveComment::query()->whereKey($parent)->whereNull('answered_at')->update(['answered_at' => now(), 'rev' => $rev]);
+            }
+
+            return LiveComment::query()->create([
+                'live_class_id' => $class->getKey(), 'user_id' => $user->getKey(), 'parent_id' => $parent,
+                'body' => $body, 'by_staff' => $staff, 'anonymous' => $anonymous && ! $staff, 'rev' => $rev,
+            ]);
+        });
+    }
+
+    public function like(LiveComment $comment, User $user, bool $liked): void
+    {
+        DB::transaction(function () use ($comment, $user, $liked) {
+            $changed = $liked
+                ? DB::table('live_comment_likes')->insertOrIgnore(['live_comment_id' => $comment->getKey(), 'user_id' => $user->getKey(), 'created_at' => now()])
+                : DB::table('live_comment_likes')->where('live_comment_id', $comment->getKey())->where('user_id', $user->getKey())->delete();
+            if ($changed) {
+                $comment->update(['rev' => $this->nextRev($comment->liveClass)]);
+            }
+        });
+    }
+
+    public function markAnswered(LiveComment $comment, bool $answered): void
+    {
+        DB::transaction(fn () => $comment->update(['answered_at' => $answered ? now() : null, 'rev' => $this->nextRev($comment->liveClass)]));
+    }
+
+    /** The words are erased for good; the empty row only tells open pages to drop it (its replies go with it). */
+    public function remove(LiveComment $comment, User $actor): void
+    {
+        DB::transaction(function () use ($comment, $actor) {
+            $rev = $this->nextRev($comment->liveClass);
+            LiveComment::query()->where(fn ($q) => $q->whereKey($comment->getKey())->orWhere('parent_id', $comment->getKey()))
+                ->whereNull('removed_at')->update(['body' => '', 'removed_at' => now(), 'rev' => $rev]);
+            if ((int) $comment->user_id !== (int) $actor->getKey()) {
+                // That it happened, never what it said, nor who wrote it when they hid their name.
+                $this->audit->log('live_class.comment_removed', $comment->liveClass,
+                    ['comment_id' => $comment->getKey()] + ($comment->anonymous ? ['anonymous' => true] : ['student_id' => $comment->user_id]), null, $actor);
+            }
+        });
+    }
+
+    public function switch(LiveClass $class, User $actor, bool $on): void
+    {
+        if ($class->comments_on === $on) {
+            return;
+        }
+        $class->forceFill(['comments_on' => $on])->save();
+        $this->audit->log('live_class.comments_switched', $class, ['comments_on' => ! $on], ['comments_on' => $on], $actor);
+    }
+
+    private function nextRev(LiveClass $class): int
+    {
+        $row = DB::table('live_classes')->where('id', $class->getKey());
+        $row->increment('comments_rev');
+
+        return (int) $row->value('comments_rev');
+    }
+
+    /**
+     * An allow-list: never an email, phone, roll or account id; an anonymous writer is not named to anyone, staff included. Bodies are plain text and must be shown with x-text.
+     *
+     * @param  Collection<int, LiveComment>  $comments
+     * @return list<array<string, mixed>>
+     */
+    public function present(Collection $comments, ?User $viewer): array
+    {
+        $comments = $comments->toBase();
+        $ids = $comments->pluck('id');
+        $authors = User::query()->whereIn('id', $comments->pluck('user_id')->unique())->get(['id', 'name', 'name_en', 'gender'])->keyBy('id');
+        $likes = DB::table('live_comment_likes')->whereIn('live_comment_id', $ids)->selectRaw('live_comment_id, COUNT(*) as n')->groupBy('live_comment_id')->pluck('n', 'live_comment_id');
+        $liked = $viewer ? DB::table('live_comment_likes')->whereIn('live_comment_id', $ids)->where('user_id', $viewer->getKey())->pluck('live_comment_id')->flip() : collect();
+
+        return $comments->map(function (LiveComment $c) use ($authors, $likes, $liked, $viewer) {
+            $base = ['id' => (int) $c->getKey(), 'parent' => $c->parent_id === null ? null : (int) $c->parent_id];
+            if ($c->removed_at !== null) {
+                return $base + ['removed' => true];
+            }
+            $author = $c->anonymous ? null : $authors->get($c->user_id);
+
+            return $base + [
+                'body' => $c->body,
+                'name' => $c->anonymous ? __('live.c_anonymous') : ($author?->display_name ?? '—'),
+                'anonymous' => $c->anonymous,
+                'gender' => $author?->gender,
+                'staff' => $c->by_staff,
+                'mine' => $viewer !== null && (int) $c->user_id === (int) $viewer->getKey(),
+                'time' => bn($c->created_at->format('g:i')).' '.__('messages.'.($c->created_at->format('A') === 'AM' ? 'am' : 'pm')),
+                'likes' => (int) ($likes[$c->getKey()] ?? 0),
+                'liked' => $liked->has($c->getKey()),
+                'answered' => $c->answered_at !== null,
+            ];
+        })->values()->all();
+    }
+}

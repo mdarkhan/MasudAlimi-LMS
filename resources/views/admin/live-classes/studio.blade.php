@@ -9,7 +9,9 @@
         'cap' => $class->starts_at->copy()->addHours(\App\Services\Live\LiveBroadcastService::MAX_HOURS)->getTimestampMs()];
 @endphp
 <x-layout.admin :title="$class->title" :heading="__('live.studio')">
-    <div class="max-w-2xl space-y-5">
+    @php $talk = $class->showsComments(); @endphp
+    <div @class(['lc-beside' => $talk])>
+    <div class="min-w-0 max-w-2xl space-y-5">
         <x-ui.card>
             <h2 class="text-xl font-black text-ink">{{ $class->title }}</h2>
             <p class="mt-1 text-sm text-muted">{{ dt_label($class->starts_at) }} · {{ $class->durationLabel() }} · {{ $class->audienceLabel() }}</p>
@@ -81,5 +83,7 @@
         @if ($class->audience === LiveClass::AUDIENCE_PUBLIC && in_array($state, [LiveClass::UPCOMING, LiveClass::OPEN], true))
             <x-ui.card><p class="mb-2 text-sm font-semibold text-ink">{{ __('live.public_link') }}</p>@include('live._public-link')</x-ui.card>
         @endif
+    </div>
+    @if ($talk)@include('live._comments')@endif
     </div>
 </x-layout.admin>

@@ -27,7 +27,7 @@ class LiveClass extends Model
 
     protected $hidden = ['broadcast_key', 'broadcast_session'];
 
-    protected $attributes = ['mode' => self::MODE_LINK, 'may_run_over' => true, 'record' => false];
+    protected $attributes = ['mode' => self::MODE_LINK, 'may_run_over' => true, 'record' => false, 'comments_on' => true, 'comments_rev' => 0];
 
     public const AUDIENCE_COURSE = 'course';
 
@@ -73,6 +73,7 @@ class LiveClass extends Model
             'closes_at' => 'datetime',
             'may_run_over' => 'boolean',
             'record' => 'boolean',
+            'comments_on' => 'boolean',
             'cancelled_at' => 'datetime',
             'ended_at' => 'datetime',
             'staff_alerted_at' => 'datetime',
@@ -310,6 +311,39 @@ class LiveClass extends Model
             ->orWhere(fn (Builder $c) => $c->where('audience', self::AUDIENCE_COURSE)
                 ->whereHas('course', fn ($course) => $course->where('is_published', true))
                 ->when($allowed !== null, fn (Builder $w) => $w->whereIn('course_id', $allowed))));
+    }
+
+    /** May this person open the class: anyone for a public one, a student it is meant for, or staff who manage classes. */
+    public function followableBy(?User $user): bool
+    {
+        return match (true) {
+            self::query()->openToEveryone()->whereKey($this->getKey())->exists() => true,
+            $user === null => false,
+            $user->isStudent() => $user->status === User::STATUS_ACTIVE && self::query()->visibleTo($user)->whereKey($this->getKey())->exists(),
+            default => $user->hasPermission('lessons.manage'),
+        };
+    }
+
+    /** Followed on our own page (our audio, or a YouTube video), so comments stand beside it. Meet and Zoom have their own chat. */
+    public function hasComments(): bool
+    {
+        return \App\Support\Features::on('live_comments') && $this->cancelled_at === null && ($this->isAudio() || $this->youtubeId() !== null);
+    }
+
+    /** While the class is open; afterwards only what was written. */
+    public function showsComments(): bool
+    {
+        return $this->hasComments() && match ($this->stateAt()) {
+            self::OPEN => true,
+            self::ENDED => $this->comments()->whereNull('removed_at')->exists(),
+            default => false,
+        };
+    }
+
+    /** @return HasMany<LiveComment, $this> */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(LiveComment::class);
     }
 
     /** The active students to tell about this class. @return Builder<User> */

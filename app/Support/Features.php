@@ -28,6 +28,7 @@ final class Features
         'help' => 'sparkles',
         'games' => 'game',
         'live_classes' => 'video',
+        'live_comments' => 'message',
         'paper_admission' => 'document',
         'monthly_report' => 'document',
         'two_factor' => 'shield',

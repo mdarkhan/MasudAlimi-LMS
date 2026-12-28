@@ -19,6 +19,7 @@
         @case ('edit')<a href="{{ route('admin.live-classes.edit', $class) }}" class="row-action is-main">{{ __('ui.edit') }}</a>@break
         @default<form method="POST" action="{{ route('admin.live-classes.destroy', $class) }}" data-confirm="{{ __('live.delete_confirm') }}">@csrf @method('DELETE')<button class="row-action is-danger">{{ __('live.delete') }}</button></form>
     @endswitch
+    @if ($state === 'open' && ! $class->isAudio() && $class->hasComments())<a href="{{ route('admin.live-classes.comments', $class) }}" class="row-action">{{ __('live.c_title') }}</a>@endif
     @if ($main !== 'delete')
         <div x-data="popMenu">
             <button type="button" x-ref="trigger" @click="toggle()" :aria-expanded="open.toString()" aria-haspopup="menu"
@@ -30,6 +31,7 @@
                  x-transition:leave="menu-leave" x-transition:leave-start="menu-to" x-transition:leave-end="menu-from"
                  class="glass-panel menu-panel w-56 text-left">
                 @if ($main !== 'edit')<a href="{{ route('admin.live-classes.edit', $class) }}" class="menu-item" role="menuitem"><x-ui.icon name="edit" />{{ __('ui.edit') }}</a>@endif
+                @if ($state === 'ended' && $class->hasComments())<a href="{{ route('admin.live-classes.comments', $class) }}" class="menu-item" role="menuitem"><x-ui.icon name="message" />{{ __('live.c_title') }}</a>@endif
                 @if ($state === 'open')
                     <form method="POST" action="{{ route('admin.live-classes.end', $class) }}" data-confirm="{{ __('live.end_confirm') }}">@csrf @method('PUT')<button class="menu-item" role="menuitem"><x-ui.icon name="check" />{{ __('live.end') }}</button></form>
                 @endif

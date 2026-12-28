@@ -24,5 +24,6 @@ return [
     'games' => 'Games (daily)', 'games_hint' => 'Daily “Daily 5” and “Name the Surah”, with streaks and a shareable result.',
     'quran_words' => 'Quran word by word', 'quran_words_hint' => 'On a surah page, each Arabic word with its meaning and transliteration below it; tap a word to hear it. From Quran.com.',
     'live_classes' => 'Live classes', 'live_classes_hint' => 'Schedule, reminders and a join button for classes on Google Meet, Zoom or YouTube Live.',
+    'live_comments' => 'Live class comments', 'live_comments_hint' => 'Comments, replies and likes beside audio and YouTube live classes.',
     'paper_admission' => 'Paper admission form', 'paper_admission_hint' => 'A printable form for students without an email, and course and fee entry on the new student page.',
 ];

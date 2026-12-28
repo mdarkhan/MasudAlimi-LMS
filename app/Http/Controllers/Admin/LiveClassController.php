@@ -102,6 +102,23 @@ class LiveClassController extends Controller
         return back()->with('success', __('live.deleted'));
     }
 
+    /** May students comment without their name, in every live class. */
+    public function anonymousComments(Request $request, \App\Services\Live\LiveCommentService $comments): RedirectResponse
+    {
+        $on = (bool) $request->validate(['on' => ['required', 'boolean']])['on'];
+        $comments->allowAnonymous($on, $request->user());
+
+        return back()->with('success', __($on ? 'live.c_anonymous_now_on' : 'live.c_anonymous_now_off'));
+    }
+
+    /** What the listeners write beside a class (a YouTube class has no studio page of its own). */
+    public function comments(LiveClass $liveClass): View
+    {
+        abort_unless($liveClass->hasComments(), 404);
+
+        return view('admin.live-classes.comments', ['class' => $liveClass->load('course:id,title')]);
+    }
+
     private function formData(?LiveClass $class): array
     {
         return [

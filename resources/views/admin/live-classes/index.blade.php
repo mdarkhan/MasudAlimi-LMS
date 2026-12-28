@@ -12,6 +12,17 @@
         </div>
     </div>
 
+    @if (\App\Support\Features::on('live_comments'))
+        @php $anon = app(\App\Services\Live\LiveCommentService::class)->anonymousAllowed(); @endphp
+        <form method="POST" action="{{ route('admin.live-classes.anonymous') }}" class="mb-5 flex items-center justify-between gap-4 rounded-2xl border border-line bg-card px-4 py-3">
+            @csrf @method('PUT')
+            <input type="hidden" name="on" value="{{ $anon ? 0 : 1 }}">
+            <span><span id="anon-label" class="block text-sm font-bold text-ink">{{ __('live.c_anonymous_setting') }}</span>
+                <span class="block text-sm text-muted">{{ __('live.c_anonymous_setting_hint') }}</span></span>
+            <button type="submit" role="switch" aria-checked="{{ $anon ? 'true' : 'false' }}" aria-labelledby="anon-label" class="tap grid shrink-0 place-items-center"><span @class(['lc-switch', 'is-on' => $anon]) aria-hidden="true"></span></button>
+        </form>
+    @endif
+
     @if ($classes->isEmpty())
         <x-ui.card><x-ui.empty :title="$past ? __('live.none_past') : __('live.none_current')" /></x-ui.card>
     @else

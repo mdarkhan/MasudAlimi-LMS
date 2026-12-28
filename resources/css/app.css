@@ -1766,3 +1766,34 @@ a.course-card:hover .course-card-arrow, a.course-card:focus-visible .course-card
 .row-action.is-danger { border-color: rgb(244 63 94 / .5); color: var(--danger); }
 .row-action.is-danger:hover { border-color: #e11d48; background: #e11d48; color: #fff; }
 @media (pointer: coarse) { .row-action { min-height: 2.25rem; } }
+
+/* ── Comments beside a live class (owner 2026-12-27) ── */
+.lc-beside { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 72rem) { .lc-beside { grid-template-columns: minmax(0, 1fr) 23rem; } .lc-beside > .lc { position: sticky; top: 5.5rem; height: min(40rem, calc(100vh - 7rem)); } }
+.lc { display: flex; flex-direction: column; min-width: 0; height: min(34rem, 75vh); overflow: hidden; border: 1px solid var(--line); border-radius: 1.25rem; background: var(--card); box-shadow: var(--shadow-soft); }
+.lc-tall .lc { height: calc(100vh - 13rem); min-height: 26rem; }
+.lc-list { display: flex; flex-direction: column; gap: .25rem; height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: .75rem .5rem; }
+.lc-item { display: flex; gap: .625rem; padding: .375rem .5rem; border-radius: .875rem; transition: background-color .4s; }
+.lc-item.is-lit { background: var(--brand-tint); }
+.lc-face { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; overflow: hidden; border-radius: 9999px; background: var(--brand-tint); color: var(--brand-strong); font-size: .8125rem; font-weight: 700; }
+.lc-face svg { width: 100%; height: 100%; }
+.lc-face.is-staff { background: var(--brand); color: var(--brand-ink); }
+.lc-badge { padding: 0 .5rem; border-radius: 9999px; background: var(--brand); color: var(--brand-ink); font-weight: 700; line-height: 1.6; }
+.lc-body { font-size: .9375rem; line-height: 1.55; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
+.lc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .125rem; margin: .125rem 0 0 -.5rem; }
+.lc-act { display: inline-flex; align-items: center; gap: .3rem; min-height: 1.75rem; padding: 0 .5rem; border-radius: 9999px; font-size: .75rem; font-weight: 600; color: var(--muted); }
+@media (pointer: coarse) { .lc-act { min-height: 2.25rem; } }
+button.lc-act:not(:disabled):hover { background: var(--surface-raised); color: var(--ink); }
+.lc-act.is-on, .lc-act.is-done { color: var(--brand-strong); }
+button.lc-act.is-danger:not(:disabled):hover { color: var(--danger); }
+.lc-replies { margin-left: 1.5rem; padding-left: .5rem; border-left: 2px solid var(--line); }
+.lc-replies .lc-face { width: 1.625rem; height: 1.625rem; font-size: .75rem; }
+.lc-pill { pointer-events: auto; padding: .4rem .9rem; border-radius: 9999px; background: var(--brand); color: var(--brand-ink); font-size: .8125rem; font-weight: 700; box-shadow: 0 6px 18px -6px rgb(0 0 0 / .4); }
+.lc-write { flex: 1; min-width: 0; min-height: 2.75rem; max-height: 8rem; field-sizing: content; resize: none; padding: .6rem .9rem; border: 1px solid var(--line); border-radius: 1.375rem; background: var(--surface-raised); color: var(--ink); font-size: 1rem; line-height: 1.45; outline: none; }
+.lc-write:focus { border-color: var(--brand); }
+.lc-switch { position: relative; width: 2.5rem; height: 1.5rem; border-radius: 9999px; background: var(--muted); transition: background-color .2s; }
+.lc-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 1.125rem; height: 1.125rem; border-radius: 9999px; background: #fff; transition: translate .2s; }
+.lc-switch.is-on { background: var(--brand); }
+.lc-switch.is-on::after { translate: 1rem 0; }
+@media not print { .dark .lc-face:not(.is-staff) { background: rgb(255 255 255 / .1); color: #fff; } }
+.lc .segmented-item { white-space: nowrap; padding-inline: .5rem; }

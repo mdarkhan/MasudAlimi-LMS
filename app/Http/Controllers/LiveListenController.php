@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\LiveClass;
-use App\Models\User;
 use App\Services\Live\LiveBroadcastService;
 use App\Services\Live\RealtimeException;
 use Illuminate\Http\JsonResponse;
@@ -59,12 +58,6 @@ class LiveListenController extends Controller
 
     private function authorizeFor(Request $request, LiveClass $class): void
     {
-        $user = $request->user();
-        abort_unless($class->isAudio() && match (true) {
-            LiveClass::query()->openToEveryone()->whereKey($class->getKey())->exists() => true,
-            $user === null => false,
-            $user->isStudent() => $user->status === User::STATUS_ACTIVE && LiveClass::query()->visibleTo($user)->whereKey($class->getKey())->exists(),
-            default => $user->hasPermission('lessons.manage'),
-        }, 404);
+        abort_unless($class->isAudio() && $class->followableBy($request->user()), 404);
     }
 }

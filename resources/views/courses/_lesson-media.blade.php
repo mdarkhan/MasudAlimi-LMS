@@ -7,6 +7,7 @@
     <div class="mt-5 flex flex-wrap items-center gap-2 text-sm text-muted">@include('live._state', ['class' => $live]) {{ dt_label($live->starts_at) }}</div>
     @if ($mine || $live->audience === \App\Models\LiveClass::AUDIENCE_PUBLIC)
         @include('live._player', ['class' => $live, 'joinUrl' => $mine ? route('student.live.join', $live) : null])
+        @if ($live->showsComments())<div class="mt-5">@include('live._comments', ['class' => $live])</div>@endif
     @else
         <p class="mt-4 rounded-2xl border border-line bg-surface-raised p-5 text-center text-sm font-semibold text-ink">{{ __('live.students_only') }}</p>
     @endif
