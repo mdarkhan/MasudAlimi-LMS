@@ -3,24 +3,25 @@ import subsetFont from 'subset-font';
 
 const src = fs.readFileSync('./kalpurush.ttf');
 
-// Everything the site can plausibly render in Kalpurush:
-//  - Basic Latin + Latin-1 (English UI, digits, punctuation)
-//  - Bengali block U+0980–09FF, plus Devanagari danda/double danda U+0964–0965 (the "।" the
-//    site uses as a full stop)
-//  - ZWJ/ZWNJ (needed by Bengali shaping), general punctuation (dashes, quotes, ellipsis,
-//    bullet), arrows, dotted circle (used to show lone Bengali marks)
+// Only what the site's @font-face actually takes from Kalpurush: its unicode-range in resources/css/app.css
+// (Bengali block U+0980–09FF, the danda/double danda U+0964–0965, ZWNJ/ZWJ, dotted circle). Latin, digits,
+// punctuation and symbols come from the system font stack (owner 2026-12-07), and Kalpurush has no Arabic
+// glyphs, so keeping anything else only made every page's CSS bigger. Hinting is dropped too (owner
+// 2026-12-28 chose this): 109 KB -> 50 KB. Mac, iOS and Android ignore TrueType hints, so text there looks
+// the same; on Windows small text can render slightly differently. Keep every layout feature (GSUB/GPOS):
+// Bengali conjuncts depend on them.
+// Keep this list in step with that unicode-range.
+// The 2026-12-28 file was made with fontTools instead, same result:
+//   pyftsubset kalpurush.ttf --unicodes=U+0980-09FF,U+0964-0965,U+200C-200D,U+25CC \
+//     --layout-features='*' --name-IDs='*' --no-hinting --flavor=woff2 --output-file=kalpurush.woff2
 const ranges = [
-  [0x0020, 0x007e], [0x00a0, 0x00ff],
   [0x0964, 0x0965], [0x0980, 0x09ff],
-  [0x200c, 0x200d], [0x2010, 0x2027], [0x2030, 0x203a], [0x2190, 0x21ff], [0x25cc, 0x25cc],
-  // Anything else the site actually contains (measured: views, translations, DB text):
-  // Arabic letters/marks, Latin Extended-A (ā), math (− ≥ ≈), geometric shapes (▲ ▼), ✓.
-  [0x0600, 0x06ff], [0x0100, 0x017f], [0x2200, 0x22ff], [0x25a0, 0x25ff], [0x2713, 0x2714],
+  [0x200c, 0x200d], [0x25cc, 0x25cc],
 ];
 let text = '';
 for (const [a, b] of ranges) for (let c = a; c <= b; c++) text += String.fromCodePoint(c);
 
-const woff2 = await subsetFont(src, text, { targetFormat: 'woff2' });
+const woff2 = await subsetFont(src, text, { targetFormat: 'woff2' } /* subset-font keeps hints; use the pyftsubset line above */);
 fs.writeFileSync('./kalpurush.subset.woff2', woff2);
 
 console.log(JSON.stringify({
