@@ -10,7 +10,12 @@
 
 @php
     // No title of its own (the homepage) → the site name with what it offers, so a search result says more than a name.
-    $fullTitle = $title ? $title.' — মাসউদ আলিমী' : __('public.site_title');
+    // A title that already ends with the name (his own books) is not given it twice.
+    $fullTitle = match (true) {
+        ! $title => __('public.site_title'),
+        str_ends_with($title, 'মাসউদ আলিমী') => $title,
+        default => $title.' — মাসউদ আলিমী',
+    };
     // Super admin → Appearance. app.css keys the materials and brand colours off these two attributes.
     $look = app(\App\Services\Settings\Appearance::class);
     // Super admin → ডেভেলপার সেটিংস: pasted GTM / GA4 / Meta code. Never for staff or on private pages (Tracking::active).
@@ -72,14 +77,6 @@
         {{-- Structured data for search engines and AI search: who this site and the ustaz are. --}}
         {!! \App\Support\StructuredData::site() !!}
     @endunless
-
-    {{-- Warms up the connection to Google Drive ahead of a lesson's embedded audio
-         player (resources/views/student/courses/show.blade.php) — the DNS lookup +
-         TLS handshake is a meaningful chunk of that iframe's slow-feeling first load,
-         and this is cheap even on pages with no Drive embed (the browser just closes
-         an idle connection after a few seconds). --}}
-    <link rel="preconnect" href="https://drive.google.com">
-    <link rel="preconnect" href="https://docs.google.com">
 
     {{-- Pre-paint theme to avoid a flash of the wrong palette. --}}
     <script>

@@ -7,6 +7,7 @@
         : trim(__('public.lesson_seo', ['course' => $course->title, 'no' => bn($position), 'lesson' => $lesson->title]).' '.$written);
 @endphp
 @push('head')
+    {!! \App\Support\StructuredData::lesson($course, $lesson, $seoDescription) !!}
     {!! \App\Support\StructuredData::breadcrumbs([$course->title => route('courses.show', $course), $lesson->title => route('courses.lesson', [$course, $lesson])]) !!}
 @endpush
 <x-layout.public :title="$lesson->title.' — '.$course->title" :description="$seoDescription"

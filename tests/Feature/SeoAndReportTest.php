@@ -65,8 +65,8 @@ class SeoAndReportTest extends TestCase
     {
         $book = \App\Models\Book::factory()->create(['is_published' => true, 'details' => '<p>বইয়ের   সংক্ষিপ্ত পরিচয়</p>']);
         $this->get(route('books.show', $book))->assertOk()
-            ->assertSee('<meta name="description" content="বইয়ের সংক্ষিপ্ত পরিচয়">', false)
-            ->assertSee('<meta property="og:description" content="বইয়ের সংক্ষিপ্ত পরিচয়">', false);
+            ->assertSee('<meta name="description" content="বইয়ের সংক্ষিপ্ত পরিচয়।', false)
+            ->assertSee('<meta property="og:description" content="বইয়ের সংক্ষিপ্ত পরিচয়।', false);
 
         $post = $this->publishedPost();
         $html = $this->get(route('blog.show', $post))->assertOk()->getContent();

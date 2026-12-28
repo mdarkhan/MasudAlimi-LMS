@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Post;
+use App\Support\StructuredData;
 use Illuminate\Http\Response;
 
 /**
@@ -56,7 +57,7 @@ class SitemapController extends Controller
             $urls[] = ['loc' => route('courses.show', $course), 'lastmod' => $course->updated_at?->toAtomString(), 'priority' => '0.7'];
             $free = $course->freeLessonIds();
             foreach ($course->publishedLessons()->whereIn('id', $free) as $lesson) {
-                $urls[] = ['loc' => route('courses.lesson', [$course, $lesson]), 'priority' => '0.5'];
+                $urls[] = ['loc' => route('courses.lesson', [$course, $lesson]), 'lastmod' => $lesson->updated_at?->toAtomString(), 'priority' => '0.5'];
             }
         }
         foreach (\App\Models\Book::query()->published()->orderBy('sort_order')->get(['slug', 'updated_at']) as $book) {
@@ -99,7 +100,9 @@ class SitemapController extends Controller
      */
     public function llms(): Response
     {
-        $books = \App\Models\Book::query()->published()->orderBy('sort_order')->get(['slug', 'title']);
+        $books = \App\Models\Book::query()->published()->orderBy('sort_order')->get();
+        $posts = Post::query()->public()->latest('published_at')->limit(50)->get();
+        $faqs = \App\Models\Faq::query()->forPublic()->get();
         $courses = \App\Models\Course::query()->where('is_published', true)->orderBy('sort_order')->get();
         $about = \App\Support\RichText::toHtml(app(\App\Services\Settings\SettingService::class)->get('about_bio'));
         $lines = [
@@ -132,7 +135,21 @@ class SitemapController extends Controller
             $lines[] = '';
             $lines[] = '## Books';
             foreach ($books as $b) {
-                $lines[] = '- ['.$b->title.']('.route('books.show', $b).')';
+                $lines[] = '- ['.$b->title.']('.route('books.show', $b).'): '.$b->seoDescription();
+            }
+        }
+        if ($posts->isNotEmpty()) {
+            $lines[] = '';
+            $lines[] = '## Articles and fatwas';
+            foreach ($posts as $p) {
+                $lines[] = '- ['.StructuredData::plain((string) $p->title, 200).']('.route('blog.show', $p).'): '.StructuredData::plain((string) $p->metaDescription(), 200);
+            }
+        }
+        if ($faqs->isNotEmpty()) {
+            $lines[] = '';
+            $lines[] = '## Common questions';
+            foreach ($faqs as $f) {
+                $lines[] = '- '.StructuredData::plain(e($f->question), 300).' — '.StructuredData::plain(e($f->answer), 600);
             }
         }
         $lines[] = '';
@@ -173,6 +190,24 @@ class SitemapController extends Controller
             'User-agent: Perplexity-User',
             'Allow: /',
             // A named group replaces the `*` group for these bots, so the private areas are repeated here.
+            'Disallow: /admin',
+            'Disallow: /dashboard',
+            'Disallow: /exams',
+            'Disallow: /exam-attempts',
+            'Disallow: /results',
+            'Disallow: /practice',
+            'Disallow: /practice-attempts',
+            'Disallow: /leaderboards',
+            'Disallow: /points',
+            'Disallow: /profile',
+            'Disallow: /certificates',
+            'Disallow: /review',
+            '',
+            // Gemini answers may use the site (owner 2026-12-28). Cloudflare's managed part above still says "Disallow: /" for
+            // this name and cannot be changed for one bot; a crawler joins both groups and, between equally long rules,
+            // follows Allow. The other training crawlers stay refused by Cloudflare.
+            'User-agent: Google-Extended',
+            'Allow: /',
             'Disallow: /admin',
             'Disallow: /dashboard',
             'Disallow: /exams',

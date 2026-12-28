@@ -14,6 +14,9 @@
 @endphp
 @include('hadith._font')
 
+@push('head')
+    {!! \App\Support\StructuredData::breadcrumbs(['হাদীস' => route('hadith.index'), $bnName => route('hadith.book', $book)]) !!}
+@endpush
 <x-layout.public :title="__('hadith.seo_book_title', ['book' => $name])" :description="__('hadith.book_seo', ['book' => $bnName, 'n' => bn(number_format(HadithMeta::count($book))), 'c' => bn(count($sections))])" :canonical="route('hadith.book', $book)">
 <div x-data="hadithBook(@js($cfg))" class="pb-16 {{ 'hd-'.app(\App\Services\Settings\Appearance::class)->hadithDome() }}">
     @include('hadith._dome')

@@ -81,6 +81,7 @@ return [
     // Public
     'public_heading' => 'Articles, Fatwa & Q&A',
     'public_intro' => 'Scholarly writings, rulings and answers.',
+    'public_seo' => 'Articles, fatwas and answers in Bengali by Masud Alimi on faith, worship, dealings and daily life.',
     'read_more' => 'Read',
     'published_on' => 'Published',
     'by' => 'By',

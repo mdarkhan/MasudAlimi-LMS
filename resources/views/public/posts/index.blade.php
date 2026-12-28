@@ -12,7 +12,10 @@
     ]));
 @endphp
 
-<x-layout.public :title="__('posts.public_heading')" :description="__('posts.public_intro')" :canonical="$listCanonical" :noindex="$q !== ''">
+@push('head')
+    {!! \App\Support\StructuredData::breadcrumbs(['লেখা ও ফতোয়া' => route('blog.index')]) !!}
+@endpush
+<x-layout.public :title="__('posts.public_heading')" :description="__('posts.public_seo')" :canonical="$listCanonical" :noindex="$q !== ''">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
         <header class="mb-6">
             <h1 class="text-2xl sm:text-3xl font-black text-ink">{{ __('posts.public_heading') }}</h1>

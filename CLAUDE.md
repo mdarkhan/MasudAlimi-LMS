@@ -1229,8 +1229,13 @@ right after `<body>` and before `</body>` (GTM, GA4, Meta Pixel, anything), an o
   quran-meta.js); names and counts only, the text still comes from the browser. Course / lesson pages without a real description get one
   from facts (`Course::seoDescription()`). `/about` (`AboutController`) shows the full Settings → About bio and is a 404 without one.
   Quran / hadith readers preload the SAME URLs their `load()` fetches: change both together.
+  Since 2026-12-27 also: free class (LearningResource), Zakat (WebApplication), about (ProfilePage), homepage FAQ (FAQPage, only the
+  questions shown there; no Google rich result any more, it is for AI search), and a registration course's dates and deadline. Search
+  titles / descriptions come from `Course::seoTitle()` / `seoDescription()` and the same pair on `Book`; the layout adds the site name
+  only when the title does not already end with it. `RedirectIndexPhp` 301s `/index.php/...` to the one real address.
 - **SEO / AI search**: sitemap includes /quran + 114 surahs + books; robots explicitly allows AI *search* agents
-  (OAI-SearchBot, ChatGPT-User, Claude-SearchBot/-User, PerplexityBot) — training bots are a Cloudflare choice; `/llms.txt`;
+  (OAI-SearchBot, ChatGPT-User, Claude-SearchBot/-User, PerplexityBot) — training bots are a Cloudflare choice, except `Google-Extended` (Gemini), which our robots.txt allows
+  (owner 2026-12-28; it wins over Cloudflare's managed `Disallow: /` because the groups join and Allow wins a tie); `/llms.txt`;
   default share image `public/images/og-default.jpg`; JSON-LD Organization/WebSite (+ BreadcrumbList on surahs); Settings →
   সার্চ ইঞ্জিন holds the Google/Bing verification codes (bare code only, regex-checked).
 - **Monthly report** (`MonthlyReportService`, `reports:monthly` on the 1st 08:00, once per month).
