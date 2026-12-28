@@ -349,6 +349,7 @@ html[lang='en'] {
         font-family: var(--font-sans);
         -webkit-font-smoothing: antialiased;
         text-rendering: optimizeLegibility;
+        overflow-wrap: break-word; /* a long link or email breaks instead of pushing the page wider than the phone */
     }
 
     /* Arabic passages (bismillah, du'a) opt into a naskh face and larger leading. */
@@ -385,6 +386,13 @@ html[lang='en'] {
     /* Narrow phones: the site name must not run into the header's buttons. */
     @media (max-width: 399px) { header a:has(> .brand-name) { gap: .375rem !important; } header .site-logo-mark { height: 2.5rem !important; } header .brand-name { font-size: .95rem !important; } }
     @media (max-width: 359px) { header .brand-name { display: none; } }
+
+    /* A grid that gets its columns from a breakpoint up has ONE column below it, and that column may never grow past the
+       screen because of a long name, email or link inside. A base grid-cols-* utility still wins (utilities layer). */
+    .grid:is([class*='sm:grid-cols-'], [class*='md:grid-cols-'], [class*='lg:grid-cols-'], [class*='xl:grid-cols-']) { grid-template-columns: minmax(0, 1fr); }
+
+    /* A title that is a link: a taller place to press, the same place on the page. */
+    .tap-title { display: inline-block; padding-block: .3rem; margin-block: -.3rem; }
 
     /* Text links and text buttons outside a sentence: never under 24px tall, and roomier for a finger. */
     .tap { display: inline-flex; align-items: center; min-height: 1.5rem; }
@@ -564,7 +572,7 @@ table.is-sorted [data-reorder] { visibility: hidden; }
 
 /* Short rich text written in the admin editor (x-ui.rich-editor) — the same look in the editor and wherever
    it is shown (homepage "about the ustaz"), so what the admin sees while typing is what visitors see. */
-.rich-text { line-height: 1.8; }
+.rich-text { line-height: 1.8; overflow-wrap: anywhere; }
 .rich-text > :first-child { margin-top: 0; }
 .rich-text > :last-child { margin-bottom: 0; }
 .rich-text p { margin: 0 0 .6em; }
@@ -725,6 +733,11 @@ select:not([multiple]):not([size]) {
 @media not print { .dark select:not([multiple]):not([size]) {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5M7 9l5-5 5 5'/%3E%3C/svg%3E");
 } }
+/* Touch screens: iPhones zoom the whole page into a field whose text is under 16px, so every field is 16px there
+   (owner 2026-12-29). Fields that are larger on purpose (codes) keep their size. */
+@media (pointer: coarse) {
+    input:not([type='checkbox'], [type='radio'], [class*='text-lg'], [class*='text-xl'], [class*='text-2xl']), select, textarea { font-size: 1rem; }
+}
 /* The opened option list follows the theme (Windows/Chrome draw it with these colours). */
 select option,
 select optgroup {
@@ -1034,6 +1047,7 @@ html.dp-open { overflow: hidden; }
 .dp-head { background: var(--brand); color: var(--brand-ink); padding: 1rem 1.4rem 1.1rem; }
 .dp-head button { color: inherit; opacity: .7; transition: opacity .15s; border-radius: .5rem; }
 .dp-head button:hover, .dp-head button.is-on, .dp-head .is-on { opacity: 1; }
+@media (pointer: coarse) { .dp-head-year, .dp-head-date { min-height: 2.25rem; padding-inline: .4rem; margin-inline: -.4rem; } }
 .dp-head-year { font-size: .95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .dp-head-main { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
 .dp-head-date { font-size: 1.6rem; font-weight: 800; line-height: 1.15; letter-spacing: -.01em; }
@@ -1102,7 +1116,7 @@ html.dp-open { overflow: hidden; }
 /* Hijri mode (data-calendar="hijri"): Hijri day number with the Gregorian day small beneath; the month title carries
    the Gregorian span; the header shows the other calendar's date; a footer button switches calendars. */
 .dp-day-h { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
-.dp-day-h small { font-size: .7rem; font-weight: 600; opacity: .62; margin-top: .05rem; }
+.dp-day-h small { font-size: .75rem; font-weight: 600; opacity: .62; margin-top: .05rem; }
 .dp-day-h.is-sel small { opacity: .9; }
 .dp-month-title-h { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.2; }
 .dp-month-title-h small { font-size: .75rem; font-weight: 600; color: var(--muted); }
@@ -1223,16 +1237,17 @@ html.dp-open { overflow: hidden; }
 /* Word by word (owner 2026-12-25): each Arabic word with its meaning (and optional transliteration) under it, right to left;
    a tap recites the word, which is tinted while it plays. */
 .quran-wbw { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .4rem .2rem; line-height: normal; }
-.quran-word { display: inline-flex; flex-direction: column; align-items: center; gap: .1rem; max-width: 10rem; padding: .25rem .45rem .45rem;
+.quran-word { display: inline-flex; flex-direction: column; align-items: center; gap: .4rem; max-width: 10rem; padding: .25rem .45rem .45rem;
     border-radius: .8rem; text-align: center; cursor: pointer; transition: background-color .15s; }
 .quran-word:hover { background: color-mix(in srgb, var(--brand) 7%, transparent); }
 .quran-word:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 .quran-word.is-saying { background: color-mix(in srgb, var(--brand) 16%, transparent); }
-.quran-word-ar { line-height: 1.85; color: var(--ink); }
+/* Room under the line for the marks below the letters (kasra, tail of ج): the meaning must not touch them. */
+.quran-word-ar { line-height: 2.2; color: var(--ink); }
 .quran-word-tl { font-size: .75rem; line-height: 1.3; font-style: italic; color: var(--brand); }
 .quran-word-m { font-size: .8125rem; line-height: 1.35; color: var(--muted); }
 .quran-word.is-saying .quran-word-m { color: var(--ink); }
-.quran-word-end { align-self: flex-start; line-height: 1.85; padding-top: .25rem; }
+.quran-word-end { align-self: flex-start; line-height: 2.2; padding-top: .25rem; }
 .quran-hifz-toast { position: fixed; z-index: 40; inset-inline: 0; margin-inline: auto; bottom: calc(1.25rem + env(safe-area-inset-bottom));
     width: max-content; max-width: calc(100vw - 2rem); display: flex; align-items: center; gap: .5rem; padding: .7rem 1.1rem;
     border-radius: 999px; background: #065f46; color: #fff; font-size: .875rem; font-weight: 700; box-shadow: 0 10px 30px rgb(0 0 0 / .25); }
@@ -1448,6 +1463,7 @@ html:has(.quran-reader.has-player) body { padding-bottom: calc(6rem + env(safe-a
 }
 @keyframes hero-rays { 0%, 30% { opacity: 0; translate: 0 2px; } 42%, 70% { opacity: 1; translate: 0 0; } 84%, 100% { opacity: 0; translate: 0 -1px; } }
 
+@media (max-width: 359px) { .hero-cta-pair > .hero-cta { gap: .35rem; padding-inline: .35rem .6rem; font-size: .875rem; } .hero-cta-pair .hero-cta-icon { width: 2rem; height: 2rem; } }
 /* Al-Quran icon keeps its light-mode green in dark mode too (owner 2026-12-09: the light brand colour was hard to see on the
    white tile). */
 @media not print { html.dark .hero-cta-quran .hero-cta-icon { color: #0b5640; } }
@@ -1708,6 +1724,7 @@ html[data-acting] .sticky.top-0:not(#acting-bar) { top: 3rem; }
     border-radius: 1rem; border: 1px solid var(--color-line); background: var(--color-card); color: var(--color-ink);
     transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease;
 }
+@media (max-width: 479px) { .gender-tile:not(.is-row) { gap: .5rem; padding: .625rem; } .gender-tile:not(.is-row) > .size-16 { width: 2.75rem; height: 2.75rem; } }
 .gender-tile:hover { border-color: color-mix(in oklab, var(--color-brand) 55%, var(--color-line)); }
 .gender-tile:has(:checked) {
     border-color: var(--color-brand); background: color-mix(in oklab, var(--color-brand) 9%, var(--color-card));

@@ -57,7 +57,7 @@
                     onclick="if (!event.target.closest('a, button, form, input')) window.location = this.dataset.href"
                     data-href="{{ route('admin.quizzes.edit', $quiz) }}">
                     <td class="px-4 py-3">
-                        <a href="{{ route('admin.quizzes.edit', $quiz) }}" class="font-semibold text-ink hover:text-brand">{{ $quiz->title }}</a>
+                        <a href="{{ route('admin.quizzes.edit', $quiz) }}" class="tap-title font-semibold text-ink hover:text-brand">{{ $quiz->title }}</a>
                         <p class="text-xs text-muted">
                             {{ $quiz->coveredByCourseFee() ? __('quizzes.paid_course_badge') : bn($quiz->point_cost).' '.__('quizzes.points_suffix') }}
                             @if ($quiz->duration_seconds) · {{ bn(intdiv($quiz->duration_seconds, 60)) }} {{ __('quizzes.minutes_suffix') }} @endif

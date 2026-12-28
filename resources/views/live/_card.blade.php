@@ -18,7 +18,7 @@
                 @include('live._state')
                 <x-ui.badge color="neutral">{{ $class->audienceLabel() }}</x-ui.badge>
             </div>
-            <p class="mt-2 font-bold text-ink">@if ($href && ! $away)<a href="{{ $href }}" class="hover:text-brand">{{ $class->title }}</a>@else{{ $class->title }}@endif</p>
+            <p class="mt-2 font-bold text-ink">@if ($href && ! $away)<a href="{{ $href }}" class="tap-title hover:text-brand">{{ $class->title }}</a>@else{{ $class->title }}@endif</p>
             <p class="mt-1 text-sm text-muted">{{ dt_label($class->starts_at) }} · {{ $class->durationLabel() }}</p>
             @if (now()->lt($class->starts_at) && $class->phase() !== 'live')
                 <p x-data="liveCountdown(@js($class->clock()))" x-show="left > 0" class="mt-1 text-sm font-semibold text-brand-strong tabular-nums" x-text="@js(__('live.starts_in_short')).replace(':t', short())"></p>

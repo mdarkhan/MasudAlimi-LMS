@@ -17,7 +17,7 @@ return [
     'hadith_n' => 'Hadith :n',
     'chapters' => 'Chapters',
     'filter_chapters' => 'Find a chapter',
-    'search' => 'Search this collection — hadith number or words',
+    'search' => 'Hadith number or words',
     'search_go' => 'Search',
     'search_loading' => 'Fetching the whole collection… the first time can take a moment.',
     'search_results' => ':n hadiths found',

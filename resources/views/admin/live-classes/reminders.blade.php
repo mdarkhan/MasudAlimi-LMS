@@ -14,16 +14,16 @@
                 <fieldset class="space-y-3">
                     <legend class="mb-1.5 text-sm font-semibold text-ink">{{ __('live.mail_when') }}</legend>
                     <template x-for="(row, i) in rows" :key="i">
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-1.5 sm:gap-2">
                             <input type="number" x-model="row.value" x-bind:name="'before[' + i + '][value]'" min="1" required inputmode="numeric" aria-label="{{ __('live.mail_number') }}"
-                                   class="w-20 rounded-xl border border-line bg-surface-raised px-3 py-2.5 text-base text-ink outline-none transition-colors focus:border-brand focus:ring-4 focus:ring-brand/15 sm:text-sm">
+                                   class="w-16 sm:w-20 min-w-0 rounded-xl border border-line bg-surface-raised px-3 py-2.5 text-base text-ink outline-none transition-colors focus:border-brand focus:ring-4 focus:ring-brand/15 sm:text-sm">
                             <select x-model="row.unit" x-bind:name="'before[' + i + '][unit]'" aria-label="{{ __('live.mail_unit') }}"
-                                    class="w-32 rounded-xl border border-line bg-surface-raised px-4 py-2.5 text-base text-ink outline-none transition-colors focus:border-brand focus:ring-4 focus:ring-brand/15 sm:text-sm">
+                                    class="w-28 sm:w-32 min-w-0 shrink rounded-xl border border-line bg-surface-raised px-4 py-2.5 text-base text-ink outline-none transition-colors focus:border-brand focus:ring-4 focus:ring-brand/15 sm:text-sm">
                                 @foreach (array_keys(LiveReminderSchedule::UNITS) as $unit)
                                     <option value="{{ $unit }}" x-bind:selected="row.unit === '{{ $unit }}'">{{ __('live.unit_'.$unit) }}</option>
                                 @endforeach
                             </select>
-                            <span class="text-sm text-ink">{{ __('live.mail_ago') }}</span>
+                            <span class="shrink-0 text-sm text-ink">{{ __('live.mail_ago') }}</span>
                             <button type="button" @click="rows.splice(i, 1)" class="tap ms-auto rounded-lg p-2 text-muted hover:text-danger" aria-label="{{ __('live.mail_remove') }}" title="{{ __('live.mail_remove') }}"><x-ui.icon name="trash" class="w-4 h-4" /></button>
                         </div>
                     </template>

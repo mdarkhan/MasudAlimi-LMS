@@ -51,9 +51,9 @@
         </form>
         <div class="flex flex-wrap gap-2">
             {{-- Column picker --}}
-            <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
-                <x-ui.button type="button" variant="secondary" @click="open = ! open"><x-ui.icon name="checklist" class="w-4 h-4" /> {{ __('students.columns') }}</x-ui.button>
-                <div x-show="open" x-cloak x-transition class="absolute left-0 z-40 mt-2 w-64 p-2 rounded-2xl menu-surface border border-line bg-card shadow-xl">
+            <div x-data="popMenu">
+                <x-ui.button type="button" variant="secondary" x-ref="trigger" @click="toggle()" ::aria-expanded="open.toString()"><x-ui.icon name="checklist" class="w-4 h-4" /> {{ __('students.columns') }}</x-ui.button>
+                <div x-ref="panel" x-show="open" x-cloak x-transition :style="style" @click.outside="close()" class="w-64 max-h-[45dvh] overflow-y-auto p-2 rounded-2xl menu-surface border border-line bg-card shadow-xl">
                     <p class="px-2 pb-1 text-xs text-muted">{{ __('students.columns_hint') }}</p>
                     @foreach ($optional as $key => [$label])
                         <label class="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-ink hover:bg-surface-raised cursor-pointer">

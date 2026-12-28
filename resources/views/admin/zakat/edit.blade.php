@@ -106,10 +106,10 @@
                             @if ($metalTable)
                                 <div class="overflow-x-auto">
                                     <table class="w-full text-sm tabular-nums">
-                                        <thead><tr class="text-xs text-muted"><th class="text-start font-semibold py-1">{{ __('zakat.karat') }}</th><th class="text-end font-semibold">{{ __('zakat.gold_per_vori') }}</th><th class="text-end font-semibold">{{ __('zakat.silver_per_vori') }}</th></tr></thead>
+                                        <thead><tr class="text-xs text-muted"><th class="text-start font-semibold py-1">{{ __('zakat.karat') }}</th><th class="ps-3 text-end font-semibold">{{ __('zakat.gold_per_vori') }}</th><th class="ps-3 text-end font-semibold">{{ __('zakat.silver_per_vori') }}</th></tr></thead>
                                         <tbody class="divide-y divide-line">
                                             @foreach ($karats as $k)
-                                                <tr><td class="py-1.5 text-ink">{{ __('zakat.karat_'.$k) }}</td><td class="text-end">{{ $zakat['currency_label'] }} {{ $bdt($Z::perVori($metalTable['gold'][$k])) }}</td><td class="text-end">{{ $zakat['currency_label'] }} {{ $bdt($Z::perVori($metalTable['silver'][$k])) }}</td></tr>
+                                                <tr><td class="py-1.5 text-ink">{{ __('zakat.karat_'.$k) }}</td><td class="whitespace-nowrap ps-3 text-end">{{ $zakat['currency_label'] }}&nbsp;{{ $bdt($Z::perVori($metalTable['gold'][$k])) }}</td><td class="whitespace-nowrap ps-3 text-end">{{ $zakat['currency_label'] }}&nbsp;{{ $bdt($Z::perVori($metalTable['silver'][$k])) }}</td></tr>
                                             @endforeach
                                         </tbody>
                                     </table>

@@ -222,7 +222,7 @@
         {{-- Setup guide --}}
         <x-ui.card>
             <details @if (! $configured) open @endif>
-                <summary class="font-bold text-ink cursor-pointer">{{ __('media.guide_heading') }}</summary>
+                <summary class="py-1.5 font-bold text-ink cursor-pointer">{{ __('media.guide_heading') }}</summary>
                 <ol class="mt-4 space-y-3 text-sm text-ink list-decimal ps-5 leading-relaxed">
                     @foreach (__('media.guide_steps') as $step)
                         <li>{{ $step }}</li>

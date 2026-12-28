@@ -76,7 +76,7 @@
                 <div x-show="to" x-cloak class="mb-2 flex items-center gap-2 rounded-xl bg-brand-tint px-3 py-1.5 text-sm text-brand-strong">
                     <x-ui.icon name="reply" class="w-4 h-4 shrink-0" />
                     <span class="min-w-0 flex-1 truncate" x-text="to ? @js(__('live.c_replying')).replace(':name', to.name) : ''"></span>
-                    <button type="button" class="tap grid place-items-center" @click="to = null" aria-label="{{ __('ui.cancel') }}"><x-ui.icon name="close" class="w-4 h-4" /></button>
+                    <button type="button" class="tap grid min-w-9 -me-2 place-items-center" @click="to = null" aria-label="{{ __('ui.cancel') }}"><x-ui.icon name="close" class="w-4 h-4" /></button>
                 </div>
                 @unless ($staff)
                     <div x-show="mayHide && (writing || to || body.trim())" x-cloak class="segmented mb-2 w-full" role="group" aria-label="{{ __('live.c_as') }}">

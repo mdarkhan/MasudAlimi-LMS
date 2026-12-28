@@ -25,7 +25,7 @@
         <h1 class="hadith-night-title mt-1 text-2xl sm:text-3xl font-black">{{ $name }}</h1>
         <p class="hadith-night-sub mt-1 text-sm">
             {{ $en ? $enBy : $bnBy }}
-            <strong class="font-semibold tabular-nums whitespace-nowrap">· {{ __('hadith.hadith_count', ['n' => bn(number_format(HadithMeta::count($book)))]) }} · {{ __('hadith.chapter_count', ['n' => bn(count($sections))]) }}</strong>
+            <strong class="font-semibold tabular-nums whitespace-nowrap"><span class="max-sm:hidden">· </span>{{ __('hadith.hadith_count', ['n' => bn(number_format(HadithMeta::count($book)))]) }} · {{ __('hadith.chapter_count', ['n' => bn(count($sections))]) }}</strong>
         </p>
 
         {{-- Search: a number jumps straight to that hadith; words search the whole Bengali text. --}}

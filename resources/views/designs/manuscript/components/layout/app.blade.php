@@ -202,7 +202,7 @@
                                 <li>
                                     <a href="{{ $tab['href'] }}" @if ($tab['active'] ?? false) aria-current="page" data-on @endif
                                        @click="tap({{ $i }})" :data-on="at === {{ $i }} ? '' : null"
-                                       class="group flex flex-col items-center justify-center gap-1 min-h-16 px-1 pb-2 rounded-2xl text-xs font-semibold transition-colors duration-200 hover:text-dock-ink data-on:text-dock-ink [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-dock-glow">
+                                       class="group flex flex-col items-center justify-center gap-1 min-h-16 px-1 max-[380px]:px-0 pb-2 rounded-2xl text-xs font-semibold transition-colors duration-200 hover:text-dock-ink data-on:text-dock-ink [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-dock-glow">
                                         <span class="relative transition-transform duration-300 ease-out group-data-on:-translate-y-0.5 group-data-on:scale-110">
                                             <span class="block" :class="anim === {{ $i }} ? 'dock-anim-{{ $tab['anim'] ?? 'pop' }}' : ''" @animationend="anim = -1">
                                                 <x-ui.icon :name="$tab['icon']" :class="'w-[1.4rem] h-[1.4rem]'.(($tab['fill_active'] ?? false) ? ' group-data-on:fill-current' : '')" />
@@ -211,7 +211,7 @@
                                                 <span class="absolute -top-1.5 -right-2.5 min-w-5 h-5 px-1 rounded-full bg-rose-600 text-white text-xs font-bold grid place-items-center leading-none tabular-nums ring-2 ring-dock">{{ $tab['badge'] > 9 ? bn(9).'+' : bn($tab['badge']) }}</span>
                                             @endif
                                         </span>
-                                        <span class="truncate max-w-full">{{ $tab['label'] }}</span>
+                                        <span class="truncate max-w-full max-[380px]:tracking-tight">{{ $tab['label'] }}</span>
                                     </a>
                                 </li>
                             @endforeach

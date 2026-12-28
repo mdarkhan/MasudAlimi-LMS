@@ -5,7 +5,7 @@
 
 <x-layout.student :title="__('practice.result_heading')" :heading="__('practice.result_heading')">
     <div class="max-w-3xl mx-auto">
-        <div class="flex items-center justify-between gap-3 mb-4 print:hidden">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 print:hidden">
             <x-ui.button :href="route('student.practice.index')" variant="ghost" size="sm">
                 <x-ui.icon name="chevron" class="w-4 h-4 rotate-180" /> {{ __('practice.back_to_practice') }}
             </x-ui.button>

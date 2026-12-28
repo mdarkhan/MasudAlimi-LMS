@@ -65,7 +65,7 @@
                     @include('admin.feedback._status', ['form' => $form])
                 </div>
 
-                <div class="mt-5 grid grid-cols-3 gap-3">
+                <div class="mt-5 grid grid-cols-2 sm:grid-cols-3 gap-3">
                     <div class="rounded-xl bg-surface-raised border border-line p-3 text-center">
                         <p class="text-2xl font-black text-ink tabular-nums">{{ bn($report['responses']) }}</p>
                         <p class="text-xs text-muted">{{ __('feedback.responses') }}</p>
@@ -77,7 +77,7 @@
                         <p class="text-2xl font-black text-ink tabular-nums">{{ bn($report['eligible']) }}</p>
                         <p class="text-xs text-muted">{{ $form->audience === 'all' ? __('feedback.eligible') : __('feedback.eligible_addressed') }}</p>
                     </div>
-                    <div class="rounded-xl bg-surface-raised border border-line p-3 flex items-center justify-center gap-3">
+                    <div class="rounded-xl bg-surface-raised border border-line p-3 col-span-2 sm:col-span-1 flex items-center justify-center gap-3">
                         <div class="relative w-12 h-12 shrink-0 rounded-full" style="background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.4), rgba(255,255,255,0) 55%), conic-gradient({{ $green[0] }} {{ $report['rate'] * 3.6 }}deg, var(--color-line, #DCE3DE) 0)">
                             <div class="absolute inset-1.5 rounded-full bg-surface-raised"></div>
                         </div>
@@ -212,8 +212,8 @@
                             <p class="text-xs text-muted mt-2">{{ __('feedback.multiple_note') }}</p>
                             <ul class="mt-3 space-y-3">
                                 @foreach (collect($row['options'])->sortByDesc('count') as $k => $o)
-                                    <li class="flex items-center gap-3 text-sm">
-                                        <span class="w-32 sm:w-56 shrink-0 text-ink truncate" title="{{ $o['body'] }}">{{ $o['body'] }}</span>
+                                    <li class="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1 text-sm">
+                                        <span class="basis-full sm:basis-auto sm:w-56 sm:shrink-0 leading-snug text-ink">{{ $o['body'] }}</span>
                                         <div class="flex-1 h-6 rounded-lg bg-line/60 overflow-hidden">
                                             <div class="h-full rounded-lg transition-all" style="width: {{ max($o['percent'], $o['count'] > 0 ? 2 : 0) }}%; {{ $glossFor($k, $o, $q) }}"></div>
                                         </div>
@@ -278,7 +278,7 @@
 
                         @if (! empty($row['other_texts']))
                             <details class="mt-4 group">
-                                <summary class="cursor-pointer list-none text-sm font-semibold text-brand hover:underline [&::-webkit-details-marker]:hidden">
+                                <summary class="cursor-pointer list-none py-1.5 text-sm font-semibold text-brand hover:underline [&::-webkit-details-marker]:hidden">
                                     {{ __('feedback.other_answers', ['n' => bn(count($row['other_texts']))]) }}
                                 </summary>
                                 <ul class="mt-2 space-y-2 max-h-72 overflow-y-auto pe-1">

@@ -185,7 +185,7 @@
         @media not print { .dark .emoji-grid button:hover { background: rgba(255,255,255,.1); } }
         .chat-edit-btn { float: right; margin: 1px 0 0 8px; padding: 2px; border-radius: 6px; color: #667781; opacity: 0; transition: opacity .15s; }
         .chat-bubble:hover .chat-edit-btn, .chat-edit-btn:focus-visible { opacity: 1; }
-        @media (hover: none) { .chat-edit-btn { opacity: .7; } }
+        @media (hover: none) { .chat-edit-btn { opacity: .7; padding: 8px; margin: -4px -4px -4px 4px; } }
         .chat-edit-btn:hover { color: #111b21; background: rgba(0,0,0,.07); }
         @media not print { .dark .chat-edit-btn { color: #8696a0; } }
         @media not print { .dark .chat-edit-btn:hover { color: #e9edef; background: rgba(255,255,255,.1); } }
@@ -197,6 +197,7 @@
         @media not print { .dark .chat-editor textarea { background: rgba(0,0,0,.25); border-color: rgba(255,255,255,.2); } }
         .chat-editor-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 5px; }
         .chat-editor-actions button { font-size: 12.5px; font-weight: 600; padding: 3px 12px; border-radius: 999px; border: 1px solid rgba(0,0,0,.2); }
+        @media (pointer: coarse) { .chat-editor-actions button { min-height: 32px; } .chat-editor textarea { font-size: 16px; } }
         .chat-editor-actions button.is-primary { background: #1fa855; border-color: #1fa855; color: #fff; }
         .chat-editor-actions button:disabled { opacity: .5; cursor: not-allowed; }
         .chat-composer { background: #f0f2f5; }
@@ -232,7 +233,7 @@
         .chat-author { display: block; font-size: 12.5px; font-weight: 700; color: #06956b; margin-bottom: 1px; }
         .chat-text { white-space: pre-wrap; }
         .chat-text strong { font-weight: 800; }
-        .chat-meta { float: right; margin: 7px 0 -4px 12px; display: inline-flex; align-items: center; gap: 3px; font-size: 11px; line-height: 1; color: #667781; }
+        .chat-meta { float: right; margin: 7px 0 -4px 12px; display: inline-flex; align-items: center; gap: 3px; font-size: 12px; line-height: 1; color: #667781; }
         @media not print { .dark .chat-meta { color: #8696a0; } }
         .chat-tick { width: 16px; height: 11px; color: #8696a0; }
         .chat-tick.is-read { color: #53bdeb; }

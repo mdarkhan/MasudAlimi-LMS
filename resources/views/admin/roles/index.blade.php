@@ -16,14 +16,14 @@
             </x-slot:head>
             @foreach ($roles as $role)
                 <tr>
-                    <td class="px-4 py-3 font-semibold text-ink">{{ $role->label }}</td>
+                    <td class="px-4 py-3 font-semibold text-ink">{{ $role->label }}@if ($role->isProtected())<span class="mt-0.5 block text-xs font-normal text-muted sm:hidden">{{ __('roles.protected_short') }}</span>@endif</td>
                     <td class="px-4 py-3 text-muted hidden sm:table-cell font-mono text-xs">{{ $role->name }}</td>
                     <td class="px-4 py-3 text-center tabular-nums">{{ $role->isProtected() ? '—' : bn($role->permissions_count) }}</td>
                     <td class="px-4 py-3 text-center tabular-nums">{{ bn($role->users_count) }}</td>
                     <td class="px-4 py-3">
                         <div class="flex items-center justify-end gap-3">
                             @if ($role->isProtected())
-                                <span class="text-xs text-muted">{{ __('roles.protected') }}</span>
+                                <span class="hidden text-xs text-muted sm:block">{{ __('roles.protected') }}</span>
                             @else
                                 <a href="{{ route('admin.roles.edit', $role) }}" class="tap text-brand font-semibold hover:underline text-sm">{{ __('ui.edit') }}</a>
                             @endif

@@ -23,7 +23,7 @@
                     'border-brand/40 bg-brand-tint/30' => ! $n->read_at,
                     'border-line bg-surface' => $n->read_at,
                 ])>
-                    <a href="{{ route('notifications.open', $n) }}" class="flex-1 min-w-0">
+                    <a href="{{ route('notifications.open', $n) }}" class="flex-1 min-w-0 wrap-anywhere">
                         <p class="text-sm font-semibold text-ink">{{ $n->title }}</p>
                         @if ($n->body)<p class="text-sm text-muted mt-0.5">{{ $n->body }}</p>@endif
                         <p class="text-xs text-muted mt-1.5">{{ dt_label($n->updated_at) }}</p>

@@ -9,7 +9,7 @@
                 <x-ui.card>
                     <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
                         <div>
-                            <a href="{{ route('admin.students.show', $r->student) }}" class="font-bold text-ink hover:text-brand">{{ $r->student->display_name }}</a>
+                            <a href="{{ route('admin.students.show', $r->student) }}" class="tap-title font-bold text-ink hover:text-brand">{{ $r->student->display_name }}</a>
                             <span class="text-sm text-muted tabular-nums"> · {{ __('students.roll_col') }} {{ bn($r->student->roll) }}</span>
                         </div>
                         <span class="text-xs text-muted tabular-nums">{{ dt_label($r->created_at) }}</span>

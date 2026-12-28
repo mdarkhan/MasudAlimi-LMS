@@ -15,6 +15,7 @@ return [
     'permissions_heading' => 'পারমিশন',
     'select_all_group' => 'সব বেছে নিন',
     'create_role' => 'রোল তৈরি করুন',
+    'protected_short' => 'ইডিট করা যায় না',
     'protected' => 'এই রোলটি সিস্টেম-সংরক্ষিত — ইডিট করা যাবে না।',
     'delete' => 'মুছুন',
     'confirm_delete' => 'এই রোলটি মুছে ফেলতে চান?',

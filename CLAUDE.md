@@ -332,6 +332,19 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
 - **Headings go h1 → h2 → h3** without a gap: a panel page's cards start at h2.
 - **Someone else's details** (student form) carry `autocomplete="off"`; a person's own carry `name` / `email` / `tel`.
 
+### Phones first (owner 2026-12-29)
+
+Most visitors use a phone. Every page was checked at 320 and 360px, in both languages, themes and designs; keep it that way.
+
+- **Nothing pushes the page wider than the screen.** `body` breaks long links and emails (`overflow-wrap`); text beside an icon in a flex row also needs
+  `min-w-0 wrap-anywhere`. A grid with only `sm:` / `lg:` columns gets one shrinkable column below them from app.css.
+- **A person's name, a title or a question is shown whole on a phone** (it wraps); `truncate` only where the full text is one tap away. Badges and
+  buttons go under it, not beside it.
+- **Fields are 16px on touch screens** (one rule in app.css), or an iPhone zooms the page. A field styled in its own `<style>` needs the same.
+- **Things to press**: `.tap` for links and text buttons, `.tap-title` for a title that is a link, `.row-action` for row actions. Placeholders are 2–4 words.
+- A list opened from a button near the phone dock uses `popMenu`, so it lies over the dock and flips up when needed.
+- Word by word (Quran): the Arabic line height and the gap keep the marks under the letters clear of the meaning; check 1:1 after changing them.
+
 ## Interface language (i18n)
 
 - **The UI chrome is bilingual (bn/en); content is always Bengali.** Navigation,

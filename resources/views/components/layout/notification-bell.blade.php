@@ -43,7 +43,7 @@
                         <span class="mt-1.5 size-2 shrink-0 rounded-full" :class="n.read ? 'bg-transparent' : 'bg-brand'" aria-hidden="true"></span>
                         <span class="min-w-0">
                         <p class="text-sm font-semibold text-ink truncate" data-peek-text x-text="n.title"></p>
-                        <p class="text-xs text-muted line-clamp-2 mt-0.5" data-peek-text x-show="n.body" x-text="n.body"></p>
+                        <p class="text-xs text-muted line-clamp-2 wrap-anywhere mt-0.5" data-peek-text x-show="n.body" x-text="n.body"></p>
  
                         <p class="text-xs text-muted mt-1" x-text="n.at"></p>
                         </span>

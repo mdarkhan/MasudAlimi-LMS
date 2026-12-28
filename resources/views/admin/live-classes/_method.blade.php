@@ -32,7 +32,7 @@
         <p class="text-xs text-muted" x-show="target !== 'public'">{{ __('live.video_hint') }}</p>
     </x-ui.field>
     <details class="rounded-xl border border-line bg-surface-raised px-4 py-3">
-        <summary class="cursor-pointer text-sm font-semibold text-ink">{{ __('live.youtube_how') }}</summary>
+        <summary class="cursor-pointer py-1.5 text-sm font-semibold text-ink">{{ __('live.youtube_how') }}</summary>
         <ol class="mt-3 list-decimal space-y-2 ps-5 text-sm text-ink">
             @foreach (__('live.youtube_steps') as $step)<li>{{ $step }}</li>@endforeach
         </ol>

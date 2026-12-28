@@ -95,7 +95,7 @@ return [
     'purge_done' => 'রোল :roll-এর অ্যাকাউন্ট পুরোপুরি মুছে ফেলা হয়েছে (:attempts টি পরীক্ষার জমাসহ)।',
 
     // Round 2 (owner 2026-12-21)
-    'search_placeholder_full' => 'নাম, রোল, ইমেইল, ফোন বা অভিভাবকের নাম দিয়ে খুঁজুন',
+    'search_placeholder_full' => 'নাম, রোল, ইমেইল বা ফোন',
     'all_genders' => 'সব (লিঙ্গ)',
     'gender_none' => 'লিঙ্গ দেওয়া নেই',
     'columns' => 'কলাম',

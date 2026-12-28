@@ -24,7 +24,7 @@
                     <div class="flex items-start gap-3">
                         <span class="shrink-0 w-8 h-8 rounded-full bg-brand text-brand-ink grid place-items-center font-bold text-sm">{{ bn($i + 1) }}</span>
                         <div class="min-w-0 flex-1">
-                            <div class="flex items-start justify-between gap-3">
+                            <div class="flex flex-col sm:flex-row items-start justify-between gap-1.5 sm:gap-3">
                                 <h3 class="font-bold text-ink">{{ $question->body }}</h3>
                                 <div class="flex gap-1.5 shrink-0">
                                     <x-ui.badge :color="$question->type === 'multiple' ? 'info' : 'neutral'">{{ $question->type === 'multiple' ? __('quizzes.type_multiple') : __('quizzes.type_single') }}</x-ui.badge>
@@ -36,7 +36,7 @@
                                     <div class="flex items-center gap-3 p-3 rounded-xl border {{ $option->is_correct ? 'border-brand bg-brand-tint' : 'border-line' }}">
                                         <span class="shrink-0 w-8 h-8 rounded-lg grid place-items-center text-sm font-bold {{ $option->is_correct ? 'bg-brand text-brand-ink' : 'bg-ink/5 text-muted' }}">{{ $banglaIndices[$oi] ?? ($oi + 1) }}</span>
                                         <span class="text-sm {{ $option->is_correct ? 'text-brand-strong font-medium' : 'text-ink' }}">{{ $option->body }}</span>
-                                        @if ($option->is_correct)<x-ui.icon name="check" class="w-4 h-4 text-brand ml-auto" />@endif
+                                        @if ($option->is_correct)<x-ui.icon name="check" class="w-4 h-4 shrink-0 text-brand ml-auto" />@endif
                                     </div>
                                 @endforeach
                             </div>

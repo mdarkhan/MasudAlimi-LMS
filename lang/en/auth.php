@@ -4,7 +4,7 @@ return [
     'sign_in' => 'Sign in to your account',
     'sign_in_hint' => 'Sign in with your roll number or email',
     'identifier' => 'Roll number / Email',
-    'identifier_placeholder' => 'e.g. 101 or email@example.com',
+    'identifier_placeholder' => '101 or name@mail.com',
     'password' => 'Password',
     'password_placeholder' => 'Enter your password',
     'show_password' => 'Show password',

@@ -118,7 +118,7 @@
                                         {{ bn($i + 1) }}
                                     </span>
                                     <span class="min-w-0 flex-1">
-                                        <span class="block font-semibold truncate {{ $href ? 'text-ink' : 'text-muted' }}">{{ $lesson->title }}</span>
+                                        <span class="block font-semibold leading-snug {{ $href ? 'text-ink' : 'text-muted' }}">{{ $lesson->title }}</span>
                                         @if ($live = $lesson->activeLive())<span class="mt-1 block">@include('live._state', ['class' => $live])</span>@endif
                                         @if ($lesson->date_label || $lesson->duration_label)
                                             <span class="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted">

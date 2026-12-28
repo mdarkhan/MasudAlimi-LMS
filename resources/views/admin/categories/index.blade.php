@@ -15,7 +15,7 @@
             <label class="flex items-center gap-2 text-sm pb-2.5">
                 <input type="checkbox" name="is_active" value="1" checked class="rounded border-line text-brand"> {{ __('posts.category_active') }}
             </label>
-            <x-ui.button type="submit" class="pb-0">{{ __('posts.category_add') }}</x-ui.button>
+            <x-ui.button type="submit">{{ __('posts.category_add') }}</x-ui.button>
         </form>
     </x-ui.card>
 

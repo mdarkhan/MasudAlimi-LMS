@@ -26,7 +26,7 @@
                     <div class="flex items-center gap-3 min-w-0">
                         <x-leaderboards.rank :rank="$row['rank']" variant="card" />
                         <div class="min-w-0">
-                            <p class="font-semibold text-ink truncate pl-1.5 -ml-1.5">
+                            <p class="font-semibold leading-snug text-ink">
                                 {{ $row['name'] }}
                                 @if ($mine)<span class="ms-1 inline-block rounded-full bg-brand px-2 py-0.5 align-middle text-xs font-bold text-brand-ink">{{ __('leaderboards.you') }}</span>@endif
                             </p>

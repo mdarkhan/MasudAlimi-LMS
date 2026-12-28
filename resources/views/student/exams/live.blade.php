@@ -36,7 +36,7 @@
                         @if ($practiceLabel)
                             <span class="hidden sm:inline-flex shrink-0"><x-ui.badge color="brand">{{ $practiceLabel }}</x-ui.badge></span>
                         @endif
-                        <h1 class="min-w-0 font-bold text-ink truncate">{{ $quiz->title }}</h1>
+                        <h1 class="min-w-0 text-sm sm:text-base font-bold leading-tight text-ink line-clamp-2 sm:line-clamp-1">{{ $quiz->title }}</h1>
                     </div>
                     <div class="flex items-center gap-1.5">
                         {{-- On a phone the badge sits here, so the title keeps its room beside the timer. --}}

@@ -3,7 +3,7 @@
 return [
     'title' => 'Help & FAQ',
     'intro' => 'Answers to common questions about using the site. Search, or pick a section.',
-    'search' => 'Type your question — e.g. "password", "exam", "notifications"…',
+    'search' => 'Search questions…',
     'results' => ':n answers found',
     'all' => 'All',
     'popular' => 'Most helpful',

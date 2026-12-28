@@ -13,7 +13,7 @@
                 <x-ui.card id="a{{ $a->id }}" class="scroll-mt-24">
                     <div class="flex items-start gap-3">
                         <span class="w-10 h-10 rounded-xl bg-brand-tint text-brand grid place-items-center shrink-0"><x-ui.icon name="megaphone" class="w-5 h-5" /></span>
-                        <div class="min-w-0 flex-1">
+                        <div class="min-w-0 flex-1 wrap-anywhere">
                             <p class="font-bold text-ink">{{ $a->title }}</p>
                             <p class="text-xs text-muted mt-0.5">{{ $when($a->created_at) }}</p>
                             <p class="text-sm text-ink mt-3 whitespace-pre-line leading-relaxed">{{ $a->body }}</p>

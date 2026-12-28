@@ -28,7 +28,7 @@
                             @foreach ($items as $n)
                                 <li class="flex items-center whitespace-nowrap text-sm font-semibold">
                                     @if ($n->link_url)
-                                        <a href="{{ $n->link_url }}" @if ($copy) tabindex="-1" @endif class="hover:underline underline-offset-4">{{ $n->tickerText() }}</a>
+                                        <a href="{{ $n->link_url }}" @if ($copy) tabindex="-1" @endif class="inline-flex h-10 items-center hover:underline underline-offset-4">{{ $n->tickerText() }}</a>
                                     @else
                                         <span>{{ $n->tickerText() }}</span>
                                     @endif

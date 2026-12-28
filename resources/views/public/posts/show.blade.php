@@ -61,11 +61,11 @@
 
         {{-- Breadcrumbs --}}
         <nav class="flex items-center gap-1.5 text-xs text-muted mb-4 flex-wrap" aria-label="breadcrumb">
-            <a href="{{ route('home') }}" class="hover:text-ink">{{ __('nav.home') }}</a>
+            <a href="{{ route('home') }}" class="tap hover:text-ink">{{ __('nav.home') }}</a>
             <span>/</span>
-            <a href="{{ route('blog.index') }}" class="hover:text-ink">{{ __('posts.back_to_articles') }}</a>
+            <a href="{{ route('blog.index') }}" class="tap hover:text-ink">{{ __('posts.back_to_articles') }}</a>
             <span>/</span>
-            <a href="{{ route('blog.index', ['category' => $post->category->slug]) }}" class="hover:text-ink">{{ $post->category->name }}</a>
+            <a href="{{ route('blog.index', ['category' => $post->category->slug]) }}" class="tap hover:text-ink">{{ $post->category->name }}</a>
         </nav>
 
         <article>

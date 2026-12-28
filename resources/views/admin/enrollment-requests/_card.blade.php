@@ -22,7 +22,7 @@
             </span>
             <div class="min-w-0">
                 {{-- The avatar is written first but sits in the padding after the last word: never alone on a line, and it adds no height. --}}
-                <p class="leading-6"><a href="{{ $s ? route('admin.students.show', $s) : '#' }}" class="relative font-bold text-ink hover:text-brand {{ $s?->gender ? 'pr-8' : '' }}">@if ($s?->gender)<span class="absolute bottom-0 right-0 flex h-full max-h-6 items-center" title="{{ __('registration.gender_'.$s->gender) }}"><x-ui.avatar :gender="$s->gender" size="xs" /><span class="sr-only">{{ __('registration.gender_'.$s->gender) }}</span></span>@endif{{ $s?->display_name }}</a></p>
+                <p class="leading-6"><a href="{{ $s ? route('admin.students.show', $s) : '#' }}" class="tap-title relative font-bold text-ink hover:text-brand {{ $s?->gender ? 'pr-8' : '' }}">@if ($s?->gender)<span class="absolute bottom-0 right-0 flex h-full max-h-6 items-center" title="{{ __('registration.gender_'.$s->gender) }}"><x-ui.avatar :gender="$s->gender" size="xs" /><span class="sr-only">{{ __('registration.gender_'.$s->gender) }}</span></span>@endif{{ $s?->display_name }}</a></p>
                 @if ($s?->guardian_display_name)
                     <p class="text-sm text-muted">{{ __('registration.guardian') }}: {{ $s->guardian_display_name }}</p>
                 @endif
@@ -121,13 +121,13 @@
                 </form>
             @endif
             <div class="{{ $r->status === $Req::PAYMENT_DUE ? 'sm:col-span-2' : '' }}">
-                <x-ui.button type="button" variant="danger-outline" class="w-full" x-show="!rejecting" @click="rejecting = true">{{ __('enrollment.reject') }}</x-ui.button>
+                <x-ui.button type="button" variant="danger-outline" class="w-full" x-show="!rejecting" @click="rejecting = true">{{ __('profile_requests.reject') }}</x-ui.button>
                 <form method="POST" action="{{ route('admin.enrollment-requests.reject', $r) }}" x-show="rejecting" x-cloak class="space-y-2">
                     @csrf
                     <x-ui.textarea name="note" rows="2" maxlength="500" placeholder="{{ __('enrollment.decision_note_ph') }}" aria-label="{{ __('enrollment.decision_note_ph') }}"></x-ui.textarea>
                     <div class="flex gap-2">
-                        <x-ui.button type="button" variant="secondary" size="sm" @click="rejecting = false">{{ __('ui.cancel') }}</x-ui.button>
-                        <x-ui.button type="submit" size="sm" variant="danger" class="flex-1">{{ __('enrollment.reject') }}</x-ui.button>
+                        <x-ui.button type="button" variant="secondary" size="sm" @click="rejecting = false">{{ __('ui.back') }}</x-ui.button>
+                        <x-ui.button type="submit" size="sm" variant="danger" class="flex-1">{{ __('profile_requests.reject_confirm') }}</x-ui.button>
                     </div>
                 </form>
             </div>

@@ -5,7 +5,7 @@ return [
     'inbox_heading' => 'Messages',
     'thread_heading' => 'Conversation',
 
-    'placeholder' => 'Write your question or message…',
+    'placeholder' => 'Write a message…',
     'send' => 'Send',
     'sending' => 'Sending…',
     'send_failed' => 'The message could not be sent. Please try again.',
@@ -31,7 +31,7 @@ return [
     'yesterday' => 'Yesterday',
     'am' => 'AM',
     'pm' => 'PM',
-    'emoji_search' => 'Search emoji (e.g. smile, heart)',
+    'emoji_search' => 'Search: smile, heart',
     'emoji_none' => 'No emoji found',
     'emoji_recent' => 'Recent',
     'emoji_recent_empty' => 'No emoji used yet.',

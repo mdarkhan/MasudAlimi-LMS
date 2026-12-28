@@ -137,13 +137,13 @@
             @php $s = $b['section']; $ids = $b['items']->pluck('id')->all(); $live = $b['items']->where('is_published', true)->count(); @endphp
             <section id="{{ $s ? 'section-'.$s->id : 'section-other' }}" x-show="!filtering() || @js($ids).some((id) => visible(id))"
                      class="rounded-2xl border border-line bg-card overflow-hidden scroll-mt-24">
-                <header class="flex items-center gap-3 px-4 sm:px-5 py-3.5 border-b border-line bg-surface/60">
+                <header class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 sm:px-5 py-3.5 border-b border-line bg-surface/60">
                     <x-faq.tile :icon="$s?->icon ?? 'document'" :color="$s?->color ?? 'slate'" />
-                    <div class="min-w-0 flex-1">
-                        <h2 class="font-bold text-ink truncate">{{ $s?->name ?? __('faqs.no_section') }}</h2>
+                    <div class="min-w-0 flex-1 max-sm:basis-[70%]">
+                        <h2 class="font-bold leading-snug text-ink">{{ $s?->name ?? __('faqs.no_section') }}</h2>
                         <p class="text-xs text-muted tabular-nums">{{ __('faqs.section_count', ['n' => bn(count($ids))]) }} · {{ __('faqs.stat_published') }} {{ bn($live) }}</p>
                     </div>
-                    <div class="flex items-center gap-0.5 shrink-0">
+                    <div class="flex items-center gap-0.5 shrink-0 ms-auto">
                         <button type="button" @click="openFaq(null, @js($s ? (string) $s->id : ''))" class="press inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-bold text-brand hover:bg-brand-tint" title="{{ __('faqs.add_here') }}">
                             <x-ui.icon name="plus" class="w-3.5 h-3.5" /><span class="hidden sm:inline">{{ __('faqs.add_here') }}</span>
                         </button>
@@ -168,9 +168,9 @@
                     <ol class="divide-y divide-line">
                         @foreach ($b['items'] as $i => $faq)
                             @php $v = $votes[$faq->id] ?? null; $weak = FaqService::needsWork($v); @endphp
-                            <li id="faq-{{ $faq->id }}" x-show="visible({{ $faq->id }})" class="group flex gap-3 px-4 sm:px-5 py-4 scroll-mt-24 transition-colors hover:bg-ink/[0.015] {{ $faq->is_published ? '' : 'bg-amber-50/40 dark:bg-amber-500/[0.03]' }}">
+                            <li id="faq-{{ $faq->id }}" x-show="visible({{ $faq->id }})" class="group flex max-sm:flex-wrap gap-x-3 gap-y-2 px-4 sm:px-5 py-4 scroll-mt-24 transition-colors hover:bg-ink/[0.015] {{ $faq->is_published ? '' : 'bg-amber-50/40 dark:bg-amber-500/[0.03]' }}">
                                 <span class="shrink-0 mt-0.5 grid place-items-center size-6 rounded-full bg-ink/5 text-xs font-bold text-muted tabular-nums">{{ bn($i + 1) }}</span>
-                                <div class="min-w-0 flex-1">
+                                <div class="min-w-0 flex-1 max-sm:basis-[75%]">
                                     <button type="button" @click="openFaq({{ $faq->id }})" class="block text-start w-full">
                                         <span class="block font-semibold text-ink leading-snug group-hover:text-brand transition-colors">{{ $faq->question }}</span>
                                         <span class="mt-1 text-sm text-muted leading-relaxed line-clamp-2">{{ $faq->answer }}</span>
@@ -194,7 +194,7 @@
                                         @endif
                                     </div>
                                 </div>
-                                <div class="shrink-0 flex flex-col sm:flex-row items-center gap-1">
+                                <div class="shrink-0 flex max-sm:w-full max-sm:justify-end items-center gap-1">
                                     <form method="POST" action="{{ route('admin.faqs.toggle', $faq) }}" class="order-first sm:order-none">@csrf @method('PUT')
                                         @if ($faq->is_published)
                                             <button type="submit" class="press inline-flex items-center gap-1 h-8 rounded-full px-3 text-xs font-semibold text-muted hover:text-ink hover:bg-ink/5" title="{{ __('faqs.unpublish_hint') }}"><x-ui.icon name="eye" class="w-3.5 h-3.5" /> {{ __('faqs.unpublish') }}</button>

@@ -110,8 +110,8 @@
                     @foreach ($report['surahs'] as $s)
                         @php $total = $s->read_s + $s->listen_s; @endphp
                         <li>
-                            <div class="flex items-center justify-between gap-3 text-sm">
-                                <span class="font-semibold text-ink truncate">{{ bn($s->surah) }}. {{ $names[$s->surah] ?? '' }}</span>
+                            <div class="flex flex-wrap items-center justify-between gap-x-3 text-sm">
+                                <span class="font-semibold text-ink">{{ bn($s->surah) }}. {{ $names[$s->surah] ?? '' }}</span>
                                 <span class="text-xs text-muted tabular-nums shrink-0">{{ __('quran_stats.listen_short') }} {{ $dur((int) $s->listen_s) }} · {{ __('quran_stats.read_short') }} {{ $dur((int) $s->read_s) }}</span>
                             </div>
                             <div class="qs-track mt-1.5">

@@ -46,8 +46,8 @@
                 @else
                     <ul class="divide-y divide-line max-h-[32rem] overflow-y-auto">
                         @foreach ($shown as $s)
-                            <li class="flex items-center gap-3 px-5 py-2.5">
-                                <a href="{{ route('admin.students.show', $s) }}" class="flex-1 min-w-0 truncate py-1 text-sm text-ink hover:text-brand">{{ $s->display_name }}</a>
+                            <li class="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1.5 px-4 sm:px-5 py-2.5">
+                                <a href="{{ route('admin.students.show', $s) }}" class="basis-full sm:basis-0 grow min-w-0 leading-snug py-1 text-sm text-ink hover:text-brand">{{ $s->display_name }}</a>
                                 <span class="text-xs text-muted tabular-nums">{{ bn($s->roll) }}</span>
                                 @if ($s->status !== 'active')<x-ui.badge color="warning">{{ __('courses.inactive') }}</x-ui.badge>@endif
                                 @if ($showAttendance)

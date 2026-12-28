@@ -166,9 +166,9 @@
                 <div class="space-y-2">
                     @foreach ($pendingFeedback->take(3) as $form)
                         <a href="{{ route('student.feedback.show', $form) }}"
-                           class="group flex items-center gap-3 rounded-xl bg-card border border-line px-4 py-3 hover:border-brand/60 hover:shadow-sm transition">
-                            <div class="flex-1 min-w-0">
-                                <p class="font-semibold text-ink group-hover:text-brand truncate">{{ $form->title }}</p>
+                           class="group flex flex-wrap sm:flex-nowrap items-center justify-end gap-3 rounded-xl bg-card border border-line px-4 py-3 hover:border-brand/60 hover:shadow-sm transition">
+                            <div class="basis-full sm:basis-0 grow min-w-0">
+                                <p class="font-semibold leading-snug text-ink group-hover:text-brand">{{ $form->title }}</p>
                                 <p class="text-xs text-muted mt-0.5 flex flex-wrap gap-x-2">
                                     @if ($form->course)<span>{{ $form->course->title }}</span><span>·</span>@endif
                                     <span class="tabular-nums">{{ __('feedback.question_count') }}: {{ bn($form->questions_count) }}</span>

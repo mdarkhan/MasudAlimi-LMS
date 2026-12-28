@@ -45,9 +45,9 @@
             <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($posts as $post)
                     <article class="flex flex-col rounded-2xl border border-line bg-card p-5 hover:border-brand/40 transition-colors">
-                        <x-ui.badge color="brand">{{ $post->category->name }}</x-ui.badge>
+                        <x-ui.badge color="brand" class="self-start">{{ $post->category->name }}</x-ui.badge>
                         <h2 class="font-bold text-ink mt-2 leading-snug">
-                            <a href="{{ route('blog.show', $post) }}" class="hover:text-brand">{{ $post->title }}</a>
+                            <a href="{{ route('blog.show', $post) }}" class="tap-title hover:text-brand">{{ $post->title }}</a>
                         </h2>
                         <p class="text-sm text-muted mt-1.5 flex-1 line-clamp-3">{{ $post->excerptText(160) }}</p>
                         <div class="mt-3 pt-3 border-t border-line flex items-center justify-between text-xs text-muted">

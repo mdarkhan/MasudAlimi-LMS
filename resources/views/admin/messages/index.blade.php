@@ -30,7 +30,7 @@
             @foreach ($conversations as $conversation)
                 <a href="{{ route('admin.messages.show', $conversation) }}"
                    @class([
-                       'flex items-center gap-4 p-4 rounded-2xl border transition-colors hover:border-brand/50',
+                       'flex items-start sm:items-center gap-3 sm:gap-4 p-4 rounded-2xl border transition-colors hover:border-brand/50',
                        'border-brand/40 bg-brand-tint/40' => $conversation->unread_count > 0,
                        'border-line bg-surface' => $conversation->unread_count === 0,
                    ])>
@@ -39,19 +39,19 @@
                         {{ $conversation->student->roll ? bn($conversation->student->roll) : '—' }}
                     </span>
                     <div class="min-w-0 flex-1">
-                        <p class="truncate pl-1.5 -ml-1.5">
+                        <p class="leading-snug">
                             <span class="font-semibold text-ink">{{ $conversation->student->display_name }}</span>
                             @if ($conversation->student->guardian_name)
-                                <span class="text-sm text-muted">· {{ $conversation->student->guardian_name }}</span>
+                                <span class="text-sm text-muted max-sm:block"><span class="max-sm:hidden">· </span>{{ $conversation->student->guardian_name }}</span>
                             @endif
                         </p>
                         <p class="text-sm text-muted truncate mt-0.5 pl-1.5 -ml-1.5">{{ $conversation->latestMessage?->body ?? '—' }}</p>
                     </div>
-                    <div class="shrink-0 text-end">
+                    <div class="shrink-0 text-end max-sm:max-w-24">
                         @if ($conversation->unread_count > 0)
                             <x-ui.badge color="brand">{{ bn($conversation->unread_count) }} {{ __('messages.unread_badge') }}</x-ui.badge>
                         @endif
-                        <p class="text-xs text-muted tabular-nums mt-1 whitespace-nowrap">
+                        <p class="text-xs text-muted tabular-nums mt-1 sm:whitespace-nowrap">
                             {{ dt_label($conversation->last_message_at) ?? '—' }}
                         </p>
                     </div>

@@ -5,7 +5,7 @@ return [
     'inbox_heading' => 'মেসেজ',
     'thread_heading' => 'কথোপকথন',
 
-    'placeholder' => 'আপনার প্রশ্ন বা মেসেজ লিখুন…',
+    'placeholder' => 'মেসেজ লিখুন…',
     'send' => 'পাঠান',
     'sending' => 'পাঠানো হচ্ছে…',
     'send_failed' => 'মেসেজ পাঠানো যায়নি। আবার চেষ্টা করুন।',
@@ -31,7 +31,7 @@ return [
     'yesterday' => 'গতকাল',
     'am' => 'AM',
     'pm' => 'PM',
-    'emoji_search' => 'ইমোজি খুঁজুন (ইংরেজি শব্দে, যেমন: smile, heart)',
+    'emoji_search' => 'ইংরেজিতে খুঁজুন: smile, heart',
     'emoji_none' => 'কিছু পাওয়া যায়নি',
     'emoji_recent' => 'সাম্প্রতিক',
     'emoji_recent_empty' => 'এখনো কোনো ইমোজি ব্যবহার করা হয়নি।',

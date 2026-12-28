@@ -38,25 +38,25 @@
                         @endif
                     </x-ui.card>
 
-                    <x-ui.card class="!p-0 overflow-hidden">
+                    <x-ui.card class="!p-0 relative overflow-x-auto">
                         <table class="w-full text-sm">
                             <thead class="bg-surface text-muted text-xs">
                                 <tr>
-                                    <th class="text-start font-semibold px-4 py-2">{{ __('games.date') }}</th>
-                                    <th class="text-end font-semibold px-3 py-2">{{ __('games.students') }}</th>
-                                    <th class="text-end font-semibold px-3 py-2">{{ __('games.guests') }}</th>
-                                    <th class="text-end font-semibold px-3 py-2">{{ __('games.finished_count') }}</th>
-                                    <th class="text-end font-semibold px-4 py-2">{{ __('games.avg') }}</th>
+                                    <th class="text-start font-semibold ps-3 pe-1 sm:px-4 py-2">{{ __('games.date') }}</th>
+                                    <th class="text-end font-semibold px-1.5 sm:px-3 py-2">{{ __('games.students') }}</th>
+                                    <th class="text-end font-semibold px-1.5 sm:px-3 py-2">{{ __('games.guests') }}</th>
+                                    <th class="text-end font-semibold px-1.5 sm:px-3 py-2">{{ __('games.finished_count') }}</th>
+                                    <th class="text-end font-semibold ps-1.5 pe-3 sm:px-4 py-2">{{ __('games.avg') }}</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-line/70">
                                 @foreach ($s['days'] as $d)
                                     <tr>
-                                        <td class="px-4 py-2 text-ink">{{ date_label($d['date']) }}</td>
-                                        <td class="px-3 py-2 text-end tabular-nums">{{ bn((int) ($d['row']->students ?? 0)) }}</td>
-                                        <td class="px-3 py-2 text-end tabular-nums">{{ bn((int) ($d['row']->guests ?? 0)) }}</td>
-                                        <td class="px-3 py-2 text-end tabular-nums">{{ bn((int) ($d['row']->finished ?? 0)) }}</td>
-                                        <td class="px-4 py-2 text-end tabular-nums">{{ isset($d['row']->avg_pct) ? bn((int) round($d['row']->avg_pct)).'%' : '—' }}</td>
+                                        <td class="whitespace-nowrap ps-3 pe-1 sm:px-4 py-2 text-ink">{{ date_label($d['date']) }}</td>
+                                        <td class="px-1.5 sm:px-3 py-2 text-end tabular-nums">{{ bn((int) ($d['row']->students ?? 0)) }}</td>
+                                        <td class="px-1.5 sm:px-3 py-2 text-end tabular-nums">{{ bn((int) ($d['row']->guests ?? 0)) }}</td>
+                                        <td class="px-1.5 sm:px-3 py-2 text-end tabular-nums">{{ bn((int) ($d['row']->finished ?? 0)) }}</td>
+                                        <td class="ps-1.5 pe-3 sm:px-4 py-2 text-end tabular-nums">{{ isset($d['row']->avg_pct) ? bn((int) round($d['row']->avg_pct)).'%' : '—' }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>

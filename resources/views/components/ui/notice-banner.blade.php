@@ -38,13 +38,13 @@
                     <span class="relative grid place-items-center w-10 h-10 shrink-0 rounded-xl {{ $tile }}">
                         <x-ui.icon :name="$icon" class="w-5 h-5" />
                     </span>
-                    <div class="relative min-w-0">
+                    <div class="relative min-w-0 wrap-anywhere">
                         <p class="text-xs font-bold opacity-80">{{ __('notices.tone_'.$tone) }}</p>
                         <h2 class="text-base sm:text-lg font-black leading-snug">{{ $notice->title ?: __('notices.tone_'.$tone) }}</h2>
                     </div>
                 </header>
 
-                <div class="px-4 py-4 sm:px-6 sm:py-5 space-y-4 text-sm sm:text-[0.95rem] text-ink">
+                <div class="px-4 py-4 sm:px-6 sm:py-5 space-y-4 wrap-anywhere text-sm sm:text-[0.95rem] text-ink">
                     @foreach ($blocks['intro'] as $p)
                         <p class="leading-relaxed">{{ $p }}</p>
                     @endforeach

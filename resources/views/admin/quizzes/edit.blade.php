@@ -37,7 +37,7 @@
 
     {{-- Questions --}}
     <div class="mt-10">
-        <div class="flex items-center justify-between mb-4">
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
             <h2 class="text-lg font-bold text-ink">{{ __('quizzes.questions_heading') }} <span class="text-muted font-normal">({{ __('quizzes.questions_summary', ['count' => bn($questions->count()), 'marks' => bn($quiz->total_marks)]) }})</span></h2>
             @unless ($scoringLocked)
                 <x-ui.button :href="route('admin.quizzes.questions.create', $quiz)" size="sm"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('quizzes.add_question') }}</x-ui.button>
@@ -57,21 +57,21 @@
                                     @if ($i > 0)
                                         <form method="POST" action="{{ route('admin.quizzes.questions.reorder', $quiz) }}">@csrf @method('PUT')
                                             @foreach ($swap($ids, $i, $i - 1) as $id)<input type="hidden" name="order[]" value="{{ $id }}">@endforeach
-                                            <button class="text-muted hover:text-ink p-0.5" aria-label="{{ __('quizzes.move_up') }}">▲</button>
+                                            <button class="grid place-items-center size-8 rounded-lg text-muted hover:bg-ink/5 hover:text-ink" aria-label="{{ __('quizzes.move_up') }}">▲</button>
                                         </form>
                                     @endif
                                     @if ($i < count($ids) - 1)
                                         <form method="POST" action="{{ route('admin.quizzes.questions.reorder', $quiz) }}">@csrf @method('PUT')
                                             @foreach ($swap($ids, $i, $i + 1) as $id)<input type="hidden" name="order[]" value="{{ $id }}">@endforeach
-                                            <button class="text-muted hover:text-ink p-0.5" aria-label="{{ __('quizzes.move_down') }}">▼</button>
+                                            <button class="grid place-items-center size-8 rounded-lg text-muted hover:bg-ink/5 hover:text-ink" aria-label="{{ __('quizzes.move_down') }}">▼</button>
                                         </form>
                                     @endif
                                 @endunless
                             </div>
                             <div class="min-w-0 flex-1">
-                                <div class="flex items-start justify-between gap-3">
+                                <div class="flex flex-col sm:flex-row items-start justify-between gap-1.5 sm:gap-3">
                                     <p class="font-semibold text-ink">{{ $question->body }}</p>
-                                    <div class="flex items-center gap-1.5 shrink-0">
+                                    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
                                         <x-ui.badge :color="$question->type === 'multiple' ? 'info' : 'neutral'">{{ $question->type === 'multiple' ? __('quizzes.type_multiple') : __('quizzes.type_single') }}</x-ui.badge>
                                         <x-ui.badge color="brand">{{ bn($question->marks) }} {{ __('quizzes.marks_suffix') }}</x-ui.badge>
                                         @unless ($question->is_active)<x-ui.badge color="warning">{{ __('quizzes.inactive') }}</x-ui.badge>@endunless
@@ -80,16 +80,16 @@
                                 <ul class="mt-2 space-y-1">
                                     @foreach ($question->options as $oi => $option)
                                         <li class="flex items-center gap-2 text-sm {{ $option->is_correct ? 'text-brand-strong font-medium' : 'text-muted' }}">
-                                            <span class="w-5 h-5 rounded grid place-items-center text-xs {{ $option->is_correct ? 'bg-brand text-brand-ink' : 'bg-ink/5' }}">{{ $banglaIndices[$oi] ?? ($oi + 1) }}</span>
-                                            {{ $option->body }}
-                                            @if ($option->is_correct)<x-ui.icon name="check" class="w-4 h-4" />@endif
+                                            <span class="shrink-0 w-5 h-5 rounded grid place-items-center text-xs {{ $option->is_correct ? 'bg-brand text-brand-ink' : 'bg-ink/5' }}">{{ $banglaIndices[$oi] ?? ($oi + 1) }}</span>
+                                            <span class="min-w-0">{{ $option->body }}</span>
+                                            @if ($option->is_correct)<x-ui.icon name="check" class="w-4 h-4 shrink-0" />@endif
                                         </li>
                                     @endforeach
                                 </ul>
                                 @unless ($scoringLocked)
-                                    <div class="flex items-center gap-3 mt-3 text-sm">
-                                        <a href="{{ route('admin.quizzes.questions.edit', [$quiz, $question]) }}" class="tap text-brand font-semibold hover:underline">{{ __('quizzes.edit') }}</a>
-                                        <form method="POST" action="{{ route('admin.quizzes.questions.duplicate', [$quiz, $question]) }}">@csrf<button class="text-muted hover:text-ink">{{ __('quizzes.duplicate') }}</button></form>
+                                    <div class="flex flex-wrap items-center gap-2 mt-3">
+                                        <a href="{{ route('admin.quizzes.questions.edit', [$quiz, $question]) }}" class="row-action is-main">{{ __('quizzes.edit') }}</a>
+                                        <form method="POST" action="{{ route('admin.quizzes.questions.duplicate', [$quiz, $question]) }}">@csrf<button class="row-action">{{ __('quizzes.duplicate') }}</button></form>
                                         <form method="POST" action="{{ route('admin.quizzes.questions.destroy', [$quiz, $question]) }}" data-confirm="{{ __('admin.confirm_delete_question') }}">@csrf @method('DELETE')<button class="row-action is-danger">{{ __('quizzes.delete') }}</button></form>
                                     </div>
                                 @endunless

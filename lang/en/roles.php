@@ -15,6 +15,7 @@ return [
     'permissions_heading' => 'Permissions',
     'select_all_group' => 'Select all',
     'create_role' => 'Create role',
+    'protected_short' => 'Cannot be edited',
     'protected' => 'This role is system-protected and cannot be edited.',
     'delete' => 'Delete',
     'confirm_delete' => 'Delete this role?',

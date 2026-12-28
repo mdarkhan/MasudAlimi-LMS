@@ -31,7 +31,7 @@
             <ol class="mb-5 grid grid-cols-3 gap-2 sm:gap-4" aria-label="{{ __('registration.steps_label') }}">
                 @foreach ([1 => 'step_account', 2 => 'step_form', 3 => 'step_check'] as $n => $key)
                     @php $done = $step > $n; $now = $step === $n; @endphp
-                    <li class="flex items-center gap-2 sm:gap-3 rounded-xl border px-3 py-2 {{ $now ? 'border-brand bg-brand-tint/60' : 'border-line bg-card' }}" @if ($now) aria-current="step" @endif>
+                    <li class="flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3 rounded-xl border px-1.5 sm:px-3 py-2 text-center sm:text-start {{ $now ? 'border-brand bg-brand-tint/60' : 'border-line bg-card' }}" @if ($now) aria-current="step" @endif>
                         <span class="grid place-items-center w-7 h-7 shrink-0 rounded-full text-xs font-bold {{ $done || $now ? 'bg-brand text-brand-ink' : 'bg-line/60 text-muted' }}">
                             @if ($done)<x-ui.icon name="check" class="w-4 h-4" />@else{{ bn($n) }}@endif
                         </span>

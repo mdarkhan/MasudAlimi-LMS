@@ -46,7 +46,7 @@
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($saved as $t)
                     <div class="flex flex-col rounded-(--radius-card) border border-line bg-card p-4">
-                        <a href="{{ route('admin.feedback.create', ['template' => 'saved-'.$t->id]) }}" class="font-semibold text-ink hover:text-brand leading-snug">{{ $t->title }}</a>
+                        <a href="{{ route('admin.feedback.create', ['template' => 'saved-'.$t->id]) }}" class="tap-title font-semibold text-ink hover:text-brand leading-snug">{{ $t->title }}</a>
                         <p class="text-xs text-muted mt-1 tabular-nums">{{ __('feedback.question_count') }}: {{ bn(count($t->questions ?? [])) }} · {{ date_label($t->created_at) }}</p>
                         <div class="mt-3 flex items-center justify-between gap-2">
                             <x-ui.button :href="route('admin.feedback.create', ['template' => 'saved-'.$t->id])" variant="subtle" size="sm">{{ __('feedback.use_template') }}</x-ui.button>

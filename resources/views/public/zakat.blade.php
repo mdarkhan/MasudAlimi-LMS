@@ -14,7 +14,7 @@
         $rest = substr($int, 0, -3);
         $grouped = $rest !== '' ? preg_replace('/\B(?=(\d{2})+(?!\d))/', ',', $rest).','.$last3 : $last3;
 
-        return $currency.' '.bn($grouped.($dp ? '.'.$parts[1] : ''));
+        return $currency."\u{00A0}".bn($grouped.($dp ? '.'.$parts[1] : ''));
     };
     $vori = (float) $constants['vori_to_gram'];
     $factor = (float) $saleFactor;
@@ -543,7 +543,7 @@
                 // Bangladeshi grouping (12,34,567.00), Bengali digits in the Bengali UI.
                 cur(n, dp = 2) {
                     const s = (Math.round(n * 100) / 100).toLocaleString('en-IN', { minimumFractionDigits: dp, maximumFractionDigits: dp });
-                    return this._b.currency + ' ' + this.digits(s);
+                    return this._b.currency + '\u00a0' + this.digits(s);
                 },
             };
         };

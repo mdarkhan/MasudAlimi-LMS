@@ -33,7 +33,7 @@
                                placeholder="{{ __('courses.points') }}"
                                class="w-24 rounded-lg border border-line bg-surface-raised px-2 py-1.5 text-base sm:text-sm text-ink outline-none focus:border-brand">
                         <span class="text-xs text-muted">{{ __('courses.points') }}</span>
-                        <button type="button" @click="rows.splice(i, 1)" class="tap ms-1 px-1.5 text-muted hover:text-danger" aria-label="{{ __('ui.delete') }}">&times;</button>
+                        <button type="button" @click="rows.splice(i, 1)" class="tap ms-1 px-2.5 text-muted hover:text-danger" aria-label="{{ __('ui.delete') }}">&times;</button>
                     </div>
                 </template>
                 <button type="button" @click="rows.push({ position: rows.length + 1, points: '' })"

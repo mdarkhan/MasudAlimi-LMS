@@ -95,7 +95,7 @@ return [
     'purge_done' => 'Roll :roll was deleted permanently (with :attempts exam attempt(s)).',
 
     // Round 2 (owner 2026-12-21)
-    'search_placeholder_full' => 'Search by name, roll, email, phone or guardian',
+    'search_placeholder_full' => 'Name, roll, email or phone',
     'all_genders' => 'All (gender)',
     'gender_none' => 'Gender not set',
     'columns' => 'Columns',

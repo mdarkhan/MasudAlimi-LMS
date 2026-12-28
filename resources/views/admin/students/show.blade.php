@@ -14,14 +14,14 @@
                 <div class="flex items-center gap-3">
                     <x-ui.avatar :user="$student" size="lg" class="!size-12" />
                     <div class="min-w-0">
-                        <h2 class="font-bold text-ink truncate">{{ $student->display_name }}</h2>
-                        @if ($student->name_en)<p class="text-sm text-ink/80 truncate" lang="en">{{ $student->name_en }}</p>@endif
+                        <h2 class="font-bold leading-snug text-ink">{{ $student->display_name }}</h2>
+                        @if ($student->name_en)<p class="text-sm text-ink/80" lang="en">{{ $student->name_en }}</p>@endif
                         <p class="text-sm text-muted">{{ __('dashboard.roll') }}: {{ bn($student->roll) }}</p>
                     </div>
                 </div>
                 <dl class="mt-5 space-y-2.5 text-sm">
                     <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('profile.guardian') }}</dt><dd class="text-ink text-right">{{ $student->guardian_name ?? '—' }}@if ($student->guardian_name_en)<span class="block text-muted" lang="en">{{ $student->guardian_name_en }}</span>@endif</dd></div>
-                    <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('students.email') }}</dt><dd class="text-ink text-right truncate">{{ $student->email ?? '—' }}</dd></div>
+                    <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('students.email') }}</dt><dd class="min-w-0 text-ink text-right wrap-anywhere">{{ $student->email ?? '—' }}</dd></div>
                     <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('registration.gender') }}</dt><dd class="text-ink text-right">{{ $student->gender ? __('registration.gender_'.$student->gender) : '—' }}</dd></div>
                     <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('students.phone') }}</dt><dd class="text-ink text-right">{{ $student->phone ?? '—' }}</dd></div>
                     <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('students.status_col') }}</dt><dd><x-ui.status-badge :status="$student->status" /></dd></div>
@@ -128,7 +128,7 @@
                         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3">
                             <div class="min-w-0">
                                 <p class="text-sm font-semibold text-ink truncate">
-                                    @if ($canManage)<a href="{{ route('admin.courses.students.index', $c) }}" class="hover:underline">{{ $c->title }}</a>@else{{ $c->title }}@endif
+                                    @if ($canManage)<a href="{{ route('admin.courses.students.index', $c) }}" class="tap-title hover:underline">{{ $c->title }}</a>@else{{ $c->title }}@endif
                                 </p>
                                 <p class="text-xs text-muted">
                                     {{ __('students.enrolled_on') }} {{ $c->pivot->enrolled_at ? date_label(\Carbon\CarbonImmutable::parse($c->pivot->enrolled_at)) : '—' }}

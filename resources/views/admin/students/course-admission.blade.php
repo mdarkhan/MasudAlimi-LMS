@@ -35,7 +35,7 @@
                                 <a href="{{ route('admin.course-admission.create', array_filter(['student' => $s->id, 'course' => $course])) }}" class="flex items-center gap-3 px-4 py-3 hover:bg-brand-tint/50 press">
                                     <x-ui.avatar :user="$s" size="sm" />
                                     <span class="min-w-0 flex-1">
-                                        <span class="block truncate font-semibold text-ink">{{ $s->display_name }}</span>
+                                        <span class="block font-semibold leading-snug text-ink">{{ $s->display_name }}</span>
                                         <span class="block text-xs text-muted">{{ __('dashboard.roll') }} {{ bn($s->roll) }}@if ($s->phone) · {{ $s->phone }}@endif</span>
                                     </span>
                                     @if ($s->status !== 'active')<x-ui.status-badge :status="$s->status" />@endif
@@ -58,8 +58,8 @@
                 <x-ui.card>
                     <div class="flex flex-wrap items-center gap-3">
                         <x-ui.avatar :user="$student" size="lg" class="!size-12" />
-                        <div class="min-w-0 flex-1">
-                            <h2 class="truncate font-bold text-ink">{{ $student->display_name }}</h2>
+                        <div class="min-w-0 flex-1 max-sm:basis-[60%]">
+                            <h2 class="font-bold leading-snug text-ink">{{ $student->display_name }}</h2>
                             <p class="text-sm text-muted">{{ __('dashboard.roll') }} {{ bn($student->roll) }}@if ($student->phone) · {{ $student->phone }}@endif
                                 @if ($student->guardian_name) · {{ $student->guardian_display_name }}@endif</p>
                         </div>

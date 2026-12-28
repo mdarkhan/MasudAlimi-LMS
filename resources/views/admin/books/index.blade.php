@@ -18,8 +18,8 @@
             </x-slot:head>
             @foreach ($books as $book)
                 <tr>
-                    <td class="px-4 py-3" data-reorder>
-                        <div class="flex items-center gap-2">
+                    <td class="px-2 sm:px-4 py-3" data-reorder>
+                        <div class="flex flex-col sm:flex-row items-center gap-1 sm:gap-2">
                             <span class="text-muted tabular-nums w-4 text-center">{{ bn($book->sort_order) }}</span>
                             <div class="inline-flex items-center gap-0.5">
                                 <form method="POST" action="{{ route('admin.books.move', [$book, 'up']) }}">
@@ -41,17 +41,17 @@
                             </div>
                         </div>
                     </td>
-                    <td class="px-4 py-3">
+                    <td class="px-1 sm:px-4 py-3">
                         @if ($book->coverUrl())
-                            <img src="{{ $book->coverUrl() }}" alt="" class="w-8 h-11 object-cover rounded border border-line" loading="lazy" decoding="async">
+                            <img src="{{ $book->coverUrl() }}" alt="" class="w-8 h-11 min-w-8 max-w-none object-cover rounded border border-line" loading="lazy" decoding="async">
                         @else
-                            <div class="w-8 h-11 rounded border border-line bg-brand-tint text-brand grid place-items-center"><x-ui.icon name="book" class="w-4 h-4" /></div>
+                            <div class="w-8 h-11 min-w-8 rounded border border-line bg-brand-tint text-brand grid place-items-center"><x-ui.icon name="book" class="w-4 h-4" /></div>
                         @endif
                     </td>
                     <td class="px-4 py-3 font-semibold text-ink">
                         {{ $book->title }}
                         {{-- Phones: status and actions sit under the title, so nothing hides off to the right. --}}
-                        <div class="sm:hidden mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+                        <div class="sm:hidden mt-1.5 flex flex-wrap items-center gap-2">
                             @include('admin.books._status')
                             @include('admin.books._actions')
                         </div>

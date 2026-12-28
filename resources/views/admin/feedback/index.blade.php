@@ -22,7 +22,7 @@
                     <div @class(['h-1.5', 'bg-brand' => $form->effectiveStatus() === 'open', 'bg-amber-400' => $form->effectiveStatus() === 'closed', 'bg-line' => $form->effectiveStatus() === 'draft'])></div>
                     <div class="p-5 flex-1 flex flex-col">
                         <div class="flex items-start justify-between gap-3">
-                            <a href="{{ route('admin.feedback.edit', $form) }}" class="font-bold text-ink hover:text-brand leading-snug">{{ $form->title }}</a>
+                            <a href="{{ route('admin.feedback.edit', $form) }}" class="tap-title font-bold text-ink hover:text-brand leading-snug">{{ $form->title }}</a>
                             @include('admin.feedback._status', ['form' => $form])
                         </div>
                         <p class="text-xs text-muted mt-1.5 flex flex-wrap gap-x-2 gap-y-1">

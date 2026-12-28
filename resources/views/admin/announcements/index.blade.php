@@ -71,7 +71,7 @@
                         </div>
                         <x-ui.badge color="info">{{ __('announcements.stats_recipients', ['n' => bn($a->recipients_count)]) }}</x-ui.badge>
                     </div>
-                    <p class="text-sm text-ink mt-2 whitespace-pre-line">{{ \App\Services\Announcements\AnnouncementService::excerpt($a->body, 300) }}</p>
+                    <p class="text-sm text-ink mt-2 whitespace-pre-line wrap-anywhere">{{ \App\Services\Announcements\AnnouncementService::excerpt($a->body, 300) }}</p>
                     <p class="text-xs text-muted mt-2 tabular-nums">
                         {{ $a->send_email ? __('announcements.stats_email', ['sent' => bn($ec['sent']), 'pending' => bn($ec['pending']), 'failed' => bn($ec['failed'])]) : __('announcements.no_email') }}
                     </p>
