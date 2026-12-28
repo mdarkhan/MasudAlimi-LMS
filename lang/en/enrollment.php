@@ -87,4 +87,11 @@ return [
     'cancel' => 'Cancel',
     // A student taken off the course by staff: the cancelled registration's note (owner 2026-12-27)
     'removed_note' => 'Removed from the course\'s student list.',
+    // changing how the fee is covered (owner 2026-12-27)
+    'fee_kind' => 'How the fee is covered',
+    'fee_percent' => 'Scholarship (%)',
+    'fee_percent_range' => 'A part scholarship is 1 to 99 percent.',
+    'fund_part_range' => 'The fund\'s part must be less than the total paid. If the fund paid all of it, choose the full welfare-fund option.',
+    'payment_needed' => 'This change needs the amount paid and the receipt / transaction number.',
+    'waive_note' => 'Saving removes this entry\'s payment details; the payment ledger will no longer count the money.',
 ];

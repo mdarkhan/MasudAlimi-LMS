@@ -108,6 +108,19 @@ class CourseEnrollmentRequest extends Model
         return (int) $this->fund_amount > 0;
     }
 
+    /** How the course fee is covered, in the words of the office form: paid | fund_full | fund_part | scholarship | waived. */
+    public function feeKind(): string
+    {
+        $percent = $this->scholarship ? (int) ($this->scholarship_granted ?? $this->scholarship_percent ?? 100) : 0;
+
+        return match (true) {
+            $percent >= 100 => 'waived',
+            $percent > 0 => 'scholarship',
+            ! $this->fromFund() => 'paid',
+            default => $this->fund_amount >= (int) $this->amount ? 'fund_full' : 'fund_part',
+        };
+    }
+
     /** The part of the payment that is the student's own money. */
     public function ownAmount(): ?int
     {

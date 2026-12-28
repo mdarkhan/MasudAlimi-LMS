@@ -298,6 +298,61 @@ class CourseEnrollmentService
     }
 
     /**
+     * How the fee is covered, changed afterwards (owner 2026-12-27): an entry made as an ordinary payment becomes a scholarship
+     * or the welfare fund's, or the other way round. The payment fields are already on $row. Called only by correct().
+     *
+     * @param  array<string, mixed>  $data
+     *
+     * @throws ValidationException
+     */
+    private function applyFeeKind(CourseEnrollmentRequest $row, array $data, string $before): void
+    {
+        $kind = $data['fee_kind'];
+        $changed = $kind !== $before;
+
+        if (in_array($kind, ['scholarship', 'waived'], true)) {
+            $percent = $kind === 'waived' ? 100 : (int) ($data['fee_percent'] ?? 0);
+            if ($kind === 'scholarship' && ($percent < 1 || $percent > 99)) {
+                throw ValidationException::withMessages(['fee_percent' => __('enrollment.fee_percent_range')]);
+            }
+            if ($kind === 'waived' && $changed) {
+                // Nothing was received, so the payment ledger must not count it.
+                $row->forceFill(array_fill_keys(['payment_account_id', 'payment_method', 'payment_via', 'payer_number', 'trx_id', 'amount', 'fund_amount', 'paid_on'], null));
+            }
+            // Not decided yet and nothing paid: approving it is what grants the percentage.
+            $undecided = in_array($row->status, [CourseEnrollmentRequest::PENDING, CourseEnrollmentRequest::WAITLISTED], true) && blank($row->trx_id);
+            $row->forceFill([
+                'scholarship' => true,
+                'scholarship_percent' => $undecided ? $percent : ($row->scholarship_percent ?? $percent),
+                'scholarship_granted' => $undecided ? null : $percent,
+            ]);
+            // Someone whose place is settled has either paid the rest or owes nothing.
+            $needsPayment = $changed && $kind === 'scholarship' && ! $row->isOpen();
+        } else {
+            if ($changed) {
+                $row->forceFill(['scholarship' => false, 'scholarship_percent' => null, 'scholarship_granted' => null]);
+            }
+            $row->fund_amount = match ($kind) {
+                'fund_full' => $row->amount,
+                'fund_part' => $row->fund_amount,
+                default => null,
+            };
+            if ($kind === 'fund_part' && ((int) $row->fund_amount < 1 || (int) $row->fund_amount >= (int) $row->amount)) {
+                throw ValidationException::withMessages(['fund_amount' => __('enrollment.fund_part_range')]);
+            }
+            $needsPayment = $changed;
+        }
+
+        if ($needsPayment && (blank($row->trx_id) || (int) $row->amount < 1)) {
+            throw ValidationException::withMessages([(int) $row->amount < 1 ? 'amount' : 'trx_id' => __('enrollment.payment_needed')]);
+        }
+        // It was waiting for the student's payment and no longer is: staff can approve it now.
+        if ($row->status === CourseEnrollmentRequest::PAYMENT_DUE && ($kind === 'waived' || filled($row->trx_id))) {
+            $row->status = CourseEnrollmentRequest::PENDING;
+        }
+    }
+
+    /**
      * Super admin only (owner 2026-12-21): correct a registration's contact / payment details when the student typed
      * something wrong (a sender number, a transaction id, the amount…). The same checks as on the form; the change
      * is audited with the old and new values.
@@ -313,13 +368,14 @@ class CourseEnrollmentService
 
         $row = DB::transaction(function () use ($request, $admin, $data, $mode) {
             $row = CourseEnrollmentRequest::query()->lockForUpdate()->findOrFail($request->getKey());
-            $fields = ['phone', 'payment_account_id', 'payment_method', 'payment_via', 'payer_number', 'trx_id', 'amount', 'fund_amount', 'paid_on', 'scholarship_percent', 'scholarship_granted', 'attendance', 'attendance_granted'];
+            $fields = ['phone', 'payment_account_id', 'payment_method', 'payment_via', 'payer_number', 'trx_id', 'amount', 'fund_amount', 'paid_on', 'scholarship', 'scholarship_percent', 'scholarship_granted', 'attendance', 'attendance_granted', 'status'];
             // The class mode in force (owner 2026-12-27): for an enrolled student it lives on course_user and is set just after this
             // transaction, so the log shows it under its own key, before and after, next to the registration's columns.
             $enrolledMode = fn () => DB::table('course_user')->where('course_id', $row->course_id)->where('user_id', $row->user_id)->value('attendance');
             $approved = $row->status === CourseEnrollmentRequest::APPROVED;
             $before = $row->only($fields) + ['class_mode' => $approved ? ($enrolledMode() ?? $row->attendanceMode()) : $row->attendanceMode()];
 
+            $kindBefore = $row->feeKind();
             $cash = ($data['payment_method'] ?? null) === CourseEnrollmentRequest::CASH;
             $trx = strtoupper(preg_replace('/\s+/', '', \App\Services\Import\BengaliText::toLatinDigits((string) ($data['trx_id'] ?? ''))));
             if ($trx !== '') {
@@ -330,7 +386,7 @@ class CourseEnrollmentService
                 'phone' => trim((string) ($data['phone'] ?? $row->phone)) ?: $row->phone,
                 'payment_account_id' => (int) ($data['payment_account_id'] ?? 0) ?: null,
                 'payment_method' => $data['payment_method'] ?? null,
-                'payment_via' => in_array($data['payment_method'] ?? null, CourseEnrollmentRequest::NAMED_METHODS, true) ? (trim((string) ($data['payment_via'] ?? '')) ?: null) : null,
+                'payment_via' => in_array($data['payment_method'] ?? null, CourseEnrollmentRequest::NAMED_METHODS, true) ? (trim((string) ($data['payment_via'] ?? $row->payment_via)) ?: null) : null,
                 'payer_number' => trim((string) ($data['payer_number'] ?? '')) ?: null,
                 'trx_id' => $trx ?: null,
                 'amount' => isset($data['amount']) && $data['amount'] !== '' ? (int) $data['amount'] : null,
@@ -341,6 +397,9 @@ class CourseEnrollmentService
                 'scholarship_granted' => $row->scholarship && filled($data['scholarship_granted'] ?? null)
                     ? max(0, min(100, (int) $data['scholarship_granted'])) : $row->scholarship_granted,
             ]);
+            if ($row->course_fee && isset($data['fee_kind'])) {
+                $this->applyFeeKind($row, $data, $kindBefore);
+            }
             if ((int) $row->fund_amount > (int) $row->amount) {
                 throw ValidationException::withMessages(['fund_amount' => __('admission.fund_too_much')]);
             }

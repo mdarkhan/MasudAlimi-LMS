@@ -87,4 +87,11 @@ return [
     'cancel' => 'বাতিল',
     // A student taken off the course by staff: the cancelled registration's note (owner 2026-12-27)
     'removed_note' => 'কোর্সের শিক্ষার্থী তালিকা থেকে বাদ দেওয়া হয়েছে।',
+    // changing how the fee is covered (owner 2026-12-27)
+    'fee_kind' => 'ফি কীভাবে',
+    'fee_percent' => 'স্কলারশিপ কত শতাংশ',
+    'fee_percent_range' => 'আংশিক স্কলারশিপ ১ থেকে ৯৯ শতাংশ হতে পারে।',
+    'fund_part_range' => 'ফান্ডের অংশ মোট জমার চেয়ে কম হবে। পুরোটাই ফান্ডের হলে "সমাজ কল্যাণ ফান্ড (যাকাত) থেকে পুরো ফি" বেছে নিন।',
+    'payment_needed' => 'এই পরিবর্তনের জন্য জমার পরিমাণ ও রসিদ / ট্রানজেকশন নম্বর দিন।',
+    'waive_note' => 'সেভ করলে এই এন্ট্রির পেমেন্টের তথ্য মুছে যাবে এবং পেমেন্ট হিসাবে টাকা গণনা হবে না।',
 ];

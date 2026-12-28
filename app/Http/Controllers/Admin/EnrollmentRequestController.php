@@ -103,7 +103,9 @@ class EnrollmentRequestController extends Controller
     {
         $phone = ['string', 'max:30', 'regex:/^[+০-৯0-9\s-]{6,30}$/u'];
         $data = $request->validate([
-            'phone' => ['required', ...$phone],
+            'phone' => ['nullable', ...$phone],   // a student entered at the office may have none
+            'fee_kind' => ['nullable', \Illuminate\Validation\Rule::in(['paid', 'fund_full', 'fund_part', 'scholarship', 'waived'])],
+            'fee_percent' => ['nullable', 'integer', 'min:1', 'max:100'],
             'payment_account_id' => ['nullable', 'integer', 'exists:payment_accounts,id'],
             'payment_method' => ['nullable', \Illuminate\Validation\Rule::in(CourseEnrollmentRequest::PAYMENT_METHODS)],
             'payment_via' => ['nullable', 'string', 'max:60'],

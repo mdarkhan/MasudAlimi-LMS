@@ -149,6 +149,58 @@ class CourseAdmissionTest extends TestCase
         $this->assertNull($part->fresh()->fund_amount);
     }
 
+    public function test_an_ordinary_entry_can_be_moved_to_the_fund_or_a_scholarship_afterwards(): void
+    {
+        $this->enrol()->assertSessionHasNoErrors();
+        $row = CourseEnrollmentRequest::query()->sole();
+        $pay = ['payment_method' => 'cash', 'trx_id' => '45', 'amount' => '1000', 'paid_on' => now()->toDateString()];
+        $put = fn (array $o) => $this->put(route('admin.enrollment-requests.correct', $row), $o + $pay);
+        $state = fn () => array_values($row->refresh()->only(['scholarship', 'scholarship_granted', 'amount', 'fund_amount', 'status']));
+
+        $this->actingAs($this->makeSuperAdmin())->get(route('admin.enrollment-requests.index', ['status' => 'approved']))->assertOk()->assertSee('name="fee_kind"', false);
+        $put(['fee_kind' => 'fund_full'])->assertSessionHasNoErrors();
+        $this->assertSame([false, null, 1000, 1000, 'approved', 'fund_full'], [...$state(), $row->feeKind()]);
+
+        $put(['fee_kind' => 'fund_part', 'fund_amount' => '1000'])->assertSessionHasErrors('fund_amount');
+        $put(['fee_kind' => 'fund_part', 'fund_amount' => '400'])->assertSessionHasNoErrors();
+        $this->assertSame([false, null, 1000, 400, 'approved', 'fund_part'], [...$state(), $row->feeKind()]);
+
+        $put(['fee_kind' => 'scholarship', 'amount' => '500'])->assertSessionHasErrors('fee_percent');
+        $put(['fee_kind' => 'scholarship', 'fee_percent' => '50', 'amount' => '', 'trx_id' => ''])->assertSessionHasErrors('amount');
+        $put(['fee_kind' => 'scholarship', 'fee_percent' => '50', 'amount' => '500', 'fund_amount' => ''])->assertSessionHasNoErrors();
+        $this->assertSame([true, 50, 500, null, 'approved', 500], [...$state(), $row->amountDue()]);
+
+        // Waived: no money was received, so none is kept for the ledger.
+        $put(['fee_kind' => 'waived'])->assertSessionHasNoErrors();
+        $this->assertSame([true, 100, null, null, 'approved', null], [...$state(), $row->trx_id]);
+        $this->assertTrue($this->course->students()->whereKey($this->student->id)->exists());
+
+        $put(['fee_kind' => 'paid', 'amount' => '', 'trx_id' => ''])->assertSessionHasErrors('amount');
+        $put(['fee_kind' => 'paid'])->assertSessionHasNoErrors();
+        $this->assertSame([false, null, 1000, null, 'approved', 'paid'], [...$state(), $row->feeKind()]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'enrollment.corrected']);
+    }
+
+    public function test_a_pending_entry_keeps_waiting_for_the_decision_and_one_waiting_for_payment_can_be_settled(): void
+    {
+        $this->enrol(['fee_status' => 'scholarship', 'scholarship_percent' => '50', 'rest' => 'later', 'amount' => '', 'trx_id' => ''])->assertSessionHasNoErrors();
+        $row = CourseEnrollmentRequest::query()->sole();
+        $this->assertSame('payment_due', $row->status);
+        $this->actingAs($this->makeSuperAdmin());
+
+        $this->put(route('admin.enrollment-requests.correct', $row), ['fee_kind' => 'scholarship', 'fee_percent' => '70'])->assertSessionHasNoErrors();
+        $this->assertSame(['payment_due', 70], [$row->refresh()->status, $row->scholarship_granted]);
+
+        $this->put(route('admin.enrollment-requests.correct', $row), ['fee_kind' => 'fund_full', 'payment_method' => 'cash', 'trx_id' => '88', 'amount' => '1000', 'paid_on' => now()->toDateString()])->assertSessionHasNoErrors();
+        $this->assertSame(['pending', false, 1000], [$row->refresh()->status, $row->scholarship, $row->fund_amount]);
+        $this->assertFalse($this->course->students()->whereKey($this->student->id)->exists());
+
+        $this->put(route('admin.enrollment-requests.correct', $row), ['fee_kind' => 'waived'])->assertSessionHasNoErrors();
+        $this->assertSame(['pending', true, 100, null], [$row->refresh()->status, $row->scholarship, $row->scholarship_percent, $row->scholarship_granted]);
+        $this->post(route('admin.enrollment-requests.approve', $row))->assertSessionHas('success');
+        $this->assertSame(['approved', 100], [$row->refresh()->status, $row->scholarship_granted]);
+    }
+
     public function test_the_student_page_lists_their_courses_and_open_registrations(): void
     {
         $this->actingAs($this->admin)->get(route('admin.students.show', $this->student))->assertOk()->assertSee(__('students.no_courses'));

@@ -8,6 +8,10 @@
     $approved = $r->status === $Req::APPROVED;
     $statusColor = ['pending' => 'warning', 'waitlisted' => 'neutral', 'payment_due' => 'info', 'approved' => 'success', 'rejected' => 'danger'][$r->status] ?? 'neutral';
     $grantFirst = $r->scholarship && blank($r->trx_id) && $r->status !== $Req::PAYMENT_DUE;   // the ustaz decides the percentage
+    // A correction that was refused opens again with what was typed (the same form stands on every card).
+    $retry = $errors->any() && (int) old('fix') === $r->id;
+    $fundShown = $r->course_fee ? "kind === 'fund_part' || kind === 'scholarship'" : 'true';
+    $v = fn (string $field, $now) => $retry ? old($field) : $now;
 @endphp
 <x-ui.card>
     <div class="flex flex-wrap items-start justify-between gap-3">
@@ -134,7 +138,7 @@
     @endif
 
     @if ($isSuper)
-        <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-3 text-sm" x-data="{ panel: null }">
+        <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-3 text-sm" x-data="{ panel: @js($retry ? 'fix' : null), kind: @js($v('fee_kind', $r->feeKind())) }">
             <x-ui.button type="button" size="sm" variant="secondary" class="btn-outline" @click="panel = panel === 'fix' ? null : 'fix'">
                 <x-ui.icon name="edit" class="w-4 h-4" /> {{ __('enrollment.correct') }}</x-ui.button>
             @if (! $open)
@@ -146,27 +150,37 @@
 
             <form x-show="panel === 'fix'" x-cloak method="POST" action="{{ route('admin.enrollment-requests.correct', $r) }}" class="w-full grid gap-3 sm:grid-cols-2 lg:grid-cols-4 rounded-xl border border-line p-3">
                 @csrf @method('PUT')
-                <x-ui.field :label="__('registration.phone')" name="phone"><x-ui.input name="phone" dir="ltr" maxlength="30" :value="$r->phone" required /></x-ui.field>
-                <x-ui.field :label="__('payments.account')" name="payment_account_id">
-                    <x-ui.select name="payment_account_id">
+                <input type="hidden" name="fix" value="{{ $r->id }}">
+                @if ($r->course_fee)
+                    <x-ui.field :label="__('enrollment.fee_kind')" name="fee_kind" :for="'fee_kind-'.$r->id" class="sm:col-span-2">
+                        <x-ui.select name="fee_kind" :id="'fee_kind-'.$r->id" x-model="kind">
+                            @foreach (['paid', 'fund_full', 'fund_part', 'scholarship', 'waived'] as $k)<option value="{{ $k }}" @selected($v('fee_kind', $r->feeKind()) === $k)>{{ __('admission.fee_'.$k) }}</option>@endforeach
+                        </x-ui.select>
+                    </x-ui.field>
+                    <x-ui.field :label="__('enrollment.fee_percent')" name="fee_percent" :for="'fee_percent-'.$r->id" x-show="kind === 'scholarship'" x-cloak>
+                        <x-ui.input type="number" name="fee_percent" :id="'fee_percent-'.$r->id" min="1" max="100" :value="$v('fee_percent', $r->scholarship ? ($r->scholarship_granted ?? $r->scholarship_percent) : null)" />
+                    </x-ui.field>
+                @endif
+                <x-ui.field :label="__('registration.phone')" name="phone" :for="'phone-'.$r->id" ><x-ui.input name="phone" :id="'phone-'.$r->id" dir="ltr" maxlength="30" :value="$v('phone', $r->phone)" /></x-ui.field>
+                <x-ui.field :label="__('payments.account')" name="payment_account_id" :for="'payment_account_id-'.$r->id" x-show="kind !== 'waived'">
+                    <x-ui.select name="payment_account_id" :id="'payment_account_id-'.$r->id">
                         <option value="">—</option>
-                        @foreach ($accounts as $a)<option value="{{ $a->id }}" @selected($r->payment_account_id === $a->id)>{{ $a->label }}</option>@endforeach
+                        @foreach ($accounts as $a)<option value="{{ $a->id }}" @selected((int) $v('payment_account_id', $r->payment_account_id) === $a->id)>{{ $a->label }}</option>@endforeach
                     </x-ui.select>
                 </x-ui.field>
-                <x-ui.field :label="__('registration.method')" name="payment_method">
-                    <x-ui.select name="payment_method">
+                <x-ui.field :label="__('registration.method')" name="payment_method" :for="'payment_method-'.$r->id" x-show="kind !== 'waived'">
+                    <x-ui.select name="payment_method" :id="'payment_method-'.$r->id">
                         <option value="">—</option>
-                        @foreach ($Req::PAYMENT_METHODS as $m)<option value="{{ $m }}" @selected($r->payment_method === $m)>{{ __('registration.method_'.$m) }}</option>@endforeach
+                        @foreach ($Req::PAYMENT_METHODS as $m)<option value="{{ $m }}" @selected($v('payment_method', $r->payment_method) === $m)>{{ __('registration.method_'.$m) }}</option>@endforeach
                     </x-ui.select>
                 </x-ui.field>
-                <x-ui.field :label="__('registration.payer_number')" name="payer_number"><x-ui.input name="payer_number" dir="ltr" maxlength="30" :value="$r->payer_number" /></x-ui.field>
-                <x-ui.field :label="__('payments.ref_col')" name="trx_id"><x-ui.input name="trx_id" dir="ltr" maxlength="40" :value="$r->trx_id" class="uppercase" /></x-ui.field>
-                <x-ui.field :label="__('registration.amount')" name="amount"><x-ui.input type="number" name="amount" min="0" :value="$r->amount" /></x-ui.field>
-                <x-ui.field :label="__('payments.fund_amount_fix')" name="fund_amount"><x-ui.input type="number" name="fund_amount" min="0" :value="$r->fund_amount" /></x-ui.field>
-                <x-ui.field :label="__('registration.paid_on')" name="paid_on"><x-ui.input type="date" name="paid_on" :value="$r->paid_on?->format('Y-m-d')" /></x-ui.field>
-                @if ($r->scholarship)
-                    <x-ui.field :label="__('registration.scholarship_percent')" name="scholarship_percent"><x-ui.input type="number" name="scholarship_percent" min="1" max="100" :value="$r->scholarship_percent" /></x-ui.field>
-                    <x-ui.field :label="__('registration.scholarship_granted')" name="scholarship_granted"><x-ui.input type="number" name="scholarship_granted" min="0" max="100" :value="$r->scholarship_granted" /></x-ui.field>
+                <x-ui.field :label="__('registration.payer_number')" name="payer_number" :for="'payer_number-'.$r->id" x-show="kind !== 'waived'"><x-ui.input name="payer_number" :id="'payer_number-'.$r->id" dir="ltr" maxlength="30" :value="$v('payer_number', $r->payer_number)" /></x-ui.field>
+                <x-ui.field :label="__('payments.ref_col')" name="trx_id" :for="'trx_id-'.$r->id" x-show="kind !== 'waived'"><x-ui.input name="trx_id" :id="'trx_id-'.$r->id" dir="ltr" maxlength="40" class="uppercase" :value="$v('trx_id', $r->trx_id)" /></x-ui.field>
+                <x-ui.field :label="__('registration.amount')" name="amount" :for="'amount-'.$r->id" x-show="kind !== 'waived'"><x-ui.input name="amount" :id="'amount-'.$r->id" type="number" min="0" :value="$v('amount', $r->amount)" /></x-ui.field>
+                <x-ui.field :label="__($r->course_fee ? 'admission.fund_amount' : 'payments.fund_amount_fix')" name="fund_amount" :for="'fund_amount-'.$r->id" :x-show="$fundShown"><x-ui.input name="fund_amount" :id="'fund_amount-'.$r->id" type="number" min="0" :value="$v('fund_amount', $r->fund_amount)" /></x-ui.field>
+                <x-ui.field :label="__('registration.paid_on')" name="paid_on" :for="'paid_on-'.$r->id" x-show="kind !== 'waived'"><x-ui.input name="paid_on" :id="'paid_on-'.$r->id" type="date" :value="$v('paid_on', $r->paid_on?->format('Y-m-d'))" /></x-ui.field>
+                @if ($r->course_fee && $r->feeKind() !== 'waived' && filled($r->amount))
+                    <p x-show="kind === 'waived'" x-cloak class="sm:col-span-2 lg:col-span-4 text-sm font-semibold text-danger">{{ __('enrollment.waive_note') }}</p>
                 @endif
                 @if ($r->course?->attendance_choice || $r->attendanceMode())
                     {{-- Online / offline (owner 2026-12-25): fills it in for registrations made before the course asked --}}
