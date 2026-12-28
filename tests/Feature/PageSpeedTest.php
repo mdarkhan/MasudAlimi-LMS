@@ -63,4 +63,35 @@ class PageSpeedTest extends TestCase
     {
         $this->get(route('home'))->assertOk()->assertHeader('Link');
     }
+
+    public function test_every_arabic_font_file_the_pages_name_exists_on_this_site(): void
+    {
+        foreach ([route('quran.index'), route('quran.show', 2), route('quran.show', 1), route('hadith.index')] as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+            preg_match_all('~fonts/arabic/[\w.-]+\.woff2~', $html, $files);
+
+            $this->assertNotEmpty($files[0]);
+            foreach (array_unique($files[0]) as $file) {
+                $this->assertFileExists(public_path($file));
+            }
+        }
+    }
+
+    public function test_phones_get_a_lighter_header_picture_and_larger_screens_the_original(): void
+    {
+        config(['media.cdn_resize' => true]);
+        $original = asset('images/quran/quran-rehal.webp');
+
+        $this->get(route('quran.index'))->assertOk()
+            ->assertSee('<source media="(max-width: 1023px)" srcset="'.cdn_image($original, 640, 60).'">', false)
+            ->assertSee('<img src="'.$original.'"', false);
+
+        config(['media.cdn_resize' => false]);
+        $this->get(route('quran.index'))->assertOk()->assertDontSee('<source media="(max-width: 1023px)"', false);
+    }
+
+    public function test_a_long_surah_is_drawn_in_blocks_not_all_at_once(): void
+    {
+        $this->get(route('quran.show', 2))->assertOk()->assertSee('x-for="b in blocks"', false);
+    }
 }

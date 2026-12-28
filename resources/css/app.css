@@ -1252,7 +1252,7 @@ html.dp-open { overflow: hidden; }
 /* Exact vertical centring: measured from the rendered pixels of Scheherazade New 700 digits — in a line-height:1 box
    their ink sits from .255em to .930em, so its centre is .0925em below the box centre. One shift for every size. */
 .ayah-mark { --digit-shift: -.0925em; }
-.ayah-mark > b > s { display: block; text-decoration: none; font-family: 'Scheherazade New', 'Amiri Quran', serif; font-weight: 700; font-size: .52em; letter-spacing: -.03em; color: #fbf1d6; transform: translateY(var(--digit-shift)); }
+.ayah-mark > b > s { display: block; text-decoration: none; font-family: 'Quran Digits', 'Scheherazade New', 'Amiri Quran', serif; font-weight: 700; font-size: .52em; letter-spacing: -.03em; color: #fbf1d6; transform: translateY(var(--digit-shift)); }
 .ayah-mark.is-3 > b > s { font-size: .33em; }
 .ayah-mark:not(.am-svg) { font-size: 1.3em; }
 @media not print { .dark .ayah-mark > .am-o { color: #d9ae55; }
@@ -1350,7 +1350,7 @@ html:has(.quran-reader.has-player) body { padding-bottom: calc(6rem + env(safe-a
 .qb-orn .ams { stroke: #c99a3f; }           /* a solid colour: a gradient on a 0-height line would not paint */
 @media not print { .dark .qb-orn .ams { stroke: #d9ae55; } }
 .qb-flip { transform: scaleX(-1); }
-.qb-text { margin: 0; font-family: 'Scheherazade New', 'Amiri Quran', serif; line-height: 1.25; color: var(--ink); white-space: nowrap; }
+.qb-text { margin: 0; font-family: 'Quran Bismillah', 'Scheherazade New', 'Amiri Quran', serif; line-height: 1.25; color: var(--ink); white-space: nowrap; }
 .qb-tr { margin-top: .35rem; font-size: .82rem; color: var(--muted); }
 /* reading choices that replace the পড়ার মোড button */
 .segmented .quran-read-opt:not([aria-current='true']) { color: var(--brand); }

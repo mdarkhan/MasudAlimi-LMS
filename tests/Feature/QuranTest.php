@@ -19,7 +19,8 @@ class QuranTest extends TestCase
         $this->get(route('quran.index'))->assertOk()
             ->assertSee(__('quran.title'))
             ->assertSee('quranIndex', false)
-            ->assertSee('Amiri+Quran', false);
+            ->assertSee("font-family: 'Amiri Quran'", false)
+            ->assertDontSee('fonts.googleapis.com', false);   // the font is our own file
 
         $this->get(route('quran.show', 36))->assertOk()
             ->assertSee(QuranMeta::bnName(36))

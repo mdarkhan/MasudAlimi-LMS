@@ -23,6 +23,7 @@ const QC_TJ = {
 const PREFS_KEY = 'quran:prefs';
 const LAST_KEY = 'quran:last';   // where this browser stopped reading — {s, a, at}; this browser only
 
+import { nextStep } from './draw-steps.js';
 import { drawVerseCard, canvasBlob } from './quran-card.js';
 
 /** Latin surah slugs (quran.com spelling) for downloaded file names: surah-al-fatihah-1-3.png (owner 2026-12-08). */
@@ -73,6 +74,8 @@ const DEFAULTS = {
     wbwTranslit: false,           // …with each word's transliteration
     wbwLang: 'bn',                // the words' meaning: 'bn' | 'en'
 };
+
+const FIRST_AYAHS = 10;   // drawn at once: more than any screen shows
 
 const isBn = () => (document.documentElement.lang || 'bn').startsWith('bn');
 export const bnNum = (n) => (isBn() ? String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]) : String(n));
@@ -288,9 +291,14 @@ export function quranReader(cfg) {
         surahs: [],
         surah: SURAHS[cfg.surah - 1] ?? null,   // bundled names, so the heading does not move when the text arrives
         ayahs: [],
+        blocks: [],          // the verses drawn so far in the verse-by-verse view, a few per block (see drawAll)
+        shown: 0,            // how many that is
+        _drawT: null,
+        _waiting: null,      // a verse asked for before it was drawn: { n, go }
         loading: true,
         failed: false,
         listOpen: false,
+        listDrawn: window.matchMedia('(min-width: 1024px)').matches,   // on phones the sidebar's rows are made when it is first opened
         // sidebar: 'surah' | 'verse' | 'juz' | 'page' — kept for this browsing session, so jumping to a page in another
         // surah lands with the পৃষ্ঠা tab still open (owner 2026-12-07)
         listTab: (() => {
@@ -355,6 +363,12 @@ export function quranReader(cfg) {
             this.audio.addEventListener('ended', () => this.onEnded());
             this.audio.addEventListener('error', () => this.onAudioError());
 
+            this.$watch('listOpen', (open) => {
+                if (!open || this.listDrawn) return;
+                this.listDrawn = true;
+                this.$nextTick(() => this.scrollListToCurrent());
+            });
+            window.matchMedia('(min-width: 1024px)').addEventListener('change', (e) => { if (e.matches) this.listDrawn = true; });
             this.startRevisionFromLink();
             if (this.wordsOn && this.prefs.wbw) this.loadWords();
             surahMeta().then((m) => { this.surahs = m.surahs; this.juzs = m.juzs; this.pageStarts = m.pages || []; this.$nextTick(() => this.scrollListToCurrent()); }).catch(() => {});
@@ -384,12 +398,46 @@ export function quranReader(cfg) {
                 }));
                 this.visible = { juz: this.ayahs[0]?.juz, page: this.ayahs[0]?.page };
                 if (this.prefs.script === 'indopak') await this.loadIndopak();
+                this.blocks = [];
+                this.shown = 0;
+                this.addBlock(FIRST_AYAHS);
                 this.loading = false;
-                this.$nextTick(() => { this.observe(); this.jumpToStart(); setTimeout(() => this.scrollListToCurrent(), 450); });
+                this.$nextTick(() => { this.observe(); this.drawAll(); this.jumpToStart(); setTimeout(() => this.scrollListToCurrent(), 450); });
             } catch {
                 this.failed = true;
                 this.loading = false;
             }
+        },
+
+        /* --- drawing a long surah in steps --- */
+        // All 286 verses of Al-Baqarah at once froze a phone for over a second. The first verses are drawn at once, the
+        // rest a few at a time with a pause between, so the page answers taps meanwhile; the whole surah is there within a
+        // few seconds (find-in-page and printing need it). A step's size follows how long the last one took on this device.
+        // Each step is a block of its own, so drawing more never touches the verses already there. Reading mode, which a
+        // surah never opens in, still draws everything at once.
+        addBlock(size) {
+            const to = Math.min(this.ayahs.length, this.shown + size);
+            this.blocks.push({ from: this.shown, items: this.ayahs.slice(this.shown, to).map((a, k) => ({ a, i: this.shown + k })) });
+            this.shown = to;
+        },
+        get allDrawn() { return this.shown >= this.ayahs.length; },
+        drawAll() {
+            clearTimeout(this._drawT);
+            let size = 4;
+            const step = () => {
+                if (this.allDrawn) return;
+                const from = this.shown;
+                const t = performance.now();
+                this.addBlock(size);
+                this.$nextTick(() => {
+                    this.observe(from);
+                    size = nextStep(size, performance.now() - t, this._waiting ? 40 : 12);
+                    // Someone waiting to reach a verse further down: no pause.
+                    this._drawT = setTimeout(step, this._waiting ? 0 : 10);
+                    if (this._waiting && this.shown >= this._waiting.n) { const w = this._waiting; this._waiting = null; w.go(); }
+                });
+            };
+            this._drawT = setTimeout(step, 30);
         },
 
         async loadIndopak() {
@@ -541,13 +589,18 @@ export function quranReader(cfg) {
             const p = new URLSearchParams(location.search);
             // /quran/2/282 (short link), or the older ?startingVerse=282 / #282 links already shared
             const v = parseInt(cfg.startAyah || p.get('startingVerse') || location.hash.replace('#', '') || '0', 10);
-            if (v > 1) this.scrollToAyah(v, 'auto');
+            if (v > 1) this.scrollToAyah(v, 'instant');   // not 'auto': the site's CSS would glide through the whole surah
         },
         scrollToAyah(n, behavior = 'smooth') {
+            this._waiting = null;
+            if (n > this.shown && n <= this.ayahs.length && !document.getElementById(`ayah-${n}`)) {   // not drawn yet: go there as soon as it is
+                this._waiting = { n, go: () => this.scrollToAyah(n, behavior) };
+                return;
+            }
             const el = document.getElementById(`ayah-${n}`);
             if (!el) return;
             const top = el.getBoundingClientRect().top + window.scrollY - 140;
-            window.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : behavior });
+            window.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : behavior });
         },
         /** Centre the current surah / verse / juz / page row inside its own list — never scrolls the page itself. */
         scrollListToCurrent() {
@@ -558,14 +611,19 @@ export function quranReader(cfg) {
                 list.scrollTop += delta - list.clientHeight / 2 + el.offsetHeight / 2;
             });
         },
-        observe() {
+        /** Watch which verse is being read. `from` = only verses just added at the end (index), the rest is watched already. */
+        observe(from = 0) {
+            if (from && this._io) {
+                this.$root.querySelectorAll('[data-ayah]').forEach((el) => { if (+el.dataset.i >= from) this._io.observe(el); });
+                return;
+            }
             this._io?.disconnect();
             this._io = new IntersectionObserver((entries) => {
                 const top = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
                 if (!top) return;
                 const a = this.ayahs[+top.target.dataset.i];
                 if (a) { this.visible = { juz: a.juz, page: a.page }; this.remember(a.n); }
-            }, { rootMargin: '-140px 0px -55% 0px' });
+            }, { rootMargin: '-141px 0px -55% 0px' });
             this.$root.querySelectorAll('[data-ayah]').forEach((el) => this._io.observe(el));
         },
 

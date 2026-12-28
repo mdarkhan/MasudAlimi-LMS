@@ -1,5 +1,5 @@
 @php $cfg = ['names' => $names, 'meanings' => $meanings, 'usageUrl' => route('quran.usage'), 'url' => route('quran.show', '__N__')]; $en = app()->getLocale() === 'en'; @endphp
-@include('quran._font')
+@include('quran._font', ['preload' => ['amiri-quran-v19-arabic', 'amiri-quran-v19-latin']])
 
 @push('head')
     {!! \App\Support\StructuredData::breadcrumbs(['আল-কুরআন' => route('quran.index')]) !!}

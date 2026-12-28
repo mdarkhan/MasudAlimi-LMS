@@ -30,7 +30,7 @@
     $playSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z"/></svg>';
     $pauseSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4.2" height="15" rx="1.3"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.3"/></svg>';
 @endphp
-@include('quran._font')
+@include('quran._font', ['preload' => array_merge(['amiri-quran-v19-arabic', 'amiri-quran-v19-latin', 'quran-digits-v1'], in_array($surah, [1, 9], true) ? [] : ['quran-bismillah-v1'])])
 
 @php
     $seoDescription = __('quran.seo_description', ['name' => $bnName, 'meaning' => $meanings[$surah] ?? '', 'n' => bn(\App\Support\QuranMeta::AYAHS[$surah]), 'no' => bn($surah)]);
@@ -142,7 +142,7 @@
 
             {{-- Surahs --}}
             <nav x-show="listTab === 'surah'" class="flex-1 overflow-y-auto px-2 pb-3 overscroll-contain">
-                <template x-for="s in filteredSurahs()" :key="s.n">
+                <template x-for="s in (listDrawn ? filteredSurahs() : [])" :key="s.n">
                     <a :href="url(s.n)" :data-current-surah="s.n === n ? '' : null"
                        class="flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm transition"
                        :class="s.n === n ? 'bg-brand-tint text-brand font-bold' : 'text-ink hover:bg-ink/5'">
@@ -159,7 +159,7 @@
             {{-- Verse: pick a surah on the left, a verse on the right --}}
             <div x-show="listTab === 'verse'" x-cloak class="flex-1 min-h-0 grid grid-cols-[1fr_4.5rem] gap-1 px-2 pb-3">
                 <nav class="overflow-y-auto overscroll-contain pe-1">
-                    <template x-for="s in filteredSurahs()" :key="s.n">
+                    <template x-for="s in (listTab === 'verse' ? filteredSurahs() : [])" :key="s.n">
                         <button type="button" @click="pickSurah = s.n; verseQ = ''" :data-current-surah="listTab === 'verse' && s.n === pickSurah ? '' : null"
                                 class="w-full flex items-center gap-2 rounded-xl px-2 py-2 text-sm text-start transition"
                                 :class="s.n === pickSurah ? 'bg-brand-tint text-brand font-bold' : 'text-ink hover:bg-ink/5'">
@@ -169,7 +169,7 @@
                     </template>
                 </nav>
                 <nav class="overflow-y-auto overscroll-contain border-s border-line ps-1" aria-label="{{ __('quran.tab_verse') }}">
-                    <template x-for="v in verseList()" :key="pickSurah + ':' + v">
+                    <template x-for="v in (listTab === 'verse' ? verseList() : [])" :key="pickSurah + ':' + v">
                         <button type="button" @click="goTo(pickSurah, v)"
                                 class="w-full rounded-xl py-2 text-sm text-center tabular-nums text-ink hover:bg-ink/5 transition" x-text="bnNum(v)"></button>
                     </template>
@@ -178,7 +178,7 @@
 
             {{-- Mushaf pages (604): where each one starts; the page being read is highlighted --}}
             <nav x-show="listTab === 'page'" x-cloak class="flex-1 overflow-y-auto px-2 pb-3 overscroll-contain" aria-label="{{ __('quran.tab_page') }}">
-                <template x-for="p in pageList()" :key="p.n">
+                <template x-for="p in (listTab === 'page' ? pageList() : [])" :key="p.n">
                     <button type="button" @click="goTo(p.surah, p.ayah)" :data-current-surah="listTab === 'page' && visible.page === p.n ? '' : null"
                             class="w-full flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm text-start transition"
                             :class="visible.page === p.n ? 'bg-brand-tint text-brand font-bold' : 'text-ink hover:bg-ink/5'">
@@ -191,7 +191,7 @@
 
             {{-- Juz --}}
             <nav x-show="listTab === 'juz'" x-cloak class="flex-1 overflow-y-auto px-2 pb-3 overscroll-contain">
-                <template x-for="(j, i) in juzs" :key="i">
+                <template x-for="(j, i) in (listTab === 'juz' ? juzs : [])" :key="i">
                     <button type="button" @click="goTo(j.surah, j.ayah)" :data-current-surah="listTab === 'juz' && visible.juz === i + 1 ? '' : null"
                             class="w-full flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm text-start transition"
                             :class="visible.juz === i + 1 ? 'bg-brand-tint text-brand font-bold' : 'text-ink hover:bg-ink/5'">
@@ -302,7 +302,10 @@
             </p>
             <template x-if="!loading && !failed && prefs.mode === 'translation'">
                 <div>
-                    <template x-for="(a, i) in ayahs" :key="a.n">
+                    {{-- Drawn a block at a time (drawAll in quran.js), so a long surah never freezes a phone --}}
+                    <template x-for="b in blocks" :key="b.from">
+                    <div>
+                    <template x-for="{ a, i } in b.items" :key="a.n">
                         <article :id="`ayah-${a.n}`" data-ayah :data-i="i" class="quran-ayah" :class="{ 'is-playing': current === i, 'is-memorized': me && isMemorized(a) }" x-show="showAyah(a)">
                             <div class="quran-ayah-tools">
                                 <span class="quran-key tabular-nums" x-text="bnNum(n) + ':' + bnNum(a.n)"></span>
@@ -360,6 +363,8 @@
                             </div>
                         </article>
                     </template>
+                    </div>
+                    </template>
                 </div>
             </template>
 
@@ -396,7 +401,7 @@
             </template>
 
             {{-- Previous / next surah --}}
-            <nav x-show="!loading" class="mt-10 flex items-center justify-between gap-3" aria-label="{{ __('quran.surahs') }}">
+            <nav x-show="!loading && allDrawn" class="mt-10 flex items-center justify-between gap-3" aria-label="{{ __('quran.surahs') }}">
                 @if ($surah > 1)
                     <a href="{{ route('quran.show', $surah - 1) }}" class="press inline-flex items-center gap-2 rounded-full border border-line bg-card px-4 py-2.5 text-sm font-semibold text-ink hover:border-brand/40">
                         <x-ui.icon name="chevron" class="w-4 h-4 rotate-180" /> {{ __('quran.prev_surah') }}
@@ -409,7 +414,7 @@
                     </a>
                 @else <span></span> @endif
             </nav>
-            <p class="mt-8 text-center text-xs text-muted leading-relaxed" x-text="sourceLine"></p>
+            <p x-show="allDrawn" class="mt-8 text-center text-xs text-muted leading-relaxed" x-text="sourceLine"></p>
         </div>
     </div>
 

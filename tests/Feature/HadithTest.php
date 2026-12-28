@@ -34,7 +34,8 @@ class HadithTest extends TestCase
             ->assertSee('hadithChapter', false)
             ->assertSee('ঈমান')
             ->assertSee('fawazahmed0', false)
-            ->assertSee('family=Amiri', false)
+            ->assertSee("font-family: 'Amiri'", false)
+            ->assertDontSee('fonts.googleapis.com', false)   // the font is our own file
             ->assertSee(route('hadith.chapter', ['bukhari', 3]), false);   // next chapter
     }
 
