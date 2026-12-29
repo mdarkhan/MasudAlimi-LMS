@@ -650,6 +650,7 @@ class CourseEnrollmentService
                 Mail::to($student->email)->send(new AccountMail(
                     mailSubject: $t['subject'], headline: $t['headline'], recipientName: $student->name, lines: $t['lines'],
                     buttonUrl: route('student.courses.index'), buttonLabel: $t['button'], footnote: $t['footnote'],
+                    lookKey: $approved ? 'enrollment.approved' : 'enrollment.rejected',
                 ));
             } catch (\Throwable $e) {
                 Log::warning('Enrolment decision mail could not be sent', ['user_id' => $student->id, 'error' => $e::class]);

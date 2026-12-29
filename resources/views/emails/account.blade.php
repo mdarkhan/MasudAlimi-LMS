@@ -1,16 +1,18 @@
-<x-mail::message>
-# {{ $headline }}
-
+<x-mail::message :headline="$headline" :tone="$look['tone']" :icon="$look['icon']">
 @if ($recipientName)
-<p class="greeting">আসসালামু আলাইকুম {{ $recipientName }},</p>
+<x-mail::greeting :name="$recipientName" />
 @endif
 
+@if ($bodyHtml)
+<x-mail::rich :html="$bodyHtml" />
+
+@endif
 @foreach ($lines as $line)
 {{ $line }}
 
 @endforeach
 @if ($facts)
-<x-mail::details :sections="['তথ্য' => $facts]" />
+<x-mail::details :sections="['' => $facts]" />
 @endif
 
 @if ($buttonUrl)

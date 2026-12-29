@@ -47,7 +47,7 @@ class RegistrationMail extends Mailable
             'amount_due' => self::taka((int) $r->amountDue()),
             'status_note' => $r->status === CourseEnrollmentRequest::WAITLISTED
                 ? 'সব আসন এখন পূর্ণ, তাই আপনি ওয়েটিং লিস্টে আছেন — আসন খালি হলেই জানানো হবে।'
-                : 'আমরা তথ্য যাচাই করে অনুমোদনের পর আপনাকে নিশ্চিতকরণ ইমেইল ও রসিদ পাঠাব।',
+                : 'যাচাইয়ের পর ইমেইলে রসিদ পাবেন।',
             'payment_note' => $paid ? 'এই ইমেইলটি আপনার পেমেন্টের রসিদ হিসেবে সেভ করুন।' : '',
             'scholarship_note' => $r->scholarship && $r->scholarship_granted !== null ? 'আপনাকে '.$r->scholarship_granted.'% স্কলারশিপ দেওয়া হয়েছে।' : '',
         ];
@@ -111,11 +111,18 @@ class RegistrationMail extends Mailable
                 ? __('registration.attendance_'.$r->attendanceMode(), [], 'bn').($r->onlineRefused() ? ' (অনলাইনের আবেদন মঞ্জুর হয়নি)' : '') : null,
         ], 'filled');
 
+        // Only the approval (the receipt) carries every detail; the others name just what that step needs (owner 2026-12-29: short mails).
+        $approved = $this->kind === 'approved';
+        $sections = $approved
+            ? ['রসিদ' => array_filter(['রসিদ নং' => $r->receiptNo(), 'অনুমোদনের তারিখ' => $r->decided_at?->format('d-m-Y')], 'filled') + $payment,
+                'কোর্স' => $courseRows, 'শিক্ষার্থী' => $student_rows]
+            : ['' => array_filter(['কোর্স' => $course->title, 'রোল নম্বর' => (string) $student->roll], 'filled')
+                + (in_array($this->kind, ['received', 'scholarship'], true) ? $payment : [])];
+
         return new Content(markdown: 'emails.registration', with: [
             'headline' => $headline,
             'recipientName' => $student->name,
             'lines' => $lines,
-            'receiptNo' => $this->kind === 'approved' ? $r->receiptNo() : null,
             'statusLabel' => match ($this->kind) {
                 'approved' => $paid ? 'পরিশোধিত ও যাচাইকৃত' : 'রেজিস্ট্রেশন সম্পন্ন',
                 'scholarship' => 'স্কলারশিপ মঞ্জুর — বাকি ফি পরিশোধের অপেক্ষায়',
@@ -123,11 +130,8 @@ class RegistrationMail extends Mailable
                 'revoked' => 'বাতিল',
                 default => $r->status === CourseEnrollmentRequest::WAITLISTED ? 'ওয়েটিং লিস্ট' : 'যাচাই চলছে',
             },
-            'decidedAt' => in_array($this->kind, ['scholarship', 'approved', 'rejected', 'revoked'], true) ? $r->decided_at?->format('d-m-Y, h:i A') : null,
-            'submittedAt' => $r->updated_at?->format('d-m-Y, h:i A'),
-            'studentRows' => $student_rows,
-            'paymentRows' => $payment,
-            'courseRows' => $courseRows,
+            'sections' => $sections,
+            'look' => \App\Support\MailLook::for('registration.'.$this->kind),
             'note' => $r->decision_note && $this->kind !== 'received' ? $r->decision_note : null,
             'groupLink' => $this->kind === 'approved' ? $course->group_link : null,
             'buttonUrl' => $this->kind === 'approved' ? $this->courseUrl() : route('courses.register', $course),

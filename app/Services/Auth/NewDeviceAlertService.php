@@ -74,7 +74,7 @@ class NewDeviceAlertService
             $t = \App\Support\MailTemplates::compose('staff.new_device', ['name' => $user->name]);
             Mail::to($address)->send(new AccountMail(
                 $t['subject'], $t['headline'], $user->name, $t['lines'], $url, $t['button'],
-                ['সময়' => $when, 'ডিভাইস' => $label, 'আইপি ঠিকানা' => $ip], $t['footnote'],
+                ['সময়' => $when, 'ডিভাইস' => $label, 'আইপি ঠিকানা' => $ip], $t['footnote'], 'staff.new_device',
             ));
         } catch (\Throwable $e) {
             Log::warning('New-device alert mail failed', ['user_id' => $user->getKey(), 'error' => $e::class]);

@@ -170,6 +170,7 @@ class AdvisoryCheckService
                     $url,
                     __('security.mail_button'),
                     $facts,
+                    lookKey: 'alert',
                 ));
             } catch (\Throwable $e) {
                 Log::warning('Security alert mail could not be sent', ['error' => $e::class]);

@@ -30,6 +30,6 @@ class ZakatDayReminder extends Mailable
 
     public function content(): Content
     {
-        return new Content(markdown: 'emails.zakat-day-reminder');
+        return new Content(markdown: 'emails.zakat-day-reminder', with: ['look' => \App\Support\MailLook::for('zakat')]);
     }
 }

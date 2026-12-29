@@ -30,7 +30,15 @@ class HtmlSanitizer
         'p' => [], 'br' => [], 'strong' => [], 'b' => [], 'em' => [], 'i' => [],
         'u' => [], 's' => [], 'h2' => [], 'h3' => [], 'h4' => [],
         'ul' => [], 'ol' => [], 'li' => [], 'blockquote' => [], 'code' => [], 'pre' => [],
-        'span' => [], 'a' => ['href'],
+        'span' => ['data-color'], 'a' => ['href'],
+    ];
+
+    /**
+     * The writer's text colours, by NAME only (`<span data-color="green">`, owner 2026-12-29): the site gives each name
+     * a readable shade per theme (app.css `[data-color]`), a mail uses the shade here (on white, at least 4.5:1).
+     */
+    public const TEXT_COLORS = [
+        'ink' => '#1F2A26', 'green' => '#0F6B4F', 'blue' => '#1F57A6', 'purple' => '#6D3FA3', 'gold' => '#8F5A0A', 'red' => '#B4232C',
     ];
 
     /**
@@ -121,6 +129,10 @@ class HtmlSanitizer
                 if (! in_array($name, self::ALLOWED[$tag], true)) {
                     $child->removeAttribute($attr->nodeName);
                 }
+            }
+
+            if ($child->hasAttribute('data-color') && ! isset(self::TEXT_COLORS[$child->getAttribute('data-color')])) {
+                $child->removeAttribute('data-color');
             }
 
             if ($tag === 'a') {

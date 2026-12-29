@@ -104,7 +104,7 @@ class ErrorAlertService
                         'masudalimi.com-এ একটি অপ্রত্যাশিত এরর ধরা পড়েছে। কোনো ভিজিটর সম্ভবত একটি এরর পাতা দেখেছেন।',
                         'একই এরর এক ঘণ্টার মধ্যে আবার হলে নতুন মেইল আসবে না। ঠিক করতে নিচের তথ্যটুকু ডেভেলপারকে পাঠান।',
                     ],
-                    null, null, $facts,
+                    null, null, $facts, lookKey: 'alert',
                 ));
             } catch (Throwable $mailError) {
                 Log::warning('Error alert mail failed', ['error' => $mailError::class]);

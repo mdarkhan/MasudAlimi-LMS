@@ -41,6 +41,6 @@ class ContactMessage extends Mailable
 
     public function content(): Content
     {
-        return new Content(markdown: 'emails.contact');
+        return new Content(markdown: 'emails.contact', with: ['look' => \App\Support\MailLook::for('contact')]);
     }
 }

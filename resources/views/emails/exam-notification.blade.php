@@ -1,7 +1,5 @@
-<x-mail::message>
-# {{ $headline }}
-
-<p class="greeting">আসসালামু আলাইকুম {{ $recipientName }},</p>
+<x-mail::message :headline="$headline" :tone="$look['tone']" :icon="$look['icon']">
+<x-mail::greeting :name="$recipientName" />
 
 @foreach (preg_split('/\R\R+/u', $line) as $para)
 {{ $para }}

@@ -1,3 +1,4 @@
+@props(['headline' => null, 'tone' => 'green', 'icon' => null])
 <x-mail::layout>
     {{-- Header --}}
     <x-slot:header>
@@ -7,7 +8,11 @@
     </x-slot:header>
 
     {{-- Body --}}
-    {{ $slot }}
+@if (filled($headline))
+{{ $headline }}
+
+@endif
+{{ $slot }}
 
     {{-- Subcopy --}}
     @isset($subcopy)

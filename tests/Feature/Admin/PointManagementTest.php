@@ -89,7 +89,7 @@ class PointManagementTest extends TestCase
         $this->assertSame(3, $b->fresh()->points_balance);
     }
 
-    public function test_bulk_points_pages_local_student_filter_has_no_icon(): void
+    public function test_bulk_points_pages_local_student_filter_has_only_its_button(): void
     {
         $html = $this->actingAs($this->makeAdmin())
             ->get(route('admin.points.bulk.form'))
@@ -97,10 +97,8 @@ class PointManagementTest extends TestCase
             ->assertSee('whitespace-nowrap', false)
             ->getContent();
 
-        // Exactly one search icon on the page — the global admin-search icon in the
-        // header (every admin page has one). The compact local student-filter box
-        // here deliberately has none of its own.
-        $this->assertSame(1, substr_count($html, 'm21 21-4.6-4.6'));
+        // The header's search and the filter's own search button (owner 2026-12-29): no third, decorative icon.
+        $this->assertSame(2, substr_count($html, 'm21 21-4.6-4.6'));
     }
 
     public function test_bulk_deduct_is_all_or_nothing_when_one_lacks_balance(): void

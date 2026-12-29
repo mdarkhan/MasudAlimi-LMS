@@ -31,11 +31,7 @@
          }">
     <div class="flex flex-col 2xl:flex-row 2xl:items-center gap-3 mb-4">
         <form method="GET" class="flex-1 flex flex-col sm:flex-row gap-3">
-            <div class="relative flex-1">
-                <x-ui.icon name="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-                <input name="q" value="{{ $search }}" placeholder="{{ __('students.search_placeholder_full') }}" aria-label="{{ __('students.search_placeholder_full') }}"
-                       class="w-full rounded-xl bg-surface-raised border border-line pl-9 pr-4 py-2.5 text-base sm:text-sm outline-none focus:border-brand">
-            </div>
+            <x-ui.search-input class="flex-1" :value="$search" :label="__('students.search_placeholder_full')" />
             <x-ui.select name="status" aria-label="{{ __('ui.status') }}" class="sm:w-40" onchange="this.form.submit()">
                 <option value="">{{ __('admin.all_statuses') }}</option>
                 <option value="active" @selected($status === 'active')>{{ __('students.status_active') }}</option>

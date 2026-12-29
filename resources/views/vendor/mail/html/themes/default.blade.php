@@ -1,5 +1,7 @@
+{{-- Only this mail's own tone is written out: every rule here is matched against the whole mail, which costs time. --}}
+@php($tones = isset($look) ? \Illuminate\Support\Arr::only(\App\Support\MailLook::TONES, [$look['tone']]) : \App\Support\MailLook::TONES)
 /*
- * মাসউদ আলিমী — mail theme. Inlined into every element by Laravel's CSS inliner, so it works in
+ * মাসউদ আলিমী — mail theme (a Blade view so the tones come from App\Support\MailLook). Inlined into every element by Laravel's CSS inliner, so it works in
  * clients that strip <style>. Palette = the site's "manuscript" tokens (ink #1F2A26, malachite
  * #0F6B4F, paper #F5F7F4, cloud #DCE3DE). Kalpurush is loaded by an @font-face in layout.blade.php
  * (Apple Mail, iOS, Outlook for Mac, Thunderbird, Samsung Mail); Gmail ignores web fonts and falls
@@ -109,7 +111,7 @@ img {
 /* Header */
 
 .header {
-    padding: 20px 0 14px;
+    padding: 16px 0 12px;
     text-align: center;
 }
 
@@ -122,7 +124,7 @@ img {
 
 .brand-name {
     color: #0F6B4F;
-    font-size: 26px;
+    font-size: 21px;
     font-weight: bold;
     line-height: 1.2;
 }
@@ -153,7 +155,6 @@ img {
     -premailer-width: 580px;
     background-color: #ffffff;
     border: 1px solid #DCE3DE;
-    border-top: 5px solid #0F6B4F;
     border-radius: 14px;
     box-shadow: 0 6px 24px rgba(31, 42, 38, 0.08);
     margin: 0 auto;
@@ -238,9 +239,10 @@ img {
     color: #1F2A26;
 }
 
+
 .content-cell {
     max-width: 100vw;
-    padding: 26px 32px;
+    padding: 22px 30px 24px;
 }
 
 /* Facts, two in a row */
@@ -322,19 +324,19 @@ img {
 /* Panels */
 
 .panel {
-    border-left: #0F6B4F solid 4px;
-    margin: 0 0 16px;
+    margin: 0 0 14px;
 }
 
 .panel-content {
     background-color: #EEF6F2;
-    border-radius: 0 10px 10px 0;
+    border-radius: 10px;
     color: #3B4A44;
-    padding: 11px 16px;
+    padding: 10px 16px;
 }
 
 .panel-content p {
     color: #3B4A44;
+    font-size: 15px;
 }
 
 .panel-item {
@@ -352,8 +354,8 @@ img {
     background-color: #EEF6F2;
     border: 2px dashed #0F6B4F;
     border-radius: 14px;
-    margin: 8px 0 22px;
-    padding: 22px 12px 18px;
+    margin: 6px 0 16px;
+    padding: 16px 12px 14px;
     text-align: center;
 }
 
@@ -397,10 +399,151 @@ img {
     color: #1F2A26;
     font-size: 17px;
     font-weight: bold;
+    margin-bottom: 10px;
+}
+
+.salam {
+    font-size: 17px;
+    font-weight: bold;
+    margin-bottom: 0;
+}
+
+/* The coloured top: a sign in a white circle and the headline */
+
+.hero {
+    border-radius: 13px 13px 0 0;
+    padding: 20px 26px 18px;
+    text-align: center;
+}
+
+.hero-badge {
+    background-color: #ffffff;
+    border-radius: 27px;
+    display: inline-block;
+    font-size: 27px;
+    height: 54px;
+    line-height: 54px;
+    margin-bottom: 10px;
+    text-align: center;
+    width: 54px;
+}
+
+.hero h1 {
+    color: #ffffff;
+    font-size: 23px;
+    line-height: 1.4;
+    margin: 0;
+    text-align: center;
+}
+
+/* An announcement written in the editor (x-mail::rich) */
+
+.rich {
+    color: #3B4A44;
+    font-size: 16px;
+    line-height: 1.7;
+}
+
+.rich h2,
+.rich h3 {
+    font-size: 19px;
+    margin: 14px 0 6px;
+}
+
+.rich h4 {
+    color: #1F2A26;
+    font-size: 17px;
+    margin: 12px 0 4px;
+}
+
+.rich ul,
+.rich ol {
+    margin: 0 0 12px;
+    padding-left: 24px;
+}
+
+.rich blockquote {
+    border-radius: 10px;
+    margin: 0 0 12px;
+    padding: 10px 16px;
 }
 
 .break-all {
     word-break: break-all;
 }
 
-/* Small screens (kept by the inliner via the <style> in layout.blade.php) */
+
+
+/* One colour family per kind of mail */
+@foreach ($tones as $name => $c)
+
+.tone-{{ $name }} .hero {
+    background-color: {{ $c['main'] }};
+    background-image: linear-gradient(135deg, {{ $c['main'] }}, {{ $c['deep'] }});
+}
+
+.tone-{{ $name }} .salam,
+.tone-{{ $name }} .brand-name,
+.tone-{{ $name }} .code-digits,
+.tone-{{ $name }} .rich h2,
+.tone-{{ $name }} .rich h3,
+.tone-{{ $name }} .content-cell a {
+    color: {{ $c['main'] }};
+}
+
+.tone-{{ $name }} .content-cell a.button-primary {
+    background-color: {{ $c['main'] }};
+    border-color: {{ $c['main'] }};
+    color: #ffffff;
+}
+
+.tone-{{ $name }} .content-cell a.button-soft {
+    background-color: {{ $c['soft'] }};
+    border-color: {{ $c['soft'] }};
+    border-style: solid;
+    border-width: 9px 24px;
+    color: {{ $c['main'] }};
+    font-size: 15px;
+}
+
+.tone-{{ $name }} .panel-content,
+.tone-{{ $name }} .rich blockquote {
+    background-color: {{ $c['soft'] }};
+}
+
+.tone-{{ $name }} .code-box {
+    background-color: {{ $c['soft'] }};
+    border-color: {{ $c['main'] }};
+}
+
+.tone-{{ $name }} .details {
+    background-color: {{ $c['soft'] }};
+    border-color: {{ $c['edge'] }};
+}
+
+.tone-{{ $name }} .details-title {
+    background-color: {{ $c['edge'] }};
+    color: {{ $c['deep'] }};
+}
+
+.tone-{{ $name }} .status {
+    background-color: {{ $c['main'] }};
+}
+@endforeach
+
+.status {
+    border-radius: 999px;
+    color: #ffffff;
+    display: inline-block;
+    font-size: 14px;
+    font-weight: bold;
+    padding: 4px 14px;
+}
+
+/* The writer's own colours (HtmlSanitizer::TEXT_COLORS) */
+@foreach (\App\Support\HtmlSanitizer::TEXT_COLORS as $name => $hex)
+
+.rich .c-{{ $name }} {
+    color: {{ $hex }};
+}
+@endforeach

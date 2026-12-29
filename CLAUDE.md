@@ -332,6 +332,9 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
 - **Headings go h1 → h2 → h3** without a gap: a panel page's cards start at h2.
 - **Someone else's details** (student form) carry `autocomplete="off"`; a person's own carry `name` / `email` / `tel`.
 
+- **Error pages** (owner 2026-12-29): the button leads a signed-in person to their own dashboard, everyone else to the homepage. The `Route::fallback`
+  at the end of `routes/web.php` is what opens the session for an address that matches nothing; keep it last.
+
 ### Phones first (owner 2026-12-29)
 
 Most visitors use a phone. Every page was checked at 320 and 360px, in both languages, themes and designs; keep it that way.
@@ -342,7 +345,14 @@ Most visitors use a phone. Every page was checked at 320 and 360px, in both lang
   buttons go under it, not beside it.
 - **Fields are 16px on touch screens** (one rule in app.css), or an iPhone zooms the page. A field styled in its own `<style>` needs the same.
 - **Things to press**: `.tap` for links and text buttons, `.tap-title` for a title that is a link, `.row-action` for row actions. Placeholders are 2–4 words.
+- **A list's search field is `x-ui.search-input`** (owner 2026-12-29): it has its own button and the keyboard's "search" key; without them a phone offers
+  only "next" when a filter follows. A live filter inside a saving form stops Enter (`@keydown.enter.prevent`), or it would submit that form.
 - A list opened from a button near the phone dock uses `popMenu`, so it lies over the dock and flips up when needed.
+- **Homepage hero on a phone (owner 2026-12-29)**: no search field (the header has it); login (dashboard when signed in) and courses sit under Al-Quran and
+  Al-Hadith in the same `.hero-cta-pair` size. From `sm` up it is the search field and the first two only.
+  Colours: Quran gold, Hadith brand green (in dark mode the date card's bright green), login and courses the same white face (`.hero-cta-soft`), white in dark mode too (owner's choice).
+- **Site search** = `x-ui.search-box` everywhere (hero, header pop-up `x-layout.public-search`, search page). The header button opens the field over the page,
+  never a new page; outside tap / Escape closes it. Its dark colour is `--menu`, not the card's.
 - Word by word (Quran): the Arabic line height and the gap keep the marks under the letters clear of the meaning; check 1:1 after changing them.
 
 ## Interface language (i18n)
@@ -408,6 +418,10 @@ Most visitors use a phone. Every page was checked at 320 and 360px, in both lang
   `public/images/mail/logo.png` — PNG because mail clients block SVG). Kalpurush comes from `public/fonts/kalpurush.woff2`
   via an `@font-face` in the layout; Gmail ignores web fonts and falls back to the reader's Bengali system font — that is
   expected, not a bug. Every mail view uses `<x-mail::message>`; keep new mails on it so they share the design.
+  **Colour per kind (owner 2026-12-29)**: `App\Support\MailLook` gives each mail key a tone and an emoji sign; the view passes `:headline :tone :icon` to
+  `x-mail::message`, which draws the coloured top. `look` comes from the Mailable's `with` (the theme writes out only that tone). The theme is a Blade view (`themes/default.blade.php`) built from `MailLook::TONES`. A new mail =
+  an entry in `LOOKS`. White on every tone measures at least 5:1. **The greeting is only `x-mail::greeting`** ("আসসালামু আলাইকুম ওয়া রাহমাতুল্লাহ" + the
+  name). **Mails are short**: one or two sentences, facts in the box, one line of small print; only the approval (the receipt) lists every detail.
 - **One-time codes** (`email_codes`, `EmailCodeService` only writer): 6 digits, only the hash stored, 10-min
   expiry, 5 wrong tries kill it, a new code voids the previous one, one send per address per 60 s (a send that
   fails is removed so it does not start the wait), Bengali digits accepted, pruned daily.
@@ -1220,7 +1234,10 @@ something must never reach live by itself — the owner approves, then it is dep
   students, a course's `course_user` students, or — `except_course`, owner 2026-12-29 — every active student NOT on a chosen course:
   neither enrolled nor holding a pending / waiting-list / fee-due / approved registration; `AnnouncementService::REGISTERED`), every one gets a bell at once; emails (only with an address and
   `notify_by_email`) go 20 immediately, then 40 a minute via `announcements:send-emails` — no queue worker. Each row is
-  claimed before sending, so no double mail; a failure is recorded, never retried. Body is plain text, always escaped.
+  claimed before sending, so no double mail; a failure is recorded, never retried. The body is written in `x-ui.rich-editor` with `:colors` (owner 2026-12-29) and
+  cleaned by `RichText::toHtml()` on save AND display; older plain-text ones still show right. Text colours are stored by NAME only
+  (`<span data-color="green">`, `HtmlSanitizer::TEXT_COLORS`), never as a value, so dark mode stays readable; mails turn them into classes
+  (`RichText::forMail()`, `x-mail::rich`), the bell and lists show `RichText::toText()`. `announcements.tone` = the mail's colour.
 - **Statistics** (`SiteStatsService`, admin `admin.stats.index`, read-only, nothing stored): "active" = a student did
   something that day (exam/practice attempt, lesson view, amol tick, signed-in Quran use); staff never count. 12-month
   series, per-course activity, exam participation vs today's eligible roster (approximate for old exams).

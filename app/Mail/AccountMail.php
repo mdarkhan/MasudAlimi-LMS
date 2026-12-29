@@ -20,6 +20,9 @@ class AccountMail extends Mailable
     /**
      * @param  list<string>  $lines
      * @param  array<string, string>  $facts  label => value, shown as a small table
+     * @param  string  $lookKey  the colour and sign (App\Support\MailLook): a mail template key, or alert / report / announcement
+     * @param  ?string  $tone  a colour chosen by the writer, in place of the look's own
+     * @param  ?string  $bodyHtml  an announcement written in the editor; sanitised again when shown (x-mail::rich)
      */
     public function __construct(
         public string $mailSubject,
@@ -30,6 +33,9 @@ class AccountMail extends Mailable
         public ?string $buttonLabel = null,
         public array $facts = [],
         public ?string $footnote = null,
+        public string $lookKey = 'default',
+        public ?string $tone = null,
+        public ?string $bodyHtml = null,
     ) {}
 
     public function envelope(): Envelope
@@ -39,6 +45,6 @@ class AccountMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(markdown: 'emails.account');
+        return new Content(markdown: 'emails.account', with: ['look' => \App\Support\MailLook::for($this->lookKey, $this->tone)]);
     }
 }

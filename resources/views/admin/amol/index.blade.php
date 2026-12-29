@@ -77,11 +77,7 @@
     <form method="GET" class="flex flex-wrap items-center gap-3 mb-5">
         @if (! $isToday)<input type="hidden" name="date" value="{{ $date->toDateString() }}">@endif
         @if ($filter !== 'all')<input type="hidden" name="filter" value="{{ $filter }}">@endif
-        <div class="relative flex-1 min-w-56 max-w-md">
-            <x-ui.icon name="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input name="q" value="{{ $search }}" placeholder="{{ __('amol.search_placeholder') }}" aria-label="{{ __('amol.search_placeholder') }}"
-                   class="w-full rounded-xl bg-surface-raised border border-line pl-9 pr-4 py-2.5 text-base sm:text-sm outline-none focus:border-brand">
-        </div>
+        <x-ui.search-input class="flex-1 min-w-56 max-w-md" :value="$search" :label="__('amol.search_placeholder')" />
         <label class="flex items-center gap-2 text-sm text-muted">
             {{ __('amol.board_sort') }}
             <select name="sort" onchange="this.form.submit()" class="rounded-xl bg-surface-raised border border-line ps-3 py-2 text-sm text-ink outline-none focus:border-brand">

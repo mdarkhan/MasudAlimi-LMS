@@ -7,8 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** A message staff sent to students. Written only by AnnouncementService. Body is plain text, always escaped. */
-#[Fillable(['title', 'body', 'link', 'audience', 'course_id', 'send_email', 'recipients_count', 'created_by'])]
+/** A message staff sent to students. Written only by AnnouncementService. Body: HTML from the editor, cleaned by RichText on save and on display (older ones are plain text). */
+#[Fillable(['title', 'body', 'tone', 'link', 'audience', 'course_id', 'send_email', 'recipients_count', 'created_by'])]
 class Announcement extends Model
 {
     public const AUDIENCE_ALL = 'all';

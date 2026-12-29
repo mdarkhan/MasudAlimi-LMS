@@ -9,6 +9,7 @@ use App\Models\CourseEnrollmentRequest;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Notifications\NotificationService;
+use App\Support\RichText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -57,7 +58,7 @@ class AnnouncementService
                     ->whereIn('course_enrollment_requests.status', self::REGISTERED)));
     }
 
-    /** @param  array{title: string, body: string, link?: ?string, audience: string, course_id?: ?int, send_email?: bool}  $data */
+    /** @param  array{title: string, body: string, tone?: ?string, link?: ?string, audience: string, course_id?: ?int, send_email?: bool}  $data */
     public function send(array $data, User $by): Announcement
     {
         $announcement = DB::transaction(function () use ($data, $by) {
@@ -66,7 +67,8 @@ class AnnouncementService
 
             $announcement = Announcement::query()->create([
                 'title' => $data['title'],
-                'body' => $data['body'],
+                'body' => RichText::toHtml($data['body']),
+                'tone' => $data['tone'] ?? 'green',
                 'link' => $data['link'] ?? null,
                 'audience' => $data['audience'],
                 'course_id' => $courseId,
@@ -103,7 +105,7 @@ class AnnouncementService
         $url = route('student.announcements.index').'#a'.$announcement->getKey();
         User::query()->whereIn('id', $announcement->recipients()->select('user_id'))->chunkById(200, function ($students) use ($announcement, $url) {
             foreach ($students as $student) {
-                $this->notifications->notify($student, 'announcement', $announcement->title, $announcement->body, $url, 'announcement', (int) $announcement->getKey());
+                $this->notifications->notify($student, 'announcement', $announcement->title, RichText::toText($announcement->body), $url, 'announcement', (int) $announcement->getKey());
             }
         });
         $this->sendPendingEmails(self::FIRST_BATCH);
@@ -132,14 +134,16 @@ class AnnouncementService
 
             $a = $row->announcement;
             try {
-                $lines = array_values(array_filter(array_map('trim', preg_split('/\R{2,}/', $a->body) ?: [])));
                 Mail::to($row->user->email)->send(new AccountMail(
                     $a->title,
                     $a->title,
                     $row->user->name,
-                    $lines,
+                    [],
                     $a->link ?: route('student.announcements.index').'#a'.$a->getKey(),
                     $a->link ? 'বিস্তারিত দেখুন' : 'ঘোষণাটি সাইটে দেখুন',
+                    lookKey: 'announcement',
+                    tone: $a->tone,
+                    bodyHtml: $a->body,
                 ));
             } catch (\Throwable $e) {
                 $row->forceFill(['email_status' => AnnouncementRecipient::EMAIL_FAILED])->save();
@@ -160,6 +164,6 @@ class AnnouncementService
 
     public static function excerpt(string $body, int $len = 160): string
     {
-        return Str::limit(preg_replace('/\s+/u', ' ', $body) ?? '', $len);
+        return Str::limit(preg_replace('/\s+/u', ' ', RichText::toText($body)) ?? '', $len);
     }
 }

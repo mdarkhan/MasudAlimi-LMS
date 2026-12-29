@@ -16,8 +16,20 @@
                     <x-ui.input name="title" value="{{ old('title') }}" maxlength="200" required />
                 </x-ui.field>
                 <x-ui.field :label="__('announcements.body')" name="body" :required="true" :hint="__('announcements.body_hint')">
-                    <x-ui.textarea name="body" rows="5" maxlength="5000" required>{{ old('body') }}</x-ui.textarea>
+                    <x-ui.rich-editor name="body" :value="\App\Support\RichText::toHtml(old('body'))" :label="__('announcements.body')" :colors="true" min-height="min-h-[9rem]" />
                 </x-ui.field>
+                <fieldset>
+                    <legend class="mb-2 text-sm font-semibold text-ink">{{ __('announcements.tone') }}</legend>
+                    <div class="flex flex-wrap gap-2.5">
+                        @foreach (\App\Support\MailLook::ANNOUNCEMENT_TONES as $tone)
+                            <label class="cursor-pointer" title="{{ __('ui.color_'.$tone) }}">
+                                <input type="radio" name="tone" value="{{ $tone }}" class="peer sr-only" aria-label="{{ __('ui.color_'.$tone) }}" @checked(old('tone', 'green') === $tone)>
+                                <span class="grid h-10 w-10 place-items-center rounded-full text-transparent ring-offset-2 ring-offset-card peer-checked:text-white peer-checked:ring-2 peer-checked:ring-brand peer-focus-visible:ring-2 peer-focus-visible:ring-brand"
+                                      style="background: {{ \App\Support\MailLook::TONES[$tone]['main'] }}"><x-ui.icon name="check" class="w-5 h-5" /></span>
+                            </label>
+                        @endforeach
+                    </div>
+                </fieldset>
                 <x-ui.field :label="__('announcements.link')" name="link" :hint="__('announcements.link_hint')">
                     <x-ui.input name="link" type="url" value="{{ old('link') }}" placeholder="https://" dir="ltr" />
                 </x-ui.field>

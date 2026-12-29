@@ -44,9 +44,7 @@
                 <x-layout.public-nav :items="$nav" shape="rounded-lg" />
 
                 <div class="flex items-center shrink-0 gap-0.5 sm:gap-2">
-                    <a href="{{ route('search.index') }}" class="p-1.5 sm:p-2 rounded-lg text-muted hover:text-brand-strong hover:bg-brand-tint" aria-label="{{ __('public.search_heading') }}">
-                        <x-ui.icon name="search" class="w-5 h-5" />
-                    </a>
+                    <x-layout.public-search shape="rounded-lg" />
                     <x-ui.locale-toggle />
                     <x-ui.theme-toggle />
                     @auth

@@ -122,7 +122,7 @@ class StudentRegistrationService
                 mailSubject: $t['subject'], headline: $t['headline'], recipientName: $student->name, lines: $t['lines'],
                 buttonUrl: route('student.courses.index'), buttonLabel: $t['button'],
                 facts: ['রোল নম্বর' => $student->roll, 'ইমেইল' => $student->email],
-                footnote: $t['footnote'],
+                footnote: $t['footnote'], lookKey: 'account.welcome',
             ));
         } catch (\Throwable $e) {
             Log::warning('Welcome mail could not be sent', ['user_id' => $student->id, 'error' => $e::class]);
@@ -164,7 +164,7 @@ class StudentRegistrationService
     {
         foreach ($this->mail->adminRecipients() as $address) {
             try {
-                Mail::to($address)->send(new AccountMail($subject, $headline, null, $lines, $url, $label, $facts));
+                Mail::to($address)->send(new AccountMail($subject, $headline, null, $lines, $url, $label, $facts, lookKey: 'staff'));
             } catch (\Throwable $e) {
                 Log::warning('Staff notice mail could not be sent', ['error' => $e::class]);
             }

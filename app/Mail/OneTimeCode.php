@@ -43,6 +43,6 @@ class OneTimeCode extends Mailable
 
     public function content(): Content
     {
-        return new Content(markdown: 'emails.one-time-code', with: ['text' => $this->wording()]);
+        return new Content(markdown: 'emails.one-time-code', with: ['look' => \App\Support\MailLook::for('account'), 'text' => $this->wording()]);
     }
 }

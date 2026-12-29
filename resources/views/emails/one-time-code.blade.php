@@ -1,8 +1,6 @@
 @php($signup = in_array($purpose, [\App\Models\EmailCode::SIGNUP, \App\Models\EmailCode::VERIFY], true))
-<x-mail::message>
-# {{ $text['headline'] }}
-
-<p class="greeting">আসসালামু আলাইকুম {{ $recipientName }},</p>
+<x-mail::message :headline="$text['headline']" :tone="$look['tone']" :icon="$look['icon']">
+<x-mail::greeting :name="$recipientName" />
 
 @foreach ($text['lines'] as $line)
 {{ $line }}
@@ -23,14 +21,10 @@
 <div class="code-meta">{{ bn($minutes) }} মিনিট কার্যকর · একবারই ব্যবহার করা যাবে</div>
 </div>
 
-<x-mail::panel>
-কাউকে এই কোড বা লিংক জানাবেন না। মাসউদ আলিমী-র কেউ কখনো আপনার কাছে কোড চাইবে না।
-</x-mail::panel>
-
 <x-mail::subcopy>
-{{ $text['footnote'] }}
+**কোডটি কাউকে জানাবেন না।** {{ $text['footnote'] }}
 @if ($link)
-বাটন কাজ না করলে এই ঠিকানাটি ব্রাউজারে খুলুন: <span class="link-fallback">{{ $link }}</span>
+বাটন কাজ না করলে এই ঠিকানা খুলুন: <span class="link-fallback">{{ $link }}</span>
 @endif
 </x-mail::subcopy>
 </x-mail::message>

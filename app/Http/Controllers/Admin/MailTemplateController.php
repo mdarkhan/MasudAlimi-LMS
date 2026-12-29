@@ -99,7 +99,7 @@ class MailTemplateController extends Controller
         $account = fn (array $facts = []) => (function () use ($key, $vars, $name, $link, $facts) {
             $t = MailTemplates::compose($key, $vars);
 
-            return new \App\Mail\AccountMail($t['subject'], $t['headline'], $name, $t['lines'], $link, $t['button'], $facts, $t['footnote']);
+            return new \App\Mail\AccountMail($t['subject'], $t['headline'], $name, $t['lines'], $link, $t['button'], $facts, $t['footnote'], $key);
         })();
 
         return match ($key) {
@@ -114,7 +114,7 @@ class MailTemplateController extends Controller
             'live.reminder', 'live.started', 'exam.soon', 'exam.closing', 'exam.results' => (function () use ($key, $vars, $name, $link) {
                 $t = MailTemplates::compose($key, $vars);
 
-                return new \App\Mail\ExamNotification($t['subject'], $t['headline'], implode("\n\n", $t['lines']), $link, $t['button'], $name, $t['footnote']);
+                return new \App\Mail\ExamNotification($t['subject'], $t['headline'], implode("\n\n", $t['lines']), $link, $t['button'], $name, $t['footnote'], $key);
             })(),
             'zakat.reminder' => (function () use ($vars, $name, $link) {
                 $t = MailTemplates::compose('zakat.reminder', $vars);

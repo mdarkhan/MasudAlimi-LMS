@@ -20,7 +20,7 @@
             <form method="GET" class="flex flex-wrap items-end gap-2">
                 @if ($course !== '')<input type="hidden" name="course" value="{{ $course }}">@endif
                 <x-ui.field :label="__('admission.enrol_search')" name="q" class="min-w-0 flex-1">
-                    <x-ui.input name="q" :value="$search" autocomplete="off" autofocus :placeholder="__('admission.enrol_search_hint')" />
+                    <x-ui.input type="search" enterkeyhint="search" name="q" :value="$search" autocomplete="off" autofocus :placeholder="__('admission.enrol_search_hint')" />
                 </x-ui.field>
                 <x-ui.button type="submit"><x-ui.icon name="search" class="w-4 h-4" /> {{ __('ui.search') }}</x-ui.button>
             </form>

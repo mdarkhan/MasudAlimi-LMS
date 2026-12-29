@@ -124,7 +124,7 @@ class ExamNotificationService
             }
 
             try {
-                Mail::to($student->email)->send(new ExamNotification($mailSubject, $headline, $line, $url, $button, $student->name, $footnote));
+                Mail::to($student->email)->send(new ExamNotification($mailSubject, $headline, $line, $url, $button, $student->name, $footnote, $kind === 'exam_closing' ? 'exam.closing' : ($kind === 'exam_soon' ? 'exam.soon' : 'exam.results')));
                 $delivery->forceFill(['emailed' => true])->save();
                 $stats['emailed']++;
             } catch (\Throwable $e) {

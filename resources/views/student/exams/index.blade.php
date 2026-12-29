@@ -20,7 +20,7 @@
             <label class="relative flex-1">
                 <span class="sr-only">{{ __('exams.search_label') }}</span>
                 <x-ui.icon name="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
-                <input type="search" name="q" value="{{ $search }}" placeholder="{{ __('exams.search_placeholder') }}"
+                <input type="search" enterkeyhint="search" name="q" value="{{ $search }}" placeholder="{{ __('exams.search_placeholder') }}"
                        class="w-full rounded-xl bg-card border border-line pl-10 pr-3 py-2.5 text-base sm:text-sm text-ink placeholder-muted outline-none focus:border-brand focus:ring-4 focus:ring-brand/10">
             </label>
             @if ($courses->isNotEmpty())

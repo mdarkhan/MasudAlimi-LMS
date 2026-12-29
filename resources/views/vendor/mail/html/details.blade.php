@@ -11,7 +11,9 @@ $rowsOf = function (array $facts): array {
 @endphp
 <table class="details" width="100%" cellpadding="0" cellspacing="0" role="presentation">
 @foreach (array_filter($sections) as $title => $facts)
+@if ($title !== '')
 <tr><td class="details-title" colspan="2">{{ $title }}</td></tr>
+@endif
 @foreach ($rowsOf($facts) as $cells)
 <tr>
 @foreach ($cells as [$label, $value])

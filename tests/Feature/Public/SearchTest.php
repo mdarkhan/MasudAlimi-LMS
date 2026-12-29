@@ -93,4 +93,26 @@ class SearchTest extends TestCase
             ->assertOk()
             ->assertSee(__('public.search_no_results'));
     }
+
+    /** Owner 2026-12-29: phones get login + courses under Al-Quran / Al-Hadith; the hero's search field starts at `sm`. */
+    public function test_the_homepage_shows_login_and_courses_buttons_on_phones(): void
+    {
+        $html = $this->get(route('home'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<a href="'.preg_quote(route('login'), '/').'" class="hero-cta hero-cta-soft press sm:!hidden">/', $html);
+        $this->assertStringContainsString('<a href="#courses" class="hero-cta hero-cta-soft press sm:!hidden">', $html);
+        $this->assertStringContainsString('hidden sm:block"><form method="GET" action="'.route('search.index').'"', preg_replace('/>\s+</', '><', preg_replace('/<!--.*?-->/s', '', $html)));
+
+        $this->actingAs($this->makeStudent())->get(route('home'))->assertOk()
+            ->assertSee('<a href="'.route('student.dashboard').'" class="hero-cta hero-cta-soft press sm:!hidden">', false);
+    }
+
+    public function test_the_header_search_opens_in_place_in_both_designs(): void
+    {
+        foreach (['glass', 'manuscript'] as $design) {
+            app(\App\Services\Settings\SettingService::class)->set(['ui_design' => $design]);
+            $this->get(route('contact.show'))->assertOk()
+                ->assertSee('x-ref="findPanel"', false)
+                ->assertSee('class="search-box', false);
+        }
+    }
 }

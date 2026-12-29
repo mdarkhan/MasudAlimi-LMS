@@ -102,6 +102,7 @@ class MailSettingController extends Controller
                 recipientName: null,
                 lines: ['এই ইমেইলটি সুপার অ্যাডমিনের "ইমেইল সেটআপ" পেজ থেকে পরীক্ষার জন্য পাঠানো হয়েছে। এটি পেয়ে থাকলে সাইট থেকে শিক্ষার্থীদের কাছে মেইল যাবে।'],
                 facts: ['প্রেরক' => (string) config('mail.from.address'), 'সার্ভার' => (string) config('mail.mailers.smtp.host')],
+                lookKey: 'report',
             ));
         } catch (\Throwable $e) {
             Log::warning('Test mail failed', ['error' => $e::class]);

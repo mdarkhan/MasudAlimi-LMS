@@ -172,7 +172,7 @@ class CertificateService
                 mailSubject: $t['subject'], headline: $t['headline'], recipientName: $student->name, lines: $t['lines'],
                 buttonUrl: $cert->mailUrl(), buttonLabel: $t['button'],
                 facts: ['কোর্স' => $cert->course_title, 'প্রদানের তারিখ' => $cert->issued_at->format('d-m-Y'), 'ক্রমিক নং' => $cert->serial, 'যাচাই কোড' => $cert->code],
-                footnote: $t['footnote'],
+                footnote: $t['footnote'], lookKey: 'certificate',
             ));
         } catch (\Throwable $e) {
             Log::warning('Certificate mail could not be sent', ['certificate_id' => $cert->id, 'error' => $e::class]);

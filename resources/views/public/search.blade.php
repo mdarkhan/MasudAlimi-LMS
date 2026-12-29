@@ -2,10 +2,7 @@
     <div class="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
         <header class="mb-6">
             <h1 class="text-2xl sm:text-3xl font-black text-ink">{{ __('public.search_heading') }}</h1>
-            <form method="GET" action="{{ route('search.index') }}" class="mt-4 flex gap-2">
-                <x-ui.input type="search" name="q" value="{{ $q }}" placeholder="{{ __('public.search_placeholder') }}" aria-label="{{ __('public.search_placeholder') }}" class="flex-1" autofocus />
-                <x-ui.button type="submit" aria-label="{{ __('ui.search') }}"><x-ui.icon name="search" class="w-4 h-4" /></x-ui.button>
-            </form>
+            <div class="mt-4"><x-ui.search-box :value="$q" autofocus /></div>
         </header>
 
         @if ($q === '')

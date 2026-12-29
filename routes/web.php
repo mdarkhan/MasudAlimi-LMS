@@ -680,3 +680,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         Route::delete('roles/{role}', [Admin\RoleController::class, 'destroy'])->name('roles.destroy');
     });
 });
+
+// An address that matches nothing still passes through the web middleware, so the 404 page knows who is signed in
+// (their dashboard, not the homepage) and speaks their language. Pages only: anything else sent to an unknown address
+// stays a plain 404. Keep this last.
+Route::fallback(fn () => abort(404));

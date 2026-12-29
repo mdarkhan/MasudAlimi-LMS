@@ -252,7 +252,7 @@ class BackupService
             try {
                 Mail::to($address)->send(new AccountMail('ডেটাবেস ব্যাকআপ ব্যর্থ হয়েছে', 'ডেটাবেস ব্যাকআপ হয়নি', null,
                     ['আজকের স্বয়ংক্রিয় ডেটাবেস ব্যাকআপ ব্যর্থ হয়েছে। আগের ব্যাকআপগুলো R2-তে আছে।', 'অ্যাডমিন → ব্যাকআপ পাতায় কারণ দেখুন, অথবা ডেভেলপারকে জানান।'],
-                    route('admin.backups.index'), 'ব্যাকআপ পাতা খুলুন', ['কারণ' => mb_substr($error, 0, 200)]));
+                    route('admin.backups.index'), 'ব্যাকআপ পাতা খুলুন', ['কারণ' => mb_substr($error, 0, 200)], lookKey: 'alert'));
             } catch (\Throwable) {
                 // logged by the caller already
             }

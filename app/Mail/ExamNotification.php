@@ -24,6 +24,7 @@ class ExamNotification extends Mailable
         public string $buttonLabel,
         public string $recipientName,
         public ?string $footnote = null,
+        public string $lookKey = 'exam',
     ) {}
 
     public function envelope(): Envelope
@@ -33,6 +34,6 @@ class ExamNotification extends Mailable
 
     public function content(): Content
     {
-        return new Content(markdown: 'emails.exam-notification');
+        return new Content(markdown: 'emails.exam-notification', with: ['look' => \App\Support\MailLook::for($this->lookKey)]);
     }
 }

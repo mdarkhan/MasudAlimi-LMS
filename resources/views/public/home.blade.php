@@ -38,23 +38,23 @@
                     </h1>
                     <p class="mt-5 text-base sm:text-lg text-ink/80 max-w-xl leading-relaxed">{{ $hero['subtitle'] }}</p>
 
-                    <form method="GET" action="{{ route('search.index') }}" class="mt-7 max-w-lg">
-                        <div class="relative flex items-center">
-                            <input type="search" name="q" placeholder="{{ __('public.search_placeholder') }}" aria-label="{{ __('public.search_placeholder') }}"
-                                   class="w-full bg-card pl-5 pr-14 py-3.5 rounded-2xl border border-line shadow-(--shadow-soft) text-ink placeholder-muted text-base outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 transition">
-                            <button type="submit" aria-label="{{ __('public.search_heading') }}"
-                                    class="absolute right-2 bg-brand hover:bg-brand-strong text-brand-ink p-2.5 rounded-xl transition-colors">
-                                <x-ui.icon name="search" class="w-5 h-5" />
-                            </button>
-                        </div>
-                    </form>
+                    {{-- Phones have the search in the header, so the field shows from `sm` (owner 2026-12-29). --}}
+                    <div class="mt-7 max-w-lg hidden sm:block"><x-ui.search-box /></div>
 
-                    {{-- Two calls to action (owner 2026-12-09): Al-Quran first, then Al-Hadith. The login button was taken
-                         out of the hero (login stays in the header). --}}
-                    {{-- Two equal halves spanning the search bar's width, on every screen size (owner 2026-12-09) --}}
-                    <div class="hero-cta-pair mt-5 grid w-full max-w-lg grid-cols-2 gap-3">
+                    {{-- Al-Quran and Al-Hadith, two equal halves (owner 2026-12-09). On a phone a second row in the same size
+                         carries login (the dashboard when signed in) and the courses: there the header hides its login button
+                         in the ☰ menu (owner 2026-12-29). --}}
+                    <div class="hero-cta-pair mt-7 sm:mt-5 grid w-full max-w-lg grid-cols-2 gap-3">
                         <x-quran.cta />
                         <x-hadith.cta />
+                        <a href="{{ $dashboardUrl ?? route('login') }}" class="hero-cta hero-cta-soft press sm:!hidden">
+                            <span class="hero-cta-icon"><x-ui.icon :name="$dashboardUrl ? 'dashboard' : 'login'" class="w-5 h-5" /></span>
+                            <span class="hero-cta-label">{{ $dashboardUrl ? __('nav.dashboard') : __('nav.login') }}</span>
+                        </a>
+                        <a href="#courses" class="hero-cta hero-cta-soft press sm:!hidden">
+                            <span class="hero-cta-icon"><x-ui.icon name="courses" class="w-5 h-5" /></span>
+                            <span class="hero-cta-label">{{ __('public.courses_heading') }}</span>
+                        </a>
                     </div>
 
                     {{-- Open feedback forms, made hard to miss (owner 2026-12-06). Solid brand card, colours from the
@@ -205,7 +205,7 @@
         @endif
 
         {{-- Courses overview --}}
-        <section id="courses" data-reveal class="scroll-mt-20">
+        <section id="courses" data-reveal class="scroll-mt-28">
             <div class="flex items-center gap-3 mb-6">
                 <span class="w-1.5 h-8 rounded-full bg-brand shrink-0" aria-hidden="true"></span>
                 <h2 class="text-2xl sm:text-3xl font-black text-ink">{{ __('public.courses_heading') }}</h2>
@@ -227,7 +227,7 @@
         </section>
 
         {{-- Books --}}
-        <section id="books" data-reveal class="scroll-mt-20">
+        <section id="books" data-reveal class="scroll-mt-28">
             <div class="flex items-center gap-3 mb-6">
                 <span class="w-1.5 h-8 rounded-full bg-brand shrink-0" aria-hidden="true"></span>
                 <div>

@@ -21,7 +21,7 @@
                 <option value="{{ $c->id }}" @selected($filters['category'] == $c->id)>{{ $c->name }}</option>
             @endforeach
         </x-ui.select>
-        <x-ui.input name="q" value="{{ $filters['q'] }}" placeholder="{{ __('posts.search') }}" aria-label="{{ __('posts.search') }}" />
+        <x-ui.input type="search" enterkeyhint="search" name="q" value="{{ $filters['q'] }}" placeholder="{{ __('posts.search') }}" aria-label="{{ __('posts.search') }}" />
         <x-ui.button type="submit" variant="secondary">{{ __('ui.search') }}</x-ui.button>
     </form>
 

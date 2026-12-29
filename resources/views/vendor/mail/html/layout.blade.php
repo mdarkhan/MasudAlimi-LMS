@@ -24,7 +24,7 @@ size-adjust: 112%;
 width: 100% !important;
 }
 .content-cell {
-padding: 20px 16px !important;
+padding: 18px 18px 20px !important;
 }
 .code-digits {
 font-size: 32px !important;
@@ -46,7 +46,7 @@ text-align: center !important;
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">{{ $preheader }}</div>
 @endisset
 
-<table class="wrapper" width="100%" cellpadding="0" cellspacing="0" role="presentation">
+<table class="wrapper tone-{{ $tone ?? 'green' }}" width="100%" cellpadding="0" cellspacing="0" role="presentation">
 <tr>
 <td align="center">
 <table class="content" width="100%" cellpadding="0" cellspacing="0" role="presentation">
@@ -56,6 +56,13 @@ text-align: center !important;
 <tr>
 <td class="body" width="100%" cellpadding="0" cellspacing="0" style="border: hidden !important;">
 <table class="inner-body" align="center" width="580" cellpadding="0" cellspacing="0" role="presentation">
+@isset($hero)
+<tr>
+<td class="hero">
+{!! $hero !!}
+</td>
+</tr>
+@endisset
 <!-- Body content -->
 <tr>
 <td class="content-cell">

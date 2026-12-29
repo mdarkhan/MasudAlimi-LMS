@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'dashboard' => 'Back to dashboard',
     'home' => 'Back to home',
     '404_title' => 'Page not found',
     '404_message' => 'The page you were looking for does not exist or has moved.',

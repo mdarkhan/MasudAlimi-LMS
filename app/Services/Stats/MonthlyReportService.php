@@ -70,7 +70,7 @@ class MonthlyReportService
                 Mail::to($address)->send(new AccountMail(
                     'মাসিক রিপোর্ট — '.$label, $label.' মাসের হিসাব', null,
                     ['মাসউদ আলিমী সাইটে গত মাসে শিক্ষার্থীদের কার্যক্রমের সংক্ষিপ্ত হিসাব নিচে দেওয়া হলো।', 'পুরো পরিসংখ্যান (চার্ট, কোর্স ও পরীক্ষাভিত্তিক) দেখতে নিচের বাটনে চাপুন।'],
-                    $url, 'পুরো পরিসংখ্যান দেখুন', $facts,
+                    $url, 'পুরো পরিসংখ্যান দেখুন', $facts, lookKey: 'report',
                 ));
             } catch (\Throwable $e) {
                 Log::warning('Monthly report mail failed', ['error' => $e::class]);

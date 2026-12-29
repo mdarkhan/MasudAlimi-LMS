@@ -45,12 +45,8 @@
                 </a>
             @endforeach
         </x-ui.scroll-row>
-        <div class="relative sm:ml-auto sm:w-64 shrink-0">
-            <x-ui.icon name="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input name="q" value="{{ $search }}" placeholder="{{ __('courses.search_placeholder') }}" aria-label="{{ __('courses.search_placeholder') }}"
-                   class="w-full rounded-xl bg-surface-raised border border-line pl-9 pr-4 py-2.5 text-base sm:text-sm outline-none focus:border-brand">
-            @if ($courseFilter)<input type="hidden" name="course" value="{{ $courseFilter }}">@endif
-        </div>
+        <x-ui.search-input class="sm:ml-auto sm:w-64 shrink-0" :value="$search" :label="__('courses.search_placeholder')" />
+        @if ($courseFilter)<input type="hidden" name="course" value="{{ $courseFilter }}">@endif
     </form>
 
     @if ($focusProgress && $focusProgress['total'] > 0)

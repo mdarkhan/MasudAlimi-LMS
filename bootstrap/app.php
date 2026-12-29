@@ -49,6 +49,16 @@ return Application::configure(basePath: dirname(__DIR__))
             app(\App\Services\Monitoring\ErrorAlertService::class)->report($e);
         });
 
+        // The fallback route (end of routes/web.php) answers GET only. A form or file sent to an address that matches
+        // nothing else would then read "405"; it is simply not found.
+        $exceptions->map(function (\Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException $e) {
+            $routes = collect(app('router')->getRoutes()->getRoutes())->reject(fn ($route) => $route->isFallback);
+
+            return $routes->contains(fn ($route) => $route->matches(request(), false))
+                ? $e
+                : new \Symfony\Component\HttpKernel\Exception\NotFoundHttpException('', $e);
+        });
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

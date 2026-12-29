@@ -27,7 +27,7 @@
     <div class="flex flex-wrap items-center gap-2 p-3 border-b border-line">
         <div class="relative flex-1 min-w-48">
             <x-ui.icon name="search" class="w-4 h-4 text-muted absolute start-3 top-1/2 -translate-y-1/2" />
-            <input type="search" x-model="q" placeholder="{{ __('ui.picker_search') }}" aria-label="{{ __('ui.picker_search') }}"
+            <input type="search" x-model="q" enterkeyhint="done" @keydown.enter.prevent="$el.blur()" placeholder="{{ __('ui.picker_search') }}" aria-label="{{ __('ui.picker_search') }}"
                    class="w-full rounded-lg bg-card border border-line focus:border-brand outline-none ps-9 pe-3 py-2 text-sm text-ink">
         </div>
         <button type="button" @click="toggleShown()" class="tap text-sm font-semibold text-brand hover:underline px-1"

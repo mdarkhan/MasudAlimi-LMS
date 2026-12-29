@@ -139,7 +139,7 @@ class RegisterController extends Controller
                 $t = \App\Support\MailTemplates::compose('account.exists', ['name' => $data['name']]);
                 Mail::to($data['email'])->send(new AccountMail(
                     mailSubject: $t['subject'], headline: $t['headline'], recipientName: $data['name'], lines: $t['lines'],
-                    buttonUrl: route('login'), buttonLabel: $t['button'], footnote: $t['footnote'],
+                    buttonUrl: route('login'), buttonLabel: $t['button'], footnote: $t['footnote'], lookKey: 'account.exists',
                 ));
 
                 return true;

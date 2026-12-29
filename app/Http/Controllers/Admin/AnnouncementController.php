@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Announcement;
 use App\Models\Course;
 use App\Services\Announcements\AnnouncementService;
+use App\Support\MailLook;
 use App\Support\PerPage;
+use App\Support\RichText;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -39,7 +41,15 @@ class AnnouncementController extends Controller
     {
         $data = $request->validate([
             'title' => ['required', 'string', 'max:200'],
-            'body' => ['required', 'string', 'max:5000'],
+            'body' => ['required', 'string', 'max:20000', function (string $attribute, mixed $value, \Closure $fail) {
+                $length = mb_strlen(RichText::toText((string) $value));   // what is read, without the editor's tags
+                if ($length === 0) {
+                    $fail(__('validation.required', ['attribute' => __('announcements.body')]));
+                } elseif ($length > 5000) {
+                    $fail(__('validation.max.string', ['attribute' => __('announcements.body'), 'max' => 5000]));
+                }
+            }],
+            'tone' => ['sometimes', Rule::in(MailLook::ANNOUNCEMENT_TONES)],
             'link' => ['nullable', 'url:https,http', 'max:500'],
             'audience' => ['required', Rule::in(Announcement::AUDIENCES)],
             'course_id' => ['nullable', 'required_if:audience,course,except_course', 'integer', 'exists:courses,id'],

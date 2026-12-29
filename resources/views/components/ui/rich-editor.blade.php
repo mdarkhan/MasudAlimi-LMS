@@ -3,6 +3,7 @@
     'value' => '',          // initial HTML (already safe — pass RichText::toHtml(...))
     'label' => null,        // accessible name for the toolbar/editor
     'placeholder' => '',
+    'colors' => false,      // offer the named text colours (HtmlSanitizer::TEXT_COLORS)
     'minHeight' => 'min-h-[12rem]',
 ])
 
@@ -49,12 +50,18 @@
             </div>
         </div>
         <button type="button" class="{{ $btn }}" @mousedown.prevent="clearFormat()" title="{{ __('ui.rt_clear') }}" aria-label="{{ __('ui.rt_clear') }}"><span class="text-xs">&times;</span></button>
+        @if ($colors)
+            {!! $sep !!}
+            @foreach (\App\Support\HtmlSanitizer::TEXT_COLORS as $color => $hex)
+                <button type="button" class="{{ $btn }}" @mousedown.prevent="color('{{ $color }}')" title="{{ __('ui.rt_color') }}: {{ __('ui.color_'.$color) }}" aria-label="{{ __('ui.rt_color') }}: {{ __('ui.color_'.$color) }}"><span class="font-black underline decoration-[3px] underline-offset-[3px]" data-color="{{ $color }}">A</span></button>
+            @endforeach
+        @endif
     </div>
 
-    <div x-ref="editor" x-init="$el.innerHTML = html"
+    <div x-ref="editor" x-init="$el.innerHTML = html; document.execCommand('defaultParagraphSeparator', false, 'p')"
          contenteditable="true" role="textbox" aria-multiline="true" aria-label="{{ $label }}"
          data-placeholder="{{ $placeholder }}"
-         @input="sync()" @blur="sync()" @paste="onPaste($event)"
+         @input="named(); sync()" @blur="sync()" @paste="onPaste($event)"
          class="rt-editor rich-text {{ $minHeight }} max-h-[32rem] overflow-y-auto px-4 py-3 text-ink"></div>
     <input type="hidden" name="{{ $name }}" x-ref="field" value="{{ $value }}">
 </div>
@@ -67,7 +74,8 @@
     <script>
         window.richEditor = function (initial) {
             const ALLOWED = { p: [], br: [], strong: [], b: [], em: [], i: [], u: [], s: [], h2: [], h3: [], h4: [],
-                ul: [], ol: [], li: [], blockquote: [], span: [], a: ['href'] };
+                ul: [], ol: [], li: [], blockquote: [], span: ['data-color'], a: ['href'] };
+            const COLORS = @js(array_keys(\App\Support\HtmlSanitizer::TEXT_COLORS));
             function clean(node) {
                 Array.prototype.slice.call(node.childNodes).forEach(function (child) {
                     if (child.nodeType === 3) return;
@@ -96,6 +104,30 @@
                     document.execCommand('styleWithCSS', false, false);   // <b>/<i>/<u>, not inline styles
                     document.execCommand(command, false, null);
                     this.sync();
+                },
+                // A colour is stored by name, never as a value, so it stays readable in dark mode and in a mail. The browser
+                // marks the text with <font color="#0000NN"> (NN = the name's number); named() turns that into the span.
+                color(name) {
+                    this.$refs.editor.focus();
+                    document.execCommand('styleWithCSS', false, false);
+                    document.execCommand('foreColor', false, '#0000' + (COLORS.indexOf(name) + 161).toString(16));
+                    this.named();
+                    this.sync();
+                },
+                named() {
+                    const fonts = this.$refs.editor.querySelectorAll('font');
+                    if (! fonts.length) return;
+                    const sel = window.getSelection();
+                    const at = sel.rangeCount ? [sel.anchorNode, sel.anchorOffset, sel.focusNode, sel.focusOffset] : null;
+                    fonts.forEach((font) => {
+                        const name = COLORS[parseInt((font.getAttribute('color') || '').slice(-2), 16) - 161];
+                        const span = document.createElement('span');
+                        if (name) span.setAttribute('data-color', name);
+                        while (font.firstChild) span.appendChild(font.firstChild);
+                        span.querySelectorAll('[data-color]').forEach((n) => n.removeAttribute('data-color'));
+                        font.replaceWith(span);
+                    });
+                    if (at && at[0].isConnected && at[2].isConnected) sel.setBaseAndExtent(...at);
                 },
                 toggleBlock(tag) {
                     this.$refs.editor.focus();

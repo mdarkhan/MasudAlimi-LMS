@@ -1,32 +1,22 @@
-<x-mail::message>
-# {{ $headline }}
-
-<p class="greeting">আসসালামু আলাইকুম {{ $recipientName }},</p>
+<x-mail::message :headline="$headline" :tone="$look['tone']" :icon="$look['icon']">
+<x-mail::greeting :name="$recipientName" />
 
 @foreach ($lines as $line)
 {{ $line }}
 
 @endforeach
-<x-mail::panel>
-**অবস্থা:** {{ $statusLabel }}<br>
-@if ($receiptNo)
-**রসিদ নং:** {{ $receiptNo }}<br>
-@endif
-@if ($decidedAt)
-**তারিখ:** {{ $decidedAt }}
-@else
-**জমার সময়:** {{ $submittedAt }}
-@endif
-</x-mail::panel>
+<p><span class="status">{{ $statusLabel }}</span></p>
 
 @if ($note)
 **মন্তব্য:** {{ $note }}
 
 @endif
-<x-mail::details :sections="['শিক্ষার্থীর তথ্য' => $studentRows, 'পেমেন্টের বিবরণ' => $paymentRows, 'কোর্সের বিবরণ' => $courseRows]" />
+<x-mail::details :sections="$sections" />
 
 @if ($groupLink)
-কোর্সের গ্রুপে যোগ দিন: [{{ $groupLink }}]({{ $groupLink }})
+<x-mail::button :url="$groupLink" color="soft">
+কোর্সের গ্রুপে যোগ দিন
+</x-mail::button>
 
 @endif
 <x-mail::button :url="$buttonUrl">

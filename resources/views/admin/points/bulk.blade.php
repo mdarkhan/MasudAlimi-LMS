@@ -39,7 +39,7 @@
                         <input type="checkbox" x-model="all" @change="$root.querySelectorAll('input[name=\'student_ids[]\']').forEach(c => c.checked = all)" class="rounded border-line text-brand focus:ring-brand">
                         {{ __('points.select_all') }}
                     </label>
-                    <input type="search" name="q" form="bulk-search" value="{{ $search }}" placeholder="{{ __('ui.search_placeholder') }}" aria-label="{{ __('ui.search_placeholder') }}" class="w-full sm:w-56 rounded-lg bg-surface-raised border border-line px-3 py-2 text-base sm:text-sm outline-none focus:border-brand">
+                    <x-ui.search-input class="w-full sm:w-64" form="bulk-search" :value="$search" :label="__('ui.search_placeholder')" />
                 </div>
                 <div class="max-h-[28rem] overflow-y-auto divide-y divide-line">
                     @forelse ($students as $student)

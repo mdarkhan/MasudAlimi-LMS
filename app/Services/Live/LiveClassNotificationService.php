@@ -160,7 +160,7 @@ class LiveClassNotificationService
                 'course_note' => $class->course ? 'কোর্স: '.$class->course->title.'।' : '',
             ]);
             Mail::to($student->email)->send(new ExamNotification($t['subject'], $t['headline'], implode("\n\n", $t['lines']),
-                route('student.live.show', $class), $t['button'], $student->name, $t['footnote']));
+                route('student.live.show', $class), $t['button'], $student->name, $t['footnote'], 'live'));
 
             return true;
         } catch (\Throwable $e) {

@@ -38,6 +38,6 @@ class AskUstazQuestion extends Mailable
 
     public function content(): Content
     {
-        return new Content(markdown: 'emails.ask-ustaz');
+        return new Content(markdown: 'emails.ask-ustaz', with: ['look' => \App\Support\MailLook::for('question')]);
     }
 }

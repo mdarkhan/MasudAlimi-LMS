@@ -16,7 +16,7 @@
                         <div class="min-w-0 flex-1 wrap-anywhere">
                             <p class="font-bold text-ink">{{ $a->title }}</p>
                             <p class="text-xs text-muted mt-0.5">{{ $when($a->created_at) }}</p>
-                            <p class="text-sm text-ink mt-3 whitespace-pre-line leading-relaxed">{{ $a->body }}</p>
+                            <div class="rich-text text-sm text-ink mt-3">{!! \App\Support\RichText::toHtml($a->body) !!}</div>
                             @if ($a->link)
                                 <a href="{{ $a->link }}" rel="noopener" class="tap mt-3 gap-1 text-sm font-semibold text-brand">{{ __('announcements.open_link') }} <x-ui.icon name="chevron" class="w-4 h-4" /></a>
                             @endif

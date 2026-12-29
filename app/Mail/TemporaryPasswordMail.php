@@ -31,7 +31,7 @@ class TemporaryPasswordMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(markdown: 'emails.temporary-password', with: ['text' => $this->wording()]);
+        return new Content(markdown: 'emails.temporary-password', with: ['look' => \App\Support\MailLook::for('account.temp_password'), 'text' => $this->wording()]);
     }
 
     /** Wording from admin → ইমেইল টেমপ্লেট; the roll / password table and the warning stay fixed. */

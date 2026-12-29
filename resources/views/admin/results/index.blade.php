@@ -46,7 +46,7 @@
                 <option value="{{ $opt }}" @selected($filters['sort'] === $opt)>{{ __('results_admin.sort') }}: {{ __('results_admin.sort_'.$opt) }}</option>
             @endforeach
         </x-ui.select>
-        <x-ui.input name="q" value="{{ $filters['q'] }}" placeholder="{{ __('results_admin.search_placeholder') }}" aria-label="{{ __('results_admin.search_placeholder') }}" />
+        <x-ui.input type="search" enterkeyhint="search" name="q" value="{{ $filters['q'] }}" placeholder="{{ __('results_admin.search_placeholder') }}" aria-label="{{ __('results_admin.search_placeholder') }}" />
         <div class="flex flex-wrap gap-2">
             <x-ui.button type="submit" variant="secondary" class="flex-1">{{ __('results_admin.apply') }}</x-ui.button>
             <x-ui.button :href="route('admin.results.export', request()->query())" variant="ghost">
