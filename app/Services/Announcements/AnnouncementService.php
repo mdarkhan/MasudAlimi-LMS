@@ -5,6 +5,7 @@ namespace App\Services\Announcements;
 use App\Mail\AccountMail;
 use App\Models\Announcement;
 use App\Models\AnnouncementRecipient;
+use App\Models\CourseEnrollmentRequest;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Notifications\NotificationService;
@@ -17,7 +18,7 @@ use Illuminate\Support\Str;
 /**
  * Announcements to students (owner 2026-12-08) — the only writer of announcements / announcement_recipients.
  *
- * send(): who it is for is fixed at that moment (active students; or a course's enrolled students), every one
+ * send(): who it is for is fixed at that moment (active students; a course's enrolled students; or everyone not yet on a course), every one
  * gets a bell at once, and those with an email address who have not opted out are queued for email.
  * Emails go out in small batches — the first right away, the rest from `announcements:send-emails` on the
  * existing scheduler — so a large list never times out a page or floods the mail server. Each email is
@@ -27,6 +28,12 @@ class AnnouncementService
 {
     public const FIRST_BATCH = 20;
     public const BATCH = 40;
+
+    /** Registration states that count as "already registered" for the except-course audience. */
+    public const REGISTERED = [
+        CourseEnrollmentRequest::PENDING, CourseEnrollmentRequest::WAITLISTED,
+        CourseEnrollmentRequest::PAYMENT_DUE, CourseEnrollmentRequest::APPROVED,
+    ];
 
     public function __construct(
         private readonly NotificationService $notifications,
@@ -39,14 +46,22 @@ class AnnouncementService
         return User::query()->students()
             ->where('status', User::STATUS_ACTIVE)
             ->when($audience === Announcement::AUDIENCE_COURSE, fn (Builder $q) => $q
-                ->whereHas('enrolledCourses', fn ($c) => $c->whereKey($courseId)));
+                ->whereHas('enrolledCourses', fn ($c) => $c->whereKey($courseId)))
+            // Not yet on the course: neither enrolled nor holding a live registration (pending, waiting list,
+            // part fee due, approved). A rejected or cancelled one counts as not registered.
+            ->when($audience === Announcement::AUDIENCE_EXCEPT_COURSE, fn (Builder $q) => $q
+                ->whereDoesntHave('enrolledCourses', fn ($c) => $c->whereKey($courseId))
+                ->whereNotExists(fn ($r) => $r->selectRaw('1')->from('course_enrollment_requests')
+                    ->whereColumn('course_enrollment_requests.user_id', 'users.id')
+                    ->where('course_enrollment_requests.course_id', $courseId)
+                    ->whereIn('course_enrollment_requests.status', self::REGISTERED)));
     }
 
     /** @param  array{title: string, body: string, link?: ?string, audience: string, course_id?: ?int, send_email?: bool}  $data */
     public function send(array $data, User $by): Announcement
     {
         $announcement = DB::transaction(function () use ($data, $by) {
-            $courseId = $data['audience'] === Announcement::AUDIENCE_COURSE ? (int) $data['course_id'] : null;
+            $courseId = Announcement::needsCourse($data['audience']) ? (int) $data['course_id'] : null;
             $sendEmail = (bool) ($data['send_email'] ?? false);
 
             $announcement = Announcement::query()->create([

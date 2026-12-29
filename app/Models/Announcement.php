@@ -14,6 +14,17 @@ class Announcement extends Model
     public const AUDIENCE_ALL = 'all';
     public const AUDIENCE_COURSE = 'course';
 
+    /** Every active student EXCEPT those enrolled on the course or with a live registration for it (owner 2026-12-29). */
+    public const AUDIENCE_EXCEPT_COURSE = 'except_course';
+
+    public const AUDIENCES = [self::AUDIENCE_ALL, self::AUDIENCE_COURSE, self::AUDIENCE_EXCEPT_COURSE];
+
+    /** Does this audience name a course? */
+    public static function needsCourse(string $audience): bool
+    {
+        return in_array($audience, [self::AUDIENCE_COURSE, self::AUDIENCE_EXCEPT_COURSE], true);
+    }
+
     protected function casts(): array
     {
         return ['send_email' => 'boolean', 'recipients_count' => 'integer'];

@@ -108,6 +108,47 @@ class AdminOperationsTest extends TestCase
         $this->assertSame(0, AnnouncementRecipient::query()->where('email_status', 'pending')->count());
     }
 
+    public function test_an_except_course_announcement_skips_students_already_registered_on_that_course(): void
+    {
+        Mail::fake();
+        $course = Course::query()->create(['slug' => 'nur', 'title' => 'সূরা নূর', 'is_published' => true]);
+        $other = Course::query()->create(['slug' => 'c2', 'title' => 'তাফসির', 'is_published' => true]);
+        $enrolled = $this->makeStudent(['email' => 'enrolled@example.test']);
+        $course->students()->attach($enrolled->id);
+        $pending = $this->makeStudent(['email' => 'pending@example.test']);
+        $waiting = $this->makeStudent(['email' => 'waiting@example.test']);
+        $rejected = $this->makeStudent(['email' => 'rejected@example.test']);
+        $onOther = $this->makeStudent(['email' => 'other@example.test']);
+        $other->students()->attach($onOther->id);
+        $nobody = $this->makeStudent(['email' => 'nobody@example.test']);
+        $suspended = $this->makeStudent(['email' => 'off@example.test', 'status' => User::STATUS_SUSPENDED]);
+        foreach ([[$pending, 'pending'], [$waiting, 'waitlisted'], [$rejected, 'rejected']] as [$s, $status]) {
+            DB::table('course_enrollment_requests')->insert(['course_id' => $course->id, 'user_id' => $s->id, 'status' => $status, 'created_at' => now(), 'updated_at' => now()]);
+        }
+
+        $admin = $this->makeAdmin();
+        $this->actingAs($admin)->get(route('admin.announcements.index'))->assertOk()
+            ->assertSee('কোর্সে রেজিস্ট্রেশন না করা সব শিক্ষার্থী')->assertSee('except_course_'.$course->id.'\\u0022:3', false);
+
+        $this->actingAs($admin)->post(route('admin.announcements.store'), [
+            'title' => 'সময় বাড়ানো হয়েছে', 'body' => 'দ্রুত রেজিস্ট্রেশন করুন।', 'audience' => 'except_course', 'course_id' => $course->id, 'send_email' => '1',
+        ])->assertRedirect();
+
+        $a = Announcement::query()->latest('id')->firstOrFail();
+        $this->assertSame('except_course', $a->audience);
+        $this->assertSame($course->id, $a->course_id);
+        $this->assertEqualsCanonicalizing([$rejected->id, $onOther->id, $nobody->id], $a->recipients()->pluck('user_id')->all());
+        foreach (['rejected', 'other', 'nobody'] as $m) {
+            Mail::assertSent(AccountMail::class, fn ($mail) => $mail->hasTo($m.'@example.test'));
+        }
+        foreach (['enrolled', 'pending', 'waiting', 'off'] as $m) {
+            Mail::assertNotSent(AccountMail::class, fn ($mail) => $mail->hasTo($m.'@example.test'));
+        }
+        $this->actingAs($admin)->get(route('admin.announcements.index'))->assertSee('সূরা নূর — রেজিস্ট্রেশন না করা শিক্ষার্থী');
+        $this->actingAs($admin)->post(route('admin.announcements.store'), ['title' => 'x', 'body' => 'y', 'audience' => 'except_course'])
+            ->assertSessionHasErrors('course_id');
+    }
+
     public function test_students_cannot_send_announcements(): void
     {
         $this->actingAs($this->makeStudent())->post(route('admin.announcements.store'), ['title' => 'x', 'body' => 'y', 'audience' => 'all'])->assertForbidden();

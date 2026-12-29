@@ -23,6 +23,7 @@ class AnnouncementController extends Controller
         $counts = ['all' => $this->announcements->audienceQuery(Announcement::AUDIENCE_ALL, null)->count()];
         foreach ($courses as $c) {
             $counts['course_'.$c->id] = $this->announcements->audienceQuery(Announcement::AUDIENCE_COURSE, $c->id)->count();
+            $counts['except_course_'.$c->id] = $this->announcements->audienceQuery(Announcement::AUDIENCE_EXCEPT_COURSE, $c->id)->count();
         }
         $withEmail = $this->announcements->audienceQuery(Announcement::AUDIENCE_ALL, null)
             ->whereNotNull('email')->where('email', '!=', '')->where('notify_by_email', true)->count();
@@ -40,8 +41,8 @@ class AnnouncementController extends Controller
             'title' => ['required', 'string', 'max:200'],
             'body' => ['required', 'string', 'max:5000'],
             'link' => ['nullable', 'url:https,http', 'max:500'],
-            'audience' => ['required', Rule::in([Announcement::AUDIENCE_ALL, Announcement::AUDIENCE_COURSE])],
-            'course_id' => ['nullable', 'required_if:audience,course', 'integer', 'exists:courses,id'],
+            'audience' => ['required', Rule::in(Announcement::AUDIENCES)],
+            'course_id' => ['nullable', 'required_if:audience,course,except_course', 'integer', 'exists:courses,id'],
             'send_email' => ['sometimes', 'boolean'],
         ]);
         $data['send_email'] = $request->boolean('send_email');

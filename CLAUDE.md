@@ -1217,7 +1217,8 @@ something must never reach live by itself — the owner approves, then it is dep
   so never point the workflow back at masudalimi.com directly, and keep Bot Fight Mode on.
 - **Announcements** (`AnnouncementService` = only writer of `announcements` / `announcement_recipients`; admin
   `admin.announcements.*` under `perm:notices.manage`; students `/announcements`): recipients are fixed at send time (active
-  students, or a course's `course_user` students), every one gets a bell at once; emails (only with an address and
+  students, a course's `course_user` students, or — `except_course`, owner 2026-12-29 — every active student NOT on a chosen course:
+  neither enrolled nor holding a pending / waiting-list / fee-due / approved registration; `AnnouncementService::REGISTERED`), every one gets a bell at once; emails (only with an address and
   `notify_by_email`) go 20 immediately, then 40 a minute via `announcements:send-emails` — no queue worker. Each row is
   claimed before sending, so no double mail; a failure is recorded, never retried. Body is plain text, always escaped.
 - **Statistics** (`SiteStatsService`, admin `admin.stats.index`, read-only, nothing stored): "active" = a student did

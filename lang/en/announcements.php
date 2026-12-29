@@ -11,6 +11,8 @@ return [
     'audience' => 'Send to',
     'audience_all' => 'All active students',
     'audience_course' => "One course's enrolled students",
+    'audience_except_course' => 'All students not registered on a course',
+    'except_label' => ':course — students not registered',
     'course' => 'Course',
     'send_email' => 'Also send by email',
     'email_note' => ':n active students have an email address. The rest get it in the bell only.',

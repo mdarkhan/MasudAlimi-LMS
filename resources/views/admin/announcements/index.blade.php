@@ -7,7 +7,7 @@
 
     <x-ui.card class="mb-6">
         <div x-data="{ audience: @js(old('audience', 'all')), course: @js((string) old('course_id', $courses->first()?->id)), counts: @js($counts),
-                      get n() { return this.audience === 'all' ? this.counts.all : (this.counts['course_' + this.course] ?? 0) },
+                      get n() { return this.audience === 'all' ? this.counts.all : (this.counts[this.audience + '_' + this.course] ?? 0) },
                       num(n) { return @js(app()->getLocale() !== 'en') ? String(n).replace(/[0-9]/g, c => '০১২৩৪৫৬৭৮৯'[c]) : String(n) } }">
             <form method="POST" action="{{ route('admin.announcements.store') }}" class="space-y-4"
                   :data-confirm="@js(__('announcements.confirm', ['n' => '__N__'])).replace('__N__', num(n))">
@@ -25,10 +25,13 @@
                     <x-ui.field :label="__('announcements.audience')" name="audience">
                         <x-ui.select name="audience" x-model="audience">
                             <option value="all">{{ __('announcements.audience_all') }}</option>
-                            @if ($courses->isNotEmpty())<option value="course">{{ __('announcements.audience_course') }}</option>@endif
+                            @if ($courses->isNotEmpty())
+                                <option value="course">{{ __('announcements.audience_course') }}</option>
+                                <option value="except_course">{{ __('announcements.audience_except_course') }}</option>
+                            @endif
                         </x-ui.select>
                     </x-ui.field>
-                    <div x-show="audience === 'course'" x-cloak>
+                    <div x-show="audience !== 'all'" x-cloak>
                         <x-ui.field :label="__('announcements.course')" name="course_id">
                             <x-ui.select name="course_id" x-model="course">
                                 @foreach ($courses as $c)<option value="{{ $c->id }}">{{ $c->title }}</option>@endforeach
@@ -65,7 +68,9 @@
                             <p class="font-bold text-ink">{{ $a->title }}</p>
                             <p class="text-xs text-muted mt-0.5">
                                 {{ $when($a->created_at) }}
-                                · {{ $a->audience === 'course' ? ($a->course?->title ?? '—') : __('announcements.audience_all') }}
+                                · @if ($a->audience === 'course') {{ $a->course?->title ?? '—' }}
+                                @elseif ($a->audience === 'except_course') {{ __('announcements.except_label', ['course' => $a->course?->title ?? '—']) }}
+                                @else {{ __('announcements.audience_all') }} @endif
                                 @if ($a->author) · {{ $a->author->display_name }} @endif
                             </p>
                         </div>
