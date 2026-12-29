@@ -24,6 +24,14 @@
     $defaults = array_map(fn ($c) => $c[1], $optional);
 @endphp
 <x-layout.admin :title="__('nav.students')" :heading="__('students.admin_heading')">
+    <x-slot:actions>
+        @if (auth()->user()->hasPermission('students.create'))
+            <div class="flex flex-wrap gap-2">
+                <x-ui.button :href="route('admin.students.import.form')" variant="secondary"><x-ui.icon name="import" class="w-4 h-4" /> {{ __('dashboard.import') }}</x-ui.button>
+                <x-ui.button :href="route('admin.students.create')"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('students.new') }}</x-ui.button>
+            </div>
+        @endif
+    </x-slot:actions>
     <div x-data="{
             cols: Object.assign(@js($defaults), JSON.parse(localStorage.getItem('students:cols') || '{}')),
             save() { localStorage.setItem('students:cols', JSON.stringify(this.cols)); },
@@ -61,10 +69,6 @@
             <x-ui.button :href="route('admin.students.export', request()->query())" variant="secondary">
                 <x-ui.icon name="download" class="w-4 h-4" /> {{ __('admin.export_csv') }}
             </x-ui.button>
-            @if (auth()->user()->hasPermission('students.create'))
-                <x-ui.button :href="route('admin.students.import.form')" variant="secondary"><x-ui.icon name="import" class="w-4 h-4" /> {{ __('dashboard.import') }}</x-ui.button>
-                <x-ui.button :href="route('admin.students.create')"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('students.new') }}</x-ui.button>
-            @endif
         </div>
     </div>
 
@@ -140,7 +144,7 @@
             </div>
 
             <div class="hidden sm:block">
-            <x-ui.table>
+            <x-ui.table :actions="true">
                 <x-slot:head>
                     @if ($canSelect)
                         <th class="px-3 py-3 w-8">

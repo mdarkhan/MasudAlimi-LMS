@@ -1815,6 +1815,17 @@ a.course-card:hover .course-card-arrow, a.course-card:focus-visible .course-card
 .row-action.is-danger:hover { border-color: #e11d48; background: #e11d48; color: #fff; }
 @media (pointer: coarse) { .row-action { min-height: 2.25rem; } }
 
+/* A table wider than the page: its last column (the row's buttons) stays at the right edge, so nobody has to scroll to
+   find it (owner 2026-12-29). Its background is the surface the table lies on (--keep); the fade shows only over text. */
+.keep-actions :is(td, th):last-child {
+    position: sticky; right: 0;
+    background: linear-gradient(to right, transparent, var(--keep, var(--card)) .75rem);
+}
+.keep-actions thead th:last-child { background: var(--keep-head, color-mix(in srgb, var(--ink) 3%, var(--card))); }
+/* Sticky cells paint in row order; the one whose menu is open goes above the rows under it. */
+.keep-actions td:last-child:has([aria-expanded='true']) { z-index: 40; }
+@media (width < 80rem) { .keep-actions :is(td, th) { padding-inline: .5rem; } }
+
 /* ── Comments beside a live class (owner 2026-12-27) ── */
 /* The sound of a live class (live/_wave, live-level.js). */
 .live-wave { display: flex; align-items: center; justify-content: center; gap: 3px; height: 3.5rem; }

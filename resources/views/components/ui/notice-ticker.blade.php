@@ -14,7 +14,7 @@
 
 @if ($items->isNotEmpty())
     <div class="notice-ticker relative bg-panel text-white" role="region" aria-label="{{ __('notices.ticker_label') }}">
-        <div class="max-w-6xl 2xl:max-w-[88rem] mx-auto flex items-center gap-2 sm:gap-3 px-3 sm:px-6 h-10">
+        <div class="max-w-(--page) mx-auto flex items-center gap-2 sm:gap-3 px-3 sm:px-6 h-10">
             <span class="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white/15 ring-1 ring-white/20 px-2.5 py-0.5 text-xs font-bold">
                 <x-ui.icon name="megaphone" class="w-3.5 h-3.5" />
                 <span class="hidden sm:inline">{{ __('notices.ticker_badge') }}</span>

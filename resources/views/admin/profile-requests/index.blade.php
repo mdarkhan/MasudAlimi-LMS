@@ -28,13 +28,13 @@
 
                     <p class="text-sm text-ink whitespace-pre-wrap rounded-xl bg-surface-raised border border-line px-3 py-2"><span class="text-muted">{{ __('profile_requests.reason') }}:</span> {{ $r->reason }}</p>
 
-                    <div class="mt-4 grid gap-3 sm:grid-cols-2" x-data="{ rejecting: false }">
+                    <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start" x-data="{ rejecting: false }">
                         <form method="POST" action="{{ route('admin.profile-requests.approve', $r) }}" class="flex">
                             @csrf
-                            <x-ui.button type="submit" class="w-full"><x-ui.icon name="check" class="w-4 h-4" /> {{ __('profile_requests.approve') }}</x-ui.button>
+                            <x-ui.button type="submit" class="w-full sm:min-w-40"><x-ui.icon name="check" class="w-4 h-4" /> {{ __('profile_requests.approve') }}</x-ui.button>
                         </form>
-                        <div>
-                            <x-ui.button type="button" variant="danger-outline" class="w-full" x-show="!rejecting" @click="rejecting = true">{{ __('profile_requests.reject') }}</x-ui.button>
+                        <div :class="rejecting && 'sm:flex-1 sm:max-w-md'">
+                            <x-ui.button type="button" variant="danger-outline" class="w-full sm:w-auto sm:min-w-32" x-show="!rejecting" @click="rejecting = true">{{ __('profile_requests.reject') }}</x-ui.button>
                             <form method="POST" action="{{ route('admin.profile-requests.reject', $r) }}" x-show="rejecting" x-cloak class="space-y-2">
                                 @csrf
                                 <x-ui.textarea name="note" rows="2" maxlength="500" placeholder="{{ __('profile_requests.reject_note') }}"></x-ui.textarea>

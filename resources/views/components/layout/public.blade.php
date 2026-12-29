@@ -5,6 +5,7 @@
     'ogImage' => null,
     'noindex' => false,
     'ogType' => 'website',
+    'wide' => false,     // a page that is 80rem wide (Quran reader): header and footer line up with it
 ])
 
 @php
@@ -35,9 +36,9 @@
 @endphp
 
 <x-layout.base :title="$title" :description="$description" :canonical="$canonical" :og-image="$ogImage" :noindex="$noindex" :og-type="$ogType">
-    <div x-data="{ open: false }" @keydown.escape.window="open = false" class="min-h-screen flex flex-col">
+    <div x-data="{ open: false }" @keydown.escape.window="open = false" class="min-h-screen flex flex-col {{ $wide ? '[--page:80rem]' : '[--page:72rem]' }}">
         <header class="sticky top-0 z-30 glass [--glass-tint:var(--surface)] border-b border-line/60">
-            <div class="max-w-6xl 2xl:max-w-[88rem] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
+            <div class="max-w-(--page) mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
                 <x-ui.brand class="min-w-0 lg:shrink-0" />
 
                 {{-- lg and up: the main links + "More"; everything below that uses the ☰ menu. --}}
@@ -92,7 +93,7 @@
         </main>
 
         <footer class="border-t border-line bg-surface-raised">
-            <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-12">
+            <div class="max-w-(--page) mx-auto px-4 sm:px-6 py-10 sm:py-12">
                 {{-- Three columns on a laptop (brand · quick links in two columns · contact), two below that with the
                      brand across the top, one on a phone. Every column heading sits on the same line, with the same
                      small brand bar, so the footer reads as one tidy row instead of three ragged stacks. --}}

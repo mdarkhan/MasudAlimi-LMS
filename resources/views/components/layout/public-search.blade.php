@@ -16,7 +16,7 @@
     <div x-ref="findPanel" x-show="find" x-transition:enter="menu-enter" x-transition:enter-start="menu-from" x-transition:enter-end="menu-to"
          x-transition:leave="menu-leave" x-transition:leave-start="menu-to" x-transition:leave-end="menu-from"
          class="absolute inset-x-0 top-full pt-3 pointer-events-none" style="display:none">
-        <div class="max-w-6xl 2xl:max-w-[88rem] mx-auto px-3 sm:px-6">
+        <div class="max-w-(--page) mx-auto px-3 sm:px-6">
             <div @click.outside="if (! $refs.findButton.contains($event.target)) find = false" role="dialog" aria-label="{{ __('public.search_heading') }}"
                  class="pointer-events-auto ms-auto w-full sm:w-[28rem]">
                 <x-ui.search-box />

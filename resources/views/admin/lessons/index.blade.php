@@ -1,4 +1,10 @@
 <x-layout.admin :title="__('nav.lessons')" :heading="__('lessons.admin_heading')">
+    <x-slot:actions>
+        <div class="flex flex-wrap gap-2">
+            <x-ui.button :href="route('admin.lessons.bulk', array_filter(['course' => $courseFilter]))" variant="secondary"><x-ui.icon name="import" class="w-4 h-4" /> {{ __('lessons.bulk_button') }}</x-ui.button>
+            <x-ui.button :href="route('admin.lessons.create')"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('lessons.new_lesson') }}</x-ui.button>
+        </div>
+    </x-slot:actions>
     <div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-6">
         <form method="GET" class="flex-1">
             <x-ui.select name="course" aria-label="{{ __('admin.course') }}" onchange="this.form.submit()" class="sm:w-64">
@@ -15,8 +21,6 @@
                 <x-ui.button type="submit" variant="ghost">{{ __('lessons.bulk_publish_all', ['n' => bn(count($drafts))]) }}</x-ui.button>
             </form>
         @endif
-        <x-ui.button :href="route('admin.lessons.bulk', array_filter(['course' => $courseFilter]))" variant="secondary"><x-ui.icon name="import" class="w-4 h-4" /> {{ __('lessons.bulk_button') }}</x-ui.button>
-        <x-ui.button :href="route('admin.lessons.create')"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('lessons.new_lesson') }}</x-ui.button>
     </div>
 
     @if ($lessons->isEmpty())

@@ -3,13 +3,13 @@
 <x-layout.admin :title="__('payments.setup_title')" :heading="__('payments.setup_title')">
     <p class="text-sm text-muted mb-5 max-w-3xl">{{ __('payments.setup_intro') }}</p>
 
-    <div class="grid gap-6 xl:grid-cols-[1fr_24rem] items-start">
+    <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem] items-start">
         <div class="space-y-4">
             @forelse ($accounts as $a)
                 <x-ui.card class="!p-0 overflow-hidden">
-                    <div class="grid gap-4 p-4 md:grid-cols-[1fr_auto] items-start">
+                    <div class="space-y-3 p-4">
                         <x-payment.account-card :account="$a" />
-                        <div class="flex md:flex-col gap-2 md:w-40">
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                             <x-ui.badge :color="$a->is_active ? 'success' : 'neutral'">{{ $a->is_active ? __('payments.active') : __('payments.inactive') }}</x-ui.badge>
                             <p class="text-xs text-muted">{{ __('payments.used_count', ['n' => bn($used[$a->id] ?? 0)]) }}</p>
                         </div>

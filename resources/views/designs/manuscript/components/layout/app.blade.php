@@ -90,24 +90,26 @@
         {{-- Main column --}}
         <div class="flex-1 min-w-0 flex flex-col">
             <header class="[view-transition-name:app-header] h-16 shrink-0 sticky top-0 z-30 bg-surface/80 backdrop-blur border-b border-line flex items-center justify-between px-4 sm:px-6 print:hidden">
-                <div class="flex items-center gap-2 min-w-0">
+                <div class="flex flex-1 items-center gap-2 min-w-0">
                     <button @click="mobileNav = true" class="lg:hidden size-11 -ml-2.5 grid place-items-center rounded-lg text-muted hover:text-ink" aria-label="{{ __('nav.open_menu') }}"><x-ui.icon name="menu" /></button>
                     {{-- phones: just the logo mark here; the page title sits in the content below --}}
                     <x-ui.brand :compact="true" class="lg:hidden" />
                     {{-- desktop: the trail to this page --}}
                     <nav class="hidden lg:flex items-center gap-1.5 min-w-0 text-sm text-muted" aria-label="{{ __('nav.you_are_here') }}">
                         @foreach ($trail as $crumb)
+                            {{-- A long trail on a small laptop leaves out its area / group names (not links) and shortens the rest. --}}
+                            @php $minor = ! $crumb['href'] && count($trail) > ($loop->first ? 1 : 2) ? ' max-xl:hidden' : ''; @endphp
                             @if ($crumb['href'])
-                                <a href="{{ $crumb['href'] }}" class="shrink-0 max-w-56 truncate px-0.5 hover:text-ink hover:underline underline-offset-4">{{ $crumb['label'] }}</a>
+                                <a href="{{ $crumb['href'] }}" title="{{ $crumb['label'] }}" @class(['max-w-56 shrink-[4] truncate px-0.5 hover:text-ink hover:underline underline-offset-4', '!shrink-0' => mb_strlen($crumb['label']) <= 16])>{{ $crumb['label'] }}</a>
                             @else
-                                <span class="shrink-0 px-0.5">{{ $crumb['label'] }}</span>
+                                <span class="shrink-[4] truncate px-0.5{{ $minor }}">{{ $crumb['label'] }}</span>
                             @endif
-                            <x-ui.icon name="chevron" class="w-3.5 h-3.5 shrink-0 opacity-60" />
+                            <x-ui.icon name="chevron" :class="'w-3.5 h-3.5 shrink-0 opacity-60'.$minor" />
                         @endforeach
                         <span class="min-w-0 px-0.5 font-semibold text-ink truncate" aria-current="page">{{ $heading ?: $title }}</span>
                     </nav>
                 </div>
-                <div class="flex items-center gap-1 sm:gap-2">
+                <div class="flex shrink-0 items-center gap-1 sm:gap-2">
                     @if ($searchRoute)
                         <a href="{{ $searchRoute }}" class="size-11 grid place-items-center rounded-lg text-muted hover:text-ink hover:bg-ink/5" aria-label="{{ __('ui.search') }}">
                             <x-ui.icon name="search" class="w-5 h-5" />

@@ -72,12 +72,17 @@ class LayoutFixesTest extends TestCase
         ]);
         foreach (['glass', 'manuscript'] as $design) {
             app(SettingService::class)->set(['ui_design' => $design]);
-            $bar = fn () => explode('id="more-menu"', $this->get(route('zakat.index'))->assertOk()->getContent(), 2)[0];
+            // [in the bar, under "More"]
+            $places = function (): array {
+                $nav = explode('</nav>', explode('<nav class="hidden lg:flex', $this->get(route('zakat.index'))->assertOk()->getContent(), 2)[1], 2)[0];
+
+                return array_map(fn (string $part) => str_contains($part, 'href="'.route('blog.index').'"'), explode('id="more-menu"', $nav, 2));
+            };
 
             $post->forceFill(['published_at' => now()->addDay()])->save();
-            $scheduled = substr_count($bar(), 'class="hidden 2xl:block');
+            $this->assertSame([false, true], $places(), $design);
             $post->forceFill(['published_at' => now()->subHour()])->save();
-            $this->assertSame($scheduled - 1, substr_count($bar(), 'class="hidden 2xl:block'), $design);
+            $this->assertSame([true, false], $places(), $design);
         }
     }
 

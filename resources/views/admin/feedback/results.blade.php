@@ -35,7 +35,7 @@
 @endphp
 
 <x-layout.admin :title="$form->title" :heading="__('feedback.results_heading')">
-    <div class="max-w-4xl mx-auto" x-data="{ tab: 'summary', current: 0, total: {{ $total }} }">
+    <div class="max-w-4xl" x-data="{ tab: 'summary', current: 0, total: {{ $total }} }">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
             <x-ui.button :href="route('admin.feedback.index')" variant="ghost" size="sm">
                 <x-ui.icon name="chevron" class="w-4 h-4 rotate-180" /> {{ __('feedback.heading') }}

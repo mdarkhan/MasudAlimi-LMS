@@ -15,7 +15,7 @@
         body: @js(old('body', $post?->body ?? '')),
         linkPrompt: @js(__('posts.link_prompt')),
     })"
-    class="grid gap-5 lg:grid-cols-[1.6fr_1fr] items-start"
+    class="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start"
 >
     <div class="space-y-4">
         <x-ui.card class="space-y-4">
@@ -90,7 +90,8 @@
                          contenteditable="true" role="textbox" aria-multiline="true" aria-label="{{ __('posts.body') }}"
                          data-placeholder="{{ __('posts.body_placeholder') }}"
                          @input="sync()" @blur="sync()" @paste="onPaste($event)"
-                         class="rt-editor min-h-[22rem] max-h-[38rem] overflow-y-auto px-4 py-3 text-ink leading-loose
+                         class="rt-editor min-h-[22rem] max-h-[38rem] overflow-y-auto px-4 py-3 text-ink leading-loose wrap-anywhere
+                                [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto
                                 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:mt-4 [&_h2]:mb-2
                                 [&_h3]:text-xl [&_h3]:font-bold [&_h3]:mt-3 [&_h3]:mb-1.5
                                 [&_p]:mb-2
@@ -120,7 +121,7 @@
 
     <div class="space-y-4">
         {{-- WordPress-style Publish panel. --}}
-        <x-ui.card class="p-0 overflow-hidden">
+        <x-ui.card class="!p-0 overflow-hidden">
             <div class="border-b border-line px-4 py-3">
                 <h2 class="text-sm font-bold text-ink">{{ __('posts.publish_box') }}</h2>
             </div>

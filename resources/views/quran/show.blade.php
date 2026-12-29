@@ -51,7 +51,7 @@
         })();
     </script>
 @endpush
-<x-layout.public :title="__('quran.seo_title', ['name' => $bnName])" :description="$seoDescription" :canonical="route('quran.show', $surah)">
+<x-layout.public :title="__('quran.seo_title', ['name' => $bnName])" :description="$seoDescription" :canonical="route('quran.show', $surah)" :wide="true">
 <div x-data="quranReader(@js($cfg))" class="quran-reader quran-accent-{{ $accent }}" :class="playerShown && 'has-player'"
      @keydown.escape.window="listOpen = false; settingsOpen = false; legendOpen = false">
     @include('quran._symbols')

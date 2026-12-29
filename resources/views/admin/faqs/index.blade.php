@@ -39,7 +39,14 @@
 @endphp
 
 <x-layout.admin :title="__('nav.faqs')" :heading="__('faqs.heading')">
-<div x-data="faqAdmin(@js($cfg))" @keydown.escape.window="closeAll()">
+    <x-slot:actions>
+        {{-- The two boxes belong to the page's own component below; these only ask for them. --}}
+        <div class="flex flex-wrap gap-2" x-data>
+            <x-ui.button type="button" variant="secondary" @click="$dispatch('faq-section')"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('faqs.new_section') }}</x-ui.button>
+            <x-ui.button type="button" @click="$dispatch('faq-new')"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('faqs.new_faq') }}</x-ui.button>
+        </div>
+    </x-slot:actions>
+<div x-data="faqAdmin(@js($cfg))" @keydown.escape.window="closeAll()" @faq-section.window="openSection()" @faq-new.window="openFaq()">
 
     {{-- Intro + main actions --}}
     <div class="flex flex-col gap-4 mb-6">
@@ -58,12 +65,6 @@
                     </button>
                 </form>
             @endif
-            <button type="button" @click="openSection()" class="press inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-4 py-2 text-sm font-bold text-ink hover:border-brand/50">
-                <x-ui.icon name="plus" class="w-4 h-4" /> {{ __('faqs.new_section') }}
-            </button>
-            <button type="button" @click="openFaq()" class="press inline-flex items-center gap-1.5 rounded-full bg-brand text-brand-ink px-4 py-2 text-sm font-bold shadow-sm hover:bg-brand-strong">
-                <x-ui.icon name="plus" class="w-4 h-4" /> {{ __('faqs.new_faq') }}
-            </button>
         </div>
     </div>
 

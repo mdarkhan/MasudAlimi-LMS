@@ -1,8 +1,7 @@
 <x-layout.admin :title="__('nav.courses')" :heading="__('courses.admin_heading')">
-    <div class="flex justify-end mb-6">
+    <x-slot:actions>
         <x-ui.button :href="route('admin.courses.create')"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('courses.new_course') }}</x-ui.button>
-    </div>
-
+    </x-slot:actions>
     @if ($courses->isEmpty())
         <x-ui.card><x-ui.empty :title="__('courses.no_courses_admin')">{{ __('courses.create_first_course') }}<x-slot:action><x-ui.button :href="route('admin.courses.create')"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('courses.new_course') }}</x-ui.button></x-slot:action></x-ui.empty></x-ui.card>
     @else
@@ -12,7 +11,7 @@
             <section class="mb-8">
                 <h2 class="mb-3 flex items-center gap-2 font-bold text-ink">{{ __('courses.section_'.$kind) }}
                     <span class="text-sm font-normal text-muted tabular-nums">({{ bn($group->count()) }})</span></h2>
-        <x-ui.table>
+        <x-ui.table :actions="true">
             <x-slot:head>
                 <th class="px-4 py-3 text-center md:w-28">{{ __('admin.order') }}</th>
                 <th class="px-4 py-3">{{ __('courses.title') }}</th>

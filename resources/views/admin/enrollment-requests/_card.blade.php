@@ -95,7 +95,7 @@
     @endif
 
     @if ($open)
-        <div class="mt-4 grid gap-3 sm:grid-cols-2" x-data="{ rejecting: false }">
+        <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start" x-data="{ rejecting: false }">
             @if ($r->status !== $Req::PAYMENT_DUE)
                 <form method="POST" action="{{ route('admin.enrollment-requests.approve', $r) }}" class="flex flex-wrap items-stretch gap-2">
                     @csrf
@@ -120,8 +120,8 @@
                     <x-ui.button type="submit" class="flex-1"><x-ui.icon name="check" class="w-4 h-4" /> {{ $grantFirst ? __('enrollment.approve_scholarship') : __('enrollment.approve') }}</x-ui.button>
                 </form>
             @endif
-            <div class="{{ $r->status === $Req::PAYMENT_DUE ? 'sm:col-span-2' : '' }}">
-                <x-ui.button type="button" variant="danger-outline" class="w-full" x-show="!rejecting" @click="rejecting = true">{{ __('profile_requests.reject') }}</x-ui.button>
+            <div :class="rejecting && 'sm:flex-1 sm:min-w-72 sm:max-w-md'">
+                <x-ui.button type="button" variant="danger-outline" class="w-full sm:w-auto sm:min-w-32" x-show="!rejecting" @click="rejecting = true">{{ __('profile_requests.reject') }}</x-ui.button>
                 <form method="POST" action="{{ route('admin.enrollment-requests.reject', $r) }}" x-show="rejecting" x-cloak class="space-y-2">
                     @csrf
                     <x-ui.textarea name="note" rows="2" maxlength="500" placeholder="{{ __('enrollment.decision_note_ph') }}" aria-label="{{ __('enrollment.decision_note_ph') }}"></x-ui.textarea>

@@ -116,11 +116,11 @@
         </section>
     @endif
 
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {{-- Quick actions --}}
+    <div class="grid grid-cols-1 gap-6">
+        {{-- Quick actions: across the page, so no tall empty card stands beside the transactions --}}
         <x-ui.card>
             <h3 class="font-bold text-ink mb-4">{{ __('dashboard.quick_actions') }}</h3>
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-2 gap-3 md:grid-cols-3">
                 <x-ui.button :href="route('admin.students.create')" variant="secondary" class="justify-start"><x-ui.icon name="students" class="w-4 h-4" /> {{ __('dashboard.new_student') }}</x-ui.button>
                 <x-ui.button :href="route('admin.students.import.form')" variant="secondary" class="justify-start"><x-ui.icon name="import" class="w-4 h-4" /> {{ __('dashboard.import') }}</x-ui.button>
                 <x-ui.button :href="route('admin.points.bulk.form')" variant="secondary" class="justify-start"><x-ui.icon name="points" class="w-4 h-4" /> {{ __('dashboard.bulk_points') }}</x-ui.button>

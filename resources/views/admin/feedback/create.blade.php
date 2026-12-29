@@ -1,5 +1,5 @@
 <x-layout.admin :title="__('feedback.create_heading')" :heading="__('feedback.create_heading')">
-    <div class="max-w-3xl mx-auto">
+    <div class="max-w-3xl">
         <div class="mb-4">
             <x-ui.button :href="route('admin.feedback.index')" variant="ghost" size="sm">
                 <x-ui.icon name="chevron" class="w-4 h-4 rotate-180" /> {{ __('feedback.heading') }}

@@ -8,6 +8,16 @@
     $me = auth()->user();
 @endphp
 <x-layout.admin :title="__('nav.quizzes')" :heading="__('quizzes.admin_heading')">
+    <x-slot:actions>
+        <div class="flex flex-wrap gap-2">
+            @if ($me->hasPermission('quizzes.import'))
+                <x-ui.button :href="route('admin.quizzes.import.form')" variant="secondary"><x-ui.icon name="import" class="w-4 h-4" /> {{ __('dashboard.import') }}</x-ui.button>
+            @endif
+            @if ($me->hasPermission('quizzes.create'))
+                <x-ui.button :href="route('admin.quizzes.create')"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('quizzes.new_quiz') }}</x-ui.button>
+            @endif
+        </div>
+    </x-slot:actions>
     <div class="flex flex-col xl:flex-row xl:items-center gap-3 mb-6">
         <form method="GET" class="flex-1 flex flex-col sm:flex-row gap-3">
             <x-ui.search-input class="flex-1" :value="$search" :label="__('quizzes.title_search_placeholder')" />
@@ -24,14 +34,6 @@
                 @endforeach
             </x-ui.select>
         </form>
-        <div class="flex flex-wrap gap-2">
-            @if ($me->hasPermission('quizzes.import'))
-                <x-ui.button :href="route('admin.quizzes.import.form')" variant="secondary"><x-ui.icon name="import" class="w-4 h-4" /> {{ __('dashboard.import') }}</x-ui.button>
-            @endif
-            @if ($me->hasPermission('quizzes.create'))
-                <x-ui.button :href="route('admin.quizzes.create')"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('quizzes.new_quiz') }}</x-ui.button>
-            @endif
-        </div>
     </div>
 
     @if ($quizzes->isEmpty())

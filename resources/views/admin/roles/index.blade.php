@@ -1,8 +1,7 @@
 <x-layout.admin :title="__('nav.roles')" :heading="__('roles.admin_heading')">
-    <div class="flex justify-end mb-6">
+    <x-slot:actions>
         <x-ui.button :href="route('admin.roles.create')"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('roles.new_role') }}</x-ui.button>
-    </div>
-
+    </x-slot:actions>
     @if ($roles->isEmpty())
         <x-ui.card><x-ui.empty :title="__('roles.no_roles')"><x-slot:action><x-ui.button :href="route('admin.roles.create')"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('roles.new_role') }}</x-ui.button></x-slot:action></x-ui.empty></x-ui.card>
     @else

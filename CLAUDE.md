@@ -355,6 +355,19 @@ Most visitors use a phone. Every page was checked at 320 and 360px, in both lang
   never a new page; outside tap / Escape closes it. Its dark colour is `--menu`, not the card's.
 - Word by word (Quran): the Arabic line height and the gap keep the marks under the letters clear of the meaning; check 1:1 after changing them.
 
+### Laptops and wide screens (owner 2026-12-29)
+
+- **A page's own buttons (new, import, setup) go in `<x-slot:actions>`**, never in a row of their own above the list. Search and filters stay above the list.
+- **A table whose last column is buttons**: `<x-ui.table :actions="true">` (or class `keep-actions`), so the buttons stay at the right edge when the table is
+  wider than the page. On a small laptop drop a minor column (`max-xl:hidden`) and show its value under another one.
+- **Two-column grids use `minmax(0,1fr)`**, never a bare `1fr`: one long word or link pushes a bare one wider than the page.
+- **Forms start at the left under the title** (`max-w-3xl`, no `mx-auto`). A short card beside a long column gets `lg:self-start`.
+- **Approve / reject** are as wide as their text from `sm` up, full width on phones.
+- **Header trail**: the last step always shows; below `xl` area and group names that are not links are left out first, then long names shorten.
+- **Public header, ticker and footer are as wide as the page under them** (`--page`: 72rem; `:wide="true"` on `x-layout.public` = 80rem, the Quran reader). Never
+  give them a width of their own.
+- Feedback list cards: open / close and results are buttons, the rest is in the "⋯" menu.
+
 ## Interface language (i18n)
 
 - **The UI chrome is bilingual (bn/en); content is always Bengali.** Navigation,
@@ -830,7 +843,7 @@ tajweed colour legend dropdown, settings drawer, bottom player) in the site's ow
   verse-by-verse view, or one growing list (each step would compare every verse again). Anything that goes to a verse uses `scrollToAyah()`, which
   waits until that verse is drawn. The sidebar's rows are made only for the open tab, on phones only once the sidebar is opened.
 - **Public header menu (owner 2026-12-23)** = `x-layout.public-nav`, one file for both designs: from `lg` the items marked `main` in the
-  layouts' `$nav` (home, courses, Quran, Hadith, fatwa) sit in the bar and the rest under "আরও"; from `2xl` all sit in the bar; below
+  layouts' `$nav` (home, courses, Quran, Hadith, fatwa) sit in the bar and the rest under "আরও" at every width; below
   `lg` the ☰ menu. At most five `main` items — more do not fit at 1024px. Articles is `main` only while a public post exists.
 
 ## Hadith reader (owner request 2026-12-08)

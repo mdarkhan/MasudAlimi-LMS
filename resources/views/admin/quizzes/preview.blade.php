@@ -6,7 +6,7 @@
         {{ __('quizzes.preview_banner_body') }}
     </x-ui.alert>
 
-    <div class="max-w-3xl mx-auto">
+    <div class="max-w-3xl">
         <x-ui.card class="mb-6 text-center">
             <p class="font-arabic text-xl text-brand mb-2">بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>
             <h1 class="text-2xl font-black text-ink">{{ $quiz->title }}</h1>

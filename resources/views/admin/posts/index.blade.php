@@ -3,11 +3,12 @@
 @endphp
 
 <x-layout.admin :title="__('posts.heading')" :heading="__('posts.heading')">
-    <div class="flex items-center justify-between gap-3 mb-5">
-        <x-ui.button :href="route('admin.posts.categories.index')" variant="secondary" size="sm">{{ __('posts.categories') }}</x-ui.button>
-        <x-ui.button :href="route('admin.posts.create')" size="sm"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('posts.create') }}</x-ui.button>
-    </div>
-
+    <x-slot:actions>
+        <div class="flex flex-wrap gap-2">
+            <x-ui.button :href="route('admin.posts.categories.index')" variant="secondary">{{ __('posts.categories') }}</x-ui.button>
+            <x-ui.button :href="route('admin.posts.create')"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('posts.create') }}</x-ui.button>
+        </div>
+    </x-slot:actions>
     <form method="GET" class="grid gap-3 sm:grid-cols-4 mb-5">
         <x-ui.select name="status" aria-label="{{ __('posts.status') }}">
             <option value="">{{ __('posts.status') }}: {{ __('posts.all') }}</option>
@@ -22,7 +23,7 @@
             @endforeach
         </x-ui.select>
         <x-ui.input type="search" enterkeyhint="search" name="q" value="{{ $filters['q'] }}" placeholder="{{ __('posts.search') }}" aria-label="{{ __('posts.search') }}" />
-        <x-ui.button type="submit" variant="secondary">{{ __('ui.search') }}</x-ui.button>
+        <x-ui.button type="submit" variant="secondary" class="sm:justify-self-start">{{ __('ui.search') }}</x-ui.button>
     </form>
 
     @if ($posts->isEmpty())

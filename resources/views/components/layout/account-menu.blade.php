@@ -10,7 +10,7 @@
         <button type="button" x-ref="trigger" @click="open = ! open" :aria-expanded="open.toString()" aria-expanded="false" aria-controls="account-menu"
                 class="press flex min-h-11 items-center gap-2.5 rounded-full pl-3 pr-1 hover:bg-ink/5 transition-colors">
             <span class="text-right leading-tight">
-                <span class="block text-sm font-semibold text-ink truncate max-w-[10rem]">{{ $user->display_name }}</span>
+                <span class="block text-sm font-semibold text-ink truncate max-w-[10rem] lg:max-w-[12rem] xl:max-w-[18rem]" title="{{ $user->display_name }}">{{ $user->display_name }}</span>
                 @if (trim((string) $context) !== trim((string) $user->display_name))
                     <span class="block text-xs text-muted">{{ $context }}</span>
                 @endif

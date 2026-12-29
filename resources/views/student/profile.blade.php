@@ -1,7 +1,7 @@
 <x-layout.student :title="__('profile.heading')" :heading="__('profile.heading')">
     <div class="grid gap-6 lg:grid-cols-3">
         {{-- Identity (admin-authoritative) --}}
-        <x-ui.card class="lg:col-span-1">
+        <x-ui.card class="lg:col-span-1 lg:self-start lg:sticky lg:top-22">
             <div class="text-center">
                 <x-ui.avatar :user="$user" size="xl" class="mx-auto mb-3" />
                 <h2 class="font-bold text-ink text-lg">{{ $user->display_name }}</h2>

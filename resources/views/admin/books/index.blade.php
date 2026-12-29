@@ -1,12 +1,11 @@
 <x-layout.admin :title="__('nav.books')" :heading="__('books.admin_heading')">
-    <div class="flex justify-end mb-6">
+    <x-slot:actions>
         <x-ui.button :href="route('admin.books.create')"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('books.new_book') }}</x-ui.button>
-    </div>
-
+    </x-slot:actions>
     @if ($books->isEmpty())
         <x-ui.card><x-ui.empty :title="__('books.no_books')"><x-slot:action><x-ui.button :href="route('admin.books.create')"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('books.new_book') }}</x-ui.button></x-slot:action></x-ui.empty></x-ui.card>
     @else
-        <x-ui.table>
+        <x-ui.table :actions="true">
             <x-slot:head>
                 <th class="px-4 py-3">{{ __('admin.order') }}</th>
                 <th class="px-4 py-3"></th>

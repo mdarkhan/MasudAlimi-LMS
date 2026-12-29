@@ -96,14 +96,14 @@
         </div>
 
         <div class="hidden sm:block relative overflow-x-auto rounded-2xl border border-line">
-            <table class="w-full text-sm">
+            <table class="keep-actions w-full text-sm [--keep:var(--surface)] [--keep-head:var(--surface-raised)]">
                 <thead class="bg-surface-raised text-muted">
                     <tr>
                         <th scope="col" class="px-4 py-2.5 text-start align-middle font-semibold"><x-ui.sort-link sort="roll" :current="$sort->key" :dir="$sort->dir" :label="__('results_admin.col_student')" /></th>
                         <th scope="col" class="px-3 py-2.5 text-center align-middle font-semibold"><x-ui.sort-link sort="quiz" :current="$sort->key" :dir="$sort->dir" :label="__('results_admin.col_quiz')" /></th>
                         <th scope="col" class="px-3 py-2.5 text-center align-middle font-semibold"><x-ui.sort-link sort="order" :current="$sort->key" :dir="$sort->dir" :label="__('results_admin.col_order')" /></th>
                         <th scope="col" class="px-3 py-2.5 text-center align-middle font-semibold"><x-ui.sort-link sort="latest" :current="$sort->key" :dir="$sort->dir" :label="__('results_admin.col_submitted')" first="desc" /></th>
-                        <th scope="col" class="px-3 py-2.5 text-center align-middle font-semibold"><x-ui.sort-link sort="fastest" :current="$sort->key" :dir="$sort->dir" :label="__('results_admin.col_duration')" /></th>
+                        <th scope="col" class="px-3 py-2.5 text-center align-middle font-semibold max-xl:hidden"><x-ui.sort-link sort="fastest" :current="$sort->key" :dir="$sort->dir" :label="__('results_admin.col_duration')" /></th>
                         <th scope="col" class="px-3 py-2.5 text-center align-middle font-semibold"><x-ui.sort-link sort="score" :current="$sort->key" :dir="$sort->dir" :label="__('results_admin.col_score')" first="desc" /></th>
                         <th scope="col" class="px-3 py-2.5 text-center align-middle"><span class="sr-only">{{ __('results_admin.view') }}</span></th>
                     </tr>
@@ -117,7 +117,7 @@
                         @endphp
                         <tr class="hover:bg-surface-raised/50">
                             <td class="px-4 py-3 align-middle">
-                                <div class="flex items-center gap-3 min-w-[13rem]">
+                                <div class="flex items-center gap-3 min-w-[10rem] xl:min-w-[13rem]">
                                     <span class="shrink-0 grid place-items-center size-9 rounded-full bg-gradient-to-br from-brand to-brand-strong text-brand-ink font-bold tabular-nums shadow-sm ring-[3px] ring-brand-tint {{ mb_strlen((string) $a->user->roll) > 3 ? 'text-[10px]' : 'text-sm' }}">
                                         {{ $a->user->roll ? bn($a->user->roll) : '—' }}
                                     </span>
@@ -129,7 +129,7 @@
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-3 py-3 text-center align-middle whitespace-nowrap">{{ $a->quiz->title }}</td>
+                            <td class="px-3 py-3 text-center align-middle xl:whitespace-nowrap">{{ $a->quiz->title }}</td>
                             <td class="px-3 py-3 text-center align-middle tabular-nums whitespace-nowrap">
                                 @if ($a->submit_order !== null && $a->submitted_at)
                                     <span class="inline-grid place-items-center min-w-8 h-8 px-2 rounded-full bg-brand-tint text-brand font-bold">{{ bn($a->submit_order) }}</span>
@@ -137,8 +137,10 @@
                                     <span class="text-muted">—</span>
                                 @endif
                             </td>
-                            <td class="px-3 py-3 text-center align-middle text-muted tabular-nums whitespace-nowrap">{{ dt_label($a->submitted_at) ?? '—' }}</td>
-                            <td class="px-3 py-3 text-center align-middle tabular-nums whitespace-nowrap {{ $live ? 'text-muted' : 'text-ink font-medium' }}">
+                            <td class="px-3 py-3 text-center align-middle text-muted tabular-nums xl:whitespace-nowrap">{{ dt_label($a->submitted_at) ?? '—' }}
+                                {{-- small laptops: the time taken sits here instead of in its own column --}}
+                                @unless ($live)<span class="block text-xs font-medium text-ink xl:hidden">{{ $fmt($a->time_taken_seconds) }}</span>@endunless</td>
+                            <td class="px-3 py-3 text-center align-middle tabular-nums whitespace-nowrap max-xl:hidden {{ $live ? 'text-muted' : 'text-ink font-medium' }}">
                                 {{ $live ? __('results_admin.live') : $fmt($a->time_taken_seconds) }}
                             </td>
                             <td class="px-3 py-3 text-center align-middle tabular-nums whitespace-nowrap">

@@ -1,8 +1,7 @@
 <x-layout.admin :title="__('nav.staff')" :heading="__('staff.admin_heading')">
-    <div class="flex justify-end mb-6">
+    <x-slot:actions>
         <x-ui.button :href="route('admin.staff.create')"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('staff.new_staff') }}</x-ui.button>
-    </div>
-
+    </x-slot:actions>
     @if ($staff->isEmpty())
         <x-ui.card><x-ui.empty :title="__('staff.no_staff')"><x-slot:action><x-ui.button :href="route('admin.staff.create')"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('staff.new_staff') }}</x-ui.button></x-slot:action></x-ui.empty></x-ui.card>
     @else

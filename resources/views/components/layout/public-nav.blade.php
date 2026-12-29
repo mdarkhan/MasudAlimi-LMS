@@ -1,6 +1,6 @@
 @props(['items', 'shape' => 'rounded-full'])
 {{-- Public header menu on a laptop / PC (lg and up). Items marked `main` are always in the bar; the others sit
-     under "More", and join the bar on a very wide screen (2xl) where everything fits. Below lg the ☰ menu lists
+     under "More" at every width, because the bar is only as wide as the page under it. Below lg the ☰ menu lists
      them all. Both designs use this file; only the corner shape differs. --}}
 @php
     [$main, $rest] = collect($items)->partition(fn ($item) => $item['main'] ?? false);
@@ -14,12 +14,8 @@
         <a href="{{ $item['href'] }}" @if ($item['active'] ?? false) aria-current="page" @endif
            class="{{ $link }} {{ ($item['active'] ?? false) ? $on : $off }}">{{ $item['label'] }}</a>
     @endforeach
-    @foreach ($rest as $item)
-        <a href="{{ $item['href'] }}" @if ($item['active'] ?? false) aria-current="page" @endif
-           class="hidden 2xl:block {{ $link }} {{ ($item['active'] ?? false) ? $on : $off }}">{{ $item['label'] }}</a>
-    @endforeach
 
-    <div class="relative 2xl:hidden" x-data="{ more: false }" @keydown.escape="if (more) { more = false; $refs.moreButton.focus() }"
+    <div class="relative" x-data="{ more: false }" @keydown.escape="if (more) { more = false; $refs.moreButton.focus() }"
          @focusout="if ($event.relatedTarget && ! $el.contains($event.relatedTarget)) more = false">
         <button type="button" x-ref="moreButton" @click="more = ! more" :aria-expanded="more.toString()" aria-expanded="false" aria-controls="more-menu"
                 class="inline-flex items-center gap-1 {{ $link }} {{ $restActive ? $on : $off }}">

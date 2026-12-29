@@ -1,8 +1,8 @@
 <x-layout.admin :title="__('feedback.heading')" :heading="__('feedback.heading')">
-    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
-        <p class="text-sm text-muted max-w-2xl">{{ __('feedback.index_hint') }}</p>
+    <x-slot:actions>
         <x-ui.button :href="route('admin.feedback.create')"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('feedback.new') }}</x-ui.button>
-    </div>
+    </x-slot:actions>
+    <p class="text-sm text-muted mb-5 max-w-2xl">{{ __('feedback.index_hint') }}</p>
 
     @error('status')<x-ui.alert type="error" class="mb-4">{{ $message }}</x-ui.alert>@enderror
 
