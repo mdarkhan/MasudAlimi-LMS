@@ -21,6 +21,7 @@
                         @endif
                     </h2>
                 </div>
+                @if ($course->discountPercent())@include('public.courses._offer', ['class' => 'mt-2 text-sm', 'onPanel' => true])@endif
                 @if ($open)
                     @foreach ($course->seatRows() as $row)
                         <div class="mt-4">

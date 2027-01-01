@@ -61,7 +61,7 @@ class CourseController extends Controller
 
     public function update(CourseRequest $request, Course $course, CourseEnrollmentService $enrollment): RedirectResponse
     {
-        $before = $course->only(['slug', 'title', 'description', 'is_published', 'sort_order', 'free_lessons', 'cover_path', 'is_free', 'auto_certificate', 'attendance_choice', 'online_needs_reason', 'registration', 'fee', 'seats', 'seats_female', 'seats_male', 'audience_female', 'audience_male', 'payment_account_ids']);
+        $before = $course->only(['slug', 'title', 'description', 'is_published', 'sort_order', 'free_lessons', 'cover_path', 'is_free', 'auto_certificate', 'attendance_choice', 'online_needs_reason', 'registration', 'fee', 'regular_fee', 'seats', 'seats_female', 'seats_male', 'audience_female', 'audience_male', 'payment_account_ids']);
         $oldCover = $course->cover_path;
 
         // Slug is editable; an empty value regenerates it from the title. Either way it is
@@ -97,7 +97,7 @@ class CourseController extends Controller
 
         $this->audit->log('course.updated', $course,
             before: $before,
-            after: $course->only(['slug', 'title', 'description', 'is_published', 'sort_order', 'free_lessons', 'cover_path', 'is_free', 'auto_certificate', 'attendance_choice', 'online_needs_reason', 'registration', 'fee', 'seats', 'seats_female', 'seats_male', 'audience_female', 'audience_male', 'payment_account_ids']),
+            after: $course->only(['slug', 'title', 'description', 'is_published', 'sort_order', 'free_lessons', 'cover_path', 'is_free', 'auto_certificate', 'attendance_choice', 'online_needs_reason', 'registration', 'fee', 'regular_fee', 'seats', 'seats_female', 'seats_male', 'audience_female', 'audience_male', 'payment_account_ids']),
         );
 
         return redirect()->route('admin.courses.index')->with('success', 'কোর্স আপডেট করা হয়েছে।');

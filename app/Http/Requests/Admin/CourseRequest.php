@@ -45,6 +45,12 @@ class CourseRequest extends FormRequest
             'class_schedule' => ['nullable', 'string', 'max:150'],
             'class_mode' => ['nullable', 'string', 'max:100'],
             'fee' => ['nullable', 'integer', 'min:0', 'max:1000000'],
+            // The price before an offer; `fee` is what is actually charged.
+            'regular_fee' => ['nullable', 'integer', 'min:0', 'max:1000000', function (string $attribute, mixed $value, \Closure $fail) {
+                if (! $this->boolean('is_free') && (int) $value > 0 && (! $this->filled('fee') || (int) $value < (int) $this->input('fee'))) {
+                    $fail(__('registration.regular_fee_low'));
+                }
+            }],
             'seats' => ['nullable', 'integer', 'min:1', 'max:60000'],
             'seats_by_gender' => ['sometimes', 'boolean'],
             'seats_female' => ['nullable', 'integer', 'min:1', 'max:60000'],
@@ -70,7 +76,7 @@ class CourseRequest extends FormRequest
     /** The registration fields to save: empty strings become null; the details HTML is cleaned to the allow-list. */
     public function registrationData(): array
     {
-        $keys = ['class_starts_on', 'class_ends_on', 'class_schedule', 'class_mode', 'fee', 'seats', 'registration_closes_at',
+        $keys = ['class_starts_on', 'class_ends_on', 'class_schedule', 'class_mode', 'fee', 'regular_fee', 'seats', 'registration_closes_at',
             'eligibility', 'group_link'];
         $data = ['registration' => $this->input('registration', \App\Models\Course::REGISTRATION_NONE)];
         foreach ($keys as $key) {

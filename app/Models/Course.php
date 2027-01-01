@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 #[Fillable(['slug', 'title', 'description', 'sort_order', 'is_published', 'is_free', 'auto_certificate', 'certificate_lessons', 'free_lessons', 'cover_path', 'topper_rewards',
-    'registration', 'class_starts_on', 'class_ends_on', 'class_schedule', 'class_mode', 'attendance_choice', 'online_needs_reason', 'fee', 'seats', 'seats_female', 'seats_male',
+    'registration', 'class_starts_on', 'class_ends_on', 'class_schedule', 'class_mode', 'attendance_choice', 'online_needs_reason', 'fee', 'regular_fee', 'seats', 'seats_female', 'seats_male',
     'registration_closes_at', 'eligibility', 'audience_female', 'audience_male', 'audience_children', 'payment_info',
     'payment_account_ids', 'details', 'group_link'])]
 class Course extends Model
@@ -37,6 +37,7 @@ class Course extends Model
             'class_ends_on' => 'date',
             'registration_closes_at' => 'datetime',
             'fee' => 'integer',
+            'regular_fee' => 'integer',
             'seats' => 'integer',
             'seats_female' => 'integer',
             'seats_male' => 'integer',
@@ -63,6 +64,10 @@ class Course extends Model
             if ($course->is_free) {
                 $course->registration = self::REGISTRATION_NONE;
                 $course->fee = null;
+            }
+            // A regular fee is kept only while it is an offer: higher than the fee actually charged.
+            if ((int) $course->fee <= 0 || (int) $course->regular_fee <= (int) $course->fee) {
+                $course->regular_fee = null;
             }
         });
     }
@@ -251,6 +256,18 @@ class Course extends Model
         $ids = array_map('intval', (array) ($this->payment_account_ids ?? []));
 
         return PaymentAccount::query()->active()->when($ids !== [], fn ($q) => $q->whereIn('id', $ids))->ordered()->get();
+    }
+
+    /**
+     * The whole percent taken off the regular fee, or null when there is no offer (owner 2027-01-01). Display only:
+     * `fee` stays the one amount that is asked for, recorded and counted.
+     */
+    public function discountPercent(): ?int
+    {
+        $fee = (int) $this->fee;
+        $regular = (int) $this->regular_fee;
+
+        return $fee > 0 && $regular > $fee ? max(1, (int) round(($regular - $fee) * 100 / $regular)) : null;
     }
 
     /** True when the fee must be paid (a fee is set). */
