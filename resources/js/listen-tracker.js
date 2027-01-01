@@ -116,42 +116,34 @@ export const reporter = (cfg) => {
 };
 
 /*
- * A YouTube class: the IFrame API tells whether it plays and where it is. cfg: { url, videoId } (the iframe is $refs.frame).
+ * A YouTube class. The embed (enablejsapi=1) tells the page, by postMessage, whether it plays and where it is; we only
+ * ask it to ("listening"), so no YouTube script is loaded into the site and its security policy stays as it is.
+ * cfg: { url } and the iframe as $refs.frame.
  */
-let ytReady = null;
-const loadYouTube = () => {
-    ytReady ??= new Promise((resolve) => {
-        if (window.YT?.Player) return resolve(window.YT);
-        const prev = window.onYouTubeIframeAPIReady;
-        window.onYouTubeIframeAPIReady = () => { prev?.(); resolve(window.YT); };
-        const s = document.createElement('script');
-        s.src = 'https://www.youtube.com/iframe_api';
-        s.async = true;
-        document.head.appendChild(s);
-    });
-    return ytReady;
-};
+const YT_ORIGIN = /^https:\/\/www\.youtube(-nocookie)?\.com$/;
+const PLAYING = 1;
 
 export const youtubeTracker = (cfg) => ({
     init() {
-        let player = null;
-        let poll = null;
-        const report = reporter({ url: cfg.url, kind: 'video', duration: () => player?.getDuration?.() || 0 });
-        loadYouTube().then((YT) => {
-            player = new YT.Player(this.$refs.frame, {
-                events: {
-                    onStateChange: (e) => {
-                        clearInterval(poll);
-                        if (e.data === YT.PlayerState.PLAYING) {
-                            const read = () => report.tick(player.getCurrentTime());
-                            read();
-                            poll = setInterval(read, 1000);
-                        } else {
-                            report.pause();
-                        }
-                    },
-                },
-            });
+        const frame = this.$refs.frame;
+        let state = -1;
+        let length = 0;
+        const report = reporter({ url: cfg.url, kind: 'video', duration: () => length });
+        const hello = () => frame.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 'presence', channel: 'widget' }), '*');
+        frame.addEventListener('load', () => { hello(); setTimeout(hello, 1500); });
+        hello();
+        window.addEventListener('message', (e) => {
+            if (e.source !== frame.contentWindow || !YT_ORIGIN.test(e.origin) || typeof e.data !== 'string') return;
+            let msg;
+            try { msg = JSON.parse(e.data); } catch { return; }
+            const info = msg.event === 'onStateChange' ? { playerState: msg.info } : (msg.event === 'infoDelivery' ? msg.info : null);
+            if (!info || typeof info !== 'object') return;
+            if (Number.isFinite(info.duration) && info.duration > 0) length = info.duration;
+            if (Number.isInteger(info.playerState) && info.playerState !== state) {
+                state = info.playerState;
+                if (state !== PLAYING) report.pause();
+            }
+            if (state === PLAYING && Number.isFinite(info.currentTime)) report.tick(info.currentTime);
         });
     },
 });

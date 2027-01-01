@@ -84,7 +84,7 @@ class AddSecurityHeaders
             // Cloudflare Web Analytics (owner 2026-12-11): Cloudflare injects its beacon into every page; it loads from
             // static.cloudflareinsights.com and reports to cloudflareinsights.com. The only outside script host, except
             // on pages where the super admin's tracking code runs (below).
-            'script-src' => ["'self'", "'unsafe-inline'", "'unsafe-eval'", 'https://static.cloudflareinsights.com', 'https://www.youtube.com'],
+            'script-src' => ["'self'", "'unsafe-inline'", "'unsafe-eval'", 'https://static.cloudflareinsights.com'],
             'style-src' => ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
             'font-src' => ["'self'", 'data:', 'https://fonts.gstatic.com'],
             'img-src' => ["'self'", 'data:', 'blob:', 'https:'],

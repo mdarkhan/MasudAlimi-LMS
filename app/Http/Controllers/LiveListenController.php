@@ -30,7 +30,7 @@ class LiveListenController extends Controller
 
         $call = $air && $request->user() ? app(\App\Services\Attendance\PresenceService::class)->liveCallFor($liveClass, $request->user()) : null;
 
-        return response()->json(['state' => $in ? $liveClass->stateAt() : 'removed', 'on_air' => $air, 'rev' => $air ? $this->broadcast->rev($liveClass) : null, 'call' => $call])
+        return response()->json(['state' => $in ? $liveClass->stateAt() : 'removed', 'on_air' => $air, 'rev' => $air ? $this->broadcast->rev($liveClass) : null] + ($call ? ['call' => $call] : []))
             ->header('Cache-Control', 'no-store');
     }
 

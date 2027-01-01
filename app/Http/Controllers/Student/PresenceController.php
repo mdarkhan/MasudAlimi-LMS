@@ -110,7 +110,7 @@ class PresenceController extends Controller
             'deadlines' => $sheet['lessons']->mapWithKeys(fn (Lesson $l) => [$l->id => $this->presence->deadline($course, $l)]),
             'board' => $board,
             'meId' => $user->id,
-            'notes' => \App\Models\LessonPresence::query()->where('user_id', $user->id)->whereIn('lesson_id', $sheet['lessons']->modelKeys())
+            'notes' => \App\Models\LessonPresence::query()->where('user_id', $user->id)->whereIn('lesson_id', $sheet['lessons']->pluck('id')->all())
                 ->whereNotNull('note')->pluck('note', 'lesson_id'),
             'completion' => \App\Support\Features::on('lesson_progress') ? $this->progress->courseProgress($user, $course) : null,
         ]);

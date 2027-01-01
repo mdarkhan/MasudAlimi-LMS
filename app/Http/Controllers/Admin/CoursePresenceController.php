@@ -128,9 +128,9 @@ class CoursePresenceController extends Controller
         $student = $course->students()->whereKey($student->getKey())->firstOrFail();
         $sheet = $this->presence->sheet($course, collect([$student]));
         $media = MediaProgress::query()->where('user_id', $student->id)->whereIn('lesson_id', $course->lessons()->pluck('id'))->get()->groupBy('lesson_id');
-        $marks = LessonPresence::query()->where('user_id', $student->id)->whereIn('lesson_id', $sheet['lessons']->modelKeys())->with('marker:id,name')->get()->keyBy('lesson_id');
+        $marks = LessonPresence::query()->where('user_id', $student->id)->whereIn('lesson_id', $sheet['lessons']->pluck('id')->all())->with('marker:id,name')->get()->keyBy('lesson_id');
         // Classes the student played that do not count (older than the rules, or before they joined) are still shown.
-        $others = $course->lessons()->where('is_published', true)->whereIn('id', $media->keys())->whereNotIn('id', $sheet['lessons']->modelKeys())->get();
+        $others = $course->lessons()->where('is_published', true)->whereIn('id', $media->keys())->whereNotIn('id', $sheet['lessons']->pluck('id')->all())->get();
 
         return view('admin.courses.presence.student', [
             'course' => $course,
@@ -180,7 +180,7 @@ class CoursePresenceController extends Controller
         if ($lessonIds->isEmpty() || $students->isEmpty()) {
             return [];
         }
-        $done = \App\Models\LessonView::query()->whereIn('lesson_id', $lessonIds)->whereIn('user_id', $students->modelKeys())
+        $done = \App\Models\LessonView::query()->whereIn('lesson_id', $lessonIds)->whereIn('user_id', $students->pluck('id')->all())
             ->whereNotNull('completed_at')->selectRaw('user_id, count(*) as n')->groupBy('user_id')->pluck('n', 'user_id');
 
         return $students->mapWithKeys(fn (User $s) => [$s->id => (int) round(((int) ($done[$s->id] ?? 0)) * 100 / $lessonIds->count())])->all();

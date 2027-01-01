@@ -257,8 +257,8 @@ final class PresenceService
     public function sheet(Course $course, Collection $students, ?Collection $lessons = null): array
     {
         $lessons ??= $this->countedLessons($course);
-        $ids = $students->modelKeys();
-        $lessonIds = $lessons->modelKeys();
+        $ids = $students->pluck('id')->all();
+        $lessonIds = $lessons->pluck('id')->all();
         $marks = $lessonIds && $ids ? LessonPresence::query()->whereIn('lesson_id', $lessonIds)->whereIn('user_id', $ids)->get()
             ->groupBy(fn ($m) => $m->user_id.':'.$m->lesson_id)->map->first() : collect();
         $media = $lessonIds && $ids ? MediaProgress::query()->whereIn('lesson_id', $lessonIds)->whereIn('user_id', $ids)
