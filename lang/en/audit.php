@@ -63,6 +63,7 @@ return [
             'joined' => 'Joined a free course',
             'left' => 'Left a free course',
             'attendance_changed' => 'Online/offline changed',
+            'presence_settings' => 'Attendance rules changed',
         ],
         'enrollment' => [
             'requested' => 'Enrolment requested',
@@ -101,6 +102,7 @@ return [
             'created' => 'Class added',
             'updated' => 'Class edited',
             'deleted' => 'Class deleted',
+            'presence_rest' => 'Attendance for everyone left',
         ],
         'login' => [
             'two_factor_failed' => 'Wrong two-step login code',

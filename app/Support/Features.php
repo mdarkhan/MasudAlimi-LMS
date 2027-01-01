@@ -18,6 +18,7 @@ final class Features
         'prayer_reminders' => 'clock',
         'email_prompt' => 'mail',
         'lesson_progress' => 'check',
+        'presence' => 'checklist',
         'certificates' => 'results',
         'review' => 'practice',
         'quran_bookmarks' => 'quran',

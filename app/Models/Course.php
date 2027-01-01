@@ -44,6 +44,11 @@ class Course extends Model
             'audience_male' => 'boolean',
             'audience_children' => 'boolean',
             'payment_account_ids' => 'array',
+            'presence_on' => 'boolean',
+            'presence_public' => 'boolean',
+            'presence_percent' => 'integer',
+            'presence_days' => 'integer',
+            'presence_from' => 'date',
         ];
     }
 

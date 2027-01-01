@@ -246,6 +246,13 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'role:student']
     Route::get('certificates', [Student\CertificateController::class, 'index'])->middleware('feature:certificates')->name('student.certificates.index');
     Route::get('certificates/{code}', [Student\CertificateController::class, 'show'])->middleware('feature:certificates')->name('student.certificates.show');
     Route::post('lessons/{lesson:slug}/done', [Student\CourseController::class, 'done'])->middleware(['feature:lesson_progress', 'throttle:60,1'])->name('student.lessons.done');
+    // হাজিরা (owner 2027-01-01): what the player played, "হাজিরা দিন", and each course's record.
+    Route::middleware('feature:presence')->group(function () {
+        Route::post('lessons/{lesson:slug}/listen', [Student\PresenceController::class, 'listen'])->middleware('throttle:40,1')->name('student.lessons.listen');
+        Route::post('lessons/{lesson:slug}/presence', [Student\PresenceController::class, 'selfMark'])->middleware('throttle:20,1')->name('student.lessons.presence');
+        Route::get('attendance', [Student\PresenceController::class, 'index'])->name('student.presence.index');
+        Route::get('attendance/{course:slug}', [Student\PresenceController::class, 'show'])->name('student.presence.show');
+    });
 
     Route::get('exams', [Student\ExamController::class, 'index'])->name('student.exams.index');
 
@@ -394,6 +401,17 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         Route::put('courses/{course}/students/{student}/attendance', [Admin\CourseStudentController::class, 'attendance'])->name('courses.students.attendance');
         Route::delete('courses/{course}/students/{student}', [Admin\CourseStudentController::class, 'destroy'])->name('courses.students.destroy');
         Route::resource('courses', Admin\CourseController::class)->except(['show']);
+    });
+
+    // হাজিরা (owner 2027-01-01): the roll call is its own permission, so a teacher can take it without editing courses.
+    Route::middleware(['feature:presence', 'perm:presence.manage'])->group(function () {
+        Route::get('courses/{course}/attendance', [Admin\CoursePresenceController::class, 'index'])->name('courses.presence.index');
+        Route::put('courses/{course}/attendance', [Admin\CoursePresenceController::class, 'settings'])->middleware('perm:courses.manage')->name('courses.presence.settings');
+        Route::get('courses/{course}/attendance/export', [Admin\CoursePresenceController::class, 'export'])->name('courses.presence.export');
+        Route::get('courses/{course}/attendance/classes/{lesson}', [Admin\CoursePresenceController::class, 'lesson'])->name('courses.presence.lesson');
+        Route::post('courses/{course}/attendance/classes/{lesson}/rest', [Admin\CoursePresenceController::class, 'rest'])->name('courses.presence.rest');
+        Route::put('courses/{course}/attendance/classes/{lesson}/students/{student}', [Admin\CoursePresenceController::class, 'mark'])->name('courses.presence.mark');
+        Route::get('courses/{course}/attendance/students/{student}', [Admin\CoursePresenceController::class, 'student'])->name('courses.presence.student');
     });
 
     // Lessons

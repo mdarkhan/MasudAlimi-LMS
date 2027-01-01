@@ -51,6 +51,10 @@ class LiveListenerService
             $row->joined_at = now();
         }
         $row->fill(['seen_at' => now(), 'listening' => $listening])->save();
+        // হাজিরা: a signed-in student still hearing the class earns the time since their last report.
+        if ($listening && $request->user() !== null && $class->lesson_id !== null) {
+            app(\App\Services\Attendance\MediaProgressService::class)->liveBeat($class, $request->user());
+        }
 
         return true;
     }

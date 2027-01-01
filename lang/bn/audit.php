@@ -63,6 +63,7 @@ return [
             'joined' => 'ফ্রি কোর্সে যোগদান',
             'left' => 'ফ্রি কোর্স ত্যাগ',
             'attendance_changed' => 'অনলাইন/অফলাইন পরিবর্তন',
+            'presence_settings' => 'হাজিরার নিয়ম পরিবর্তন',
         ],
         'enrollment' => [
             'requested' => 'ভর্তির আবেদন',
@@ -101,6 +102,7 @@ return [
             'created' => 'ক্লাস যোগ',
             'updated' => 'ক্লাস ইডিট',
             'deleted' => 'ক্লাস মুছে ফেলা',
+            'presence_rest' => 'বাকি সবার হাজিরা একসাথে',
         ],
         'login' => [
             'two_factor_failed' => 'দুই ধাপের লগইনে ভুল কোড',

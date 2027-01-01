@@ -40,6 +40,7 @@ return [
         'points' => ['view' => 'View points', 'grant' => 'Give points', 'deduct' => 'Deduct points'],
         'courses' => ['manage' => 'Manage courses and enrolment'],
         'lessons' => ['manage' => 'Manage classes'],
+        'presence' => ['manage' => 'Take and view attendance'],
         'books' => ['manage' => 'Manage books'],
         'quizzes' => ['view' => 'View quizzes', 'create' => 'Create quizzes', 'update' => 'Edit quizzes', 'publish' => 'Publish quizzes', 'import' => 'Import quizzes'],
         'results' => ['view' => 'View results', 'adjust' => 'Adjust marks', 'regrade' => 'Correct answer keys and regrade', 'release' => 'Release results'],
