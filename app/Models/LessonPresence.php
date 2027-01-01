@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * One student's হাজিরা for one class, as staff marked it in the roll call or the student gave it themselves for a class
  * with nothing to measure. Only PresenceService writes it; a class without a row is worked out from what they played.
  */
-#[Fillable(['lesson_id', 'user_id', 'status', 'mode', 'source', 'marked_by'])]
+#[Fillable(['lesson_id', 'user_id', 'status', 'mode', 'source', 'marked_by', 'note'])]
 class LessonPresence extends Model
 {
     public const STATUSES = ['present', 'absent', 'excused'];

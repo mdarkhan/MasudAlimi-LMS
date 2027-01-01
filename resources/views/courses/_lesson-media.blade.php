@@ -19,11 +19,17 @@
     @endif
 @endif
 {{-- Video (YouTube) --}}
+{{-- $listenUrl (student page, হাজিরা on): the player reports what really played, for হাজিরা and the class's done tick. --}}
+@php
+    $listenUrl ??= null;
+    $trackVideo = $listenUrl && $lesson->measurableKind() === 'video';
+@endphp
 @if ($lesson->youtubeEmbedUrl())
-    <div class="mt-5 rounded-2xl overflow-hidden border border-line shadow-sm bg-black">
+    <div class="mt-5 rounded-2xl overflow-hidden border border-line shadow-sm bg-black"
+         @if ($trackVideo) x-data="youtubeTracker(@js(['url' => $listenUrl]))" @endif>
         <div class="relative w-full" style="padding-bottom:56.25%">
-            <iframe
-                src="{{ $lesson->youtubeEmbedUrl() }}?rel=0&playsinline=1{{ $lesson->youtubeStart() ? '&start='.$lesson->youtubeStart() : '' }}"
+            <iframe @if ($trackVideo) x-ref="frame" @endif
+                src="{{ $lesson->youtubeEmbedUrl() }}?rel=0&playsinline=1{{ $lesson->youtubeStart() ? '&start='.$lesson->youtubeStart() : '' }}{{ $trackVideo ? '&enablejsapi=1&origin='.urlencode(url('/')) : '' }}"
                 referrerpolicy="strict-origin-when-cross-origin"
                 class="absolute inset-0 w-full h-full"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
@@ -39,7 +45,7 @@
      remembers where the student stopped). --}}
 @if ($audioUrl)
     <div class="{{ $lesson->youtubeEmbedUrl() ? 'mt-4' : 'mt-5' }}"
-         x-data="audioPlayer(@js(['key' => 'lesson-audio-'.$lesson->id, 'seconds' => $lesson->audioFile?->duration_seconds, 'title' => $lesson->title, 'artist' => $lesson->course->title]))">
+         x-data="audioPlayer(@js(['key' => 'lesson-audio-'.$lesson->id, 'seconds' => $lesson->audioFile?->duration_seconds, 'title' => $lesson->title, 'artist' => $lesson->course->title, 'listenUrl' => $listenUrl && $lesson->measurableKind() === 'audio' ? $listenUrl : null]))">
         <audio x-ref="audio" src="{{ $audioUrl }}" preload="metadata"></audio>
         <div class="rounded-2xl border border-line bg-surface-raised p-4 sm:p-5">
             <div class="flex items-center gap-4">

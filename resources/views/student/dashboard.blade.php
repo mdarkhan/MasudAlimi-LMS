@@ -148,6 +148,33 @@
     @endif
 
 
+    {{-- Classes whose online হাজিরা is still open (owner 2027-01-01): nearest deadline first. --}}
+    @if ($presencePending->isNotEmpty())
+        <section class="mb-6" aria-labelledby="presence-heading">
+            <div class="rounded-(--radius-card) border-2 border-amber-500/40 bg-amber-50 dark:bg-amber-500/10 p-4 sm:p-5">
+                <div class="flex items-center gap-3 mb-3">
+                    <span class="shrink-0 grid place-items-center w-10 h-10 rounded-xl bg-amber-500 text-white shadow-sm"><x-ui.icon name="checklist" class="w-5 h-5" /></span>
+                    <div class="min-w-0">
+                        <h2 id="presence-heading" class="font-bold text-ink leading-snug">{{ __('presence.pending_title') }}</h2>
+                        <p class="text-xs text-muted">{{ __('presence.pending_count', ['n' => bn($presencePending->count())]) }}</p>
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    @foreach ($presencePending->take(3) as $item)
+                        <a href="{{ route('student.courses.show', $item['lesson']->slug) }}"
+                           class="group flex items-center gap-3 rounded-xl bg-card border border-line px-4 py-3 hover:border-brand/60 transition">
+                            <span class="grow min-w-0">
+                                <span class="block font-semibold leading-snug text-ink group-hover:text-brand">{{ $item['lesson']->title }}</span>
+                                <span class="block text-xs text-muted mt-0.5">{{ $item['lesson']->course->title }} · {{ __('presence.card_deadline', ['time' => dt_label($item['deadline'])]) }}@if ($item['percent']) · {{ __('presence.heard', ['n' => bn($item['percent'])]) }}@endif</span>
+                            </span>
+                            <x-ui.icon name="chevron" class="w-4 h-4 shrink-0 text-muted" />
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
+
     {{-- Feedback the ustaz is waiting for. Shown only while a form is open AND unanswered; it disappears
          from here the moment the student submits (the form stays reachable under "ফিডব্যাক"). --}}
     @if ($pendingFeedback->isNotEmpty())

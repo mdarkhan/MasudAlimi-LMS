@@ -131,6 +131,8 @@ export const liveAudio = (cfg) => {
         heard: false,     // was connected at least once
         needsTap: false,  // this browser will not play before the page is touched
         plain: false,     // this browser does not say how loud it is
+        call: null,       // the ustaz's হাজিরা ডাক: { until, answered } while it is open for this student
+        answering: false,
 
         init() {
             this.loop();
@@ -199,6 +201,7 @@ export const liveAudio = (cfg) => {
                 if (e.status === 404) this.finish();
                 return;
             }
+            this.call = s.call || null;
             if (s.state === 'removed') return this.out();
             if (s.state !== 'open') return this.finish();
             if (!s.on_air) {
@@ -209,6 +212,12 @@ export const liveAudio = (cfg) => {
             } else if (['waiting', 'removed'].includes(this.state)) {
                 this.state = 'idle';
             }
+        },
+        // "হাজিরা দিন" while the ustaz's call is open (the server checks the time and the enrolment).
+        async answerCall() {
+            if (!cfg.presenceUrl || this.answering || !this.call || this.call.answered) return;
+            this.answering = true;
+            try { await send('PUT', cfg.presenceUrl); this.call = { ...this.call, answered: true }; } catch { this.call = null; } finally { this.answering = false; }
         },
         async watchSound() {
             const peer = pc;

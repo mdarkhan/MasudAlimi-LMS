@@ -80,6 +80,8 @@ class LiveClass extends Model
             'broadcast_seen_at' => 'datetime',
             'send_email' => 'boolean',
             'aired_seconds' => 'integer',
+            'presence_calls' => 'integer',
+            'presence_call_until' => 'datetime',
         ];
     }
 

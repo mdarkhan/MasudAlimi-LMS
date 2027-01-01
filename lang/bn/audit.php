@@ -10,6 +10,7 @@ return [
     // What each logged action is called on the audit page (AuditLog::actionLabel). A new action needs a name in both files.
     'actions' => [
         'live_class' => [
+            'presence_call' => 'লাইভে হাজিরা ডাক',
             'created' => 'লাইভ ক্লাস তৈরি',
             'updated' => 'লাইভ ক্লাস পরিবর্তন',
             'cancelled' => 'লাইভ ক্লাস বাতিল',
@@ -103,6 +104,7 @@ return [
             'updated' => 'ক্লাস ইডিট',
             'deleted' => 'ক্লাস মুছে ফেলা',
             'presence_rest' => 'বাকি সবার হাজিরা একসাথে',
+            'presence_corrected' => 'হাজিরা বদল',
         ],
         'login' => [
             'two_factor_failed' => 'দুই ধাপের লগইনে ভুল কোড',

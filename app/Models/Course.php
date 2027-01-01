@@ -47,7 +47,8 @@ class Course extends Model
             'presence_on' => 'boolean',
             'presence_public' => 'boolean',
             'presence_percent' => 'integer',
-            'presence_days' => 'integer',
+            'presence_hours' => 'integer',
+            'presence_live_call' => 'boolean',
             'presence_from' => 'date',
         ];
     }

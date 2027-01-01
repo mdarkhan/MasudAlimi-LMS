@@ -20,6 +20,7 @@ class PresenceMarkRequest extends FormRequest
         return [
             'status' => ['nullable', Rule::in(LessonPresence::STATUSES)],
             'mode' => ['nullable', Rule::in(LessonPresence::MODES)],
+            'note' => ['nullable', 'string', 'max:255'],
         ];
     }
 }

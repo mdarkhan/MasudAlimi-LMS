@@ -42,7 +42,13 @@ final class MediaProgressService
 
     private const LIVE_STEP_SECONDS = 45;
 
-    public function __construct(private readonly PresenceService $presence) {}
+    /** Played this share of a recording: the class is done (course completion), however late. */
+    public const DONE_SHARE = 0.9;
+
+    public function __construct(
+        private readonly PresenceService $presence,
+        private readonly \App\Services\Progress\LessonProgressService $progress,
+    ) {}
 
     /**
      * A report from the audio player or the YouTube player.
@@ -56,7 +62,7 @@ final class MediaProgressService
             return null;
         }
 
-        return DB::transaction(function () use ($student, $lesson, $kind, $segments, $clientDuration) {
+        $row = DB::transaction(function () use ($student, $lesson, $kind, $segments, $clientDuration) {
             $row = MediaProgress::query()->createOrFirst(['user_id' => $student->getKey(), 'lesson_id' => $lesson->getKey(), 'kind' => $kind]);
             $row = MediaProgress::query()->whereKey($row->getKey())->lockForUpdate()->firstOrFail();
 
@@ -91,6 +97,15 @@ final class MediaProgressService
 
             return $row;
         });
+
+        // Course completion: the class is done once 90 % of it was played, in time or not. Only the server says so now;
+        // a drag to the end no longer ticks it (the student's own "done" button still can, as before).
+        if ($row->duration_seconds > 0 && $row->heard_seconds >= $row->duration_seconds * self::DONE_SHARE
+            && \App\Support\Features::on('lesson_progress') && ! $this->progress->isCompleted($student, $lesson)) {
+            $this->progress->setCompleted($student, $lesson, true);
+        }
+
+        return $row;
     }
 
     /**

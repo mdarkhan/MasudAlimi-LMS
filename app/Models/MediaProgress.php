@@ -34,13 +34,15 @@ class MediaProgress extends Model
     }
 
     /** Share of the class heard, 0–100. */
-    public function percent(bool $inTime = false): int
+    /** @param  int|null  $length  the class's length when it grew after this row was saved (a live class still on air) */
+    public function percent(bool $inTime = false, ?int $length = null): int
     {
-        if ($this->duration_seconds <= 0) {
+        $duration = max((int) $this->duration_seconds, (int) $length);
+        if ($duration <= 0) {
             return 0;
         }
 
-        return (int) min(100, floor(($inTime ? $this->in_time_seconds : $this->heard_seconds) * 100 / $this->duration_seconds));
+        return (int) min(100, floor(($inTime ? $this->in_time_seconds : $this->heard_seconds) * 100 / $duration));
     }
 
     /** @return BelongsTo<Lesson, $this> */

@@ -55,6 +55,7 @@ class CoursePresenceController extends Controller
             'counts' => ['all' => $all->count()] + $all->countBy(fn (User $s) => $s->pivot->attendance ?? 'unset')->all(),
             'canSettings' => $request->user()->hasPermission('courses.manage'),
             'totals' => $this->totals($sheet),
+            'completion' => $this->completion($course, $students),
         ]);
     }
 
@@ -90,14 +91,22 @@ class CoursePresenceController extends Controller
     public function mark(PresenceMarkRequest $request, Course $course, Lesson $lesson, User $student): JsonResponse|RedirectResponse
     {
         abort_unless($lesson->course_id === $course->id && $course->students()->whereKey($student->getKey())->exists(), 404);
-        $this->presence->mark($lesson, $student, $request->validated('status'), $request->validated('mode'), $request->user());
+        $this->presence->mark($lesson, $student, $request->validated('status'), $request->validated('mode'), $request->user(), $request->validated('note'));
         if (! $request->wantsJson()) {
-            return back();
+            return back()->with('success', __('presence.saved'));
         }
         $student = $course->students()->whereKey($student->getKey())->first();
         $cell = $this->presence->sheet($course, collect([$student]), collect([$lesson]))['rows'][$student->id]['cells'][$lesson->id];
 
         return response()->json(['cell' => $cell]);
+    }
+
+    /** The ustaz's হাজিরা ডাক from the live studio. */
+    public function liveCall(Request $request, \App\Models\LiveClass $liveClass): JsonResponse
+    {
+        abort_unless($this->presence->openLiveCall($liveClass, $request->user()), 409);
+
+        return response()->json(['until' => $liveClass->presence_call_until->getTimestampMs()]);
     }
 
     /** Everyone not marked yet, at once. */
@@ -127,6 +136,7 @@ class CoursePresenceController extends Controller
             'course' => $course,
             'student' => $student,
             'row' => $sheet['rows'][$student->id],
+            'completion' => $this->completion($course, collect([$student]))[$student->id] ?? null,
             'lessons' => $sheet['lessons']->reverse()->values(),
             'media' => $media,
             'marks' => $marks,
@@ -140,19 +150,40 @@ class CoursePresenceController extends Controller
         $sheet = $this->presence->sheet($course, $students);
         $lessons = $sheet['lessons'];
 
-        return response()->streamDownload(function () use ($students, $sheet, $lessons) {
+        $completion = $this->completion($course, $students);
+
+        return response()->streamDownload(function () use ($students, $sheet, $lessons, $completion) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['roll', 'name', 'attendance', 'present', 'present_offline', 'present_online', 'absent', 'excused', 'pending', 'percent',
+            fputcsv($out, ['roll', 'name', 'attendance', 'present', 'present_offline', 'present_online', 'absent', 'excused', 'pending', 'percent', 'completion',
                 ...$lessons->map(fn (Lesson $l) => $l->presenceDate()->format('Y-m-d').' '.$l->title)->all()]);
             foreach ($students as $s) {
                 $r = $sheet['rows'][$s->id];
                 fputcsv($out, array_map('csv_safe', [$s->roll, $s->display_name, $s->pivot->attendance, $r['present'], $r['offline'], $r['online'],
-                    $r['absent'], $r['excused'], $r['pending'], $r['percent'],
+                    $r['absent'], $r['excused'], $r['pending'], $r['percent'], $completion[$s->id] ?? 0,
                     ...$lessons->map(fn (Lesson $l) => ($c = $r['cells'][$l->id]) === null ? '' : $c['status'].($c['mode'] ? ' ('.$c['mode'].')' : '').($c['heard'] !== null ? ' '.$c['heard'].'%' : ''))->all()]));
             }
             fclose($out);
         }, 'attendance-'.$course->getKey().'-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * Course completion per student: the share of the course's published classes they finished (played 90 %, were
+     * present, or ticked done), whenever that was. Kept apart from হাজিরা, which is about being there in time.
+     *
+     * @param  Collection<int, User>  $students
+     * @return array<int, int> percent by student id
+     */
+    private function completion(Course $course, Collection $students): array
+    {
+        $lessonIds = $course->lessons()->where('is_published', true)->pluck('id');
+        if ($lessonIds->isEmpty() || $students->isEmpty()) {
+            return [];
+        }
+        $done = \App\Models\LessonView::query()->whereIn('lesson_id', $lessonIds)->whereIn('user_id', $students->modelKeys())
+            ->whereNotNull('completed_at')->selectRaw('user_id, count(*) as n')->groupBy('user_id')->pluck('n', 'user_id');
+
+        return $students->mapWithKeys(fn (User $s) => [$s->id => (int) round(((int) ($done[$s->id] ?? 0)) * 100 / $lessonIds->count())])->all();
     }
 
     /** @return Collection<int, User> */

@@ -1,4 +1,5 @@
 import Alpine from 'alpinejs';
+import { reporter } from './listen-tracker';
 
 /*
  * Lesson audio — the admin uploader and the student player.
@@ -218,9 +219,11 @@ Alpine.data('audioPlayer', (cfg) => ({
     resumeAt: 0,
     lastSaved: 0,
     heard: false,
+    report: null,
 
     init() {
         const a = this.$refs.audio;
+        this.report = cfg.listenUrl ? reporter({ url: cfg.listenUrl, kind: 'audio', duration: () => (isFinite(a.duration) ? a.duration : 0) }) : null;
         const saved = parseFloat(localStorage.getItem(cfg.key) || '0');
         if (saved > 5) this.resumeAt = saved;
         this.rate = parseFloat(localStorage.getItem('audio-rate') || '1') || 1;
@@ -228,11 +231,13 @@ Alpine.data('audioPlayer', (cfg) => ({
         a.addEventListener('loadedmetadata', () => { if (isFinite(a.duration)) this.duration = a.duration || this.duration; this.ready = true; });
         a.addEventListener('timeupdate', () => {
             this.current = a.currentTime;
-            // Heard 90 %: the lesson page marks it "done listening" (once per page).
+            if (!a.paused && !a.seeking) this.report?.tick(a.currentTime);
+            // Heard 90 %: the lesson page marks it "done listening" (once per page). With হাজিরা on, the server decides
+            // from what really played (listen-tracker), not from where the bar is.
             if (!this.heard && a.duration && a.currentTime / a.duration >= 0.9) {
                 this.heard = true;
                 window.track('lesson_complete', { lesson_name: cfg.title }, { once: true });
-                window.dispatchEvent(new CustomEvent('lesson-heard'));
+                if (!this.report) window.dispatchEvent(new CustomEvent('lesson-heard'));
             }
             if (Math.abs(a.currentTime - this.lastSaved) > 5) {
                 this.lastSaved = a.currentTime;
@@ -241,8 +246,9 @@ Alpine.data('audioPlayer', (cfg) => ({
         });
         a.addEventListener('waiting', () => { this.loading = true; });
         a.addEventListener('playing', () => { this.loading = false; this.playing = true; window.track('lesson_start', { lesson_name: cfg.title }, { once: true }); });
-        a.addEventListener('pause', () => { this.playing = false; });
-        a.addEventListener('ended', () => { this.playing = false; localStorage.removeItem(cfg.key); this.resumeAt = 0; });
+        a.addEventListener('pause', () => { this.playing = false; this.report?.pause(); });
+        a.addEventListener('seeking', () => { this.report?.seek(); });
+        a.addEventListener('ended', () => { this.playing = false; localStorage.removeItem(cfg.key); this.resumeAt = 0; this.report?.pause(); });
         a.addEventListener('error', () => { this.failed = true; this.loading = false; });
 
         if ('mediaSession' in navigator) {

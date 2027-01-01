@@ -20,7 +20,11 @@ use Illuminate\View\View;
  */
 class PresenceController extends Controller
 {
-    public function __construct(private readonly PresenceService $presence, private readonly MediaProgressService $media) {}
+    public function __construct(
+        private readonly PresenceService $presence,
+        private readonly MediaProgressService $media,
+        private readonly \App\Services\Progress\LessonProgressService $progress,
+    ) {}
 
     /** The player's report every few seconds (a JSON body, or a form body when the page is closing). */
     public function listen(Request $request, Lesson $lesson): JsonResponse
@@ -43,7 +47,17 @@ class PresenceController extends Controller
             'heard' => $row?->percent() ?? 0,
             'status' => $state['status'] ?? null,
             'percent' => $state['percent'] ?? null,
+            // The server ticked the class done (90 % played): the page's progress box follows.
+            'done' => \App\Support\Features::on('lesson_progress') && $this->progress->isCompleted($request->user(), $lesson),
         ])->header('Cache-Control', 'no-store');
+    }
+
+    /** "হাজিরা দিন" while the ustaz's call is open in a live class. */
+    public function liveAnswer(Request $request, \App\Models\LiveClass $liveClass): JsonResponse
+    {
+        abort_unless($this->presence->answerLiveCall($liveClass, $request->user()), 409);
+
+        return response()->json(['answered' => true]);
     }
 
     /** "হাজিরা দিন" on a class the site cannot measure (Drive, Meet, a link). */
@@ -96,6 +110,9 @@ class PresenceController extends Controller
             'deadlines' => $sheet['lessons']->mapWithKeys(fn (Lesson $l) => [$l->id => $this->presence->deadline($course, $l)]),
             'board' => $board,
             'meId' => $user->id,
+            'notes' => \App\Models\LessonPresence::query()->where('user_id', $user->id)->whereIn('lesson_id', $sheet['lessons']->modelKeys())
+                ->whereNotNull('note')->pluck('note', 'lesson_id'),
+            'completion' => \App\Support\Features::on('lesson_progress') ? $this->progress->courseProgress($user, $course) : null,
         ]);
     }
 

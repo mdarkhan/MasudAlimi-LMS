@@ -222,6 +222,7 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'role:student']
         Route::get('live-classes', [Student\LiveClassController::class, 'index'])->name('student.live.index');
         Route::get('live-classes/{liveClass}', [Student\LiveClassController::class, 'show'])->whereNumber('liveClass')->name('student.live.show');
         Route::get('live-classes/{liveClass}/join', [Student\LiveClassController::class, 'join'])->whereNumber('liveClass')->name('student.live.join');
+        Route::put('live-classes/{liveClass}/presence', [Student\PresenceController::class, 'liveAnswer'])->whereNumber('liveClass')->middleware(['feature:presence', 'throttle:20,1'])->name('student.live.presence');
     });
     Route::get('announcements', [Student\AnnouncementController::class, 'index'])->middleware('feature:announcements')->name('student.announcements.index');
     // Add / change the email: a code to the new address, saved only when typed back.
@@ -439,6 +440,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
             Route::get('live-classes/{live_class}/listeners', [Admin\LiveListenerController::class, 'index'])->name('live-classes.listeners');
             Route::put('live-classes/{live_class}/listeners/{listener}', [Admin\LiveListenerController::class, 'update'])->middleware('throttle:60,1')->name('live-classes.listeners.update');
             Route::put('live-classes/{live_class}/studio/extend', [Admin\LiveStudioController::class, 'extend'])->name('live-classes.studio.extend');
+            Route::post('live-classes/{live_class}/presence-call', [Admin\CoursePresenceController::class, 'liveCall'])->middleware(['feature:presence', 'throttle:20,1'])->name('live-classes.presence-call');
             Route::post('live-classes/{live_class}/recordings', [Admin\LiveRecordingController::class, 'store'])->middleware('throttle:30,1')->name('live-recordings.store');
             Route::put('live-recordings/{media}/publish', [Admin\LiveRecordingController::class, 'publish'])->name('live-recordings.publish');
             Route::delete('live-recordings/{media}', [Admin\LiveRecordingController::class, 'destroy'])->name('live-recordings.destroy');

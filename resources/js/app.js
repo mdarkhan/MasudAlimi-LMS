@@ -15,6 +15,7 @@ import { studentEntry } from './student-entry';
 import { liveAudio, liveCountdown, liveForm, livePeople, liveStudio } from './live';
 import { liveRecording } from './live-recorder';
 import { liveComments } from './live-comments';
+import { youtubeTracker } from './listen-tracker';
 
 // Theme: honour a stored choice, else the OS preference. Applied in the <head>
 // inline script too, to avoid a flash before this module loads.
@@ -325,6 +326,7 @@ Alpine.data('liveStudio', liveStudio);
 Alpine.data('livePeople', livePeople);
 Alpine.data('liveRecording', liveRecording);
 Alpine.data('liveComments', liveComments);
+Alpine.data('youtubeTracker', youtubeTracker);
 
 Alpine.data('amolBoardNote', (cfg) => ({
     open: false,
