@@ -37,6 +37,24 @@ class CourseDiscountTest extends TestCase
         }
     }
 
+    public function test_the_join_card_shows_the_fee_before_and_after_the_offer_without_an_icon(): void
+    {
+        $html = $this->get(route('courses.show', $this->course()))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<del[^>]*>.*৳১,২২০<\/del>/s', $html);
+        $this->assertStringContainsString('৳২২০ সাশ্রয়', $html);
+        $this->assertStringContainsString('কোর্স ফি', $html);
+    }
+
+    public function test_a_regular_fee_without_a_fee_is_refused_with_its_own_message(): void
+    {
+        $course = $this->course(['regular_fee' => null]);
+
+        $this->actingAs($this->makeSuperAdmin())
+            ->put(route('admin.courses.update', $course), ['title' => $course->title, 'slug' => $course->slug, 'is_free' => '0', 'registration' => 'open', 'fee' => '', 'regular_fee' => 1220])
+            ->assertSessionHasErrors(['regular_fee' => __('registration.regular_fee_needs_fee')]);
+    }
+
     public function test_staff_save_the_offer_and_a_lower_regular_fee_is_refused(): void
     {
         $course = $this->course(['regular_fee' => null]);

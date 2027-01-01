@@ -931,7 +931,8 @@ much text sits on it, also blurred (`blur`), because covers carry their own lett
 
 - **Offer on a course fee (owner 2027-01-01)**: `courses.regular_fee` (nullable) is the price before an offer, shown struck through with
   "১৮% ছাড়" (`public/courses/_offer`, `Course::discountPercent()`, derived, never stored). **`fee` stays the only amount charged**, recorded and
-  counted. The admin form fills the percent or the fee from the other (`course-fee.js`).
+  counted. The admin form fills the percent or the fee from the other (`course-fee.js`) and previews the offer. The join card shows no icon
+  (owner 2027-01-02): "কোর্স ফি", the fee large with the "% ছাড়" badge, then the regular fee large and struck through and "৳২২০ সাশ্রয়" (no "আগে" word). Amounts on the card use ৳ (`registration.fee_sign`), not the word টাকা; a price-tag design was tried and rejected.
 
 ## Free courses, online / offline (owner 2026-12-22)
 

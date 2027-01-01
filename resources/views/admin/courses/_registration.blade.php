@@ -92,6 +92,13 @@
                 </x-ui.field>
             </div>
             <p class="text-xs text-muted">{{ __('registration.admin_fee_hint') }} {{ __('registration.admin_offer_hint') }}</p>
+            {{-- Preview of the offer as visitors see it --}}
+            <p class="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-brand-tint px-3 py-2 text-sm text-ink" x-show="offer" x-cloak>
+                <span class="text-muted">{{ __('registration.admin_offer_preview') }}</span>
+                <del class="tabular-nums text-muted" x-text="offer && '{{ __('registration.fee_amount', ['amount' => '__A__']) }}'.replace('__A__', offer.regular.toLocaleString('en-IN'))"></del>
+                <span class="font-bold tabular-nums" x-text="offer && '{{ __('registration.fee_amount', ['amount' => '__A__']) }}'.replace('__A__', offer.fee.toLocaleString('en-IN'))"></span>
+                <span class="rounded-full bg-amber-300 px-2 py-0.5 text-xs font-bold text-amber-950" x-text="offer && '{{ __('registration.discount_off', ['p' => '__P__']) }}'.replace('__P__', offer.percent)"></span>
+            </p>
         </fieldset>
 
         {{-- Online or offline --}}

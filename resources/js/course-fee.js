@@ -6,6 +6,12 @@ export function courseFee(regular, fee) {
         regular,
         fee,
         percent: '',
+        // What visitors will see, for the preview under the fields: null when there is no offer.
+        get offer() {
+            const r = number(this.regular);
+            const f = number(this.fee);
+            return r > 0 && f > 0 && r > f ? { regular: r, fee: f, saved: r - f, percent: Math.max(1, Math.round(((r - f) * 100) / r)) } : null;
+        },
         init() {
             this.fromFee();
         },
@@ -22,7 +28,8 @@ export function courseFee(regular, fee) {
             }
         },
         fromRegular() {
-            if (number(this.percent) !== null) this.fromPercent();
+            if (!(number(this.regular) > 0)) this.percent = '';
+            else if (number(this.percent) !== null) this.fromPercent();
             else this.fromFee();
         },
     };

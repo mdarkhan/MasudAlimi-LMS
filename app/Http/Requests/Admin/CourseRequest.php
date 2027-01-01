@@ -47,7 +47,12 @@ class CourseRequest extends FormRequest
             'fee' => ['nullable', 'integer', 'min:0', 'max:1000000'],
             // The price before an offer; `fee` is what is actually charged.
             'regular_fee' => ['nullable', 'integer', 'min:0', 'max:1000000', function (string $attribute, mixed $value, \Closure $fail) {
-                if (! $this->boolean('is_free') && (int) $value > 0 && (! $this->filled('fee') || (int) $value < (int) $this->input('fee'))) {
+                if ($this->boolean('is_free') || (int) $value <= 0) {
+                    return;
+                }
+                if ((int) $this->input('fee') <= 0) {
+                    $fail(__('registration.regular_fee_needs_fee'));
+                } elseif ((int) $value < (int) $this->input('fee')) {
                     $fail(__('registration.regular_fee_low'));
                 }
             }],
