@@ -224,7 +224,7 @@ class CoursePresenceTest extends TestCase
         $this->assertStringContainsString((string) $this->student->roll, $csv);
 
         $this->actingAs($this->student)->get(route('student.courses.show', $this->lesson->slug))->assertOk()
-            ->assertSee(__('presence.title'))->assertSee(route('student.lessons.listen', $this->lesson), false);
+            ->assertSee(__('presence.title'))->assertViewHas('listenUrl', route('student.lessons.listen', $this->lesson));
         $this->actingAs($this->student)->get(route('student.presence.index'))->assertRedirect(route('student.presence.show', $this->course->slug));
         $this->actingAs($this->student)->get(route('student.dashboard'))->assertOk()->assertSee(__('presence.pending_title'));
     }
@@ -235,6 +235,6 @@ class CoursePresenceTest extends TestCase
         $this->actingAs($this->makeAdmin())->get(route('admin.courses.presence.index', $this->course))->assertNotFound();
         $this->actingAs($this->student)->postJson(route('student.lessons.listen', $this->lesson), ['kind' => 'audio', 'segments' => []])->assertNotFound();
         $this->actingAs($this->student)->get(route('student.courses.show', $this->lesson->slug))->assertOk()
-            ->assertDontSee(route('student.lessons.listen', $this->lesson), false);
+            ->assertViewHas('listenUrl', null)->assertViewHas('presence', null);
     }
 }
