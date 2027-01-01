@@ -23,10 +23,11 @@
             </div>
         </x-ui.field>
         <x-ui.field :label="__('presence.window')" name="presence_window" :hint="__('presence.window_hint')">
-            <div class="flex gap-2">
-                <x-ui.input name="presence_window" type="number" min="1" inputmode="numeric" required class="min-w-0"
+            {{-- A grid, not flex: the select component always carries w-full, which beat a fixed width and pushed it out of the card. --}}
+            <div class="grid grid-cols-[minmax(0,1fr)_7rem] gap-2">
+                <x-ui.input name="presence_window" type="number" min="1" inputmode="numeric" required
                             :value="old('presence_window', $inDays ? $hours / 24 : $hours)" />
-                <x-ui.select name="presence_unit" class="w-28 shrink-0" aria-label="{{ __('presence.window') }}">
+                <x-ui.select name="presence_unit" aria-label="{{ __('presence.window') }}">
                     <option value="hours" @selected(old('presence_unit', $inDays ? 'days' : 'hours') === 'hours')>{{ __('presence.unit_hours') }}</option>
                     <option value="days" @selected(old('presence_unit', $inDays ? 'days' : 'hours') === 'days')>{{ __('presence.unit_days') }}</option>
                 </x-ui.select>
