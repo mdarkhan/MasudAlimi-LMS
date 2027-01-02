@@ -17,9 +17,9 @@
     ])->values();
     $courses = $quizzes
         ->filter(fn ($quiz) => $quiz->course !== null)
-        ->unique('course_id')
-        ->map(fn ($quiz) => ['id' => (string) $quiz->course_id, 'title' => $quiz->course->title])
-        ->sortBy('title')
+        ->map(fn ($quiz) => $quiz->course)
+        ->unique('id')
+        ->sortBy(fn ($course) => $course->place())
         ->values();
     $hasUncategorised = $quizzes->contains(fn ($quiz) => $quiz->course_id === null);
 @endphp
@@ -55,9 +55,7 @@
             <select x-model="courseId" @change="changeCourse()"
                     class="w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-base sm:text-sm text-ink outline-none transition-colors focus:border-brand">
                 <option value="">{{ __('leaderboards.pick_course') }}</option>
-                @foreach ($courses as $course)
-                    <option value="{{ $course['id'] }}">{{ $course['title'] }}</option>
-                @endforeach
+                <x-course.options :courses="$courses" />
                 @if ($hasUncategorised)
                     <option value="__none">{{ __('leaderboards.no_course') }}</option>
                 @endif

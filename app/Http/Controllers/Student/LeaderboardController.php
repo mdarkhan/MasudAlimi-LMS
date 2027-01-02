@@ -67,7 +67,7 @@ class LeaderboardController extends Controller
     private function visibleQuizzes(CarbonImmutable $now): Collection
     {
         return Quiz::query()
-            ->with('course:id,title')
+            ->with('course:id,title,is_free,sort_order')
             ->where('status', '!=', Quiz::STATUS_DRAFT)
             ->where('leaderboard_visible', true)
             ->get()

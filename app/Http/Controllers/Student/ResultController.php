@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\QuizAttempt;
 use App\Services\Quiz\LeaderboardService;
 use App\Support\AttemptReviewPresenter;
+use App\Support\CourseFolds;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -72,6 +73,11 @@ class ResultController extends Controller
 
         return view('student.results.index', [
             'groups' => $groups,
+            'folds' => [
+                'released' => CourseFolds::of($groups['released'], fn (array $row) => $row['quiz']->course),
+                'legacy' => CourseFolds::of($groups['legacy'], fn (array $row) => $row['quiz']->course),
+            ],
+            'newest' => ($groups['released'][0] ?? null)['attempt'] ?? null,
             'overall' => $this->leaderboards->studentOverall($user, $now),
         ]);
     }

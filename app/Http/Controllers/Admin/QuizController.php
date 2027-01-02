@@ -10,9 +10,11 @@ use App\Models\QuizAttempt;
 use App\Services\Audit\AuditLogger;
 use App\Services\Quiz\QuizDuplicator;
 use App\Services\Quiz\QuizPurgeService;
+use App\Support\CourseFolds;
 use App\Support\PerPage;
 use App\Support\Slug;
 use App\Support\TableSort;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -43,7 +45,17 @@ class QuizController extends Controller
         // Default order is the exam's number, in natural order (সীরাত-০১, ০২ … ১০, ১১), not creation order —
         // exams imported later (০১/০২/০৩) would otherwise sit on top in reverse. A clicked column sorts on top
         // of this stably, so equal values keep exam order too.
-        $quizzes = TableSort::natural($quizzes, fn (Quiz $q) => $q->title);
+        // Courses come in their one order, paid first (the sort is stable).
+        $quizzes = TableSort::natural($quizzes, fn (Quiz $q) => $q->title)->sortBy(fn (Quiz $q) => $q->course?->place() ?? '9')->values();
+        // Nothing searched, filtered or sorted: what is on, coming or being written on top, the rest in one folder per course
+        // (owner 2027-01-02), so a course with many exams does not bury the others.
+        $current = $folds = collect();
+        if ($search === '' && ! $status && ! $courseFilter && $sort->key === 'default') {
+            $now = CarbonImmutable::now();
+            [$current, $past] = $quizzes->partition(fn (Quiz $q) => $q->status === Quiz::STATUS_DRAFT
+                || in_array($q->officialState($now), [Quiz::STATE_OPEN, Quiz::STATE_UPCOMING], true));
+            $folds = CourseFolds::of($past, fn (Quiz $q) => $q->course);
+        }
         $quizzes = $sort->paginate($quizzes, [
             'title' => fn ($q) => $q->title,
             'course' => fn ($q) => $q->course?->title,
@@ -55,8 +67,11 @@ class QuizController extends Controller
 
         return view('admin.quizzes.index', [
             'quizzes' => $quizzes,
+            'current' => $current,
+            'folds' => $folds,
+            'perPage' => PerPage::resolve($request),
             'sort' => $sort,
-            'courses' => Course::query()->orderBy('sort_order')->get(),
+            'courses' => Course::query()->inOrder()->get(),
             'search' => $search,
             'status' => $status,
             'courseFilter' => $courseFilter,
@@ -72,7 +87,7 @@ class QuizController extends Controller
     {
         return Course::query()
             ->with(['lessons' => fn ($q) => $q->orderBy('sort_order')->select('id', 'course_id', 'title')])
-            ->orderBy('sort_order')
+            ->inOrder()
             ->get();
     }
 

@@ -53,7 +53,7 @@ class SitemapController extends Controller
             }
         }
         // Public course pages and their free classes (owner 2026-12-19) — never a class that needs an account.
-        foreach (\App\Models\Course::query()->where('is_published', true)->orderBy('sort_order')->get() as $course) {
+        foreach (\App\Models\Course::query()->where('is_published', true)->inOrder()->get() as $course) {
             $urls[] = ['loc' => route('courses.show', $course), 'lastmod' => $course->updated_at?->toAtomString(), 'priority' => '0.7'];
             $free = $course->freeLessonIds();
             foreach ($course->publishedLessons()->whereIn('id', $free) as $lesson) {
@@ -103,7 +103,7 @@ class SitemapController extends Controller
         $books = \App\Models\Book::query()->published()->orderBy('sort_order')->get();
         $posts = Post::query()->public()->latest('published_at')->limit(50)->get();
         $faqs = \App\Models\Faq::query()->forPublic()->get();
-        $courses = \App\Models\Course::query()->where('is_published', true)->orderBy('sort_order')->get();
+        $courses = \App\Models\Course::query()->where('is_published', true)->inOrder()->get();
         $about = \App\Support\RichText::toHtml(app(\App\Services\Settings\SettingService::class)->get('about_bio'));
         $lines = [
             '# মাসউদ আলিমী (Masud Alimi)',

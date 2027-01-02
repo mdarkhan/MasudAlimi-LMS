@@ -40,7 +40,7 @@ class SearchController extends Controller
             }
             if ($user->hasPermission('courses.manage')) {
                 $results['courses'] = Course::query()->where('title', 'like', "%{$q}%")
-                    ->orderBy('sort_order')->limit(self::LIMIT)->get();
+                    ->inOrder()->limit(self::LIMIT)->get();
             }
             if ($user->hasPermission('books.manage')) {
                 $results['books'] = Book::query()->where('title', 'like', "%{$q}%")

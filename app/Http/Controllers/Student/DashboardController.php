@@ -51,7 +51,7 @@ class DashboardController extends Controller
         $courses = Course::query()
             ->where('is_published', true)
             ->withCount(['lessons' => fn ($q) => $q->where('is_published', true)])
-            ->orderBy('sort_order')
+            ->inOrder()
             ->get();
 
         $continueLesson = $this->progress->recentlyViewedLesson($user);

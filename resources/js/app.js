@@ -19,6 +19,7 @@ import { liveRecording } from './live-recorder';
 import { liveComments } from './live-comments';
 import { youtubeTracker } from './listen-tracker';
 import { rollCall } from './roll-call';
+import './fold';
 
 // Theme: honour a stored choice, else the OS preference. Applied in the <head>
 // inline script too, to avoid a flash before this module loads.

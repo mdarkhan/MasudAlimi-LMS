@@ -108,6 +108,8 @@ class LessonProgressService
             ->when($course, fn ($q) => $q->where('course_id', $course->getKey()))
             // never suggest a lesson of a course a self sign-up is not enrolled in
             ->when($user->accessibleCourseIds() !== null, fn ($q) => $q->whereIn('course_id', $user->accessibleCourseIds()))
+            ->orderBy(Course::query()->select('is_free')->whereColumn('courses.id', 'lessons.course_id'))
+            ->orderBy(Course::query()->select('sort_order')->whereColumn('courses.id', 'lessons.course_id'))
             ->orderBy('course_id')
             ->orderBy('sort_order')
             ->first();

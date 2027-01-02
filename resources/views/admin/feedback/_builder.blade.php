@@ -135,11 +135,7 @@
                 </label>
                 <x-ui.select name="course_id" x-bind:required="audience === 'course'">
                     <option value="">{{ __('feedback.course_none') }}</option>
-                    @foreach ($courses as $c)
-                        <option value="{{ $c->id }}" @selected((string) old('course_id', $form->course_id) === (string) $c->id)>
-                            {{ $c->title }} — {{ __('feedback.enrolled_n', ['n' => bn($c->students_count)]) }}
-                        </option>
-                    @endforeach
+                    <x-course.options :courses="$courses" :selected="old('course_id', $form->course_id)" :label="fn ($c) => $c->title.' — '.__('feedback.enrolled_n', ['n' => bn($c->students_count)])" />
                 </x-ui.select>
                 <p class="text-xs text-muted" x-show="audience === 'course'">
                     {{ __('feedback.audience_course_note') }}

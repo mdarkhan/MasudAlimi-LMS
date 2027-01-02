@@ -29,85 +29,31 @@
             </x-ui.select>
             <x-ui.select name="course" aria-label="{{ __('admin.course') }}" class="sm:w-44" onchange="this.form.submit()">
                 <option value="">{{ __('admin.all_courses') }}</option>
-                @foreach ($courses as $course)
-                    <option value="{{ $course->slug }}" @selected($courseFilter === $course->slug)>{{ $course->title }}</option>
-                @endforeach
+                <x-course.options :courses="$courses" value="slug" :selected="$courseFilter" />
             </x-ui.select>
         </form>
     </div>
 
     @if ($quizzes->isEmpty())
         <x-ui.card><x-ui.empty :title="__('quizzes.no_quizzes')">{{ __('quizzes.no_quizzes_hint') }}<x-slot:action><x-ui.button :href="route('admin.quizzes.create')"><x-ui.icon name="plus" class="w-4 h-4" /> {{ __('quizzes.new_quiz') }}</x-ui.button></x-slot:action></x-ui.empty></x-ui.card>
+    @elseif ($folds->isNotEmpty())
+        @if ($current->isNotEmpty())
+            <section class="mb-8">
+                <h2 class="mb-3 font-bold text-ink">{{ __('quizzes.current_heading') }}</h2>
+                @include('admin.quizzes._table', ['rows' => $current])
+            </section>
+            <h2 class="mb-3 font-bold text-ink">{{ __('quizzes.past_heading') }}</h2>
+        @endif
+        @foreach ($folds as $fold)
+            <x-course.fold :level="$current->isEmpty() ? 'h2' : 'h3'" :course="$fold['course']" :open="$folds->count() === 1 && $current->isEmpty()" :note="__('exams.fold_count', ['n' => bn($fold['items']->count())])">
+                @include('admin.quizzes._table', ['rows' => $fold['course'] ? $fold['items']->take($perPage) : $fold['items']])
+                @if ($fold['course'] && $fold['items']->count() > $perPage)
+                    <p class="mt-4 text-center"><x-ui.button :href="route('admin.quizzes.index', ['course' => $fold['course']->slug])" variant="secondary" size="sm" class="btn-outline">{{ __('quizzes.fold_all') }}</x-ui.button></p>
+                @endif
+            </x-course.fold>
+        @endforeach
     @else
-        <x-ui.table>
-            <x-slot:head>
-                <th class="px-4 py-3"><x-ui.sort-link sort="title" :current="$sort->key" :dir="$sort->dir" :label="__('quizzes.title_col')" /></th>
-                <th class="px-4 py-3 hidden md:table-cell"><x-ui.sort-link sort="course" :current="$sort->key" :dir="$sort->dir" :label="__('quizzes.course_lesson')" /></th>
-                <th class="px-4 py-3 text-center align-middle"><x-ui.sort-link sort="status" :current="$sort->key" :dir="$sort->dir" :label="__('ui.status')" /></th>
-                <th class="px-4 py-3 text-center hidden sm:table-cell">{{ __('quizzes.questions_col') }}</th>
-                <th class="px-4 py-3 text-center hidden sm:table-cell">{{ __('quizzes.marks_col') }}</th>
-                <th class="px-4 py-3 text-center hidden lg:table-cell"><x-ui.sort-link sort="attempts" :current="$sort->key" :dir="$sort->dir" :label="__('quizzes.attempts_col')" /></th>
-                <th class="px-4 py-3"></th>
-            </x-slot:head>
-            @foreach ($quizzes as $quiz)
-                @php [$color, $label] = $statusMeta[$quiz->status]; @endphp
-                <tr class="cursor-pointer hover:bg-ink/5 transition-colors"
-                    onclick="if (!event.target.closest('a, button, form, input')) window.location = this.dataset.href"
-                    data-href="{{ route('admin.quizzes.edit', $quiz) }}">
-                    <td class="px-4 py-3">
-                        <a href="{{ route('admin.quizzes.edit', $quiz) }}" class="tap-title font-semibold text-ink hover:text-brand">{{ $quiz->title }}</a>
-                        <p class="text-xs text-muted">
-                            {{ $quiz->coveredByCourseFee() ? __('quizzes.paid_course_badge') : bn($quiz->point_cost).' '.__('quizzes.points_suffix') }}
-                            @if ($quiz->duration_seconds) · {{ bn(intdiv($quiz->duration_seconds, 60)) }} {{ __('quizzes.minutes_suffix') }} @endif
-                            @if ($quiz->practice_enabled) · {{ __('quizzes.practice_suffix') }} @endif
-                        </p>
-                        @if ($quiz->starts_at)
-                            <p class="text-xs text-muted mt-0.5">{{ dt_label($quiz->starts_at) }}@if ($quiz->ends_at) – {{ dt_label($quiz->ends_at) }}@endif</p>
-                        @endif
-                    </td>
-                    <td class="px-4 py-3 text-muted text-sm hidden md:table-cell">
-                        {{ $quiz->course?->title ?? '—' }}
-                        @if ($quiz->lesson)<span class="block text-xs">{{ $quiz->lesson->title }}</span>@endif
-                    </td>
-                    <td class="px-4 py-3 text-center align-middle"><x-ui.badge :color="$color">{{ $label }}</x-ui.badge></td>
-                    <td class="px-4 py-3 text-center tabular-nums hidden sm:table-cell">{{ bn($quiz->questions_count) }}</td>
-                    <td class="px-4 py-3 text-center tabular-nums hidden sm:table-cell">{{ bn($quiz->total_marks) }}</td>
-                    <td class="px-4 py-3 text-center tabular-nums hidden lg:table-cell">
-                        {{ bn($quiz->official_attempts_count) }}
-                    </td>
-                    <td class="px-4 py-3">
-                        <div class="flex items-center justify-end" x-data="popMenu" @click.stop>
-                            <button x-ref="trigger" @click="toggle()" :aria-expanded="open.toString()" aria-haspopup="menu"
-                                    class="press size-9 grid place-items-center rounded-full text-muted hover:text-ink hover:bg-ink/5" :class="open && 'bg-ink/5 text-ink'" aria-label="{{ __('quizzes.actions') }}">
-                                <x-ui.icon name="more" class="w-5 h-5" />
-                            </button>
-                            <div x-ref="panel" x-show="open" x-cloak :style="style" @click.outside="close()" role="menu"
-                                 x-transition:enter="menu-enter" x-transition:enter-start="menu-from" x-transition:enter-end="menu-to"
-                                 x-transition:leave="menu-leave" x-transition:leave-start="menu-to" x-transition:leave-end="menu-from"
-                                 class="glass-panel menu-panel w-56 text-left">
-                                <a href="{{ route('admin.quizzes.edit', $quiz) }}" class="menu-item" role="menuitem"><x-ui.icon name="edit" />{{ __('quizzes.edit') }}</a>
-                                <a href="{{ route('admin.quizzes.preview', $quiz) }}" class="menu-item" role="menuitem"><x-ui.icon name="eye" />{{ __('quizzes.preview') }}</a>
-                                @if ($me->hasPermission('quizzes.create'))
-                                    <form method="POST" action="{{ route('admin.quizzes.duplicate', $quiz) }}">@csrf<button class="menu-item" role="menuitem"><x-ui.icon name="copy" />{{ __('quizzes.duplicate') }}</button></form>
-                                @endif
-                                @if ($me->hasPermission('quizzes.publish'))
-                                    <div class="menu-sep"></div>
-                                    @foreach (['published' => [__('quizzes.publish'), 'send'], 'scheduled' => [__('quizzes.schedule'), 'calendar'], 'archived' => [__('quizzes.archive'), 'archive']] as $st => [$lbl, $ic])
-                                        @if ($quiz->status !== $st)
-                                            <form method="POST" action="{{ route('admin.quizzes.status', $quiz) }}">@csrf @method('PUT')<input type="hidden" name="status" value="{{ $st }}"><button class="menu-item" role="menuitem"><x-ui.icon :name="$ic" />{{ __('quizzes.do_action', ['label' => $lbl]) }}</button></form>
-                                        @endif
-                                    @endforeach
-                                @endif
-                                @if (! $quiz->official_attempts_count)
-                                    <div class="menu-sep"></div>
-                                    <form method="POST" action="{{ route('admin.quizzes.destroy', $quiz) }}" data-confirm="{{ __('admin.confirm_delete_quiz') }}">@csrf @method('DELETE')<button class="menu-item is-danger" role="menuitem"><x-ui.icon name="trash" />{{ __('quizzes.delete') }}</button></form>
-                                @endif
-                            </div>
-                        </div>
-                    </td>
-                </tr>
-            @endforeach
-        </x-ui.table>
+        @include('admin.quizzes._table', ['rows' => $quizzes])
         <div class="mt-6">{{ $quizzes->links('components.pagination-admin') }}</div>
     @endif
 </x-layout.admin>

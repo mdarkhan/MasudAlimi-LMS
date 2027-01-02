@@ -6,6 +6,7 @@ return [
     'none_yet' => 'No results yet',
     'none_hint' => 'Your official exam results will appear here once you sit an exam.',
 
+    'fold_count' => 'Results: :n',
     'group_released' => 'Results published',
     'group_pending' => 'Awaiting result release',
     'group_expired' => 'Time expired',

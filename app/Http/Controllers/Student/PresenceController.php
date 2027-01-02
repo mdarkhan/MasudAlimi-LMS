@@ -73,7 +73,7 @@ class PresenceController extends Controller
     public function index(Request $request): View|RedirectResponse
     {
         $user = $request->user();
-        $courses = $user->enrolledCourses()->withPivot('attendance')->where('presence_on', true)->where('is_published', true)->orderBy('sort_order')->get();
+        $courses = $user->enrolledCourses()->withPivot('attendance')->where('presence_on', true)->where('is_published', true)->inOrder()->get();
         if ($courses->count() === 1) {
             return redirect()->route('student.presence.show', $courses->first()->slug);
         }

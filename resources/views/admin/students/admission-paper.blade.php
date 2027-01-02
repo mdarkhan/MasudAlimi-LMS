@@ -49,7 +49,7 @@
                 <x-ui.field :label="__('admission.paper_course')" name="course">
                     <x-ui.select name="course" onchange="this.form.submit()">
                         <option value="">{{ __('admission.paper_blank') }}</option>
-                        @foreach ($courses as $c)<option value="{{ $c->id }}" @selected($course?->id === $c->id)>{{ $c->title }}</option>@endforeach
+                        <x-course.options :courses="$courses" :selected="$course?->id" />
                     </x-ui.select>
                 </x-ui.field>
             </div>

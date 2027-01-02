@@ -189,7 +189,7 @@ class StudentController extends Controller
 
         // Courses (owner 2026-12-27): the ones the student is on, with how they attend and the approved registration's receipt, and
         // registrations still waiting (pending / waiting list / rest of the fee due).
-        $courses = $student->enrolledCourses()->withPivot('attendance')->orderBy('is_free')->orderBy('sort_order')->get(['courses.id', 'title', 'slug', 'is_free']);
+        $courses = $student->enrolledCourses()->withPivot('attendance')->inOrder()->get(['courses.id', 'title', 'slug', 'is_free']);
         $registrations = CourseEnrollmentRequest::query()->where('user_id', $student->getKey())
             ->with('course:id,title')->latest('id')->get()->keyBy('course_id');
 

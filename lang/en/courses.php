@@ -62,6 +62,12 @@ return [
     // Free courses, online / offline (owner 2026-12-22)
     'section_free' => 'Free courses',
     'section_paid' => 'Paid courses',
+    'badge_free' => 'Free',
+    'badge_paid' => 'Paid',
+    'fold_none' => 'No course',
+    'fold_lessons' => 'Classes: :n',
+    'fold_done' => ':n done',
+    'fold_all' => 'See all classes',
     'kind' => 'Course type',
     'kind_free' => 'Free course',
     'kind_free_hint' => 'Students join directly.',

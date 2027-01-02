@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ScoreAdjustmentRequest;
+use App\Models\Course;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\User;
 use App\Services\Quiz\AdjustmentOutOfBoundsException;
 use App\Services\Quiz\ScoreAdjustmentService;
 use App\Support\AttemptReviewPresenter;
+use App\Support\CourseFolds;
 use App\Support\PerPage;
 use App\Support\TableSort;
 use Carbon\CarbonImmutable;
@@ -50,6 +52,7 @@ class ResultController extends Controller
     public function index(Request $request): View
     {
         $filters = [
+            'course_id' => $request->integer('course_id') ?: null,
             'quiz_id' => $request->integer('quiz_id') ?: null,
             'status' => null,
             'q' => trim($request->string('q')->toString()),
@@ -97,7 +100,10 @@ class ResultController extends Controller
             'sort' => $sort,
             'stats' => $stats,
             'filters' => $filters,
-            'quizzes' => TableSort::natural(Quiz::query()->get(['id', 'title']), fn (Quiz $q) => $q->title),
+            'courses' => Course::query()->whereHas('quizzes')->inOrder()->get(['id', 'title', 'is_free']),
+            'quizFolds' => CourseFolds::of(TableSort::natural(
+                Quiz::query()->with('course')->when($filters['course_id'], fn ($q, $id) => $q->where('course_id', $id))->get(['id', 'title', 'course_id']),
+                fn (Quiz $q) => $q->title), fn (Quiz $q) => $q->course),
             'pendingRelease' => $pendingRelease,
         ]);
     }
@@ -138,6 +144,7 @@ class ResultController extends Controller
     public function export(Request $request): BaseStreamedResponse
     {
         $filters = [
+            'course_id' => $request->integer('course_id') ?: null,
             'quiz_id' => $request->integer('quiz_id') ?: null,
             'status' => $request->string('status')->toString() ?: null,
             'kind' => $request->string('kind')->toString() ?: null,
@@ -182,6 +189,7 @@ class ResultController extends Controller
         // Exams held = exams that have at least one official attempt in the current selection.
         $quizIds = (clone $base)->distinct()->pluck('quiz_id');
         $open = Quiz::query()->where('status', '!=', Quiz::STATUS_DRAFT)
+            ->when($filters['course_id'], fn ($q, $id) => $q->where('course_id', $id))
             ->when($filters['quiz_id'], fn ($q, $id) => $q->whereKey($id))
             ->get()->filter(fn (Quiz $quiz) => $quiz->isOpenAt($now))->count();
 
@@ -205,6 +213,7 @@ class ResultController extends Controller
         // history) — the results area is official attempts only.
         return QuizAttempt::query()
             ->where('kind', QuizAttempt::KIND_OFFICIAL)
+            ->when($filters['course_id'], fn ($q, $id) => $q->whereIn('quiz_id', Quiz::query()->where('course_id', $id)->select('id')))
             ->when($filters['quiz_id'], fn ($q, $id) => $q->where('quiz_id', $id))
             ->when($filters['status'], fn ($q, $s) => $q->where('status', $s))
             ->when($filters['q'] !== '', function ($q) use ($filters) {

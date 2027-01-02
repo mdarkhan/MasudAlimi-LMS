@@ -53,7 +53,7 @@ class LeaderboardController extends Controller
             'quiz' => $quiz,
             'course' => $course,
             'quizzes' => $quizzes,
-            'courses' => Course::query()->orderBy('title')->get(['id', 'title']),
+            'courses' => Course::query()->inOrder()->get(['id', 'title', 'is_free']),
             'rows' => $this->paginate($this->withGuardians($rows), $request),
             'studentCount' => $rows->count(),
             'pendingRelease' => $quizzes->filter(fn (Quiz $q) => $q->counts_toward_overall && ! $q->resultsReleasedAt($now))->values(),

@@ -34,11 +34,17 @@
     </div>
 
     {{-- Filters (official attempts only — practice is not retained) --}}
-    <form method="GET" action="{{ route('admin.results.index') }}" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 mb-5">
+    <form method="GET" action="{{ route('admin.results.index') }}" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto] xl:items-center mb-5">
+        <x-ui.select name="course_id" aria-label="{{ __('admin.course') }}" onchange="this.form.elements['quiz_id'].value=''; this.form.submit()">
+            <option value="">{{ __('admin.all_courses') }}</option>
+            <x-course.options :courses="$courses" :selected="$filters['course_id']" />
+        </x-ui.select>
         <x-ui.select name="quiz_id" aria-label="{{ __('results_admin.filter_quiz') }}">
             <option value="">{{ __('results_admin.filter_quiz') }}: {{ __('results_admin.all') }}</option>
-            @foreach ($quizzes as $q)
-                <option value="{{ $q->id }}" @selected($filters['quiz_id'] == $q->id)>{{ $q->title }}</option>
+            @foreach ($quizFolds as $fold)
+                <optgroup label="{{ $fold['course']?->title ?? __('courses.fold_none') }}"><legend>{{ $fold['course']?->title ?? __('courses.fold_none') }}</legend>
+                    @foreach ($fold['items'] as $q)<option value="{{ $q->id }}" @selected($filters['quiz_id'] == $q->id)>{{ $q->title }}</option>@endforeach
+                </optgroup>
             @endforeach
         </x-ui.select>
         <x-ui.select name="sort" aria-label="{{ __('results_admin.sort') }}">
@@ -47,7 +53,7 @@
             @endforeach
         </x-ui.select>
         <x-ui.input type="search" enterkeyhint="search" name="q" value="{{ $filters['q'] }}" placeholder="{{ __('results_admin.search_placeholder') }}" aria-label="{{ __('results_admin.search_placeholder') }}" />
-        <div class="flex flex-wrap gap-2">
+        <div class="flex flex-wrap gap-2 sm:max-xl:col-span-2 xl:flex-nowrap">
             <x-ui.button type="submit" variant="secondary" class="flex-1">{{ __('results_admin.apply') }}</x-ui.button>
             <x-ui.button :href="route('admin.results.export', request()->query())" variant="ghost">
                 <x-ui.icon name="download" class="w-4 h-4" /> {{ __('results_admin.export_csv') }}

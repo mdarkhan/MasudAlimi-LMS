@@ -41,7 +41,7 @@
             @foreach ($courses as $course)
                 <a href="{{ route('student.courses.index', ['course' => $course->slug, 'q' => $search]) }}" @if ($courseFilter === $course->slug) aria-current="page" @endif
                    class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap border transition-colors {{ $courseFilter === $course->slug ? 'bg-brand text-brand-ink border-brand' : 'bg-card text-muted border-line hover:text-ink' }}">
-                    {{ $course->title }}
+                    {{ $course->title }}@if ($course->is_free)<span class="text-xs font-normal"> · {{ __('courses.badge_free') }}</span>@endif
                 </a>
             @endforeach
         </x-ui.scroll-row>
@@ -81,34 +81,18 @@
     @if ($lessons->isEmpty() && $liveClasses->isNotEmpty())
     @elseif ($lessons->isEmpty())
         <x-ui.card>@if ($courseFilter && $search === '')<x-ui.empty :title="__('registration.no_lessons_yet')" />@else<x-ui.empty :title="__('courses.none_found')">{{ __('courses.none_found_hint') }}</x-ui.empty>@endif</x-ui.card>
+    @elseif ($folds->isNotEmpty())
+        @foreach ($folds as $fold)
+            @php $n = $fold['items']->count(); $done = $fold['items']->filter(fn ($l) => $doneIds->has($l->id))->count(); @endphp
+            <x-course.fold :course="$fold['course']" :note="__('courses.fold_lessons', ['n' => bn($n)]).($done ? ' · '.__('courses.fold_done', ['n' => bn($done)]) : '')">
+                @include('student.courses._lessons', ['rows' => $fold['items']->take($perPage), 'inFold' => true])
+                @if ($n > $perPage)
+                    <p class="mt-4 text-center"><x-ui.button :href="route('student.courses.index', ['course' => $fold['course']->slug])" variant="secondary" size="sm" class="btn-outline">{{ __('courses.fold_all') }}</x-ui.button></p>
+                @endif
+            </x-course.fold>
+        @endforeach
     @else
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            @foreach ($lessons as $lesson)
-                <a href="{{ route('student.courses.show', $lesson->slug) }}"
-                   class="group bg-card border border-line rounded-(--radius-card) shadow-(--shadow-soft) p-5 hover:border-brand/40 hover:-translate-y-0.5 transition-all">
-                    <div class="flex items-center justify-between mb-3">
-                        <div class="flex items-center gap-1.5 min-w-0">
-                            <x-ui.badge color="neutral">{{ $lesson->course->title }}</x-ui.badge>
-                            @if ($live = $lesson->activeLive())
-                                @include('live._state', ['class' => $live])
-                            @elseif ($lesson->video_url)
-                                <x-ui.badge color="brand"><x-ui.icon name="video" class="w-3 h-3" /></x-ui.badge>
-                            @endif
-                        </div>
-                        <span class="text-xs text-muted flex items-center gap-1 shrink-0">
-                            @if ($progressOn && $doneIds->has($lesson->id))
-                                <span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 px-2 py-0.5 font-semibold" title="{{ __('lessons.done') }}"><x-ui.icon name="check" class="w-3 h-3" />{{ __('lessons.done') }}</span>
-                            @elseif ($lesson->duration_label)
-                                <x-ui.icon name="clock" class="w-3.5 h-3.5" />{{ $lesson->duration_label }}
-                            @endif
-                        </span>
-                    </div>
-                    <h3 class="font-bold text-ink group-hover:text-brand transition-colors">{{ $lesson->title }}</h3>
-                    @if ($lesson->description)<p class="mt-1.5 text-sm text-muted line-clamp-2">{{ $lesson->description }}</p>@endif
-                    @if ($lesson->date_label)<p class="mt-3 text-xs text-muted flex items-center gap-1"><x-ui.icon name="calendar" class="w-3.5 h-3.5" />{{ $lesson->date_label }}</p>@endif
-                </a>
-            @endforeach
-        </div>
+        @include('student.courses._lessons', ['rows' => $lessons])
         <div class="mt-6">{{ $lessons->links('components.pagination-admin') }}</div>
     @endif
     </x-ui.on-time>

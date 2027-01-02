@@ -169,7 +169,7 @@ class QuizImportController extends Controller
             'parsed' => $parsed,
             'suggestion' => $suggestion,
             'duplicate' => $duplicate,
-            'courses' => Course::query()->orderBy('sort_order')->get(),
+            'courses' => Course::query()->inOrder()->get(),
             'lessons' => Lesson::query()->orderBy('course_id')->orderBy('sort_order')->get(['id', 'course_id', 'title']),
         ]);
     }

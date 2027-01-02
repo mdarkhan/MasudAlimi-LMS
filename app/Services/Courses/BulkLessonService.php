@@ -47,10 +47,11 @@ class BulkLessonService
     /** @return list<array<string, mixed>> what the page needs to recognise classes that already exist */
     public function courseData(): array
     {
-        return Course::query()->with(['lessons' => fn ($q) => $q->orderBy('sort_order')->orderBy('id')])->orderBy('sort_order')->get()
+        return Course::query()->with(['lessons' => fn ($q) => $q->orderBy('sort_order')->orderBy('id')])->inOrder()->get()
             ->map(fn (Course $c) => [
                 'id' => $c->id,
                 'title' => $c->title,
+                'is_free' => $c->is_free,
                 'slug' => $c->slug,
                 'prefix' => self::prefixOf($c, $c->lessons),
                 'lessons' => $c->lessons->map(fn (Lesson $l) => [

@@ -19,9 +19,7 @@
             <div class="space-y-5">
                 <x-ui.field :label="__('admin.course')" name="course_id" required>
                     <x-ui.select name="course_id">
-                        @foreach ($courses as $course)
-                            <option value="{{ $course->id }}" @selected(old('course_id', $lesson->course_id ?? null) == $course->id)>{{ $course->title }}</option>
-                        @endforeach
+                        <x-course.options :courses="$courses" :selected="old('course_id', $lesson->course_id ?? null)" />
                     </x-ui.select>
                 </x-ui.field>
                 <x-ui.field :label="__('courses.title')" name="title" required>

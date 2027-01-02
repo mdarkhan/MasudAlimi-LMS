@@ -39,7 +39,7 @@ class PublicController extends Controller
         $courses = Course::query()
             ->where('is_published', true)
             ->withCount(['lessons' => fn ($q) => $q->where('is_published', true)])
-            ->orderBy('sort_order')
+            ->inOrder()
             ->get();
 
         return view('public.home', [

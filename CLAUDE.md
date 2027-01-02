@@ -374,6 +374,16 @@ Most visitors use a phone. Every page was checked at 320 and 360px, in both lang
   give them a width of their own.
 - Feedback list cards: open / close and results are buttons, the rest is in the "⋯" menu.
 
+### Course order and course folders (owner 2027-01-02)
+
+- **One order of courses everywhere**: paid first, then free, each in the order of the courses page. `Course::inOrder()` in a query, `->sortBy(fn ($c) => $c->place())`
+  for loaded ones; never a bare `orderBy('sort_order')` or title for a course list. Every course `<select>` is `x-course.options` (headings "পেইড কোর্স" / "ফ্রি কোর্স"
+  when both kinds are there); load `is_free` with the columns. `x-course.kind` is the small পেইড / ফ্রি mark.
+- **Long lists lie in one folder per course** (`x-course.fold` + `CourseFolds::of()`), closed until pressed, so a course with many items (Seerat) does not bury the
+  new ones: student exams, classes, results, practice; admin exams and classes. What is open, coming or waiting for its result (admin: also drafts) stays above the
+  folders. A search, a chosen course or a sorted column shows the plain list. `fold.js` keeps opened folders open in the same tab.
+- The payment ledger's course filter lists paid courses only. Admin results: course first, then that course's exams.
+
 ## Interface language (i18n)
 
 - **The UI chrome is bilingual (bn/en); content is always Bengali.** Navigation,

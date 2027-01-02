@@ -62,6 +62,12 @@ return [
     // Free courses, online / offline (owner 2026-12-22)
     'section_free' => 'ফ্রি কোর্স',
     'section_paid' => 'পেইড কোর্স',
+    'badge_free' => 'ফ্রি',
+    'badge_paid' => 'পেইড',
+    'fold_none' => 'কোর্স ছাড়া',
+    'fold_lessons' => ':nটি ক্লাস',
+    'fold_done' => ':nটি সম্পন্ন',
+    'fold_all' => 'সব ক্লাস দেখুন',
     'kind' => 'কোর্সের ধরন',
     'kind_free' => 'ফ্রি কোর্স',
     'kind_free_hint' => 'শিক্ষার্থীরা সরাসরি যুক্ত হতে পারবেন।',

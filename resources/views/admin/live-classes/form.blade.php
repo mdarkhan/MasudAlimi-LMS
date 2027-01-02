@@ -14,13 +14,7 @@
             <x-ui.card class="space-y-5">
                 <x-ui.field :label="__('live.target')" name="target" :required="true">
                     <x-ui.select name="target" x-model="target">
-                        @if ($courses->isNotEmpty())
-                            <optgroup label="{{ __('live.target_course') }}">
-                                @foreach ($courses as $course)
-                                    <option value="course:{{ $course->id }}" @selected($target === 'course:'.$course->id)>{{ $course->title }}{{ $course->is_published ? '' : ' ('.__('live.course_hidden').')' }}</option>
-                                @endforeach
-                            </optgroup>
-                        @endif
+                        <x-course.options :courses="$courses" :selected="$target" prefix="course:" :grouped="true" :label="fn ($c) => $c->title.($c->is_published ? '' : ' ('.__('live.course_hidden').')')" />
                         <optgroup label="{{ __('live.target_everyone') }}">
                             <option value="students" @selected($target === 'students')>{{ __('live.audience_students') }}</option>
                             <option value="public" @selected($target === 'public')>{{ __('live.audience_public') }}</option>

@@ -36,7 +36,7 @@ class EnrollmentRequestController extends Controller
 
         return view('admin.enrollment-requests.index', [
             'courses' => Course::query()->where('is_free', false)->whereIn('id', CourseEnrollmentRequest::query()->select('course_id'))
-                ->orderBy('sort_order')->get(['id', 'title', 'slug', 'seats', 'registration', 'fee']),
+                ->inOrder()->get(['id', 'title', 'slug', 'seats', 'registration', 'fee']),
             'course' => $course,
             'status' => $status,
             'counts' => $counts,

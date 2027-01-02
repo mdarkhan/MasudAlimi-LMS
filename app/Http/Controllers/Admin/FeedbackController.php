@@ -256,7 +256,7 @@ class FeedbackController extends Controller
     private function builderData(): array
     {
         return [
-            'courses' => Course::query()->withCount('students')->orderBy('sort_order')->get(['id', 'title']),
+            'courses' => Course::query()->withCount('students')->inOrder()->get(),
             'students' => User::query()->students()->where('status', User::STATUS_ACTIVE)->orderByRoll()->get(['id', 'name', 'name_en', 'roll']),
         ];
     }

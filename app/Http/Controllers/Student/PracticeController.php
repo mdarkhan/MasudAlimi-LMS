@@ -52,7 +52,7 @@ class PracticeController extends Controller
         $quizzes = \App\Support\TableSort::natural($quizzes, fn (Quiz $quiz) => $quiz->title);
 
         return view('student.practice.index', [
-            'byCourse' => $quizzes->groupBy(fn (Quiz $quiz) => $quiz->course?->title ?? '—'),
+            'folds' => \App\Support\CourseFolds::of($quizzes, fn (Quiz $quiz) => $quiz->course),
         ]);
     }
 

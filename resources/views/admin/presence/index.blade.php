@@ -50,7 +50,7 @@
                     <ul class="divide-y divide-line">
                         @foreach ($others as $o)
                             <li><a href="{{ route('admin.courses.presence.index', $o) }}" class="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-surface-raised sm:px-5">
-                                <span class="min-w-0 font-semibold text-ink">{{ $o->title }}</span>
+                                <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-ink">{{ $o->title }} <x-course.kind :course="$o" /></span>
                                 <span class="shrink-0 text-sm text-muted">{{ $o->presence_on ? __('presence.no_students_short') : __('presence.switched_off') }}</span>
                             </a></li>
                         @endforeach

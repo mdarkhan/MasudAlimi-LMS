@@ -4,9 +4,7 @@
     <x-ui.field :label="__('nav.courses')" name="course_id" class="sm:col-span-2">
         <x-ui.select name="course_id" x-model="course" :required="! $allowNone">
             <option value="">{{ $allowNone ? __('admission.course_none') : __('admission.course_pick') }}</option>
-            @foreach ($courses as $c)
-                <option value="{{ $c->id }}">{{ $c->title }}{{ $c->is_free ? ' ('.__('admission.course_free').')' : ($c->hasFee() ? ' ('.__('registration.fee_amount', ['amount' => bn(number_format($c->fee))]).')' : '') }}</option>
-            @endforeach
+            <x-course.options :courses="$courses" :label="fn ($c) => $c->title.($c->is_free ? ' ('.__('admission.course_free').')' : ($c->hasFee() ? ' ('.__('registration.fee_amount', ['amount' => bn(number_format($c->fee))]).')' : ''))" />
         </x-ui.select>
         @error('course')<p class="text-xs font-medium text-danger">{{ $message }}</p>@enderror
     </x-ui.field>

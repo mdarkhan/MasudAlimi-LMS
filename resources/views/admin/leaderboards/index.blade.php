@@ -27,9 +27,7 @@
             @if ($isQuiz)
                 <x-ui.select name="course_id" class="flex-1" onchange="this.form.elements['quiz_id'].value=''; this.form.submit()">
                     <option value="">{{ __('leaderboards.pick_course') }}</option>
-                    @foreach ($courses as $c)
-                        <option value="{{ $c->id }}" @selected((string) $quizCourse === (string) $c->id)>{{ $c->title }}</option>
-                    @endforeach
+                    <x-course.options :courses="$courses" :selected="$quizCourse" />
                     @if ($hasUncategorised)
                         <option value="none" @selected($quizCourse === 'none')>{{ __('leaderboards.no_course') }}</option>
                     @endif
@@ -43,9 +41,7 @@
             @else
                 <x-ui.select name="course_id" class="flex-1" onchange="this.form.submit()">
                     <option value="">{{ __('leaderboards.pick_course') }}</option>
-                    @foreach ($courses as $c)
-                        <option value="{{ $c->id }}" @selected($course?->id === $c->id)>{{ $c->title }}</option>
-                    @endforeach
+                    <x-course.options :courses="$courses" :selected="$course?->id" />
                 </x-ui.select>
             @endif
             <noscript><x-ui.button type="submit" variant="secondary">{{ __('results_admin.apply') }}</x-ui.button></noscript>

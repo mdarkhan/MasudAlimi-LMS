@@ -44,6 +44,7 @@ class SearchController extends Controller
             'courses' => Course::query()
                 ->where('is_published', true)
                 ->where(fn ($w) => $this->matching($w, ['title'], $patterns))
+                ->inOrder()
                 ->limit(self::LIMIT)
                 ->get(),
             'books' => Book::query()

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
+use App\Support\CourseFolds;
 use App\Support\PerPage;
 use App\Models\Course;
 use App\Models\Lesson;
@@ -23,7 +24,7 @@ class CourseController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        $allCourses = Course::query()->where('is_published', true)->orderBy('sort_order')->get();
+        $allCourses = Course::query()->where('is_published', true)->inOrder()->get();
 
         // Self sign-ups see lessons of the courses they are enrolled in; every other course
         // appears in the enrolment panel with an "apply" button. Everyone else: all courses.
@@ -44,11 +45,20 @@ class CourseController extends Controller
             ->with(['course', 'liveClass'])
             ->orderBy('course_id')
             ->orderBy('sort_order')
-            ->paginate(PerPage::resolve($request))
-            ->withQueryString();
+            ->orderBy('id');
+
+        // Every course at once = one folder per course; a chosen course, a search or a single course = its classes, in pages.
+        $perPage = PerPage::resolve($request);
+        $folds = collect();
+        if (! $courseFilter && $search === '') {
+            $folds = CourseFolds::of($lessons->get(), fn (Lesson $l) => $l->course);
+        }
+        $lessons = $folds->count() > 1
+            ? $folds->flatMap(fn (array $fold) => $fold['items']->take($perPage))
+            : $lessons->paginate($perPage)->withQueryString();
 
         $progressOn = \App\Support\Features::on('lesson_progress');
-        $doneIds = $progressOn ? $this->progress->completedLessonIds($user, $lessons->pluck('id'))->flip() : collect();
+        $doneIds = $progressOn ? $this->progress->completedLessonIds($user, $folds->count() > 1 ? $folds->flatMap(fn (array $fold) => $fold['items']->pluck('id')) : $lessons->pluck('id'))->flip() : collect();
         $focus = $courseFilter ? $courses->firstWhere('slug', $courseFilter) : null;
 
         return view('student.courses.index', [
@@ -58,6 +68,8 @@ class CourseController extends Controller
             'focusProgress' => $progressOn && $focus ? $this->progress->courseProgress($user, $focus) : null,
             'courses' => $courses,
             'lessons' => $lessons,
+            'folds' => $folds->count() > 1 ? $folds : collect(),
+            'perPage' => $perPage,
             'search' => $search,
             'courseFilter' => $courseFilter,
             'enrollmentMode' => $allowed !== null,

@@ -18,7 +18,7 @@ class PresenceController extends Controller
             'courses' => $courses,
             'behind' => $overview->behind($courses),
             'recent' => $overview->recent(15),
-            'others' => Course::query()->where('is_published', true)->whereKeyNot($courses->map(fn ($c) => $c['course']->id)->all())->orderBy('sort_order')->get(),
+            'others' => Course::query()->where('is_published', true)->whereKeyNot($courses->map(fn ($c) => $c['course']->id)->all())->inOrder()->get(),
         ]);
     }
 }

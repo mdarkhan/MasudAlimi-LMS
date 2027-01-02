@@ -13,6 +13,7 @@ use App\Services\Import\BengaliText;
 use App\Services\Live\LiveClassService;
 use App\Services\Media\AudioStorageService;
 use App\Services\Settings\SettingService;
+use App\Support\CourseFolds;
 use App\Support\PerPage;
 use App\Support\Slug;
 use App\Support\TableSort;
@@ -41,7 +42,11 @@ class LessonController extends Controller
             ->when($courseFilter, fn ($q) => $q->whereHas('course', fn ($c) => $c->where('slug', $courseFilter)))
             ->orderBy('course_id')
             ->orderBy('sort_order')
-            ->get();
+            ->get()
+            ->sortBy(fn (Lesson $l) => $l->course?->place() ?? '9')   // stable: the order inside a course stays
+            ->values();
+        // All courses at once = one folder per course (owner 2027-01-02); a chosen course or a clicked column = one table in pages.
+        $folds = ! $courseFilter && $sort->key === 'default' ? CourseFolds::of($all, fn (Lesson $l) => $l->course) : collect();
         $lessons = $sort->paginate($all, [
             'title' => fn ($l) => $l->title,
             'course' => fn ($l) => $l->course?->title,
@@ -52,8 +57,10 @@ class LessonController extends Controller
 
         return view('admin.lessons.index', [
             'lessons' => $lessons,
+            'folds' => $folds->count() > 1 ? $folds : collect(),
+            'perPage' => PerPage::resolve($request),
             'sort' => $sort,
-            'courses' => Course::query()->orderBy('sort_order')->get(),
+            'courses' => Course::query()->inOrder()->get(),
             'courseFilter' => $courseFilter,
             // One click for the drafts a bulk upload left behind — only when one course is chosen.
             'drafts' => $courseFilter ? $all->where('is_published', false)->take(500)->pluck('id')->all() : [],
@@ -66,7 +73,7 @@ class LessonController extends Controller
     public function create(): View
     {
         return view('admin.lessons.create', [
-            'courses' => Course::query()->orderBy('sort_order')->get(),
+            'courses' => Course::query()->inOrder()->get(),
             ...$this->liveContext(),
             'audio' => $this->audioContext(null),
         ]);
@@ -116,7 +123,7 @@ class LessonController extends Controller
 
         return view('admin.lessons.edit', [
             'lesson' => $lesson,
-            'courses' => Course::query()->orderBy('sort_order')->get(),
+            'courses' => Course::query()->inOrder()->get(),
             ...$this->liveContext(),
             'audio' => $this->audioContext($lesson),
         ]);

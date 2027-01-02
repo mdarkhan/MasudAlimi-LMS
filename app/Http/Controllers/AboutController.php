@@ -23,7 +23,7 @@ class AboutController extends Controller
             'bio' => $bio,
             'description' => StructuredData::plain($bio),
             'photo' => filled($about['about_photo'] ?? '') ? url(Storage::disk(config('filesystems.uploads_disk'))->url($about['about_photo'])) : null,
-            'courses' => Course::query()->where('is_published', true)->orderBy('sort_order')->get(['id', 'slug', 'title']),
+            'courses' => Course::query()->where('is_published', true)->inOrder()->get(['id', 'slug', 'title']),
             'books' => Book::query()->published()->orderBy('sort_order')->get(['id', 'slug', 'title']),
         ]);
     }

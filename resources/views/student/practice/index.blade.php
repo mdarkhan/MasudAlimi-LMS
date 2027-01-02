@@ -1,18 +1,17 @@
 <x-layout.student :title="__('practice.heading')" :heading="__('practice.heading')">
 
-    @if ($byCourse->isEmpty())
+    @if ($folds->isEmpty())
         <x-ui.card><x-ui.empty :title="__('practice.library_none')">{{ __('practice.library_none_hint') }}</x-ui.empty></x-ui.card>
     @else
         {{-- Said once for the whole list; a timed practice also shows its minutes on its card. --}}
-        @php $timed = $byCourse->flatten(1)->map(fn ($quiz) => $quiz->practiceTimerActive())->unique(); @endphp
+        @php $timed = $folds->pluck('items')->flatten(1)->map(fn ($quiz) => $quiz->practiceTimerActive())->unique(); @endphp
         <p class="mb-5 text-sm text-muted">{{ $timed->count() > 1 ? __('practice.mixed_note') : ($timed->first() ? __('practice.timed_note') : __('practice.untimed_note')) }}</p>
     @endif
 
-    @foreach ($byCourse as $courseTitle => $quizzes)
-        <section class="mb-8">
-            <h2 class="text-sm font-bold uppercase tracking-wider text-muted mb-3">{{ $courseTitle }}</h2>
+    @foreach ($folds as $fold)
+        <x-course.fold :course="$fold['course']" :open="$folds->count() === 1" :note="__('exams.fold_count', ['n' => bn($fold['items']->count())])">
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                @foreach ($quizzes as $quiz)
+                @foreach ($fold['items'] as $quiz)
                     <x-ui.card class="flex flex-col">
                         <div class="flex items-start justify-between gap-2 mb-1">
                             <h3 class="font-bold text-ink">{{ $quiz->title }}</h3>
@@ -38,6 +37,6 @@
                     </x-ui.card>
                 @endforeach
             </div>
-        </section>
+        </x-course.fold>
     @endforeach
 </x-layout.student>

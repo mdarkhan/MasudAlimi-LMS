@@ -57,7 +57,7 @@ class StudentAdmissionService
     /** The courses a new student can be entered for: paid first, like everywhere. */
     public static function courses(): Collection
     {
-        return Course::query()->where('is_published', true)->orderBy('is_free')->orderBy('sort_order')->orderBy('id')->get();
+        return Course::query()->where('is_published', true)->inOrder()->get();
     }
 
     /** What the course part of a staff entry needs to know about each course, to show only the fields that matter. */

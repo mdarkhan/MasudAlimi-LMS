@@ -139,7 +139,7 @@ class LiveClassController extends Controller
         return [
             'class' => $class,
             'audioReady' => app(\App\Services\Live\RealtimeSfu::class)->configured(),
-            'courses' => Course::query()->orderBy('sort_order')->orderBy('id')->get(['id', 'title', 'is_published']),
+            'courses' => Course::query()->inOrder()->get(['id', 'title', 'is_free', 'is_published']),
             // A course usually keeps one Meet / Zoom room: its last one is offered again. (A YouTube link is new each time.)
             'lastLinks' => $class ? [] : LiveClass::query()->whereNotNull('course_id')->whereNotNull('url')->orderBy('id')->get(['course_id', 'url'])
                 ->filter(fn (LiveClass $c) => in_array($c->provider(), ['meet', 'zoom'], true))

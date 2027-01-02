@@ -21,7 +21,7 @@ class AnnouncementController extends Controller
 
     public function index(Request $request): View
     {
-        $courses = Course::query()->orderBy('sort_order')->orderBy('id')->get(['id', 'title']);
+        $courses = Course::query()->inOrder()->get(['id', 'title', 'is_free']);
         $counts = ['all' => $this->announcements->audienceQuery(Announcement::AUDIENCE_ALL, null)->count()];
         foreach ($courses as $c) {
             $counts['course_'.$c->id] = $this->announcements->audienceQuery(Announcement::AUDIENCE_COURSE, $c->id)->count();

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\CourseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -458,5 +459,20 @@ class Course extends Model
             ->sortBy('position')
             ->values()
             ->all();
+    }
+
+    /**
+     * The one order of courses in every list and picker (owner 2027-01-02): paid first, then free, each in the order set on the
+     * courses page.
+     */
+    public function scopeInOrder(Builder $query): Builder
+    {
+        return $query->orderBy('courses.is_free')->orderBy('courses.sort_order')->orderBy('courses.id');
+    }
+
+    /** The same order for courses already loaded: sortBy(fn ($c) => $c->place()). */
+    public function place(): string
+    {
+        return sprintf('%d-%08d-%08d', (int) $this->is_free, (int) $this->sort_order, (int) $this->id);
     }
 }

@@ -49,7 +49,7 @@
                     <span class="block text-sm font-semibold text-ink mb-1.5">{{ __('lessons.bulk_course') }}</span>
                     <select x-model="courseId" @change="chooseCourse()" :disabled="started" class="{{ $field }} py-2.5 disabled:opacity-60">
                         <option value="">{{ __('lessons.bulk_course_pick') }}</option>
-                        @foreach ($courses as $c)<option value="{{ $c['id'] }}">{{ $c['title'] }}</option>@endforeach
+                        <x-course.options :courses="$courses" />
                     </select>
                 </label>
                 <label class="block" x-show="course" x-cloak>

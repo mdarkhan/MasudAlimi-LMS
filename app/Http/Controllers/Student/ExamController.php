@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Services\Import\BengaliText;
+use App\Support\CourseFolds;
 use App\Support\TableSort;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -41,7 +42,7 @@ class ExamController extends Controller
             ->values();
 
         // Courses that actually have exams, for the course picker (before narrowing by it).
-        $courses = $quizzes->pluck('course')->filter()->unique('id')->sortBy('sort_order')->values();
+        $courses = $quizzes->pluck('course')->filter()->unique('id')->sortBy(fn ($c) => $c->place())->values();
 
         if (filled($courseId)) {
             $quizzes = $quizzes->filter(fn (Quiz $quiz) => (string) $quiz->course_id === (string) $courseId);
@@ -71,16 +72,24 @@ class ExamController extends Controller
             ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', $now))
             ->pluck('id', 'quiz_id');
 
-        $groups = ['open' => [], 'upcoming' => [], 'completed' => [], 'previous' => []];
+        // What is on now, coming or waiting for its result stays in sight; everything else lies in its course's folder (owner 2027-01-02).
+        $groups = ['open' => [], 'upcoming' => [], 'completed' => []];
+        $past = [];
 
         foreach ($quizzes as $quiz) {
             $card = $this->card($quiz, $attempts->get($quiz->id), $practising->get($quiz->id), $user, $now);
-            $groups[$card['group']][] = $card;
+            if (isset($groups[$card['group']]) && ($card['group'] !== 'completed' || $card['results_pending'])) {
+                $groups[$card['group']][] = $card;
+            } else {
+                $past[] = $card;
+            }
         }
 
         return view('student.exams.index', [
             'user' => $user,
             'groups' => $groups,
+            'folds' => CourseFolds::of(TableSort::natural(collect($past), fn (array $card) => $card['quiz']->title), fn (array $card) => $card['quiz']->course),
+            'cards' => collect($groups)->flatten(1)->concat($past),
             'courses' => $courses,
             'search' => $search,
             'courseId' => $courseId,

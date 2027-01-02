@@ -29,7 +29,7 @@ final class PresenceOverview
      */
     public function courses(): Collection
     {
-        return Course::query()->where('is_published', true)->where('presence_on', true)->whereHas('students')->orderBy('is_free')->orderBy('sort_order')->get()
+        return Course::query()->where('is_published', true)->where('presence_on', true)->whereHas('students')->inOrder()->get()
             ->map(function (Course $course) {
                 $students = $this->students($course);
                 ['lessons' => $lessons, 'rows' => $rows] = $this->presence->sheet($course, $students);
@@ -85,7 +85,7 @@ final class PresenceOverview
      */
     public function forStudent(User $student): Collection
     {
-        return $student->enrolledCourses()->where('presence_on', true)->where('is_published', true)->orderBy('sort_order')->get()
+        return $student->enrolledCourses()->where('presence_on', true)->where('is_published', true)->inOrder()->get()
             ->map(function (Course $course) use ($student) {
                 $me = $this->students($course, $student->getKey());
 

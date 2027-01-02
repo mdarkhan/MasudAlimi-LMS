@@ -31,7 +31,7 @@ class PaymentLedgerController extends Controller
             'report' => $this->ledger->report($f),
             'rows' => $this->ledger->lines($f)->paginate(PerPage::resolve($request))->withQueryString(),
             'dupTrx' => $this->ledger->duplicateTrx(),
-            'courses' => Course::query()->whereIn('id', CourseEnrollmentRequest::query()->select('course_id'))->orderBy('sort_order')->get(['id', 'title']),
+            'courses' => Course::query()->where('is_free', false)->inOrder()->get(['id', 'title', 'is_free']),
             'accounts' => PaymentAccount::query()->ordered()->get(['id', 'label', 'kind']),
             'today' => CarbonImmutable::now()->startOfDay(),
         ]);

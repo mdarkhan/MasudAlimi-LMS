@@ -6,6 +6,8 @@ return [
     'none_yet' => 'এখনো কোনো পরীক্ষা নেই।',
     'none_yet_hint' => 'নতুন পরীক্ষা প্রকাশিত হলে এখানে দেখা যাবে।',
 
+    'fold_count' => ':nটি পরীক্ষা',
+    'fold_done' => ':nটি দিয়েছেন',
     'group_open' => 'এখন চলছে',
     'group_upcoming' => 'আসন্ন পরীক্ষা',
     'group_completed' => 'সম্পন্ন',

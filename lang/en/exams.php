@@ -6,6 +6,8 @@ return [
     'none_yet' => 'No exams yet.',
     'none_yet_hint' => 'Published exams will appear here.',
 
+    'fold_count' => 'Exams: :n',
+    'fold_done' => ':n taken',
     'group_open' => 'Running now',
     'group_upcoming' => 'Upcoming exams',
     'group_completed' => 'Completed',

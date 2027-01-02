@@ -46,7 +46,7 @@
                     <div x-show="audience !== 'all'" x-cloak>
                         <x-ui.field :label="__('announcements.course')" name="course_id">
                             <x-ui.select name="course_id" x-model="course">
-                                @foreach ($courses as $c)<option value="{{ $c->id }}">{{ $c->title }}</option>@endforeach
+                                <x-course.options :courses="$courses" />
                             </x-ui.select>
                         </x-ui.field>
                     </div>
