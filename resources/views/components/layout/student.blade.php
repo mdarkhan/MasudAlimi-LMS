@@ -16,7 +16,8 @@
 
     $nav = [
         ['label' => __('nav.dashboard'), 'group' => 'main', 'href' => route('student.dashboard'), 'icon' => 'home', 'active' => request()->routeIs('student.dashboard')],
-        ['label' => __('nav.courses'), 'group' => 'learning', 'href' => route('student.courses.index'), 'icon' => 'book', 'active' => request()->routeIs('student.courses.*')],
+        ['label' => __('nav.courses'), 'group' => 'learning', 'href' => route('student.courses.index'), 'icon' => 'courses', 'active' => request()->routeIs('student.courses.index')],
+        ['label' => __('nav.lessons'), 'group' => 'learning', 'href' => route('student.lessons.index'), 'icon' => 'lessons', 'active' => request()->routeIs('student.lessons.*') || request()->routeIs('student.courses.show')],
         ['label' => __('nav.exams'), 'group' => 'learning', 'href' => route('student.exams.index'), 'icon' => 'exam', 'active' => request()->routeIs('student.exams.*') || request()->routeIs('student.attempts.*')],
         ['label' => __('nav.results'), 'group' => 'learning', 'href' => route('student.results.index'), 'icon' => 'results', 'active' => request()->routeIs('student.results.*')],
         ['label' => __('nav.practice'), 'group' => 'learning', 'href' => route('student.practice.index'), 'icon' => 'practice', 'active' => request()->routeIs('student.practice.*')],

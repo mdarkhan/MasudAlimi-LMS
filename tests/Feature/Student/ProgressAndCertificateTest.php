@@ -25,7 +25,7 @@ class ProgressAndCertificateTest extends TestCase
 
         $this->actingAs($s)->postJson(route('student.lessons.done', $a->slug), ['done' => true])
             ->assertJson(['done' => true, 'completed' => 1, 'total' => 2]);
-        $this->actingAs($s)->get(route('student.courses.index', ['course' => $course->slug]))->assertSee(__('lessons.done'))->assertSee('৫০%');
+        $this->actingAs($s)->get(route('student.lessons.index', ['course' => $course->slug]))->assertSee(__('lessons.done'))->assertSee('৫০%');
 
         $this->actingAs($s)->postJson(route('student.lessons.done', $b->slug), ['done' => true])->assertJson(['completed' => 2]);
         $this->assertTrue(DB::table('course_completions')->where('user_id', $s->id)->where('course_id', $course->id)->exists());

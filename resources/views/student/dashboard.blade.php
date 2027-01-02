@@ -326,7 +326,7 @@
             </div>
             @forelse ($courses as $course)
                 @php $progress = $courseProgress[$course->id]; @endphp
-                <a href="{{ route('student.courses.index', ['course' => $course->slug]) }}"
+                <a href="{{ route('student.lessons.index', ['course' => $course->slug]) }}"
                    class="flex items-center gap-4 p-4 bg-card border border-line rounded-xl hover:border-brand/40 transition-colors">
                     <div class="w-10 h-10 rounded-lg bg-brand-tint text-brand grid place-items-center shrink-0"><x-ui.icon name="courses" /></div>
                     <div class="min-w-0 flex-1">

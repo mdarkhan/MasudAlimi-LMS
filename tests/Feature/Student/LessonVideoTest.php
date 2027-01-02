@@ -112,7 +112,7 @@ class LessonVideoTest extends TestCase
         Lesson::factory()->withVideo()->create(['title' => 'ভিডিও ক্লাস']);
 
         $this->actingAs($student)
-            ->get(route('student.courses.index'))
+            ->get(route('student.lessons.index'))
             ->assertOk()
             ->assertSee('ভিডিও ক্লাস');
     }

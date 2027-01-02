@@ -146,7 +146,7 @@ class RegistrationMail extends Mailable
         $course = $this->registration->course;
 
         return $course->publishedLessons()->isNotEmpty()
-            ? route('student.courses.index', ['course' => $course->slug])
+            ? route('student.lessons.index', ['course' => $course->slug])
             : route('courses.show', $course);
     }
 

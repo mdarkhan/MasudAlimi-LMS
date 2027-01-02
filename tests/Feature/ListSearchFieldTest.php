@@ -12,10 +12,11 @@ class ListSearchFieldTest extends TestCase
 
     public function test_every_list_search_can_be_sent_from_a_phone(): void
     {
+        \App\Models\Course::factory()->create(['is_published' => true]);   // the classes page has no search without a course
         $pages = [
             [$this->makeSuperAdmin(), ['admin.students.index', 'admin.search.index', 'admin.points.index', 'admin.points.bulk.form', 'admin.amol.index',
                 'admin.quizzes.index', 'admin.posts.index', 'admin.results.index', 'admin.course-admission.create']],
-            [$this->makeStudent(), ['student.courses.index', 'student.exams.index']],
+            [$this->makeStudent(), ['student.lessons.index', 'student.exams.index']],
         ];
         foreach ($pages as [$user, $routes]) {
             foreach ($routes as $route) {

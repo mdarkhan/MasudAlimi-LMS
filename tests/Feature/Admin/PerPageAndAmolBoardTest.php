@@ -118,7 +118,7 @@ class PerPageAndAmolBoardTest extends TestCase
             ->assertViewHas('transactions', fn ($p) => $p->perPage() === 100);
         $this->assertSame(100, $student->fresh()->per_page);
 
-        $this->actingAs($student->fresh())->get(route('student.courses.index'))->assertOk()
+        $this->actingAs($student->fresh())->get(route('student.lessons.index'))->assertOk()
             ->assertViewHas('lessons', fn ($p) => $p->perPage() === 100);
         $this->actingAs($student->fresh())->get(route('student.leaderboards.overall'))->assertOk()
             ->assertViewHas('rows', fn ($p) => $p->perPage() === 100);

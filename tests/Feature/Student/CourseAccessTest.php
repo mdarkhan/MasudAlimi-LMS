@@ -76,7 +76,7 @@ class CourseAccessTest extends TestCase
         Lesson::factory()->for($course)->create(['is_published' => false, 'title' => 'গোপন ক্লাস']);
 
         $this->actingAs($this->makeStudent())
-            ->get(route('student.courses.index'))
+            ->get(route('student.lessons.index'))
             ->assertOk()
             ->assertSee('দৃশ্যমান ক্লাস')
             ->assertDontSee('গোপন ক্লাস');

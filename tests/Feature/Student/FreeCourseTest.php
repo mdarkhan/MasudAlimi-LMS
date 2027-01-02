@@ -55,9 +55,9 @@ class FreeCourseTest extends TestCase
         $this->actingAs($s)->get(route('student.courses.index'))->assertOk()->assertSee(__('enrollment.join'))->assertDontSee(__('enrollment.apply'));
 
         $this->actingAs($s)->post(route('student.courses.join', $this->course))->assertSessionHasNoErrors()->assertRedirect();
-        $this->actingAs($s)->get(route('student.courses.index', ['course' => $this->course->slug]))->assertOk()
+        $this->actingAs($s)->get(route('student.lessons.index', ['course' => $this->course->slug]))->assertOk()
             ->assertSee(__('enrollment.joined_title'))->assertSee(__('enrollment.joined_dua'));   // the pop-up, once
-        $this->actingAs($s)->get(route('student.courses.index', ['course' => $this->course->slug]))->assertDontSee(__('enrollment.joined_dua'));
+        $this->actingAs($s)->get(route('student.lessons.index', ['course' => $this->course->slug]))->assertDontSee(__('enrollment.joined_dua'));
         $this->actingAs($s)->post(route('student.courses.join', $this->course))->assertSessionHasNoErrors();   // twice changes nothing
 
         $this->assertSame(1, DB::table('course_user')->where('user_id', $s->id)->count());

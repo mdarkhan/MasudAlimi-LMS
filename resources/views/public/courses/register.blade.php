@@ -80,7 +80,7 @@
                             @if ($course->group_link)
                                 <x-ui.button :href="$course->group_link" target="_blank" rel="noopener"><x-ui.icon name="group" class="w-4 h-4" /> {{ __('registration.join_group') }}</x-ui.button>
                             @endif
-                            <x-ui.button :href="route('student.courses.index', ['course' => $course->slug])" variant="secondary">{{ __('registration.open_course') }}</x-ui.button>
+                            <x-ui.button :href="route('student.lessons.index', ['course' => $course->slug])" variant="secondary">{{ __('registration.open_course') }}</x-ui.button>
                         </div>
                     </x-ui.card>
 

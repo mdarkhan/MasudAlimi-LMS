@@ -142,7 +142,7 @@ class DesignReviewFixesTest extends TestCase
             'date_label' => null, 'duration_label' => null]));
 
         $this->actingAs($this->makeStudent())->get(route('student.courses.show', $lessons[1]->slug))->assertOk()
-            ->assertSee(route('student.courses.index', ['course' => $course->slug]), false)
+            ->assertSee(route('student.lessons.index', ['course' => $course->slug]), false)
             ->assertDontSee('aria-label="breadcrumb"', false)->assertDontSee('—</span>', false)
             ->assertSee('flex-col gap-3 sm:flex-row', false)
             ->assertSee('mb-3 lg:hidden', false);   // phones: the way back to the course, above the page's own title

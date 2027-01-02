@@ -60,6 +60,7 @@ class CourseRegistrationTest extends TestCase
         $this->actingAs($open)->get(route('student.courses.index'))->assertOk()
             ->assertDontSee('প্রথম দারস')
             ->assertSee(route('courses.register', $this->course));
+        $this->get(route('student.lessons.index'))->assertOk()->assertDontSee('প্রথম দারস');
 
         $this->course->students()->attach($open->id, ['enrolled_at' => now()]);
         $this->assertTrue($open->fresh()->canAccessCourse($this->course->id));

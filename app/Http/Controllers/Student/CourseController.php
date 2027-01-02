@@ -8,6 +8,7 @@ use App\Support\PerPage;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\LiveClass;
+use App\Models\User;
 use App\Services\Courses\CourseEnrollmentService;
 use App\Services\Progress\LessonProgressService;
 use Illuminate\Http\RedirectResponse;
@@ -21,15 +22,44 @@ class CourseController extends Controller
         private readonly CourseEnrollmentService $enrollment,
     ) {}
 
-    public function index(Request $request): View
+    /** The courses only, each with the student's own state (owner 2027-01-02); their classes have a page of their own. */
+    public function index(Request $request): View|RedirectResponse
+    {
+        // Links sent before the two pages were apart.
+        if ($request->filled('course') || $request->filled('q')) {
+            $request->session()->reflash();
+
+            return redirect()->route('student.lessons.index', $request->only(['course', 'q', 'page']));
+        }
+
+        $user = $request->user();
+        $courses = Course::query()->where('is_published', true)->inOrder()->get();
+        $allowed = $user->accessibleCourseIds();
+        $progressOn = \App\Support\Features::on('lesson_progress');
+
+        return view('student.courses.index', [
+            'panelCourses' => $courses,
+            'openIds' => $allowed === null ? $courses->modelKeys() : $courses->whereIn('id', $allowed)->modelKeys(),
+            'enrolled' => $this->enrolledIn($user),
+            'panelProgress' => $progressOn
+                ? $courses->where('is_free', true)->mapWithKeys(fn (Course $c) => [$c->id => $this->progress->courseProgress($user, $c)]) : collect(),
+            'requests' => $allowed !== null ? $this->enrollment->requestsFor($user) : collect(),
+            'focusCourse' => (int) $request->query('enroll'),
+        ]);
+    }
+
+    /** @return array<int, ?string> course id => online / offline */
+    private function enrolledIn(User $user): array
+    {
+        return $user->enrolledCourses()->get(['courses.id'])->mapWithKeys(fn (Course $c) => [$c->id => $c->pivot->attendance])->all();
+    }
+
+    /** The classes of every course the student may take. */
+    public function lessons(Request $request): View
     {
         $user = $request->user();
-        $allCourses = Course::query()->where('is_published', true)->inOrder()->get();
-
-        // Self sign-ups see lessons of the courses they are enrolled in; every other course
-        // appears in the enrolment panel with an "apply" button. Everyone else: all courses.
         $allowed = $user->accessibleCourseIds();
-        $courses = $allowed === null ? $allCourses : $allCourses->whereIn('id', $allowed)->values();
+        $courses = Course::query()->where('is_published', true)->when($allowed !== null, fn ($q) => $q->whereIn('id', $allowed))->inOrder()->get();
 
         $search = trim((string) $request->query('q', ''));
         $courseFilter = $request->query('course');
@@ -61,10 +91,11 @@ class CourseController extends Controller
         $doneIds = $progressOn ? $this->progress->completedLessonIds($user, $folds->count() > 1 ? $folds->flatMap(fn (array $fold) => $fold['items']->pluck('id')) : $lessons->pluck('id'))->flip() : collect();
         $focus = $courseFilter ? $courses->firstWhere('slug', $courseFilter) : null;
 
-        return view('student.courses.index', [
+        return view('student.courses.lessons', [
             'liveClasses' => $search === '' ? LiveClass::comingFor(($focus ? $courses->where('id', $focus->id) : $courses)->modelKeys(), $user) : collect(),
             'progressOn' => $progressOn,
             'doneIds' => $doneIds,
+            'focus' => $focus,
             'focusProgress' => $progressOn && $focus ? $this->progress->courseProgress($user, $focus) : null,
             'courses' => $courses,
             'lessons' => $lessons,
@@ -72,17 +103,7 @@ class CourseController extends Controller
             'perPage' => $perPage,
             'search' => $search,
             'courseFilter' => $courseFilter,
-            'enrollmentMode' => $allowed !== null,
-            'allCourses' => $allCourses,
-            // Self sign-ups see every course here; others the free ones (join / leave) and those that use registration.
-            'panelCourses' => $panelCourses = $user->course_access === \App\Models\User::ACCESS_ENROLLMENT
-                ? $allCourses : $allCourses->filter(fn (Course $c) => $c->is_free || $c->requiresEnrollment())->values(),
-            'openIds' => $courses->modelKeys(),
-            'enrolled' => $user->enrolledCourses()->get(['courses.id'])->mapWithKeys(fn (Course $c) => [$c->id => $c->pivot->attendance])->all(),
-            'panelProgress' => $progressOn
-                ? $panelCourses->where('is_free', true)->mapWithKeys(fn (Course $c) => [$c->id => $this->progress->courseProgress($user, $c)]) : collect(),
-            'requests' => $allowed !== null ? $this->enrollment->requestsFor($user) : collect(),
-            'focusCourse' => (int) $request->query('enroll'),
+            'enrolled' => $this->enrolledIn($user),
         ]);
     }
 
@@ -107,7 +128,7 @@ class CourseController extends Controller
             app(\App\Services\Tracking\Tracking::class)->later('join_group', ['group_id' => $course->slug, 'group_name' => $course->title]);
         }
 
-        return redirect()->route('student.courses.index', ['course' => $course->slug])->with('joined_course', $course->title);
+        return redirect()->route('student.lessons.index', ['course' => $course->slug])->with('joined_course', $course->title);
     }
 
     /** Free course: leave it. Progress, results and certificates stay. */

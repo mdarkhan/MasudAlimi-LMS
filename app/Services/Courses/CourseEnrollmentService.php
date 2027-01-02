@@ -711,7 +711,7 @@ class CourseEnrollmentService
         if ($added) {
             $this->audit->log('course.joined', $course, null, ['student_id' => $student->getKey()], $student);
             $this->notifications->notify($student, 'enrollment_decision', '"'.$course->title.'" কোর্সে আপনি যুক্ত হয়েছেন', null,
-                route('student.courses.index', ['course' => $course->slug]), 'course_joined', (int) $course->getKey());
+                route('student.lessons.index', ['course' => $course->slug]), 'course_joined', (int) $course->getKey());
         }
 
         return $added;
@@ -781,7 +781,7 @@ class CourseEnrollmentService
         }
         $this->notifications->notify($student, 'enrollment_decision',
             '"'.$course->title.'" কোর্সে আপনি এখন '.__('registration.attendance_'.$mode, [], 'bn').' শিক্ষার্থী', null,
-            route('student.courses.index', ['course' => $course->slug]), 'course_attendance', (int) $course->getKey());
+            route('student.lessons.index', ['course' => $course->slug]), 'course_attendance', (int) $course->getKey());
     }
 
     /**

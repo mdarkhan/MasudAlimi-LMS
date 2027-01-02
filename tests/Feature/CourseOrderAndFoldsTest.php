@@ -104,8 +104,11 @@ class CourseOrderAndFoldsTest extends TestCase
         }
         $order = ['data-fold="'.$this->paid->id.'"', 'data-fold="'.$this->free->id.'"'];
         $student = $this->makeStudent();
-        $this->actingAs($student)->get(route('student.courses.index'))->assertOk()->assertSeeInOrder($order, false);
-        $this->get(route('student.courses.index', ['course' => $this->free->slug]))->assertOk()->assertDontSee('data-fold', false);
+        $this->actingAs($student)->get(route('student.lessons.index'))->assertOk()->assertSeeInOrder($order, false);
+        // the courses page shows the courses only, and an older link to one course's classes still arrives
+        $this->get(route('student.courses.index'))->assertOk()->assertSeeInOrder(['পেইড-ক', 'পেইড-খ', 'ফ্রি-ক'])->assertDontSee('data-fold', false);
+        $this->get(route('student.courses.index').'?course='.$this->free->slug)->assertRedirect(route('student.lessons.index', ['course' => $this->free->slug]));
+        $this->get(route('student.lessons.index', ['course' => $this->free->slug]))->assertOk()->assertDontSee('data-fold', false);
         $this->assertSame($this->paid->id, app(LessonProgressService::class)->nextUnviewedLesson($student)->course_id);
         $this->actingAs($this->makeSuperAdmin())->get(route('admin.lessons.index'))->assertOk()->assertSeeInOrder($order, false);
     }

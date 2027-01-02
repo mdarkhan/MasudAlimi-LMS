@@ -57,7 +57,8 @@ class CourseEnrollmentGateTest extends TestCase
         $s = $this->makeStudent();
         app(PointService::class)->credit($s, 5, PointTransaction::TYPE_ADJUSTMENT, 'seed');
 
-        $this->actingAs($s)->get(route('student.courses.index'))->assertOk()->assertSee('প্রথম ক্লাস')->assertDontSee(__('enrollment.heading'));
+        $this->actingAs($s)->get(route('student.lessons.index'))->assertOk()->assertSee('প্রথম ক্লাস');
+        $this->actingAs($s)->get(route('student.courses.index'))->assertOk()->assertSee(__('enrollment.open_course'))->assertDontSee(__('enrollment.apply'))->assertDontSee('প্রথম ক্লাস');
         $this->actingAs($s)->get(route('student.courses.show', $this->lesson->slug))->assertOk();
         $this->actingAs($s->fresh())->post(route('student.exams.start', $this->quiz))->assertRedirect();
         $this->assertSame(1, QuizAttempt::query()->where('user_id', $s->id)->count());
@@ -69,6 +70,7 @@ class CourseEnrollmentGateTest extends TestCase
 
         $this->actingAs($s)->get(route('student.courses.index'))->assertOk()
             ->assertSee(__('enrollment.heading'))->assertSee('সীরাত কোর্স')->assertDontSee('প্রথম ক্লাস');
+        $this->actingAs($s)->get(route('student.lessons.index'))->assertOk()->assertDontSee('প্রথম ক্লাস');
         $this->actingAs($s)->get(route('student.courses.show', $this->lesson->slug))
             ->assertRedirect(route('student.courses.index', ['enroll' => $this->course->id]));
 

@@ -231,6 +231,7 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'role:student']
     Route::post('email/cancel', [Student\EmailController::class, 'cancel'])->name('student.email.cancel');
 
     Route::get('courses', [Student\CourseController::class, 'index'])->name('student.courses.index');
+    Route::get('classes', [Student\CourseController::class, 'lessons'])->name('student.lessons.index');
     Route::get('courses/{lesson:slug}', [Student\CourseController::class, 'show'])->name('student.courses.show');
     Route::post('courses/{course}/register', [\App\Http\Controllers\CourseRegistrationController::class, 'store'])->middleware('throttle:10,10')->name('student.courses.register');
     Route::post('courses/{course}/pay', [\App\Http\Controllers\CourseRegistrationController::class, 'pay'])->middleware('throttle:10,10')->name('student.courses.pay');

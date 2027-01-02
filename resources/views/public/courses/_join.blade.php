@@ -80,7 +80,7 @@
                         <x-ui.icon name="group" class="w-4 h-4" /> {{ __('registration.join_group') }}
                     </a>
                 @endif
-                <a href="{{ route('student.courses.index', ['course' => $course->slug]) }}"
+                <a href="{{ route('student.lessons.index', ['course' => $course->slug]) }}"
                    class="press mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 font-bold text-emerald-900 hover:bg-white/90">
                     {{ __('public.course_open_cta') }} <x-ui.icon name="chevron" class="w-4 h-4" />
                 </a>

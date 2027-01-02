@@ -17,6 +17,7 @@
                     $isEnrolled = array_key_exists($course->id, $enrolled);
                     $mode = $enrolled[$course->id] ?? null;
                     $req = $requests->get($course->id);
+                    $open = ! $course->is_free && ! $isEnrolled && in_array($course->id, $openIds, true);   // an ordinary course, open without enrolling
                     $pending = ! $course->is_free && ! $isEnrolled && $req?->isOpen();
                     $rejected = ! $course->is_free && ! $isEnrolled && $req?->status === \App\Models\CourseEnrollmentRequest::REJECTED;
                     $focus = $focusCourse === $course->id && ! $isEnrolled;
@@ -33,6 +34,7 @@
                             <x-ui.badge color="brand"><x-ui.icon name="check" class="w-3 h-3" /> {{ $course->is_free ? __('enrollment.joined_badge') : __('enrollment.enrolled') }}</x-ui.badge>
                         @elseif ($course->is_free)
                             <x-ui.badge color="success">{{ __('enrollment.free_badge') }}</x-ui.badge>
+                        @elseif ($open)
                         @elseif ($pending)
                             <x-ui.badge color="warning">{{ __('enrollment.status_'.$req->status) }}</x-ui.badge>
                         @elseif ($rejected)
@@ -54,7 +56,7 @@
 
                     <div class="mt-auto pt-4 space-y-2">
                         @if ($isEnrolled)
-                            <x-ui.button :href="route('student.courses.index', ['course' => $course->slug])" variant="secondary" size="sm" class="w-full">{{ __('enrollment.open_course') }}</x-ui.button>
+                            <x-ui.button :href="route('student.lessons.index', ['course' => $course->slug])" variant="secondary" size="sm" class="w-full">{{ __('enrollment.open_course') }}</x-ui.button>
                             @if ($course->is_free)
                                 <form method="POST" action="{{ route('student.courses.leave', $course) }}" class="text-center" data-confirm="{{ __('enrollment.leave_confirm', ['course' => $course->title]) }}">
                                     @csrf @method('DELETE')
@@ -67,8 +69,10 @@
                                 <x-ui.button type="submit" size="sm" class="w-full">{{ __('enrollment.join') }}</x-ui.button>
                             </form>
                             @if (in_array($course->id, $openIds, true))
-                                <p class="text-center"><a href="{{ route('student.courses.index', ['course' => $course->slug]) }}" class="tap text-xs font-semibold text-brand hover:underline">{{ __('enrollment.open_course') }}</a></p>
+                                <p class="text-center"><a href="{{ route('student.lessons.index', ['course' => $course->slug]) }}" class="tap text-xs font-semibold text-brand hover:underline">{{ __('enrollment.open_course') }}</a></p>
                             @endif
+                        @elseif ($open)
+                            <x-ui.button :href="route('student.lessons.index', ['course' => $course->slug])" variant="secondary" size="sm" class="w-full">{{ __('enrollment.open_course') }}</x-ui.button>
                         @elseif ($pending)
                             <p class="text-xs text-muted">{{ __('enrollment.pending_hint', ['date' => date_label($req->created_at)]) }}</p>
                         @else

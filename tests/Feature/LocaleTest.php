@@ -69,9 +69,9 @@ class LocaleTest extends TestCase
         \App\Models\Lesson::factory()->for($course)->create(['is_published' => true, 'title' => 'সীরাত-০১']);
         $student = $this->makeStudent(['locale' => 'en']);
 
-        $this->actingAs($student)->get(route('student.courses.index'))
+        $this->actingAs($student)->get(route('student.lessons.index'))
             ->assertOk()
-            ->assertSee('Courses & Lessons')   // chrome is English
+            ->assertSee('Search lessons')   // chrome is English
             ->assertSee('সীরাত-০১');            // content stays Bengali
     }
 }

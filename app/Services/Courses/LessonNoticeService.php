@@ -57,7 +57,7 @@ final class LessonNoticeService
         $one = $news->count() === 1 ? $news->first() : null;
         $title = $one ? 'নতুন ক্লাস' : bn($news->count()).'টি নতুন ক্লাস';
         $body = $one ? "\"{$one->title}\" · {$course->title}" : $course->title;
-        $url = $one ? route('student.courses.show', $one->slug) : route('student.courses.index', ['course' => $course->slug]);
+        $url = $one ? route('student.courses.show', $one->slug) : route('student.lessons.index', ['course' => $course->slug]);
         $students = $course->students()->where('users.status', User::STATUS_ACTIVE)->get();
         foreach ($students as $student) {
             $this->notifications->notify($student, self::SUBJECT, $title, $body, $url, $one ? self::SUBJECT : self::MANY, (int) ($one ?? $course)->getKey());

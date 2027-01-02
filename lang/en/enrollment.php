@@ -21,7 +21,7 @@ return [
     'exam_locked' => 'Enrol in the course first to sit this exam.',
     'apply_to_sit' => 'Enrol to sit this exam',
     'no_lessons_yet' => 'You are not enrolled in any course yet',
-    'no_lessons_hint' => 'Pick a course from the list above.',
+    'no_lessons_hint' => 'Pick a course on the courses page.',
 
     // Admin
     'admin_title' => 'Enrolment requests',

@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'heading' => 'কোর্স ও ক্লাস',
     'all' => 'সব',
     'search_placeholder' => 'ক্লাস খুঁজুন...',
     'none_found' => 'কোনো ক্লাস খুঁজে পাওয়া যায়নি।',

@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'heading' => 'Courses & Lessons',
     'all' => 'All',
     'search_placeholder' => 'Search lessons...',
     'none_found' => 'No lessons found.',

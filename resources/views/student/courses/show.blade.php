@@ -1,5 +1,5 @@
 <x-layout.student :title="$lesson->title" :heading="false"
-                  :crumbs="[$lesson->course->title => route('student.courses.index', ['course' => $lesson->course->slug])]">
+                  :crumbs="[$lesson->course->title => route('student.lessons.index', ['course' => $lesson->course->slug])]">
     <div class="grid gap-6 lg:grid-cols-3">
         <div class="lg:col-span-2 space-y-6">
             <x-ui.card>

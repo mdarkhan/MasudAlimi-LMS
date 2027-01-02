@@ -382,6 +382,8 @@ Most visitors use a phone. Every page was checked at 320 and 360px, in both lang
 - **Long lists lie in one folder per course** (`x-course.fold` + `CourseFolds::of()`), closed until pressed, so a course with many items (Seerat) does not bury the
   new ones: student exams, classes, results, practice; admin exams and classes. What is open, coming or waiting for its result (admin: also drafts) stays above the
   folders. A search, a chosen course or a sorted column shows the plain list. `fold.js` keeps opened folders open in the same tab.
+- **Courses and classes are two student pages**: `/courses` = the course cards only (every course, with the student's state), `/classes` (`student.lessons.index`) = the
+  classes, each with its own menu item. `/courses?course=…` in older mails and notifications redirects to `/classes`. A new link to a course's classes uses the latter.
 - The payment ledger's course filter lists paid courses only. Admin results: course first, then that course's exams.
 
 ## Interface language (i18n)

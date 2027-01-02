@@ -491,7 +491,7 @@ class LiveClassTest extends TestCase
         $in = $this->makeStudent();
         $in->enrolledCourses()->attach($course);
         $link = route('student.live.show', $class);
-        $list = route('student.courses.index', ['course' => $course->slug]);
+        $list = route('student.lessons.index', ['course' => $course->slug]);
         $page = route('courses.show', $course);
 
         foreach ([$list, $page] as $url) {
