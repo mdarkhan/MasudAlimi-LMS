@@ -28,6 +28,7 @@ return [
     'coming_soon' => 'শীঘ্রই চালু হবে',
     'insufficient_points' => 'পর্যাপ্ত পয়েন্ট নেই',
     'awaiting_start' => 'শুরুর অপেক্ষায়',
+    'opening_now' => 'এখনই শুরু হচ্ছে',
     'archived' => 'আর্কাইভ',
     'finished' => 'শেষ',
 

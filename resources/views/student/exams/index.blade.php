@@ -43,6 +43,8 @@
         </div>
     @endif
 
+    @php $cards = collect($groups)->flatten(1); @endphp
+    <x-ui.on-time name="exams" :watch="$cards->pluck('quiz')" :every="$cards->contains('results_pending', true) ? 60 : null">
     @php $anything = collect($groups)->flatten(1)->isNotEmpty(); @endphp
     @unless ($anything)
         @if ($filtered)
@@ -112,7 +114,8 @@
                                 @elseif ($key === 'open' && ! $card['has_questions'])
                                     <span class="text-muted">{{ __('exams.no_questions') }}</span>
                                 @elseif ($key === 'upcoming')
-                                    <span class="text-muted">{{ __('exams.awaiting_start') }}</span>
+                                    <p x-data="liveCountdown(@js($quiz->clock()))" class="flex items-center gap-1.5 font-semibold text-brand-strong tabular-nums"><x-ui.icon name="clock" class="w-4 h-4 shrink-0" />
+                                        <span x-text="left > 0 ? @js(__('live.starts_in_short')).replace(':t', short()) : @js(__('exams.opening_now'))">{{ __('exams.awaiting_start') }}</span></p>
                                 @else
                                     <span class="text-muted">{{ $card['state'] === 'archived' ? __('exams.archived') : __('exams.finished') }}</span>
                                 @endif
@@ -137,4 +140,5 @@
             </section>
         @endif
     @endforeach
+    </x-ui.on-time>
 </x-layout.student>

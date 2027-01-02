@@ -100,6 +100,8 @@
                         <span class="w-1.5 h-6 rounded-full bg-brand" aria-hidden="true"></span>{{ __('public.course_classes') }}
                     </h2>
                 @endif
+                @php $liveShown = $liveClasses->concat(collect($lessons instanceof \Illuminate\Contracts\Pagination\Paginator ? $lessons->items() : $lessons)->map(fn ($l) => $l->activeLive())->filter()); @endphp
+                <x-ui.on-time name="classes" :watch="$liveShown" :every="$liveShown->contains->isAwaited() ? 60 : null">
                 @if ($liveClasses->isNotEmpty())
                     <ul class="mb-6 space-y-3">@foreach ($liveClasses as $class)<li>@include('live._card')</li>@endforeach</ul>
                 @endif
@@ -146,6 +148,7 @@
                         @endforeach
                     </ol>
                 @endif
+                </x-ui.on-time>
             </section>
 
             {{-- Join card --}}

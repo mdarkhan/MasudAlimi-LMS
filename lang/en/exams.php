@@ -28,6 +28,7 @@ return [
     'coming_soon' => 'coming soon',
     'insufficient_points' => 'Not enough points',
     'awaiting_start' => 'Awaiting start',
+    'opening_now' => 'Starting now',
     'archived' => 'Archived',
     'finished' => 'Finished',
 

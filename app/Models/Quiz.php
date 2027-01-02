@@ -212,6 +212,21 @@ class Quiz extends Model
         return $this->result_release_at ?? $this->ends_at;
     }
 
+    /** The next moment a student's page about this exam changes by itself: it opens, it closes, its results come out. */
+    public function nextChangeAt(\DateTimeInterface $now): ?\Carbon\CarbonInterface
+    {
+        return collect([
+            ...(in_array($this->status, [self::STATUS_SCHEDULED, self::STATUS_PUBLISHED], true) ? [$this->starts_at, $this->ends_at] : []),
+            $this->status !== self::STATUS_DRAFT && ! $this->resultsReleasedAt($now) ? $this->resultsDueAt() : null,
+        ])->filter(fn ($at) => $at !== null && $at > $now)->min();
+    }
+
+    /** For the short countdown to its start (liveCountdown in live.js), as LiveClass::clock(). */
+    public function clock(): array
+    {
+        return LiveClass::clockTo($this->starts_at);
+    }
+
     /**
      * The points THIS student pays to sit the exam (owner 2026-12-25). A paid course's fee covers all of its exams, however many
      * are added later: a student enrolled in it pays none. Being on the course's list is what counts, so an approved

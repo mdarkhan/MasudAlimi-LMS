@@ -104,6 +104,9 @@ class DashboardController extends Controller
             'upcomingExam' => in_array($focus['kind'] ?? null, ['exam_open', 'exam_upcoming'], true) ? null : $upcomingExam,
             'resumableAttempts' => ($focus['kind'] ?? null) === 'resume' ? $resumableAttempts->slice(1)->values() : $resumableAttempts,
             'focus' => $focus,
+            // what may change by itself while the page is open (x-ui.on-time)
+            'watch' => collect([$live, $upcomingExam['quiz'] ?? null, ...$recent->pluck('quiz')])->filter(),
+            'watchEvery' => $live?->isAwaited() ? 60 : null,
             'today' => [
                 'date' => $now,
                 'amol' => $this->amol->todayProgress($user),
@@ -122,7 +125,7 @@ class DashboardController extends Controller
      * for a live class) → join a live class that is open → sit an exam that is open now → a live class within the
      * day → the next scheduled exam → carry on with lessons. Title/schedule only — never marks, questions or the answer key.
      *
-     * @return array{kind: string, title: string, href: string, cta: string, meta: ?string, label?: string, icon?: string}|null
+     * @return array{kind: string, title: string, href: string, cta: string, meta: ?string, label?: string, icon?: string, clock?: ?array}|null
      */
     private function focus(?QuizAttempt $resume, ?\App\Models\LiveClass $live, ?array $exam, $continueLesson, $nextLesson): ?array
     {
@@ -145,6 +148,7 @@ class DashboardController extends Controller
                 'cta' => $live->actionLabel(),
                 'label' => __('nav.live_classes').' — '.__('live.state_'.$live->phase()),
                 'icon' => $live->isAudio() ? 'microphone' : 'video',
+                'clock' => now()->lt($live->starts_at) && $live->phase() !== 'live' ? $live->clock() : null,
                 'meta' => dt_label($live->starts_at),
             ];
         }
@@ -156,6 +160,7 @@ class DashboardController extends Controller
                 'title' => $exam['quiz']->title,
                 'href' => route('student.exams.index'),
                 'cta' => $open ? __('dashboard.focus_exam_go') : __('dashboard.exam_view'),
+                'clock' => $open ? null : $exam['quiz']->clock(),
                 'meta' => $open
                     ? ($exam['quiz']->ends_at ? __('dashboard.focus_closes', ['when' => dt_label($exam['quiz']->ends_at)]) : null)
                     : __('dashboard.focus_starts', ['when' => dt_label($exam['quiz']->starts_at)]),

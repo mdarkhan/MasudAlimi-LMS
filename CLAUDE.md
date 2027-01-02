@@ -319,6 +319,10 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
   Nothing goes between the welcome and "আজ" (only the one-time sign-up hello).
 - **Right after an exam** (`student/exams/result`, owner 2026-12-30): coloured head with the score ring, or, while results wait, a countdown to
   `Quiz::resultsDueAt()` (the time staff set, else the exam's end), the one rule also shown in both lists; then two equal tinted tiles.
+- **Pages change by themselves when the time comes (owner 2027-01-02)**: wrap the part in `x-ui.on-time` (`on-time.js`). At the next `nextChangeAt()` of the
+  exams / live classes it shows, the page reads its own address again and puts only the parts of the same name in place, never a reload. Used on the exam list, result
+  page, results, dashboard, homepage and every live class page. The name must be there before and after the change. `every` is for what has no set time. Never
+  renew a part that holds a playing sound, a video or the comments (`LiveClass::nextStageChangeAt()`). `liveCountdown` only counts, it changes nothing.
 - **Practice from the exam list**: a past exam's card has the practice button only when `Quiz::practiceAvailableAt()` and it has questions; a
   half-done practice shows "continue" instead, because starting again deletes it.
 - **Email templates page**: preview and editor stay folded per template.

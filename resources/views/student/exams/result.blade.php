@@ -18,7 +18,7 @@
 @endphp
 
 <x-layout.student :title="__('exams.result_heading')" :heading="__('exams.result_heading')">
-    <div class="max-w-2xl mx-auto">
+    <x-ui.on-time name="result" :at="$due" :every="$released ? null : 30" class="max-w-2xl mx-auto">
         <x-ui.card :padded="false" class="overflow-hidden text-center">
             <div class="relative overflow-hidden bg-gradient-to-br from-panel to-panel-2 px-5 py-7 sm:px-8 text-white">
                 <div class="absolute inset-0 geo-accent opacity-60" aria-hidden="true"></div>
@@ -81,5 +81,5 @@
                 </div>
             </div>
         </x-ui.card>
-    </div>
+    </x-ui.on-time>
 </x-layout.student>

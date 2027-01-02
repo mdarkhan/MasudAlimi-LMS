@@ -9,6 +9,7 @@
 {{-- Held live (owner 2026-12-24): countdown, then the live class itself. A free class's visitor without access to the course sees
      it only when it is open to everyone. --}}
 @if ($live = $lesson->activeLive())
+    <x-ui.on-time name="lesson-live" :at="$live->nextStageChangeAt()" :every="$live->phase() === 'waiting' ? 30 : null">
     @php $mine = auth()->user()?->isStudent() && auth()->user()->canAccessCourse($lesson->course_id); @endphp
     <div class="mt-5 flex flex-wrap items-center gap-2 text-sm text-muted">@include('live._state', ['class' => $live]) {{ dt_label($live->starts_at) }}</div>
     @if ($mine || $live->audience === \App\Models\LiveClass::AUDIENCE_PUBLIC)
@@ -17,6 +18,7 @@
     @else
         <p class="mt-4 rounded-2xl border border-line bg-surface-raised p-5 text-center text-sm font-semibold text-ink">{{ __('live.students_only') }}</p>
     @endif
+    </x-ui.on-time>
 @endif
 {{-- Video (YouTube) --}}
 {{-- $listenUrl (student page, হাজিরা on): the player reports what really played, for হাজিরা and the class's done tick. --}}

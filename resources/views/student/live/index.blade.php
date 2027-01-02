@@ -1,4 +1,5 @@
 <x-layout.student :title="__('live.heading')" :heading="__('live.heading')">
+    <x-ui.on-time name="live-list" :watch="$classes" :every="$classes->contains->isAwaited() ? 60 : null">
     @if ($classes->isEmpty())
         <x-ui.card><x-ui.empty :title="__('live.student_none')" /></x-ui.card>
     @else
@@ -24,4 +25,5 @@
             </ul>
         </x-ui.card>
     @endif
+    </x-ui.on-time>
 </x-layout.student>

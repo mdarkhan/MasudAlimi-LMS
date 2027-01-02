@@ -139,6 +139,7 @@
     <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-12 sm:pb-16 space-y-16 sm:space-y-20">
 
         {{-- A live class open to everyone: on now, or within a week (owner 2026-12-23) --}}
+        <x-ui.on-time name="live" :watch="[$liveClass]" :every="$liveClass?->isAwaited() ? 60 : null">
         @if ($liveClass)
             @php $isLive = $liveClass->phase() === 'live'; @endphp
             <section data-reveal class="rounded-2xl border border-brand/30 bg-brand-tint/40 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
@@ -153,6 +154,7 @@
                 <x-ui.button :href="route('live.show', $liveClass)" size="sm">{{ $liveClass->actionLabel() }}</x-ui.button>
             </section>
         @endif
+        </x-ui.on-time>
 
         {{-- About the Ustaz --}}
         @php $aboutBio = \App\Support\RichText::toHtml($about['about_bio']); @endphp
@@ -181,6 +183,7 @@
         @endif
 
         {{-- Upcoming exam banner --}}
+        <x-ui.on-time name="exam" :watch="[$upcomingQuiz]">
         @if ($upcomingQuiz)
             @php $isOpen = $upcomingQuiz->officialState(now()) === \App\Models\Quiz::STATE_OPEN; @endphp
             <section data-reveal @class([
@@ -203,6 +206,7 @@
                 <x-ui.button :href="$dashboardUrl ?? route('login')" size="sm">{{ $dashboardUrl ? __('nav.dashboard') : __('public.exam_banner_cta') }}</x-ui.button>
             </section>
         @endif
+        </x-ui.on-time>
 
         {{-- Courses overview --}}
         <section id="courses" data-reveal class="scroll-mt-28">

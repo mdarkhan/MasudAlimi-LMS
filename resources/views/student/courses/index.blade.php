@@ -68,6 +68,8 @@
     @endif
 
     {{-- A course's coming live classes, so a course that has no class yet does not look empty (owner 2026-12-29) --}}
+    @php $liveShown = $liveClasses->concat(collect($lessons instanceof \Illuminate\Contracts\Pagination\Paginator ? $lessons->items() : $lessons)->map(fn ($l) => $l->activeLive())->filter()); @endphp
+    <x-ui.on-time name="classes" :watch="$liveShown" :every="$liveShown->contains->isAwaited() ? 60 : null">
     @if ($liveClasses->isNotEmpty())
         <section class="mb-6">
             <h2 class="mb-3 font-bold text-ink">{{ __('live.heading') }}</h2>
@@ -109,5 +111,6 @@
         </div>
         <div class="mt-6">{{ $lessons->links('components.pagination-admin') }}</div>
     @endif
+    </x-ui.on-time>
     @endif
 </x-layout.student>

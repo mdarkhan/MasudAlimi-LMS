@@ -190,10 +190,37 @@ class LiveClass extends Model
         });
     }
 
+    /** The next moment its badge or button changes by itself: joining opens, it begins, it closes. */
+    public function nextChangeAt(?CarbonInterface $now = null): ?CarbonInterface
+    {
+        $now ??= now();
+
+        return in_array($this->stateAt($now), [self::ENDED, self::CANCELLED], true) ? null
+            : collect([$this->opensAt(), $this->starts_at, $this->closes_at])->filter(fn ($at) => $at->gt($now))->min();
+    }
+
+    /** The same for the page it is followed on: once the sound or video is there, nothing may be put in its place. */
+    public function nextStageChangeAt(): ?CarbonInterface
+    {
+        return $this->isOpen() && ($this->isAudio() || $this->youtubeId() !== null) ? null : $this->nextChangeAt();
+    }
+
+    /** Open, but still without its link or the ustaz: that comes at no set time, so pages look again now and then. */
+    public function isAwaited(): bool
+    {
+        return in_array($this->phase(), ['waiting', 'ustaz'], true);
+    }
+
     /** What the countdown needs (liveCountdown in live.js). @return array{now: int, starts: int, units: array<string, string>} */
     public function clock(): array
     {
-        return ['now' => (int) now()->getTimestampMs(), 'starts' => (int) $this->starts_at->getTimestampMs(),
+        return self::clockTo($this->starts_at);
+    }
+
+    /** @return array{now: int, starts: int, units: array<string, string>} */
+    public static function clockTo(CarbonInterface $at): array
+    {
+        return ['now' => (int) now()->getTimestampMs(), 'starts' => (int) $at->getTimestampMs(),
             'units' => ['d' => __('live.unit_d'), 'h' => __('live.unit_h'), 'm' => __('live.unit_m'), 's' => __('live.unit_s')]];
     }
 

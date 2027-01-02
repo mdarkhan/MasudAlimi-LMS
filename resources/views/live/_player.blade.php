@@ -10,7 +10,7 @@
 @endphp
 @if ($before || $waiting)
     @php
-        $clock = $class->clock() + ['opens' => $open ? null : (int) $class->opensAt()->getTimestampMs(), 'waiting' => $waiting];
+        $clock = $class->clock();
     @endphp
     <div x-data="liveCountdown(@js($clock))" class="mt-6 rounded-2xl border border-line bg-surface-raised p-5 text-center">
         @if ($before)

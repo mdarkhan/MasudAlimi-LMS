@@ -5,6 +5,7 @@ import './audio';
 import './bulk-lessons';
 import './datepicker';
 import './image-shrink';
+import './on-time';
 import { quranIndex, quranReader } from './quran';
 import { hadithBook, hadithChapter } from './hadith';
 import { appPrompts, prayerReminders } from './pwa';
@@ -279,6 +280,7 @@ try {
         });
     }
     document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', () => enhance()) : enhance();
+    document.addEventListener('on-time:fresh', (e) => enhance(e.detail));
 })();
 
 // Pull-down menu (iOS context-menu style) that is never clipped: the panel is fixed-positioned next to its
@@ -394,7 +396,8 @@ Alpine.data('countdown', (left) => ({
             this.left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
             if (this.left > 0) return;
             clearInterval(this.timer);
-            setTimeout(() => window.location.reload(), 1500);
+            // inside x-ui.on-time only that part is renewed, by itself
+            if (! this.$root.closest('[data-on-time]')) setTimeout(() => window.location.reload(), 1500);
         }, 250);
     },
     destroy() { clearInterval(this.timer); },

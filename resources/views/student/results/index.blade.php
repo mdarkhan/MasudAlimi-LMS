@@ -8,6 +8,8 @@
 
 <x-layout.student :title="__('results.heading')" :heading="__('results.heading')">
 
+    @php $waiting = collect([...$groups['expired'], ...$groups['pending']])->pluck('quiz'); @endphp
+    <x-ui.on-time name="results" :watch="$waiting" :every="$waiting->isNotEmpty() ? 60 : null">
     {{-- Overall standing strip --}}
     @if ($overall)
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
@@ -213,4 +215,5 @@
             <p class="text-xs text-muted mt-2">{{ __('results.legacy_no_answers') }}</p>
         </section>
     @endif
+    </x-ui.on-time>
 </x-layout.student>

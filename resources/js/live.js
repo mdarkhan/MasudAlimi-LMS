@@ -2,28 +2,20 @@
 import { loudness, wave } from './live-level';
 import { record, recordsAac } from './live-recorder';
 
-/** Countdown on a class page. The server decides when joining opens: at that moment the page simply reloads. */
+/** Countdown to a class or an exam. It only counts: the page around it renews itself when the time comes (x-ui.on-time). */
 export const liveCountdown = (cfg) => ({
     left: 0,
     skew: 0,
+    timer: null,
 
     init() {
         this.skew = cfg.now - Date.now();   // the visitor's own clock may be wrong
         this.tick();
-        const timer = setInterval(() => this.tick() || clearInterval(timer), 1000);
-        // Open but still without a link: look again now and then, only while the page is in view.
-        if (cfg.waiting) setInterval(() => document.hidden || location.reload(), 30000);
+        this.timer = setInterval(() => this.tick(), 1000);
     },
-    /** False once there is nothing left to wait for. */
+    destroy() { clearInterval(this.timer); },
     tick() {
-        const now = Date.now() + this.skew;
-        this.left = Math.max(0, Math.floor((cfg.starts - now) / 1000));
-        if (cfg.opens && now >= cfg.opens + 1000) {
-            // a little apart, so a whole class does not reload in the same second
-            setTimeout(() => location.reload(), Math.random() * 4000);
-            return false;
-        }
-        return true;
+        this.left = Math.max(0, Math.ceil((cfg.starts - Date.now() - this.skew) / 1000));
     },
     parts() {
         const digits = (n) => (document.documentElement.lang.startsWith('en') ? String(n) : String(n).replace(/[0-9]/g, (d) => '০১২৩৪৫৬৭৮৯'[d]));
@@ -34,7 +26,7 @@ export const liveCountdown = (cfg) => ({
     /** One line for a list: "২ দিন ৩ ঘণ্টা", and within the last day the seconds too. */
     short() {
         const all = this.parts();
-        return (all[0].k === 'd' ? all.slice(0, 2) : all.slice(this.left < 3600 ? 1 : 0)).map((p) => `${p.n} ${p.label}`).join(' ');
+        return (all[0].k === 'd' ? all.slice(0, 2) : all.slice(this.left < 60 ? 2 : this.left < 3600 ? 1 : 0)).map((p) => `${p.n} ${p.label}`).join(' ');
     },
 });
 

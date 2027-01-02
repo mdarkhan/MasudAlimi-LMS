@@ -51,6 +51,7 @@
         $latest = $today['result'];
         $fullMarks = $latest && $latest->final_score >= $latest->total_marks_snapshot && $latest->total_marks_snapshot > 0;
     @endphp
+    <x-ui.on-time name="today" :watch="$watch" :every="$watchEvery">
     <section class="mb-6" aria-labelledby="today-heading">
         <div class="flex items-baseline justify-between gap-3 mb-3">
             <h2 id="today-heading" class="text-lg font-bold text-ink">{{ __('dashboard.today') }}</h2>
@@ -69,6 +70,9 @@
                         <p class="text-lg sm:text-2xl font-black leading-snug mt-0.5">{{ $focus['title'] }}</p>
                         @if ($focus['meta'] && $focus['kind'] !== 'lesson')
                             <p class="text-sm opacity-90 mt-1">{{ $focus['meta'] }}</p>
+                        @endif
+                        @if ($focus['clock'] ?? null)
+                            <p x-data="liveCountdown(@js($focus['clock']))" x-show="left > 0" x-cloak class="text-sm font-bold mt-1 tabular-nums" x-text="@js(__('live.starts_in_short')).replace(':t', short())"></p>
                         @endif
                     </div>
                     <span class="shrink-0 inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-xl bg-white text-panel text-sm sm:text-base font-bold whitespace-nowrap px-3 sm:px-4 py-2.5 shadow-sm group-hover:shadow-md transition-shadow">
@@ -128,6 +132,7 @@
             </a>
         </div>
     </section>
+    </x-ui.on-time>
 
     @if ($notices->isNotEmpty())
         <div class="mb-6"><x-ui.notice-banner :notices="$notices" /></div>
@@ -222,7 +227,7 @@
     @endif
 
     {{-- Action items: exam banner, resume, unseen results, practice suggestions --}}
-    <div class="space-y-3 mb-6">
+    <x-ui.on-time name="actions" class="space-y-3 mb-6">
         @if ($upcomingExam)
             @php $q = $upcomingExam['quiz']; @endphp
             <x-ui.alert :type="$upcomingExam['state'] === 'open' ? 'success' : 'info'" :title="$upcomingExam['state'] === 'open' ? __('dashboard.exam_open_title') : __('dashboard.exam_upcoming_title')">
@@ -272,7 +277,7 @@
                 </div>
             </x-ui.alert>
         @endif
-    </div>
+    </x-ui.on-time>
 
     {{-- Install as an app / turn on notifications — each card shows only when it applies. --}}
     <x-pwa.prompts class="mb-6 space-y-3" />

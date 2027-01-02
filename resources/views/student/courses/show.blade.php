@@ -11,6 +11,8 @@
                 <h1 class="text-2xl font-black text-ink">{{ $lesson->title }}</h1>
                 @if ($lesson->description)<p class="mt-2 text-sm text-muted leading-relaxed">{{ $lesson->description }}</p>@endif
 
+                {{-- Renewed together with the live class below (_lesson-media), so "mark done" appears once the class opens. --}}
+                <x-ui.on-time name="lesson-progress">
                 {{-- A class that has not been held yet cannot be marked done. --}}
                 @if ($progressOn && $lesson->activeLive()?->stateAt() !== 'upcoming')
                     {{-- Progress: mark done (or the player marks it at 90 %), and how far the course is. --}}
@@ -57,6 +59,7 @@
                 @endif
 
                 @if ($presence)@include('student.courses._presence')@endif
+                </x-ui.on-time>
 
                 @include('courses._lesson-media')
             </x-ui.card>
