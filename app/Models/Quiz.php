@@ -200,12 +200,16 @@ class Quiz extends Model
         if ($this->results_released_at !== null) {
             return true;   // released early by an admin
         }
-        if ($this->result_release_at !== null) {
-            return $now >= $this->result_release_at;
-        }
 
-        // No explicit release time: results follow the exam end.
-        return $this->ends_at === null || $now >= $this->ends_at;
+        $due = $this->resultsDueAt();
+
+        return $due === null || $now >= $due;
+    }
+
+    /** When the results come out by themselves: the time staff set, else the exam's end (null = no wait at all). */
+    public function resultsDueAt(): ?\Carbon\CarbonInterface
+    {
+        return $this->result_release_at ?? $this->ends_at;
     }
 
     /**

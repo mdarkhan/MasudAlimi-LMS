@@ -317,6 +317,8 @@ and `super_admin` bypasses `perm:` via `User::hasPermission()`.
 
 - **Student dashboard order**: welcome → "আজ" → notices, review, feedback, action items → app / notification / email cards → figures.
   Nothing goes between the welcome and "আজ" (only the one-time sign-up hello).
+- **Right after an exam** (`student/exams/result`, owner 2026-12-30): coloured head with the score ring, or, while results wait, a countdown to
+  `Quiz::resultsDueAt()` (the time staff set, else the exam's end), the one rule also shown in both lists; then two equal tinted tiles.
 - **Practice from the exam list**: a past exam's card has the practice button only when `Quiz::practiceAvailableAt()` and it has questions; a
   half-done practice shows "continue" instead, because starting again deletes it.
 - **Email templates page**: preview and editor stay folded per template.

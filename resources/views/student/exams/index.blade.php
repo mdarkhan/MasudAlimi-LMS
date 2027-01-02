@@ -83,7 +83,7 @@
                                 @if ($card['completed'])
                                     <div class="flex items-center justify-between gap-2">
                                         @if ($card['results_pending'])
-                                            <span class="text-muted">{{ __('exams.results_pending') }}</span>
+                                            <span class="text-muted">{{ $quiz->resultsDueAt() ? __('exams.result_due', ['date' => dt_label($quiz->resultsDueAt())]) : __('exams.results_pending') }}</span>
                                         @else
                                             <span class="font-semibold text-brand">{{ __('exams.obtained', ['score' => bn($card['score']), 'total' => bn($quiz->total_marks)]) }}</span>
                                         @endif

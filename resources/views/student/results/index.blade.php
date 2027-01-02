@@ -138,7 +138,7 @@
                                 <x-ui.badge :color="$statusTone($row['attempt']->status)">{{ $statusLabel($row['attempt']->status) }}</x-ui.badge>
                             </div>
                             <p class="text-xs text-muted mt-2 tabular-nums">{{ dt_label($row['attempt']->submitted_at) }}</p>
-                            <p class="text-sm text-muted mt-2">{{ __('results.pending_note') }}</p>
+                            <p class="text-sm text-muted mt-2">{{ $row['quiz']->resultsDueAt() ? __('exams.result_due', ['date' => dt_label($row['quiz']->resultsDueAt())]) : __('results.pending_note') }}</p>
                         </x-ui.card>
                     @endforeach
                 </div>

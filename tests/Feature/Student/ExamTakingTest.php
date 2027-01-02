@@ -278,7 +278,14 @@ class ExamTakingTest extends TestCase
         $this->actingAs($user)->get(route('student.attempts.result', $attempt))
             ->assertOk()
             ->assertSee(__('exams.result_pending_title'))
-            ->assertDontSee('1 / 1');
+            ->assertSee(__('exams.result_due', ['date' => dt_label($quiz->ends_at)]))   // the exam's end, when staff set no time
+            ->assertDontSee(__('exams.result_score', ['score' => bn(1), 'total' => bn(1)]));
+
+        // A release time of its own is the one shown, here and in both lists.
+        $quiz->forceFill(['result_release_at' => $due = $quiz->ends_at->addDays(2)])->save();
+        foreach ([route('student.attempts.result', $attempt), route('student.exams.index'), route('student.results.index')] as $page) {
+            $this->actingAs($user)->get($page)->assertOk()->assertSee(__('exams.result_due', ['date' => dt_label($due)]));
+        }
 
         // Admin releases early.
         $quiz->forceFill(['results_released_at' => now()])->save();

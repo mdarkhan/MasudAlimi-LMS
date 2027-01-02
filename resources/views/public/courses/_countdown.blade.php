@@ -1,5 +1,5 @@
-{{-- Days : hours : minutes : seconds until the registration closes (owner 2026-12-24), on the green join card.
-     $until = the closing time. The first numbers come from the server, and the page counts by the server's clock
+{{-- Days : hours : minutes : seconds until the registration closes (owner 2026-12-24), on the green join card; also until an
+     exam's results come out (owner 2026-12-30), on its result card. $until = that time, $label = the line above (optional). The first numbers come from the server, and the page counts by the server's clock
      (a wrong clock on the device changes nothing). At zero the page is opened again and shows "closed". --}}
 @php
     $secondsLeft = max(0, (int) now()->diffInSeconds($until));
@@ -11,8 +11,8 @@
     ];
 @endphp
 <div class="mt-4 rounded-2xl bg-black/15 ring-1 ring-white/15 px-3 py-3" x-data="countdown({{ $secondsLeft }})">
-    <p class="flex items-center justify-center gap-1.5 text-sm font-semibold text-white/90 whitespace-nowrap">
-        <x-ui.icon name="clock" class="w-4 h-4 shrink-0" /> {{ __('registration.countdown_until', ['date' => date_label($until)]) }}
+    <p class="text-center flex items-center justify-center gap-1.5 text-sm font-semibold text-white/90">
+        <x-ui.icon name="clock" class="w-4 h-4 shrink-0 max-[420px]:hidden" /> <span class="text-balance">{{ $label ?? __('registration.countdown_until', ['date' => date_label($until)]) }}</span>
     </p>
     <div class="mt-2.5 flex items-start justify-center gap-1" aria-hidden="true">
         @foreach ($parts as $unit => $value)
