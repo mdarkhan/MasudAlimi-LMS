@@ -14,7 +14,7 @@
             @endif
         </div>
 
-        @if ($lessons->isEmpty())
+        @if (collect($row['cells'])->filter()->isEmpty())
             <x-ui.card><x-ui.empty icon="checklist" :title="__('presence.no_classes')" /></x-ui.card>
         @else
             <x-ui.card :padded="false">

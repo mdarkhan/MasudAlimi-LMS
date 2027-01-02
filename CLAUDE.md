@@ -1254,6 +1254,7 @@ sound or picture is stored or proxied by our server, and there is no meeting or 
 - The window starts at the class's start, or when it was published if that is a later day (`lessons.published_at`). A cancelled live class with nothing to hear does not count.
 - **Roll call page**: draft on the page (`roll-call.js`), ONE save (`saveRoll`); "all present / absent" touches only unmarked people of the group in view.
   Offline = `Course::attendsOffline()`. Standalone live classes (no `lesson_id`) are not counted.
+- The student's menu item always shows while the switch is on, also before the first counted class (owner 2027-01-02).
 - Reached from the menu (`admin.presence.index`), the dashboard, the class list, the course list and the student's page. Student pages are in `Tracking::PRIVATE_ROUTES`.
 - `presence:remind`: one bell + push per class before it closes, 08:00–22:00, never to offline students, never an email.
 - **New class published** = `lessons:announce` (`LessonNoticeService`, switch `lesson_notices`): one bell + push to the course's ENROLLED students, no email, after five quiet

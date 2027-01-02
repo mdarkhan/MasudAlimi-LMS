@@ -393,4 +393,20 @@ class CoursePresenceTest extends TestCase
         \Illuminate\Support\Facades\Mail::assertNothingSent();
         $this->assertDatabaseMissing('app_notifications', ['user_id' => $outsider->id]);
     }
+
+    public function test_the_menu_shows_before_any_class_counts_and_for_a_student_without_a_course(): void
+    {
+        $this->lesson->update(['held_on' => '2026-12-31']);   // held before the course began counting
+        $link = 'href="'.route('student.presence.index').'"';
+        $this->actingAs($this->student)->get(route('student.dashboard'))->assertOk()->assertSee($link, false);
+        $this->get(route('student.presence.show', $this->course->slug))->assertOk()->assertSee(__('presence.no_classes'));
+        // a class from before they joined is no empty box either
+        $this->lesson->update(['held_on' => '2027-01-02']);
+        $this->course->students()->updateExistingPivot($this->student->id, ['enrolled_at' => '2027-01-03 00:00:00']);
+        $this->get(route('student.presence.show', $this->course->slug))->assertOk()->assertSee(__('presence.no_classes'));
+        $this->actingAs($this->makeStudent())->get(route('student.dashboard'))->assertOk()->assertSee($link, false);
+        $this->get(route('student.presence.index'))->assertOk()->assertSee(__('presence.index_empty'));
+        app(\App\Services\Settings\SettingService::class)->set(['feature_presence' => false]);
+        $this->get(route('student.dashboard'))->assertOk()->assertDontSee($link, false);
+    }
 }

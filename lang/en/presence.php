@@ -108,7 +108,7 @@ return [
     'you' => 'You',
     'pending_title' => 'Online attendance pending',
     'pending_count' => ':n classes to hear for attendance',
-    'index_empty' => 'None of your courses takes attendance yet.',
+    'index_empty' => 'Attendance for the courses you are enrolled in appears here.',
     'summary' => 'Present at :present, absent from :absent',
     'rule_line' => 'Present online after hearing at least :need% of a class, within :window of it starting.',
     'classes_counted' => ':n classes counted',
