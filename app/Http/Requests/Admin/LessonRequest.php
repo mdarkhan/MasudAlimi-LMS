@@ -110,6 +110,7 @@ class LessonRequest extends FormRequest
     {
         return [
             'course_id' => ['required', 'exists:courses,id'],
+            'presence_on' => ['sometimes', 'boolean'],
             'title' => ['required', 'string', 'max:200'],
             'description' => ['nullable', 'string', 'max:5000'],
             'syllabus' => ['nullable', 'string', 'max:5000'],

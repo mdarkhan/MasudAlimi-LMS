@@ -161,6 +161,25 @@
                 </div>
             </x-ui.card>
 
+            {{-- হাজিরা and progress per course (owner 2027-01-02); how much of each class was heard is one tap away. --}}
+            @if ($presence->isNotEmpty())
+                <x-ui.card :padded="false">
+                    <h3 class="p-5 pb-3 font-bold text-ink">{{ __('presence.and_progress') }}</h3>
+                    <div class="divide-y divide-line">
+                        @foreach ($presence as $p)
+                            <a href="{{ route('admin.courses.presence.student', [$p['course'], $student]) }}" class="block px-5 py-3.5 transition-colors hover:bg-surface-raised">
+                                <span class="flex items-start justify-between gap-3">
+                                    <span class="min-w-0 font-semibold leading-snug text-ink">{{ $p['course']->title }}</span>
+                                    <span class="shrink-0 font-bold tabular-nums text-ink">{{ $p['row']['percent'] === null ? '–' : bn($p['row']['percent']).'%' }}</span>
+                                </span>
+                                <span class="mt-2 block">@include('admin.presence._bar', ['percent' => $p['row']['percent']])</span>
+                                <span class="mt-1.5 block text-xs text-muted">{{ __('presence.present') }} {{ bn($p['row']['present']) }} · {{ __('presence.absent') }} {{ bn($p['row']['absent']) }} · {{ __('presence.completion_of', ['n' => bn($p['completion'])]) }}</span>
+                            </a>
+                        @endforeach
+                    </div>
+                </x-ui.card>
+            @endif
+
             <x-ui.card :padded="false">
                 <div class="p-5 pb-3 flex items-center justify-between">
                     <h3 class="font-bold text-ink">{{ __('students.recent_points') }}</h3>

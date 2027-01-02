@@ -102,6 +102,27 @@ class LiveClassService
         return $count;
     }
 
+    /**
+     * The ustaz begins before the set time (owner 2027-01-02): the class simply starts now, as long as planned, so joining,
+     * closing, হাজিরা and the countdowns all follow. Students hear of it from live:notify once it can be joined.
+     */
+    public function startNow(LiveClass $class): void
+    {
+        if ($class->stateAt() !== LiveClass::UPCOMING) {
+            throw ValidationException::withMessages(['live_class' => __('live.not_current')]);
+        }
+        $before = $this->facts($class);
+        $start = CarbonImmutable::now()->startOfMinute();
+        $minutes = $class->durationMinutes();
+        DB::transaction(function () use ($class, $start, $minutes, $before) {
+            $class->update(['starts_at' => $start, 'ends_at' => $minutes === null ? null : $start->addMinutes($minutes)]);
+            $class->deliveries()->delete();   // a reminder that named the old time is followed by "it is starting"
+            // A course's class is held on the day it goes live.
+            $class->lesson?->update(['held_on' => $start->format('Y-m-d'), 'date_label' => \App\Services\Import\BengaliText::formatDateLabel($start->format('Y-m-d'))]);
+            $this->audit->log('live_class.started_early', $class, before: $before, after: $this->facts($class));
+        });
+    }
+
     /** During the class: let it go on past its time. */
     public function allowOverrun(LiveClass $class): void
     {

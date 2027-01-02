@@ -347,6 +347,7 @@ export const liveStudio = (cfg) => {
             setInterval(() => this.meter(), 120);
             this.watchTime();
             setInterval(() => this.watchTime(), 1000);
+            if (cfg.go) this.start();   // "start now" was pressed on the page before
         },
         get on() { return ['live', 'reconnecting'].includes(this.state); },
         get busy() { return ['asking', 'connecting'].includes(this.state); },

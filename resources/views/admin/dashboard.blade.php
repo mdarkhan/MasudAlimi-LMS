@@ -67,6 +67,25 @@
         <x-ui.stat :label="__('dashboard.total_points_held')" :value="bn($pointsHeld)" tone="ink" />
     </div>
 
+    {{-- হাজিরা (owner 2027-01-02): each course's latest class and figure, and who falls behind. --}}
+    @if ($presence && $presence['courses']->isNotEmpty())
+        <section class="mb-8" aria-labelledby="presence-widget">
+            <div class="mb-3 flex items-baseline justify-between gap-3">
+                <h2 id="presence-widget" class="text-lg font-bold text-ink">{{ __('presence.heading') }}</h2>
+                <a href="{{ route('admin.presence.index') }}" class="tap text-sm font-semibold text-brand hover:underline">{{ __('presence.see_all') }}</a>
+            </div>
+            <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                @foreach ($presence['courses']->take(3) as $c)@include('admin.presence._course')@endforeach
+                @if ($presence['behind']->isNotEmpty())
+                    <x-ui.card :padded="false">
+                        <h3 class="border-b border-line px-4 py-3.5 font-bold text-ink sm:px-5">{{ __('presence.behind_title') }} <x-ui.count :n="$presence['behind']->count()" class="ml-1 align-middle" /></h3>
+                        @include('admin.presence._behind', ['behind' => $presence['behind'], 'limit' => 3])
+                    </x-ui.card>
+                @endif
+            </div>
+        </section>
+    @endif
+
     {{-- Al-Quran pages: the last seven days at a glance, with a tiny daily listening chart --}}
     @php
         $qwDur = fn (int $s) => intdiv($s, 3600) ? bn(intdiv($s, 3600)).' '.__('quran_stats.h').' '.bn(intdiv($s % 3600, 60)).' '.__('quran_stats.m') : bn(intdiv($s, 60)).' '.__('quran_stats.m');

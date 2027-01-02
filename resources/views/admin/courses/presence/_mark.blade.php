@@ -10,7 +10,7 @@
     };
     $label = $look[2].(isset($cell['heard']) && $cell['heard'] !== null ? ' · '.__('presence.heard', ['n' => bn($cell['heard'])]) : '');
 @endphp
-<span class="inline-grid size-7 place-items-center rounded-lg {{ $look[1] }} {{ ($cell['mode'] ?? null) === 'online' && $status === 'present' ? 'ring-2 ring-inset ring-white/50' : '' }}" title="{{ $label }}">
+<span class="inline-grid size-7 shrink-0 place-items-center rounded-lg {{ $look[1] }} {{ ($cell['mode'] ?? null) === 'online' && $status === 'present' ? 'ring-2 ring-inset ring-white/50' : '' }}" title="{{ $label }}">
     @if ($look[0])
         @if ($status === 'present' && ($cell['mode'] ?? null) === 'online')
             <x-ui.icon name="volume" class="w-4 h-4" aria-hidden="true" />

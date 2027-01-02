@@ -107,6 +107,13 @@
                     <input type="checkbox" name="is_published" value="1" @checked(old('is_published', $lesson->is_published ?? true)) class="rounded border-line text-brand focus:ring-brand">
                     {{ __('admin.published') }}
                 </label>
+                @if (\App\Support\Features::on('presence'))
+                    <input type="hidden" name="presence_on" value="0">
+                    <label class="flex items-center gap-2 text-sm text-ink">
+                        <input type="checkbox" name="presence_on" value="1" @checked(old('presence_on', $lesson->presence_on ?? true)) class="rounded border-line text-brand focus:ring-brand">
+                        {{ __('presence.class_on') }}
+                    </label>
+                @endif
             </div>
         </x-ui.card>
     </div>

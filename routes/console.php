@@ -25,10 +25,10 @@ Schedule::command('attempts:finalize-expired')->everyMinute()->withoutOverlappin
 // congratulations on their next login.
 Schedule::command('rewards:award-quiz-bonuses')->everyFiveMinutes()->withoutOverlapping();
 
-// Exam reminders (opening soon / closing soon) and "results published" notices, in the
+// Exam reminders (a day before, an hour before, closing soon) and "results published" notices, in the
 // bell feed and by email. Once-only per student+quiz+kind and capped per run, so a few
 // minutes' cadence is safe for shared-hosting SMTP limits.
-Schedule::command('exams:send-notifications')->everyTenMinutes()->withoutOverlapping();
+Schedule::command('exams:send-notifications')->everyFiveMinutes()->withoutOverlapping();
 
 // Feedback forms closing within 24 hours: one "last chance" bell reminder per deadline to the
 // students who have not answered. Once-only (closing_reminder_sent_at), so the cadence is safe.
@@ -69,13 +69,18 @@ Schedule::command('backup:run')->dailyAt('03:30')->withoutOverlapping();
 // Phone/computer push notifications (owner 2026-12-08): prayer-time reminders are queued first, then every waiting
 // push is delivered — both every minute on the existing scheduler, no queue worker.
 Schedule::command('prayers:remind')->everyMinute()->withoutOverlapping();
-// Live class reminders (owner 2026-12-23): an hour before, and when joining opens; queued before the push run below.
+// Live class reminders (owner 2027-01-02): once, half an hour before; queued before the push run below.
 Schedule::command('live:notify')->everyMinute()->withoutOverlapping();
 Schedule::command('push:send')->everyMinute()->withoutOverlapping();
 
 // Course certificates (owner 2026-12-22): those owed since the ustaz switched the option on, and the mails of certificates
 // staff issued by hand — a small batch each run.
 Schedule::command('certificates:issue-completed')->everyFiveMinutes()->withoutOverlapping();
+
+// New classes (owner 2027-01-02): one bell + push to the course's students, never an email.
+Schedule::command('lessons:announce')->everyFiveMinutes()->withoutOverlapping();
+// Online হাজিরা about to close: one bell + push per class to those who have not given it.
+Schedule::command('presence:remind')->everyTenMinutes()->withoutOverlapping();
 
 // Monthly report for the ustaz (owner 2026-12-08): last month's figures on the 1st at 08:00, once.
 Schedule::command('reports:monthly')->monthlyOn(1, '08:00')->withoutOverlapping();

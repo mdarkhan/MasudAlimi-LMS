@@ -163,7 +163,11 @@ class QuizController extends Controller
             $quiz->published_at = now();
         }
 
+        $moved = $quiz->isDirty('starts_at') || $quiz->isDirty('ends_at');
         $quiz->save();
+        if ($moved) {
+            app(\App\Services\Notifications\ExamNotificationService::class)->forgetReminders($quiz);
+        }
 
         $this->audit->log('quiz.updated', $quiz, before: $before, after: $quiz->only(['title', 'status', 'point_cost']));
 

@@ -193,7 +193,10 @@ class StudentController extends Controller
         $registrations = CourseEnrollmentRequest::query()->where('user_id', $student->getKey())
             ->with('course:id,title')->latest('id')->get()->keyBy('course_id');
 
-        return view('admin.students.show', compact('student', 'attempts', 'conversation', 'courses', 'registrations'));
+        $presence = \App\Support\Features::on('presence') && auth()->user()->hasPermission('presence.manage')
+            ? app(\App\Services\Attendance\PresenceOverview::class)->forStudent($student) : collect();
+
+        return view('admin.students.show', compact('student', 'attempts', 'conversation', 'courses', 'registrations', 'presence'));
     }
 
     public function edit(User $student): View

@@ -10,8 +10,10 @@ use App\Models\Lesson;
 use App\Models\PointTransaction;
 use App\Models\Quiz;
 use App\Models\User;
+use App\Services\Attendance\PresenceOverview;
 use App\Services\Messaging\MessageService;
 use App\Services\Profile\ProfileChangeService;
+use App\Support\Features;
 use Carbon\CarbonImmutable;
 use Illuminate\View\View;
 
@@ -34,7 +36,16 @@ class DashboardController extends Controller
 
         $quranWeek = app(\App\Services\Quran\QuranUsageService::class)->report($now->startOfDay()->subDays(6), $now->startOfDay());
 
+        // হাজিরা (owner 2027-01-02): only courses that already have a class to count.
+        $presence = null;
+        if (Features::on('presence') && $user->hasPermission('presence.manage')) {
+            $overview = app(PresenceOverview::class);
+            $courses = $overview->courses()->filter(fn ($c) => $c['latest'] !== null)->values();
+            $presence = ['courses' => $courses, 'behind' => $overview->behind($courses)];
+        }
+
         return view('admin.dashboard', [
+            'presence' => $presence,
             'quranWeek' => $quranWeek,
             'activeStudents' => $activeStudents,
             // Feedback forms taking answers right now, closing soonest first, with their response counts.
@@ -60,7 +71,7 @@ class DashboardController extends Controller
                 ->get(),
             'unreadMessages' => $unreadMessages,
             'pendingReleaseCount' => $pendingReleaseCount,
-            'tasks' => $this->tasks($user, $now, $live, $pendingReleaseCount, $unreadMessages),
+            'tasks' => $this->tasks($user, $now, $live, $pendingReleaseCount, $unreadMessages, $presence['courses'] ?? collect()),
         ]);
     }
 
@@ -70,9 +81,15 @@ class DashboardController extends Controller
      *
      * @return list<array{icon: string, title: string, body: string, href: string, cta: string}>
      */
-    private function tasks($user, CarbonImmutable $now, $live, int $pendingRelease, int $unread): array
+    private function tasks($user, CarbonImmutable $now, $live, int $pendingRelease, int $unread, \Illuminate\Support\Collection $presence): array
     {
         $tasks = [];
+        foreach ($presence->where('needs_roll', true) as $c) {
+            $tasks[] = [
+                'icon' => 'checklist', 'title' => __('presence.task_title'), 'body' => $c['latest']->title.' · '.$c['course']->title,
+                'href' => route('admin.courses.presence.lesson', [$c['course'], $c['latest']]), 'cta' => __('presence.take_roll'),
+            ];
+        }
         $canQuizzes = $user->hasPermission('quizzes.view');
 
         if ($canQuizzes) {

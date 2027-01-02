@@ -19,13 +19,15 @@ use Illuminate\Support\Facades\DB;
  * that works out whether a student was present at a class.
  *
  * A class counts from the course's presence_from day until today. For each student and class, in this order:
- *  1. a staff mark in the roll call (present, absent or excused; offline or online) decides;
+ *  1. a staff mark in the roll call (present, absent or excused; offline or online) decides. One exception: whoever was not in the
+ *     room and then hears enough online in time is present online, unless staff said absent knowing that (firm);
  *  2. the student's own "হাজিরা দিন" on a class with nothing to measure (Drive, Meet, a link) makes them present online;
  *  3. having played at least presence_percent of the class (recording, YouTube or live) before the deadline does too;
  *     when the course asks for a live "হাজিরা ডাক" and the ustaz made one, the live share counts only with an answer;
  *  4. otherwise they are "pending" until the deadline, then absent.
- * The window opens when the class starts (a live class's start time, else the class day's start) and stays open for the
- * course's presence_hours. A staff change to a mark that was already there, or a mark with a reason, is audited.
+ * The window opens when the class starts (a live class's start time, else the class day's start; a class published later than
+ * that: when it was published) and stays open for the course's presence_hours. A class with its own switch off, or whose live
+ * class was cancelled and left nothing to hear, does not count. A staff change to a mark that was already there, or a mark with a reason, is audited.
  * A class held before the student joined the course does not count for them; an excused class is left out of the sums.
  */
 final class PresenceService
@@ -66,14 +68,31 @@ final class PresenceService
         return $hours % 24 === 0 ? __('presence.n_days', ['n' => bn($hours / 24)]) : __('presence.n_hours', ['n' => bn($hours)]);
     }
 
-    /** When a class's হাজিরা window opens: a live class's start, else the start of the class day. */
+    /** When a class's হাজিরা window opens: a live class's start, else the start of the class day; never before it was published. */
     public function opensAt(Lesson $lesson): CarbonImmutable
     {
-        $start = $lesson->liveClass?->starts_at;
+        $start = $lesson->liveClass !== null && $lesson->liveClass->cancelled_at === null ? $lesson->liveClass->starts_at : null;
+        $opens = $start !== null ? CarbonImmutable::instance($start)->setTimezone(config('app.timezone')) : $lesson->presenceDate()->startOfDay();
+        $published = $lesson->published_at ? CarbonImmutable::instance($lesson->published_at)->setTimezone(config('app.timezone')) : null;
 
-        return $start !== null
-            ? CarbonImmutable::instance($start)->setTimezone(config('app.timezone'))
-            : $lesson->presenceDate()->startOfDay();
+        // Put up on its own day: the whole day counts, as before. Put up later: nobody loses time they never had.
+        return $published !== null && $published->gt($opens->endOfDay()) ? $published : $opens;
+    }
+
+    /** A deadline at midnight is written as the evening before it. */
+    public static function deadlineLabel(CarbonImmutable $deadline): string
+    {
+        return (string) dt_label($deadline->format('H:i') === '00:00' ? $deadline->subMinute() : $deadline);
+    }
+
+    /** Its day has come, it counts, and there is (or will be) something to attend. */
+    private function counts(Course $course, Lesson $lesson): bool
+    {
+        $date = $lesson->presenceDate();
+
+        return $course->presence_on && $course->presence_from !== null && $lesson->is_published && $lesson->presence_on
+            && $date->betweenIncluded(CarbonImmutable::parse($course->presence_from->format('Y-m-d')), CarbonImmutable::today())
+            && ! ($lesson->liveClass?->cancelled_at !== null && $lesson->measurableKind() === null && blank($lesson->media_url));
     }
 
     /** The last moment a class can still be attended online for it to count. */
@@ -85,9 +104,9 @@ final class PresenceService
     /**
      * Roll call: one student's mark for one class, or null to take the mark away. Changing or removing a mark that was
      * there, or giving a reason, goes in the audit log (who, when, from what to what, why); a first mark is kept on the
-     * row itself (marked_by, time).
+     * row itself (marked_by, time). $knownPresent = the student had already been counted present by listening.
      */
-    public function mark(Lesson $lesson, User $student, ?string $status, ?string $mode, User $actor, ?string $note = null): ?LessonPresence
+    public function mark(Lesson $lesson, User $student, ?string $status, ?string $mode, User $actor, ?string $note = null, bool $knownPresent = false): ?LessonPresence
     {
         $key = ['lesson_id' => $lesson->getKey(), 'user_id' => $student->getKey()];
         $note = $note !== null && trim($note) !== '' ? mb_substr(trim($note), 0, 255) : null;
@@ -97,6 +116,7 @@ final class PresenceService
         if ($status === null) {
             $old?->delete();
             if ($old !== null) {
+                $this->untick($old, $student, $lesson);
                 $this->audit->log('lesson.presence_corrected', $lesson, $before + ['student_id' => $student->getKey()], ['status' => null, 'note' => $note], $actor);
             }
 
@@ -104,6 +124,7 @@ final class PresenceService
         }
 
         $row = LessonPresence::query()->updateOrCreate($key, [
+            'firm' => $status === 'absent' && ($knownPresent || (bool) $old?->firm),
             'status' => $status,
             'mode' => $status === 'present' ? ($mode ?? 'offline') : null,
             'source' => 'staff',
@@ -115,22 +136,45 @@ final class PresenceService
             $this->audit->log('lesson.presence_corrected', $lesson, ($before ?? ['status' => null]) + ['student_id' => $student->getKey()], $after + ['note' => $note], $actor);
         }
         if ($status === 'present') {
-            $this->completeFor($student, $lesson);
+            if ($this->completeFor($student, $lesson)) {
+                $row->update(['ticked' => true]);
+            }
+        } else {
+            $this->untick($row, $student, $lesson);
         }
 
         return $row;
     }
 
-    /** Present at a class: the class counts as done for the course's completion (and its certificate), like listening to 90 %. */
-    private function completeFor(User $student, Lesson $lesson): void
+    /** The class was ticked done only because of this mark: take that back with it. */
+    private function untick(LessonPresence $row, User $student, Lesson $lesson): void
     {
-        if (! \App\Support\Features::on('lesson_progress')) {
+        if (! $row->ticked) {
             return;
         }
-        $progress = app(\App\Services\Progress\LessonProgressService::class);
-        if (! $progress->isCompleted($student, $lesson)) {
-            $progress->setCompleted($student, $lesson, true);
+        if ($row->exists) {
+            $row->update(['ticked' => false]);
         }
+        $heard = MediaProgress::query()->where(['lesson_id' => $lesson->getKey(), 'user_id' => $student->getKey()])->get()
+            ->contains(fn (MediaProgress $m) => $m->kind !== 'live' && $m->percent() >= MediaProgressService::DONE_SHARE * 100);
+        if (! $heard) {
+            app(\App\Services\Progress\LessonProgressService::class)->setCompleted($student, $lesson, false);
+        }
+    }
+
+    /** Present at a class: the class counts as done for the course's completion (and its certificate), like listening to 90 %. */
+    private function completeFor(User $student, Lesson $lesson): bool
+    {
+        if (! \App\Support\Features::on('lesson_progress')) {
+            return false;
+        }
+        $progress = app(\App\Services\Progress\LessonProgressService::class);
+        if ($progress->isCompleted($student, $lesson)) {
+            return false;
+        }
+        $progress->setCompleted($student, $lesson, true);
+
+        return true;
     }
 
     /** @return array{status: string, mode: ?string} */
@@ -140,25 +184,39 @@ final class PresenceService
     }
 
     /**
-     * Roll call for everyone not marked yet (e.g. "বাকি সবাই অনুপস্থিত"), optionally only those who attend one way.
+     * The roll call of a class, saved in one go: only the marks that were changed on the page.
      *
-     * @return int how many were marked
+     * @param  array<int, array{status: ?string, mode?: ?string}>  $marks  by student id
+     * @return int how many were saved
      */
-    public function markRest(Lesson $lesson, string $status, ?string $attendance, User $actor): int
+    public function saveRoll(Lesson $lesson, array $marks, User $actor): int
     {
-        $marked = LessonPresence::query()->where('lesson_id', $lesson->getKey())->pluck('user_id')->all();
-        $students = $lesson->course->students()
-            ->when($attendance !== null, fn ($q) => $q->wherePivot('attendance', $attendance))
-            ->whereNotIn('users.id', $marked)
-            ->get(['users.id']);
-        foreach ($students as $s) {
-            $this->mark($lesson, $s, $status, $attendance ?? 'offline', $actor);
-        }
-        if ($students->isNotEmpty()) {
-            $this->audit->log('lesson.presence_rest', $lesson, null, ['status' => $status, 'attendance' => $attendance, 'students' => $students->count()], $actor);
-        }
+        $students = $lesson->course->students()->whereIn('users.id', array_keys($marks))->get();
+        $cells = $this->sheet($lesson->course, $students, collect([$lesson]))['rows'];
 
-        return $students->count();
+        return DB::transaction(function () use ($lesson, $marks, $actor, $students, $cells) {
+            $saved = 0;
+            foreach ($students as $s) {
+                $cell = $cells[$s->id]['cells'][$lesson->id];
+                if ($cell === null) {
+                    continue;   // joined after this class
+                }
+                $mark = $marks[$s->id];
+                $this->mark($lesson, $s, $mark['status'] ?: null, $mark['mode'] ?? null, $actor, knownPresent: self::byListening($cell));
+                $saved++;
+            }
+            if ($saved > 0) {
+                $this->audit->log('lesson.presence_roll', $lesson, null, ['students' => $saved], $actor);
+            }
+
+            return $saved;
+        });
+    }
+
+    /** @param  array<string, mixed>|null  $cell */
+    public static function byListening(?array $cell): bool
+    {
+        return ($cell['status'] ?? null) === 'present' && ($cell['source'] ?? null) === 'auto';
     }
 
     /** "হাজিরা দিন" on a class the site cannot measure, before its deadline. */
@@ -239,11 +297,9 @@ final class PresenceService
         if (! $course->presence_on || $course->presence_from === null) {
             return collect();
         }
-        $from = CarbonImmutable::parse($course->presence_from->format('Y-m-d'));
-        $today = CarbonImmutable::today();
 
-        return $course->lessons()->where('is_published', true)->with(['audioFile', 'liveClass'])->get()
-            ->filter(fn (Lesson $l) => $l->presenceDate()->betweenIncluded($from, $today))
+        return $course->lessons()->where('is_published', true)->where('presence_on', true)->with(['audioFile', 'liveClass'])->get()
+            ->filter(fn (Lesson $l) => $this->counts($course, $l))
             ->sortBy([fn (Lesson $a, Lesson $b) => $a->presenceDate() <=> $b->presenceDate(), fn (Lesson $a, Lesson $b) => $a->sort_order <=> $b->sort_order])
             ->values();
     }
@@ -252,14 +308,15 @@ final class PresenceService
      * Everyone's হাজিরা in a course: a cell for each student and class, and each student's sums.
      *
      * @param  Collection<int, User>  $students  the course's students, with their pivot (enrolled_at, attendance)
+     * @param  bool  $withMarks  false = what the site would say without any mark (the roll call page)
      * @return array{lessons: Collection<int, Lesson>, rows: array<int, array<string, mixed>>}
      */
-    public function sheet(Course $course, Collection $students, ?Collection $lessons = null): array
+    public function sheet(Course $course, Collection $students, ?Collection $lessons = null, bool $withMarks = true): array
     {
         $lessons ??= $this->countedLessons($course);
         $ids = $students->pluck('id')->all();
         $lessonIds = $lessons->pluck('id')->all();
-        $marks = $lessonIds && $ids ? LessonPresence::query()->whereIn('lesson_id', $lessonIds)->whereIn('user_id', $ids)->get()
+        $marks = $withMarks && $lessonIds && $ids ? LessonPresence::query()->whereIn('lesson_id', $lessonIds)->whereIn('user_id', $ids)->get()
             ->groupBy(fn ($m) => $m->user_id.':'.$m->lesson_id)->map->first() : collect();
         $media = $lessonIds && $ids ? MediaProgress::query()->whereIn('lesson_id', $lessonIds)->whereIn('user_id', $ids)
             ->get(['user_id', 'lesson_id', 'kind', 'duration_seconds', 'heard_seconds', 'in_time_seconds'])
@@ -311,14 +368,12 @@ final class PresenceService
     public function forLesson(Lesson $lesson, User $student): ?array
     {
         $course = $lesson->course;
-        if (! $course->presence_on || $course->presence_from === null || ! \App\Support\Features::on('presence')) {
+        if (! \App\Support\Features::on('presence') || ! $this->counts($course, $lesson)) {
             return null;
         }
         $enrolment = $course->students()->whereKey($student->getKey())->first();
-        $date = $lesson->presenceDate();
-        if ($enrolment === null || ! $lesson->is_published || $date->lt(CarbonImmutable::parse($course->presence_from->format('Y-m-d')))
-            || $date->gt(CarbonImmutable::today())
-            || ($enrolment->pivot->enrolled_at && $date->lt(CarbonImmutable::parse($enrolment->pivot->enrolled_at)->startOfDay()))) {
+        if ($enrolment === null || ($enrolment->pivot->enrolled_at
+            && $lesson->presenceDate()->lt(CarbonImmutable::parse($enrolment->pivot->enrolled_at)->startOfDay()))) {
             return null;
         }
         $mark = LessonPresence::query()->where(['lesson_id' => $lesson->getKey(), 'user_id' => $student->getKey()])->first();
@@ -342,6 +397,8 @@ final class PresenceService
             'can_self_mark' => $mark === null && ! $measurable && $open,
             'attendance' => $enrolment->pivot->attendance,
             'note' => $mark?->note,
+            // Absent from the room, but hearing it online in time still makes them present.
+            'can_make_up' => $cell['status'] === 'absent' && $mark !== null && ! $mark->firm && $measurable && $open,
         ];
     }
 
@@ -362,10 +419,11 @@ final class PresenceService
         }
         $base = ['percent' => $best['percent'] ?? null, 'heard' => $best['heard'] ?? null, 'kind' => $best['kind'] ?? null];
 
-        if ($mark !== null) {
+        $heardEnough = $best !== null && $best['percent'] >= (int) $course->presence_percent;
+        if ($mark !== null && ! ($heardEnough && $mark->status === 'absent' && ! $mark->firm)) {
             return ['status' => $mark->status, 'mode' => $mark->status === 'present' ? ($mark->mode ?? 'online') : null, 'source' => $mark->source] + $base;
         }
-        if ($best !== null && $best['percent'] >= (int) $course->presence_percent) {
+        if ($heardEnough) {
             return ['status' => 'present', 'mode' => 'online', 'source' => 'auto'] + $base;
         }
 
@@ -385,7 +443,7 @@ final class PresenceService
         $out = collect();
         $courses = $student->enrolledCourses()->withPivot('attendance')->where('presence_on', true)->where('is_published', true)->get();
         foreach ($courses as $course) {
-            if ($course->pivot->attendance === 'offline') {
+            if ($course->attendsOffline($course->pivot->attendance)) {
                 continue;   // offline students are marked in the classroom
             }
             $students = $course->students()->whereKey($student->getKey())->get();

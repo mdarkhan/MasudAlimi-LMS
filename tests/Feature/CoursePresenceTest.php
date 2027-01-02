@@ -197,6 +197,7 @@ class CoursePresenceTest extends TestCase
         $this->course->forceFill(['presence_hours' => 24])->save();
         $drive = Lesson::factory()->create(['course_id' => $this->course->id, 'held_on' => '2027-01-02']);
         $old = Lesson::factory()->create(['course_id' => $this->course->id, 'held_on' => '2027-01-01']);
+        $old->forceFill(['published_at' => '2027-01-01 09:00'])->save();
 
         $this->actingAs($this->student)->post(route('student.lessons.presence', $old))->assertSessionHas('error');
         $this->actingAs($this->student)->post(route('student.lessons.presence', $drive))->assertSessionHas('success');
@@ -236,5 +237,160 @@ class CoursePresenceTest extends TestCase
         $this->actingAs($this->student)->postJson(route('student.lessons.listen', $this->lesson), ['kind' => 'audio', 'segments' => []])->assertNotFound();
         $this->actingAs($this->student)->get(route('student.courses.show', $this->lesson->slug))->assertOk()
             ->assertViewHas('listenUrl', null)->assertViewHas('presence', null);
+    }
+
+    private function cellOf(User $student, ?Lesson $lesson = null): array
+    {
+        $this->actingAs($student);
+
+        return app(PresenceService::class)->forLesson(($lesson ?? $this->lesson)->fresh(), $student);
+    }
+
+    public function test_it_is_on_from_the_start_and_one_class_can_be_switched_off(): void
+    {
+        $course = Course::factory()->create()->fresh();
+        $this->assertSame([true, '2027-01-02'], [$course->presence_on, $course->presence_from->format('Y-m-d')]);
+        $this->assertTrue($this->lesson->fresh()->presence_on);
+
+        $admin = $this->makeAdmin();
+        $form = ['course_id' => $this->course->id, 'title' => 'নতুন', 'held_on' => '2027-01-02', 'is_published' => 1, 'media_provider' => 'none'];
+        $this->actingAs($admin)->get(route('admin.lessons.create'))->assertOk()->assertSee(__('presence.class_on'));
+        $this->post(route('admin.lessons.store'), $form)->assertSessionHasNoErrors();
+        $this->post(route('admin.lessons.store'), ['title' => 'বাদ', 'presence_on' => 0] + $form)->assertSessionHasNoErrors();
+        $this->assertTrue(Lesson::query()->where('title', 'নতুন')->sole()->presence_on);
+        $off = Lesson::query()->where('title', 'বাদ')->sole();
+        $this->assertFalse($off->presence_on);
+        $this->assertNull(app(PresenceService::class)->forLesson($off, $this->student));
+        $this->assertNotContains($off->id, app(PresenceService::class)->countedLessons($this->course->fresh())->pluck('id')->all());
+    }
+
+    public function test_the_roll_is_saved_in_one_go_and_a_second_look_can_take_it_back(): void
+    {
+        $admin = $this->makeAdmin();
+        $offline = $this->enrol('offline');
+        $late = $this->makeStudent();
+        $this->course->students()->attach($late->id, ['enrolled_at' => '2027-01-09 00:00:00']);
+        $stranger = $this->makeStudent();
+        $url = route('admin.courses.presence.roll', [$this->course, $this->lesson]);
+
+        $this->actingAs($this->student)->putJson($url, ['marks' => [$offline->id => ['status' => 'present']]])->assertForbidden();
+        $this->actingAs($admin)->putJson($url, ['marks' => [$offline->id => ['status' => 'here']]])->assertStatus(422);
+        $this->putJson($url, ['marks' => [
+            $offline->id => ['status' => 'present', 'mode' => 'offline'], $this->student->id => ['status' => 'absent'],
+            $late->id => ['status' => 'present'], $stranger->id => ['status' => 'present'],
+        ]])->assertOk()->assertJson(['saved' => 2]);
+        $this->assertSame(['present', 'offline', 'staff'], [$this->cellOf($offline)['status'], $this->cellOf($offline)['mode'], $this->cellOf($offline)['source']]);
+        $this->assertSame(2, \App\Models\LessonPresence::query()->count());
+        $done = fn () => app(\App\Services\Progress\LessonProgressService::class)->isCompleted($offline, $this->lesson);
+        $this->assertTrue($done());
+
+        // Marked by mistake: the tick it made goes with it.
+        $this->actingAs($admin)->putJson($url, ['marks' => [$offline->id => ['status' => 'absent']]])->assertOk();
+        $this->assertFalse($done());
+        $this->putJson($url, ['marks' => [$offline->id => ['status' => null]]])->assertOk();
+        $this->assertSame('pending', $this->cellOf($offline)['status']);
+    }
+
+    public function test_absent_from_the_room_can_be_made_up_online_unless_staff_knew(): void
+    {
+        $admin = $this->makeAdmin();
+        $roll = fn () => $this->actingAs($admin)->putJson(route('admin.courses.presence.roll', [$this->course, $this->lesson]), ['marks' => [$this->student->id => ['status' => 'absent']]])->assertOk();
+        $roll();
+        $this->assertTrue($this->state()['can_make_up']);
+        $this->play(510);
+        $this->assertSame(['present', 'online', 'auto'], [$this->state()['status'], $this->state()['mode'], $this->state()['source']]);
+
+        $roll();   // now they say so although the page showed "present"
+        $this->assertSame(['absent', false], [$this->state()['status'], $this->state()['can_make_up']]);
+    }
+
+    public function test_a_class_published_late_gives_its_whole_window_and_a_cancelled_live_class_does_not_count(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2027-01-20 15:00'));
+        $late = $this->audioLesson(['held_on' => '2027-01-03']);
+        $this->assertSame('pending', $this->state($late)['status']);
+        $this->assertSame('2027-01-27 15:00', $this->state($late)['deadline']->format('Y-m-d H:i'));
+
+        $lesson = Lesson::factory()->create(['course_id' => $this->course->id, 'held_on' => '2027-01-20', 'media_provider' => 'none', 'media_url' => null]);
+        $live = LiveClass::query()->create(['title' => 'x', 'audience' => 'course', 'course_id' => $this->course->id, 'lesson_id' => $lesson->id, 'mode' => 'audio', 'starts_at' => '2027-01-20 20:00']);
+        $this->assertNotNull(app(PresenceService::class)->forLesson($lesson->fresh(), $this->student));
+        $live->forceFill(['cancelled_at' => now()])->save();
+        $this->assertNull(app(PresenceService::class)->forLesson($lesson->fresh(), $this->student));
+    }
+
+    public function test_a_youtube_class_held_live_can_be_reported_afterwards(): void
+    {
+        $lesson = Lesson::factory()->create(['course_id' => $this->course->id, 'held_on' => '2027-01-02', 'media_provider' => 'none', 'media_url' => null]);
+        LiveClass::query()->create(['title' => 'x', 'audience' => 'course', 'course_id' => $this->course->id, 'lesson_id' => $lesson->id, 'mode' => 'link',
+            'url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'starts_at' => '2027-01-02 06:00', 'ends_at' => '2027-01-02 07:00', 'ended_at' => '2027-01-02 07:00']);
+        $this->actingAs($this->student)->postJson(route('student.lessons.listen', $lesson), ['kind' => 'video', 'duration' => 600, 'segments' => [[0, 15]]])->assertOk();
+    }
+
+    public function test_everything_is_in_reach_from_the_menu_the_dashboard_and_the_student_page(): void
+    {
+        $this->play(60);
+        $student = $this->student;
+        $teacher = $this->makeAdmin();
+        foreach ([$this->lesson, $this->audioLesson()] as $missed) {   // two classes missed: falling behind
+            app(PresenceService::class)->mark($missed, $student, 'absent', null, $teacher);
+        }
+        foreach (['glass', 'manuscript'] as $design) {
+            app(\App\Services\Settings\SettingService::class)->set(['ui_design' => $design]);
+            foreach (['bn', 'en'] as $locale) {
+                $admin = $this->makeAdmin(['locale' => $locale]);
+                $this->actingAs($admin)->get(route('admin.presence.index'))->assertOk()->assertSee($this->course->title)->assertSee($student->name)->assertDontSee('presence.');
+                $this->get(route('admin.dashboard'))->assertOk()->assertSee(route('admin.presence.index'))->assertSee(__('presence.behind_title'))->assertSee(route('admin.courses.presence.student', [$this->course, $student]));
+                $this->get(route('admin.students.show', $student))->assertOk()->assertSee(route('admin.courses.presence.student', [$this->course, $student]));
+                $this->get(route('admin.courses.presence.index', [$this->course, 'view' => 'classes']))->assertOk()->assertSee($this->lesson->title)->assertDontSee('presence.view');
+                $this->get(route('admin.courses.presence.lesson', [$this->course, $this->lesson]))->assertOk()->assertSee(__('presence.roll_save'));
+            }
+        }
+        $this->actingAs($student)->get(route('admin.presence.index'))->assertForbidden();
+    }
+
+    public function test_online_students_are_reminded_once_before_it_closes(): void
+    {
+        $this->enrol('offline');
+        $heard = $this->enrol('online');
+        app(PresenceService::class)->mark($this->lesson, $heard, 'present', 'online', $this->makeAdmin());
+        $run = function (string $at) {
+            $this->travelTo(CarbonImmutable::parse($at));
+
+            return app(\App\Services\Attendance\PresenceReminderService::class)->run();
+        };
+        $this->assertSame(0, $run('2027-01-07 12:00'));
+        $this->assertSame(0, $run('2027-01-08 03:00'));   // never at night
+        $this->assertSame(1, $run('2027-01-08 09:00'));
+        $this->assertSame(0, $run('2027-01-08 10:00'));
+        $row = \App\Models\AppNotification::query()->where('user_id', $this->student->id)->sole();
+        $this->assertStringContainsString('১১:৫৯', $row->body);
+    }
+
+    public function test_a_new_class_rings_once_for_its_students_without_an_email(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        $run = fn () => app(\App\Services\Courses\LessonNoticeService::class)->run();
+        $outsider = $this->makeStudent();
+        $this->assertSame(0, $run());                       // the ustaz may still be adding classes
+        $this->travel(6)->minutes();
+        $this->assertSame(1, $run());
+        $this->assertSame(0, $run());
+        $this->lesson->update(['is_published' => false]);
+        $this->lesson->update(['is_published' => true]);
+        $this->travel(6)->minutes();
+        $this->assertSame(0, $run());                       // published again: not news
+
+        $this->audioLesson();
+        $this->audioLesson();
+        Lesson::factory()->create(['course_id' => $this->course->id, 'is_published' => false]);
+        $coming = Lesson::factory()->create(['course_id' => $this->course->id]);
+        LiveClass::query()->create(['title' => 'x', 'audience' => 'course', 'course_id' => $this->course->id, 'lesson_id' => $coming->id, 'mode' => 'audio', 'starts_at' => '2027-01-05 20:00']);
+        $this->travel(6)->minutes();
+        $this->assertSame(1, $run());                       // two classes, one notification; the live one has its own reminder
+        $rows = \App\Models\AppNotification::query()->orderBy('id')->get();
+        $this->assertSame([$this->student->id, $this->student->id], $rows->pluck('user_id')->all());
+        $this->assertSame(['নতুন ক্লাস', '২টি নতুন ক্লাস'], $rows->pluck('title')->all());
+        \Illuminate\Support\Facades\Mail::assertNothingSent();
+        $this->assertDatabaseMissing('app_notifications', ['user_id' => $outsider->id]);
     }
 }

@@ -4,7 +4,7 @@
     $on = $course->presence_on;
 @endphp
 <x-layout.admin :title="__('presence.heading').' · '.$course->title" :heading="$course->title"
-                :crumbs="[__('nav.courses') => route('admin.courses.index'), __('presence.heading') => null]">
+               >
     @if ($on && $lessons->isNotEmpty())
         <x-slot:actions>
             <x-ui.button :href="route('admin.courses.presence.export', $course)" variant="secondary" size="sm"><x-ui.icon name="download" class="w-4 h-4" /> CSV</x-ui.button>
@@ -64,7 +64,38 @@
                     </x-ui.card>
                 @endif
 
-                {{-- Who: how they attend, and in what order. --}}
+                {{-- By student or by class; for students, how they attend and in what order. --}}
+                @php $url = fn (array $q) => route('admin.courses.presence.index', array_filter([$course, 'view' => $view === 'classes' ? 'classes' : null, 'attendance' => $mode, 'sort' => $sort === 'roll' ? null : $sort, ...$q])); @endphp
+                <div class="segmented flex w-full max-w-sm">
+                    @foreach (['students', 'classes'] as $v)
+                        <a href="{{ $url(['view' => $v === 'classes' ? 'classes' : null]) }}" aria-current="{{ $view === $v ? 'true' : 'false' }}" class="segmented-item flex-1 justify-center text-center !text-sm py-1.5">{{ __('presence.view_'.$v) }}</a>
+                    @endforeach
+                </div>
+
+                @if ($view === 'classes')
+                    <x-ui.card :padded="false">
+                        <ul class="divide-y divide-line">
+                            @foreach ($lessons->reverse() as $l)
+                                @php
+                                    $of = collect($sheet['rows'])->map(fn ($r) => $r['cells'][$l->id])->filter();
+                                    $here = $of->where('status', 'present');
+                                    $heard = $of->whereNotNull('heard');
+                                @endphp
+                                <li><a href="{{ route('admin.courses.presence.lesson', [$course, $l]) }}" class="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-surface-raised sm:px-5">
+                                    <span class="min-w-0 grow">
+                                        <span class="block font-semibold leading-snug text-ink">{{ $l->title }}</span>
+                                        <span class="block text-xs text-muted">{{ date_label($l->presenceDate()) }}@if ($heard->isNotEmpty()) · {{ __('presence.heard_by', ['n' => bn($heard->count()), 'avg' => bn((int) round($heard->avg('heard')))]) }}@endif</span>
+                                    </span>
+                                    <span class="shrink-0 text-right">
+                                        <span class="block font-bold tabular-nums text-ink">{{ __('presence.present_of', ['present' => bn($here->count()), 'total' => bn($of->count())]) }}</span>
+                                        <span class="block text-xs text-muted">{{ __('presence.present') }}</span>
+                                    </span>
+                                    <x-ui.icon name="chevron" class="size-4 shrink-0 text-muted" />
+                                </a></li>
+                            @endforeach
+                        </ul>
+                    </x-ui.card>
+                @else
                 <div class="flex flex-wrap items-center gap-3">
                     <form method="GET" class="min-w-0">
                         @if ($sort !== 'roll')<input type="hidden" name="sort" value="{{ $sort }}">@endif
@@ -75,9 +106,9 @@
                         </x-ui.select>
                     </form>
                     <x-ui.scroll-row>
-                        @foreach (['roll', 'low'] as $s)
-                            <a href="{{ route('admin.courses.presence.index', array_filter([$course, 'attendance' => $mode, 'sort' => $s === 'roll' ? null : $s])) }}" aria-current="{{ $sort === $s ? 'page' : 'false' }}"
-                               class="press inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full px-3.5 text-sm font-semibold {{ $sort === $s ? 'bg-brand text-brand-ink' : 'text-ink hover:bg-brand-tint' }}">{{ __('presence.sort_'.$s) }}</a>
+                        @foreach (['roll', 'low'] as $o)
+                            <a href="{{ $url(['sort' => $o === 'roll' ? null : $o]) }}" aria-current="{{ $sort === $o ? 'page' : 'false' }}"
+                               class="press inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full px-3.5 text-sm font-semibold {{ $sort === $o ? 'bg-brand text-brand-ink' : 'text-ink hover:bg-brand-tint' }}">{{ __('presence.sort_'.$o) }}</a>
                         @endforeach
                     </x-ui.scroll-row>
                 </div>
@@ -85,10 +116,31 @@
                 @if ($students->isEmpty())
                     <p class="text-sm text-muted">{{ __('presence.none_in_filter') }}</p>
                 @else
-                    {{-- The sheet: a row per student, a column per class, newest class first. The name column stays in view. --}}
                     @php $cols = $lessons->reverse()->values(); @endphp
-                    <div class="bg-card border border-line rounded-(--radius-card) shadow-(--shadow-soft) overflow-hidden">
-                        <div class="overflow-x-auto">
+                    {{-- Phones: a card per student with their last classes. --}}
+                    <x-ui.card :padded="false" class="md:hidden">
+                        <ul class="divide-y divide-line">
+                            @foreach ($students as $s)
+                                @php $r = $sheet['rows'][$s->id]; @endphp
+                                <li><a href="{{ route('admin.courses.presence.student', [$course, $s]) }}" class="block px-4 py-3.5 hover:bg-surface-raised">
+                                    <span class="flex items-start gap-3">
+                                        <span class="min-w-0 grow">
+                                            <span class="block font-semibold leading-snug text-ink">{{ $s->display_name }}</span>
+                                            <span class="block text-xs text-muted">{{ __('presence.roll', ['n' => bn($s->roll)]) }}@if ($s->pivot->attendance) · {{ __('presence.'.$s->pivot->attendance) }}@endif · {{ __('presence.completion_of', ['n' => bn($completion[$s->id] ?? 0)]) }}</span>
+                                        </span>
+                                        <span class="shrink-0 text-right">
+                                            <span @class(['block font-bold tabular-nums', 'text-danger' => $r['percent'] !== null && $r['percent'] < 50, 'text-ink' => $r['percent'] === null || $r['percent'] >= 50])>{{ $r['percent'] === null ? '–' : bn($r['percent']).'%' }}</span>
+                                            <span class="block text-xs tabular-nums text-muted">{{ __('presence.present_of', ['present' => bn($r['present']), 'total' => bn($r['present'] + $r['absent'])]) }}</span>
+                                        </span>
+                                    </span>
+                                    <span class="relative mt-2 flex gap-1.5">@foreach ($cols->take(7)->reverse() as $l)@include('admin.courses.presence._mark', ['cell' => $r['cells'][$l->id] ?? null])@endforeach</span>
+                                </a></li>
+                            @endforeach
+                        </ul>
+                    </x-ui.card>
+                    {{-- The sheet: a row per student, a column per class, newest class first. The name column stays in view. --}}
+                    <div class="bg-card border border-line rounded-(--radius-card) shadow-(--shadow-soft) overflow-hidden max-md:hidden">
+                        <div class="relative overflow-x-auto">
                             <table class="w-full text-sm text-left">
                                 <thead class="bg-ink/[0.03] border-b border-line text-xs text-muted">
                                     <tr>
@@ -138,6 +190,7 @@
                         @endforeach
                     </div>
                     <p class="text-xs text-muted">{{ __('presence.completion_hint') }} {{ __('presence.measure_note') }}</p>
+                @endif
                 @endif
             @endif
         @endunless

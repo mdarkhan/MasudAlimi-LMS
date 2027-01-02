@@ -20,7 +20,9 @@ use Illuminate\Support\Facades\Mail;
  * Run from the scheduler (`exams:send-notifications`), so it needs only the existing
  * `schedule:run` cron — no queue worker.
  *
- *   exam_soon     a scheduled/published exam opens within the next 24 h      → every student
+ *   exam_soon     about a day before the exam opens                          → every student
+ *   exam_hour     an hour before it opens (owner 2027-01-02)                → every student
+ *   (nothing at the moment of publishing)
  *   exam_closing  an open exam closes within 3 h                             → students who have not started it
  *   results       results were released within the last 3 days               → students with a finished attempt
  *
@@ -32,6 +34,11 @@ use Illuminate\Support\Facades\Mail;
 class ExamNotificationService
 {
     public const SOON_HOURS = 24;
+
+    /** An exam published this close to its start gets only the one-hour reminder. */
+    public const SOON_UNTIL_HOURS = 2;
+
+    public const HOUR_MINUTES = 60;
 
     public const CLOSING_HOURS = 3;
 
@@ -59,14 +66,23 @@ class ExamNotificationService
         return $stats;
     }
 
+    /** The exam was moved: reminders that named the old time no longer count, so the new time gets its own. */
+    public function forgetReminders(Quiz $quiz): void
+    {
+        NotificationDelivery::query()->where('quiz_id', $quiz->getKey())->whereIn('kind', ['exam_soon', 'exam_hour', 'exam_closing'])->delete();
+    }
+
     /** @return list<string> */
     private function kindsDue(Quiz $quiz, CarbonImmutable $now): array
     {
         $due = [];
         $live = in_array($quiz->status, [Quiz::STATUS_SCHEDULED, Quiz::STATUS_PUBLISHED], true);
 
-        if ($live && $quiz->starts_at && $quiz->starts_at > $now && $quiz->starts_at <= $now->addHours(self::SOON_HOURS)) {
+        if ($live && $quiz->starts_at && $quiz->starts_at > $now->addHours(self::SOON_UNTIL_HOURS) && $quiz->starts_at <= $now->addHours(self::SOON_HOURS)) {
             $due[] = 'exam_soon';
+        }
+        if ($live && $quiz->starts_at && $quiz->starts_at > $now && $quiz->starts_at <= $now->addMinutes(self::HOUR_MINUTES)) {
+            $due[] = 'exam_hour';
         }
         if ($live && $quiz->isOpenAt($now) && $quiz->ends_at && $quiz->ends_at <= $now->addHours(self::CLOSING_HOURS)) {
             $due[] = 'exam_closing';
@@ -107,7 +123,7 @@ class ExamNotificationService
             ->limit($budget)
             ->get();
 
-        [$mailSubject, $headline, $line, $url, $button, $bellTitle, $footnote] = $this->copy($quiz, $kind);
+        [$mailSubject, $headline, $line, $url, $button, $bellTitle, $footnote, $bellBody, $look] = $this->copy($quiz, $kind);
 
         foreach ($recipients as $student) {
             try {
@@ -116,7 +132,7 @@ class ExamNotificationService
                 continue;   // another run claimed this one first
             }
 
-            $this->notifications->notify($student, $kind, $bellTitle, $quiz->title, $url, $kind, (int) $quiz->getKey());
+            $this->notifications->notify($student, $kind, $bellTitle, $bellBody, $url, $kind, (int) $quiz->getKey());
             $stats['notified']++;
 
             if (blank($student->email) || ! $student->notify_by_email) {
@@ -124,7 +140,7 @@ class ExamNotificationService
             }
 
             try {
-                Mail::to($student->email)->send(new ExamNotification($mailSubject, $headline, $line, $url, $button, $student->name, $footnote, $kind === 'exam_closing' ? 'exam.closing' : ($kind === 'exam_soon' ? 'exam.soon' : 'exam.results')));
+                Mail::to($student->email)->send(new ExamNotification($mailSubject, $headline, $line, $url, $button, $student->name, $footnote, $look));
                 $delivery->forceFill(['emailed' => true])->save();
                 $stats['emailed']++;
             } catch (\Throwable $e) {
@@ -134,8 +150,12 @@ class ExamNotificationService
         }
     }
 
-    /** @return array{0: string, 1: string, 2: string, 3: string, 4: string, 5: string} */
-    /** Subject, headline, line, link, button and bell title. The mail wording comes from admin → ইমেইল টেমপ্লেট. */
+    /**
+     * Subject, headline, line, link, button, bell title, footnote, bell text and template key. The mail wording comes from
+     * admin → ইমেইল টেমপ্লেট.
+     *
+     * @return list<string>
+     */
     private function copy(Quiz $quiz, string $kind): array
     {
         $exams = route('student.exams.index');
@@ -144,15 +164,22 @@ class ExamNotificationService
             'exam' => $quiz->title,
             'start' => $quiz->starts_at ? $when($quiz->starts_at) : '',
             'end' => $quiz->ends_at ? $when($quiz->ends_at) : '',
+            'end_note' => $quiz->ends_at ? 'শেষ হবে '.$when($quiz->ends_at).'।' : '',
             'duration_note' => $quiz->duration_seconds ? 'সময়: '.bn((int) ceil($quiz->duration_seconds / 60)).' মিনিট।' : '',
         ];
         [$key, $url, $bell] = match ($kind) {
             'exam_soon' => ['exam.soon', $exams, 'শীঘ্রই পরীক্ষা শুরু'],
+            'exam_hour' => ['exam.hour', $exams, 'এক ঘণ্টার মধ্যে পরীক্ষা শুরু'],
             'exam_closing' => ['exam.closing', $exams, 'পরীক্ষার সময় শেষ হয়ে আসছে'],
             default => ['exam.results', route('student.results.index'), 'ফলাফল প্রকাশিত হয়েছে'],
         };
+        $time = match ($kind) {
+            'exam_soon', 'exam_hour' => ' · শুরু '.$vars['start'],
+            'exam_closing' => ' · শেষ '.$vars['end'],
+            default => '',
+        };
         $t = \App\Support\MailTemplates::compose($key, $vars);
 
-        return [$t['subject'], $t['headline'], implode("\n\n", $t['lines']), $url, $t['button'], $bell, $t['footnote']];
+        return [$t['subject'], $t['headline'], implode("\n\n", $t['lines']), $url, $t['button'], $bell, $t['footnote'], $quiz->title.$time, $key];
     }
 }

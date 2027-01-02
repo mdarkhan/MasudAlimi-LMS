@@ -60,6 +60,13 @@ class Course extends Model
      */
     protected static function booted(): void
     {
+        // হাজিরা is on from the start (owner 2027-01-02); staff may switch it off.
+        static::creating(function (self $course) {
+            $course->presence_on ??= true;
+            if ($course->presence_on) {
+                $course->presence_from ??= today();
+            }
+        });
         static::saving(function (self $course) {
             if ($course->is_free) {
                 $course->registration = self::REGISTRATION_NONE;
@@ -409,6 +416,16 @@ class Course extends Model
      *
      * @return BelongsToMany<User, $this>
      */
+    /** Does a student with this mode (course_user.attendance, null = not asked) come to the room? Then staff mark them there. */
+    public function attendsOffline(?string $attendance): bool
+    {
+        $mode = mb_strtolower((string) $this->class_mode);
+
+        return $attendance === 'offline' || ($attendance === null
+            && (str_contains($mode, 'অফলাইন') || str_contains($mode, 'offline'))
+            && ! str_contains($mode, 'অনলাইন') && ! str_contains($mode, 'online'));
+    }
+
     public function students(): BelongsToMany
     {
         return $this->belongsToMany(User::class)->withPivot('enrolled_at', 'attendance');

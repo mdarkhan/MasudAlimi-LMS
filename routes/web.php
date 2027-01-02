@@ -406,11 +406,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
 
     // হাজিরা (owner 2027-01-01): the roll call is its own permission, so a teacher can take it without editing courses.
     Route::middleware(['feature:presence', 'perm:presence.manage'])->group(function () {
+        Route::get('attendance', Admin\PresenceController::class)->name('presence.index');
         Route::get('courses/{course}/attendance', [Admin\CoursePresenceController::class, 'index'])->name('courses.presence.index');
         Route::put('courses/{course}/attendance', [Admin\CoursePresenceController::class, 'settings'])->middleware('perm:courses.manage')->name('courses.presence.settings');
         Route::get('courses/{course}/attendance/export', [Admin\CoursePresenceController::class, 'export'])->name('courses.presence.export');
         Route::get('courses/{course}/attendance/classes/{lesson}', [Admin\CoursePresenceController::class, 'lesson'])->name('courses.presence.lesson');
-        Route::post('courses/{course}/attendance/classes/{lesson}/rest', [Admin\CoursePresenceController::class, 'rest'])->name('courses.presence.rest');
+        Route::put('courses/{course}/attendance/classes/{lesson}', [Admin\CoursePresenceController::class, 'roll'])->name('courses.presence.roll');
         Route::put('courses/{course}/attendance/classes/{lesson}/students/{student}', [Admin\CoursePresenceController::class, 'mark'])->name('courses.presence.mark');
         Route::get('courses/{course}/attendance/students/{student}', [Admin\CoursePresenceController::class, 'student'])->name('courses.presence.student');
     });
@@ -436,6 +437,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
             Route::delete('live-classes/{live_class}/comments', [Admin\LiveClassController::class, 'clearComments'])->name('live-classes.comments.clear');
             Route::get('live-classes/{live_class}/studio', [Admin\LiveStudioController::class, 'show'])->name('live-classes.studio');
             Route::post('live-classes/{live_class}/studio', [Admin\LiveStudioController::class, 'start'])->middleware('throttle:30,1')->name('live-classes.studio.start');
+            Route::put('live-classes/{live_class}/start-now', [Admin\LiveStudioController::class, 'startNow'])->name('live-classes.start-now');
             Route::post('live-classes/{live_class}/studio/beat', [Admin\LiveStudioController::class, 'beat'])->middleware('throttle:60,1')->name('live-classes.studio.beat');
             Route::get('live-classes/{live_class}/listeners', [Admin\LiveListenerController::class, 'index'])->name('live-classes.listeners');
             Route::put('live-classes/{live_class}/listeners/{listener}', [Admin\LiveListenerController::class, 'update'])->middleware('throttle:60,1')->name('live-classes.listeners.update');

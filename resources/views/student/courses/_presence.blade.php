@@ -5,6 +5,7 @@
     $offlineStudent = $p['attendance'] === 'offline';
     $text = match (true) {
         $status === 'present' => __('presence.card_present_'.($p['mode'] === 'offline' ? 'offline' : 'online')),
+        $p['can_make_up'] => __('presence.card_make_up', ['need' => bn($p['need'])]),
         $status === 'absent' => __('presence.card_absent'),
         $status === 'excused' => __('presence.card_excused'),
         $p['measurable'] => __('presence.card_pending_measure', ['need' => bn($p['need'])]),
@@ -44,13 +45,15 @@
 
             @if ($status === 'pending')
                 <p class="mt-2 text-xs text-muted">
-                    @if (now()->lt($p['opens'])){{ __('presence.card_opens', ['time' => dt_label($p['opens'])]) }}@else{{ __('presence.card_deadline', ['time' => dt_label($p['deadline'])]) }}@endif
+                    @if (now()->lt($p['opens'])){{ __('presence.card_opens', ['time' => dt_label($p['opens'])]) }}@else{{ __('presence.card_deadline', ['time' => \App\Services\Attendance\PresenceService::deadlineLabel($p['deadline'])]) }}@endif
                 </p>
                 @if ($offlineStudent)<p class="mt-1 text-xs text-muted">{{ __('presence.card_offline_note') }}</p>@endif
                 @if ($lesson->liveClass && $lesson->course->presence_live_call && ($lesson->liveClass->presence_calls ?? 0) > 0)
                     <p class="mt-1 text-xs text-muted">{{ __('presence.call_needed') }}</p>
                 @endif
-            @elseif ($status === 'absent' && $p['measurable'])
+            @elseif ($p['can_make_up'])
+                <p class="mt-2 text-xs text-muted">{{ __('presence.card_deadline', ['time' => \App\Services\Attendance\PresenceService::deadlineLabel($p['deadline'])]) }}</p>
+            @elseif ($status === 'absent' && $p['measurable'] && ! $p['open'])
                 <p class="mt-2 text-xs text-muted">{{ __('presence.card_late') }}</p>
             @endif
 

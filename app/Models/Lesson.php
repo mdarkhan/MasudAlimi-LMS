@@ -15,12 +15,22 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'course_id', 'slug', 'title', 'description', 'summary', 'syllabus',
     'held_on', 'date_label', 'duration_minutes', 'duration_label',
     'media_provider', 'media_url', 'media_file_id', 'audio_file_id', 'video_url',
-    'sort_order', 'is_published', 'legacy_id',
+    'sort_order', 'is_published', 'presence_on', 'legacy_id',
 ])]
 class Lesson extends Model
 {
     /** @use HasFactory<LessonFactory> */
     use HasFactory;
+
+    /** The first time it is published: late হাজিরা and the "new class" notice count from then. */
+    protected static function booted(): void
+    {
+        static::saving(function (Lesson $lesson) {
+            if ($lesson->is_published && $lesson->published_at === null && $lesson->isDirty('is_published')) {
+                $lesson->published_at = now();
+            }
+        });
+    }
 
     protected function casts(): array
     {
@@ -28,6 +38,10 @@ class Lesson extends Model
             'summary' => 'array',
             'held_on' => 'date',
             'is_published' => 'boolean',
+            'presence_on' => 'boolean',
+            'published_at' => 'datetime',
+            'announced_at' => 'datetime',
+            'presence_reminded_at' => 'datetime',
             'duration_minutes' => 'integer',
             'sort_order' => 'integer',
         ];
@@ -192,6 +206,7 @@ class Lesson extends Model
     /** What the player can measure: 'audio' (our own file), 'video' (YouTube), or null (Drive, a link, nothing). */
     public function measurableKind(): ?string
     {
+        $this->loadMissing('liveClass');   // a YouTube class held live is its own recording
         if ($this->hasUploadedAudio() || $this->directAudioUrl() !== null) {
             return 'audio';
         }

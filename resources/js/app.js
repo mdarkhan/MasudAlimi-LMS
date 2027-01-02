@@ -18,6 +18,7 @@ import { liveAudio, liveCountdown, liveForm, livePeople, liveStudio } from './li
 import { liveRecording } from './live-recorder';
 import { liveComments } from './live-comments';
 import { youtubeTracker } from './listen-tracker';
+import { rollCall } from './roll-call';
 
 // Theme: honour a stored choice, else the OS preference. Applied in the <head>
 // inline script too, to avoid a flash before this module loads.
@@ -331,6 +332,7 @@ Alpine.data('livePeople', livePeople);
 Alpine.data('liveRecording', liveRecording);
 Alpine.data('liveComments', liveComments);
 Alpine.data('youtubeTracker', youtubeTracker);
+Alpine.data('rollCall', rollCall);
 
 Alpine.data('amolBoardNote', (cfg) => ({
     open: false,

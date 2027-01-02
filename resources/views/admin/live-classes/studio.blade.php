@@ -5,7 +5,7 @@
     $open = $state === LiveClass::OPEN;
     $studioCfg = ['startUrl' => route('admin.live-classes.studio.start', $class), 'beatUrl' => route('admin.live-classes.studio.beat', $class), 'endConfirm' => __('live.end_confirm'),
         'extendUrl' => route('admin.live-classes.studio.extend', $class), 'classId' => $class->id, 'now' => now()->getTimestampMs(),
-        'ends' => $class->ends_at?->getTimestampMs(), 'sharp' => $class->endsSharp(), 'record' => $class->isRecorded() && $canRecord, 'kbps' => $kbps,
+        'ends' => $class->ends_at?->getTimestampMs(), 'sharp' => $class->endsSharp(), 'record' => $class->isRecorded() && $canRecord, 'kbps' => $kbps, 'go' => (bool) session('go_live'),
         'cap' => $class->starts_at->copy()->addHours(\App\Services\Live\LiveBroadcastService::MAX_HOURS)->getTimestampMs()];
 @endphp
 <x-layout.admin :title="$class->title" :heading="__('live.studio')">
@@ -22,6 +22,10 @@
                 </x-ui.alert>
             @elseif ($state === LiveClass::UPCOMING)
                 @include('live._player', ['joinUrl' => null, 'note' => 'live.studio_early'])
+                <form method="POST" action="{{ route('admin.live-classes.start-now', $class) }}" class="mt-5 text-center" data-confirm="{{ __('live.start_now_confirm', ['time' => dt_label($class->starts_at)]) }}">
+                    @csrf @method('PUT')
+                    <x-ui.button type="submit" size="lg"><x-ui.icon name="microphone" class="w-5 h-5" /> {{ __('live.start_now') }}</x-ui.button>
+                </form>
             @elseif ($open)
                 <div x-data="liveStudio(@js($studioCfg))" class="mt-6 rounded-2xl border border-line bg-surface-raised p-4 text-center sm:p-6">
                     {{-- Until the ustaz is live: how long is left, then that it is time. --}}

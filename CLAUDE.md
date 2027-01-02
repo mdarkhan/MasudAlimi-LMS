@@ -1165,9 +1165,9 @@ sound or picture is stored or proxied by our server, and there is no meeting or 
 - Links are checked (`LiveClass::linkError()`, used by both forms): https; no `meet.google.com/new` (everyone would get a different meeting); a YouTube video, not a channel.
   A link may be added later; staff get one bell half an hour before a class that has none.
 - Weekly repeat = separate rows sharing `series_id` (at most 60); edit and cancel can cover the later ones, each keeping its own date.
-- **Reminders** `live:notify` (every minute, before `push:send`): within the last hour, and again when joining opens and there is a link (bell + push,
+- **Reminders** `live:notify` (every minute, before `push:send`): ONE bell + push, 30 minutes before (owner 2027-01-02); when joining opens only to whoever had none (bell + push,
   one refreshed row); emails go at the times set in admin → লাইভ ক্লাস → ইমেইল রিমাইন্ডার
-  (owner 2026-12-24, `LiveReminderSchedule`: up to 5 times, 10 minutes – 7 days before, default one hour, plus optionally as the class begins; templates `live.reminder` /
+  (owner 2026-12-24, `LiveReminderSchedule`: up to 5 times, 10 minutes – 7 days before, default 30 minutes, plus optionally as the class begins; templates `live.reminder` /
   `live.started`; `live_class_emails` = once per student, class and time), 40 a run. A class made late gets only the nearest email. Moving a class clears its deliveries and tells students; cancelling tells them.
 - Free limits (checked 2026-12): Meet 60 min / 100 people, Zoom 40 min / 100 people; the form warns above them, and the same button joins again.
 - **A course's class (lesson) can be live (owner 2026-12-24, mandatory)**: the lesson form has রেকর্ডেড | লাইভ, live has অডিও | ভিডিও, start time, minutes
@@ -1207,6 +1207,9 @@ sound or picture is stored or proxied by our server, and there is no meeting or 
     cannot stop the power button, and with the screen off iPhones may cut its microphone, so never promise recording with the screen off.
   - Local test without Cloudflare: `REALTIME_URL` points the server at another address.
 
+- **Starting early (owner 2027-01-02)**: "এখনই লাইভ শুরু করুন" (studio, or the "⋯" menu for a link class) = `LiveClassService::startNow()`: `starts_at` becomes now, the
+  length stays, the class's day follows, and students hear of it once. Never let a broadcast begin while `starts_at` is still ahead by other means.
+
 ### Comments beside a live class (owner 2026-12-27, feature switch `live_comments`)
 
 - For our own audio and YouTube classes only (`LiveClass::hasComments()`; Meet and Zoom have their own chat). One panel, `live/_comments`, on the student page, the public
@@ -1226,6 +1229,23 @@ sound or picture is stored or proxied by our server, and there is no meeting or 
 - **Comments are not kept for good (owner 2026-12-28)**: `live-comments:prune` (daily 04:10) deletes them `live_comments_days` after the class ended (admin → লাইভ ক্লাস: 7, 30 default, 90,
   0 = always). "সব কমেন্ট মুছুন" on `admin.live-classes.comments` clears a finished class at once (audited, count only). Deleting the class or its lesson takes them along.
 - Each comment route has its own throttle name (third part), so polling never uses up the right to write.
+
+## Attendance, হাজিরা (owner 2027-01-01 / 02, feature switch `presence`)
+
+- **On by default** for every new course and class; staff switch it off per course (rules page) or per class (`lessons.presence_on`, class form). Classes before
+  `courses.presence_from` never count, so switching it on makes nobody absent for the past.
+- **`PresenceService` is the only writer** of `lesson_presences` and the one rule (`counts`, `opensAt`, `deadline`, `cell`); `PresenceOverview` only reads (all
+  courses, who falls behind, one student); `MediaProgressService` is the only writer of `media_progress` (seconds really played; skipping adds nothing).
+- Order of decision: staff mark → the student's own button (only where the site cannot measure: Drive, Meet, Zoom) → heard enough online in time. **A staff
+  "absent" gives way to enough online listening in time**, unless staff said it over a student already shown present (`firm`). A mark that ticked the class done
+  takes the tick back when corrected (`ticked`).
+- The window starts at the class's start, or when it was published if that is a later day (`lessons.published_at`). A cancelled live class with nothing to hear does not count.
+- **Roll call page**: draft on the page (`roll-call.js`), ONE save (`saveRoll`); "all present / absent" touches only unmarked people of the group in view.
+  Offline = `Course::attendsOffline()`. Standalone live classes (no `lesson_id`) are not counted.
+- Reached from the menu (`admin.presence.index`), the dashboard, the class list, the course list and the student's page. Student pages are in `Tracking::PRIVATE_ROUTES`.
+- `presence:remind`: one bell + push per class before it closes, 08:00–22:00, never to offline students, never an email.
+- **New class published** = `lessons:announce` (`LessonNoticeService`, switch `lesson_notices`): one bell + push to the course's ENROLLED students, no email, after five quiet
+  minutes, several classes together as one. A class still to be held live is left to its own reminder.
 
 ## Security updates (owner decision 2026-12-08)
 
@@ -1611,7 +1631,8 @@ common header (`x-layout.app`) — never a role-specific copy.
   `amol_entries` (nothing stored/cached). "Full" streak = every active deed done; "active" streak
   = at least one. An unfinished today never breaks a streak.
 - **Exam reminders / result notices: `ExamNotificationService`** (`exams:send-notifications`, every
-  10 min via the existing `schedule:run` cron, no worker). Kinds `exam_soon` (opens ≤24 h),
+  5 min via the existing `schedule:run` cron, no worker). Nothing when an exam is published (owner 2027-01-02). Kinds `exam_soon` (24 h before; skipped
+  when under 2 h are left), `exam_hour` (1 h before); moving the exam's times clears them (`forgetReminders`);
   `exam_closing` (closes ≤3 h, students who have not started), `results` (released within 3 days,
   students with a finished attempt). Once-only via `notification_deliveries` (unique
   user+quiz+kind); bell copy for everyone, email only if the student has an address and

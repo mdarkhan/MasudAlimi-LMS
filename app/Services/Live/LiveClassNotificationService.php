@@ -18,8 +18,8 @@ use Illuminate\Support\Facades\Mail;
 /**
  * Live class reminders (`live:notify`, every minute on the existing scheduler, no queue worker):
  *
- *   soon   within the last hour before the class                       → bell + push
- *   live   once joining is open AND there is a link / the ustaz is on air → bell + push (the same bell row, refreshed)
+ *   soon   within the last half hour before the class                  → bell + push, the only one (owner 2027-01-02)
+ *   live   for whoever had no "soon" (begun early, made late, a link added late): once it can be joined → bell + push
  *   email  at the times set by staff (LiveReminderSchedule), a small batch per run
  *   staff  no link half an hour before the start                       → one bell to those who manage classes
  *
@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Mail;
  */
 class LiveClassNotificationService
 {
-    public const SOON_MINUTES = 60;
+    public const SOON_MINUTES = 30;
 
     public const STAFF_ALERT_MINUTES = 30;
 
@@ -53,7 +53,9 @@ class LiveClassNotificationService
         foreach ($classes as $class) {
             $this->alertStaff($class, $now);
             $soon = $class->starts_at->lte($now->addMinutes(self::SOON_MINUTES));
-            $kind = $class->isOpen($now) ? ($class->canJoin($now) ? 'live' : null) : ($soon ? 'soon' : null);
+            $ready = $class->isOpen($now) && $class->canJoin($now);
+            // Without a link there is nothing to call students to yet: staff are told, students once it is there.
+            $kind = $ready ? 'live' : ($soon && $class->starts_at->gt($now) && ($class->isAudio() || $class->url) ? 'soon' : null);
             if ($kind !== null && $notified < $limit) {
                 $notified += $this->remind($class, $kind, $now, $limit - $notified);
             }
@@ -73,12 +75,13 @@ class LiveClassNotificationService
         $column = $kind.'_at';
         $students = $class->audienceQuery()
             ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('live_class_deliveries as d')
-                ->whereColumn('d.user_id', 'users.id')->where('d.live_class_id', $class->getKey())->whereNotNull('d.'.$column))
+                ->whereColumn('d.user_id', 'users.id')->where('d.live_class_id', $class->getKey())
+                ->where(fn ($w) => $w->whereNotNull('d.soon_at')->orWhereNotNull('d.live_at')))
             ->orderBy('id')->limit($budget)->get();
 
         [$title, $body] = $kind === 'live'
             ? ['লাইভ ক্লাস শুরু হচ্ছে', "\"{$class->title}\" — যোগ দিতে এখানে চাপুন।"]
-            : ['শীঘ্রই লাইভ ক্লাস', "\"{$class->title}\" শুরু হবে ".dt_label($class->starts_at).'।'];
+            : ['কিছুক্ষণ পর লাইভ ক্লাস', "\"{$class->title}\" শুরু হবে ".dt_label($class->starts_at).'।'];
 
         $sent = 0;
         foreach ($students as $student) {

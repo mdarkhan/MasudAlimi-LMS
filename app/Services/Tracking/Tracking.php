@@ -24,7 +24,7 @@ class Tracking
     public const PRIVATE_ROUTES = [
         'admin.*', 'password.*', 'two-factor.*', 'register.verify', 'cron.run',
         'student.attempts.show', 'student.practice.show',
-        'student.messages.*', 'student.profile.*', 'student.email.*', 'student.amol.*',
+        'student.messages.*', 'student.profile.*', 'student.email.*', 'student.amol.*', 'student.presence.*',
         'student.certificates.show', 'certificates.*',
         'feedback.*', 'student.feedback.show',
     ];

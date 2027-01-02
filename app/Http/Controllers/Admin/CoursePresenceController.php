@@ -10,11 +10,11 @@ use App\Models\Lesson;
 use App\Models\LessonPresence;
 use App\Models\MediaProgress;
 use App\Models\User;
+use App\Services\Attendance\PresenceOverview;
 use App\Services\Attendance\PresenceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -25,12 +25,12 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class CoursePresenceController extends Controller
 {
-    public function __construct(private readonly PresenceService $presence) {}
+    public function __construct(private readonly PresenceService $presence, private readonly PresenceOverview $overview) {}
 
     public function index(Request $request, Course $course): View
     {
         $mode = in_array($request->query('attendance'), ['offline', 'online', 'unset'], true) ? $request->query('attendance') : null;
-        $all = $this->students($course);
+        $all = $this->overview->students($course);
         $students = $all->filter(fn (User $s) => match ($mode) {
             null => true,
             'unset' => $s->pivot->attendance === null,
@@ -51,11 +51,12 @@ class CoursePresenceController extends Controller
             'lessons' => $lessons,
             'latest' => $today,
             'mode' => $mode,
+            'view' => $request->query('view') === 'classes' ? 'classes' : 'students',
             'sort' => $sort,
             'counts' => ['all' => $all->count()] + $all->countBy(fn (User $s) => $s->pivot->attendance ?? 'unset')->all(),
             'canSettings' => $request->user()->hasPermission('courses.manage'),
             'totals' => $this->totals($sheet),
-            'completion' => $this->completion($course, $students),
+            'completion' => $this->overview->completion($course, $students),
         ]);
     }
 
@@ -71,7 +72,7 @@ class CoursePresenceController extends Controller
     {
         abort_unless($lesson->course_id === $course->id, 404);
         $lesson->loadMissing(['audioFile', 'liveClass']);
-        $students = $this->students($course);
+        $students = $this->overview->students($course);
         $sheet = $this->presence->sheet($course, $students, collect([$lesson]));
         $lessons = $this->presence->countedLessons($course);
         $at = $lessons->search(fn (Lesson $l) => $l->id === $lesson->id);
@@ -81,6 +82,7 @@ class CoursePresenceController extends Controller
             'lesson' => $lesson,
             'students' => $students,
             'cells' => collect($sheet['rows'])->map(fn ($r) => $r['cells'][$lesson->id] ?? null),
+            'auto' => collect($this->presence->sheet($course, $students, collect([$lesson]), withMarks: false)['rows'])->map(fn ($r) => $r['cells'][$lesson->id]['status'] ?? null),
             'deadline' => $this->presence->deadline($course, $lesson),
             'counted' => $at !== false,
             'previous' => $at !== false && $at > 0 ? $lessons[$at - 1] : null,
@@ -91,7 +93,8 @@ class CoursePresenceController extends Controller
     public function mark(PresenceMarkRequest $request, Course $course, Lesson $lesson, User $student): JsonResponse|RedirectResponse
     {
         abort_unless($lesson->course_id === $course->id && $course->students()->whereKey($student->getKey())->exists(), 404);
-        $this->presence->mark($lesson, $student, $request->validated('status'), $request->validated('mode'), $request->user(), $request->validated('note'));
+        $now = $this->presence->sheet($course, $this->overview->students($course, $student->id), collect([$lesson]))['rows'][$student->id]['cells'][$lesson->id];
+        $this->presence->mark($lesson, $student, $request->validated('status'), $request->validated('mode'), $request->user(), $request->validated('note'), PresenceService::byListening($now));
         if (! $request->wantsJson()) {
             return back()->with('success', __('presence.saved'));
         }
@@ -109,17 +112,17 @@ class CoursePresenceController extends Controller
         return response()->json(['until' => $liveClass->presence_call_until->getTimestampMs()]);
     }
 
-    /** Everyone not marked yet, at once. */
-    public function rest(Request $request, Course $course, Lesson $lesson): RedirectResponse
+    /** The roll call, saved in one go. */
+    public function roll(Request $request, Course $course, Lesson $lesson): JsonResponse
     {
         abort_unless($lesson->course_id === $course->id, 404);
         $data = $request->validate([
-            'status' => ['required', Rule::in(LessonPresence::STATUSES)],
-            'attendance' => ['nullable', Rule::in(Course::ATTENDANCES)],
+            'marks' => ['required', 'array', 'max:2000'],
+            'marks.*.status' => ['nullable', Rule::in(LessonPresence::STATUSES)],
+            'marks.*.mode' => ['nullable', Rule::in(LessonPresence::MODES)],
         ]);
-        $n = $this->presence->markRest($lesson, $data['status'], $data['attendance'] ?? null, $request->user());
 
-        return back()->with('success', __('presence.rest_done', ['n' => bn($n)]));
+        return response()->json(['saved' => $this->presence->saveRoll($lesson, $data['marks'], $request->user())]);
     }
 
     /** One student's record: every class, and how much of it they played. */
@@ -136,7 +139,7 @@ class CoursePresenceController extends Controller
             'course' => $course,
             'student' => $student,
             'row' => $sheet['rows'][$student->id],
-            'completion' => $this->completion($course, collect([$student]))[$student->id] ?? null,
+            'completion' => $this->overview->completion($course, collect([$student]))[$student->id] ?? null,
             'lessons' => $sheet['lessons']->reverse()->values(),
             'media' => $media,
             'marks' => $marks,
@@ -146,11 +149,11 @@ class CoursePresenceController extends Controller
 
     public function export(Course $course): StreamedResponse
     {
-        $students = $this->students($course);
+        $students = $this->overview->students($course);
         $sheet = $this->presence->sheet($course, $students);
         $lessons = $sheet['lessons'];
 
-        $completion = $this->completion($course, $students);
+        $completion = $this->overview->completion($course, $students);
 
         return response()->streamDownload(function () use ($students, $sheet, $lessons, $completion) {
             $out = fopen('php://output', 'w');
@@ -165,31 +168,6 @@ class CoursePresenceController extends Controller
             }
             fclose($out);
         }, 'attendance-'.$course->getKey().'-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
-    }
-
-    /**
-     * Course completion per student: the share of the course's published classes they finished (played 90 %, were
-     * present, or ticked done), whenever that was. Kept apart from হাজিরা, which is about being there in time.
-     *
-     * @param  Collection<int, User>  $students
-     * @return array<int, int> percent by student id
-     */
-    private function completion(Course $course, Collection $students): array
-    {
-        $lessonIds = $course->lessons()->where('is_published', true)->pluck('id');
-        if ($lessonIds->isEmpty() || $students->isEmpty()) {
-            return [];
-        }
-        $done = \App\Models\LessonView::query()->whereIn('lesson_id', $lessonIds)->whereIn('user_id', $students->pluck('id')->all())
-            ->whereNotNull('completed_at')->selectRaw('user_id, count(*) as n')->groupBy('user_id')->pluck('n', 'user_id');
-
-        return $students->mapWithKeys(fn (User $s) => [$s->id => (int) round(((int) ($done[$s->id] ?? 0)) * 100 / $lessonIds->count())])->all();
-    }
-
-    /** @return Collection<int, User> */
-    private function students(Course $course): Collection
-    {
-        return $course->students()->orderByRoll()->get(['users.id', 'name', 'name_en', 'roll', 'gender', 'status']);
     }
 
     /** @param  array{rows: array<int, array<string, mixed>>}  $sheet @return array<string, int|null> */

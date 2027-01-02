@@ -64,7 +64,7 @@ class QuizPurgeService
             DB::table('reward_grants')->where('quiz_id', $quiz->getKey())->delete();
 
             // the exam's bell notifications (exam_soon / exam_closing / results) point at a page that is going away
-            AppNotification::query()->whereIn('subject_type', ['exam_soon', 'exam_closing', 'results'])
+            AppNotification::query()->whereIn('subject_type', ['exam_soon', 'exam_hour', 'exam_closing', 'results'])
                 ->where('subject_id', $quiz->getKey())->delete();
 
             $stats['attempts'] = $attempts->count();

@@ -31,6 +31,9 @@
                  x-transition:leave="menu-leave" x-transition:leave-start="menu-to" x-transition:leave-end="menu-from"
                  class="glass-panel menu-panel w-56 text-left">
                 @if ($main !== 'edit')<a href="{{ route('admin.live-classes.edit', $class) }}" class="menu-item" role="menuitem"><x-ui.icon name="edit" />{{ __('ui.edit') }}</a>@endif
+                @if ($state === 'upcoming' && $main === 'link')
+                    <form method="POST" action="{{ route('admin.live-classes.start-now', $class) }}" data-confirm="{{ __('live.start_now_confirm', ['time' => dt_label($class->starts_at)]) }}">@csrf @method('PUT')<button class="menu-item" role="menuitem"><x-ui.icon name="video" />{{ __('live.start_now') }}</button></form>
+                @endif
                 @if ($state === 'ended' && $class->hasComments())<a href="{{ route('admin.live-classes.comments', $class) }}" class="menu-item" role="menuitem"><x-ui.icon name="message" />{{ __('live.c_title') }}</a>@endif
                 @if ($state === 'open')
                     <form method="POST" action="{{ route('admin.live-classes.end', $class) }}" data-confirm="{{ __('live.end_confirm') }}">@csrf @method('PUT')<button class="menu-item" role="menuitem"><x-ui.icon name="check" />{{ __('live.end') }}</button></form>

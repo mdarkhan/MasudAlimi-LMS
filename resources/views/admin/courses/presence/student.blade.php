@@ -1,6 +1,6 @@
 {{-- One student's হাজিরা in a course (owner 2027-01-01): every class that counts, how much of it played, and a way to correct a mark. --}}
 <x-layout.admin :title="$student->display_name.' · '.__('presence.heading')" :heading="$student->display_name"
-                :crumbs="[__('nav.courses') => route('admin.courses.index'), __('presence.heading') => route('admin.courses.presence.index', $course), $student->display_name => null]">
+                :crumbs="[$course->title => route('admin.courses.presence.index', $course)]">
     <div class="max-w-3xl space-y-5">
         <p class="text-sm text-muted">{{ $course->title }} · {{ bn($student->roll) }}@if ($student->pivot->attendance) · {{ __('registration.attendance_'.$student->pivot->attendance) }}@endif</p>
 

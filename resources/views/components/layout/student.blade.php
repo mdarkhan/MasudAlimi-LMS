@@ -49,7 +49,8 @@
     if (\App\Support\Features::on('help')) {
         $nav[] = ['label' => __('nav.help'), 'group' => 'account', 'href' => route('student.help.index'), 'icon' => 'sparkles', 'active' => request()->routeIs('student.help.*')];
     }
-    if (\App\Support\Features::on('presence') && auth()->user()?->enrolledCourses()->where('presence_on', true)->where('is_published', true)->exists()) {
+    if (\App\Support\Features::on('presence') && auth()->user()?->enrolledCourses()->where('presence_on', true)->where('is_published', true)
+        ->whereHas('lessons', fn ($l) => $l->where('is_published', true)->where('presence_on', true)->whereRaw('coalesce(held_on, date(created_at)) >= courses.presence_from'))->exists()) {
         $nav[] = ['label' => __('nav.presence'), 'group' => 'progress', 'href' => route('student.presence.index'), 'icon' => 'checklist', 'active' => request()->routeIs('student.presence.*')];
     }
     if (\App\Support\Features::on('certificates')) {

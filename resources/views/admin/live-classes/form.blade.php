@@ -27,6 +27,10 @@
                         </optgroup>
                     </x-ui.select>
                 </x-ui.field>
+                @if (! $class?->lesson_id && \App\Support\Features::on('presence'))
+                    <p class="text-xs text-muted" x-show="target.startsWith('course:')" x-cloak>{{ __('presence.live_hint') }}
+                        <a href="{{ route('admin.lessons.create') }}" class="font-semibold text-brand underline">{{ __('lessons.new_lesson') }}</a></p>
+                @endif
                 <x-ui.field :label="__('live.title')" name="title" :required="true">
                     <x-ui.input name="title" maxlength="200" required :value="old('title', $class?->title)" />
                 </x-ui.field>

@@ -200,17 +200,17 @@ class LiveClassTest extends TestCase
         $noMail = $this->makeStudent(['email' => 'b@example.com', 'notify_by_email' => false]);
         $this->makeStudent(['status' => User::STATUS_SUSPENDED]);
 
-        $this->assertSame(['notified' => 0, 'emailed' => 0], $this->runAt('2027-01-02 18:59'));
-        $this->assertSame(['notified' => 2, 'emailed' => 1], $this->runAt('2027-01-02 19:00'));
-        $this->assertSame(['notified' => 0, 'emailed' => 0], $this->runAt('2027-01-02 19:01'));
-        $this->assertSame(['notified' => 2, 'emailed' => 0], $this->runAt('2027-01-02 19:50'));
+        $this->assertSame(['notified' => 0, 'emailed' => 0], $this->runAt('2027-01-02 19:29'));
+        $this->assertSame(['notified' => 2, 'emailed' => 1], $this->runAt('2027-01-02 19:30'));
+        $this->assertSame(['notified' => 0, 'emailed' => 0], $this->runAt('2027-01-02 19:31'));
+        $this->assertSame(['notified' => 0, 'emailed' => 0], $this->runAt('2027-01-02 19:50'));   // once is enough
         $this->assertSame(['notified' => 0, 'emailed' => 0], $this->runAt('2027-01-02 19:51'));
 
         Mail::assertSent(ExamNotification::class, 1);
         Mail::assertSent(ExamNotification::class, fn ($m) => $m->hasTo('a@example.com') && ! str_contains($m->render(), 'abc-defg-hij'));
-        foreach ([$mail, $noMail] as $student) {   // one bell row, refreshed
+        foreach ([$mail, $noMail] as $student) {
             $row = AppNotification::query()->where('user_id', $student->id)->sole();
-            $this->assertSame('লাইভ ক্লাস শুরু হচ্ছে', $row->title);
+            $this->assertSame('কিছুক্ষণ পর লাইভ ক্লাস', $row->title);
             $this->assertStringNotContainsString('meet.google', $row->body.$row->url);
         }
         $this->actingAs($mail)->get(route('student.live.show', $class));
@@ -234,7 +234,7 @@ class LiveClassTest extends TestCase
             $sent[$time] = $this->runAt('2027-'.$time);
         }
         $this->assertSame(['01-01 20:00', '01-02 19:00', '01-02 19:50'], array_keys(array_filter($sent, fn ($r) => $r['emailed'] === 1)));
-        $this->assertSame(['01-02 19:00', '01-02 19:50'], array_keys(array_filter($sent, fn ($r) => $r['notified'] === 1)));   // the bell keeps its own times
+        $this->assertSame(['01-02 19:49'], array_keys(array_filter($sent, fn ($r) => $r['notified'] === 1)));   // the bell keeps its own times
         $this->assertSame([1440, 60, 0], $class->emails()->orderBy('id')->pluck('minutes_before')->all());
         $subjects = Mail::sent(ExamNotification::class)->map(fn ($m) => $m->mailSubject)->all();
         $this->assertSame(['লাইভ ক্লাস ১ দিন পর: সূরা নূর ক্লাস', 'লাইভ ক্লাস ১ ঘণ্টা পর: সূরা নূর ক্লাস', 'লাইভ ক্লাস শুরু হচ্ছে: সূরা নূর ক্লাস'], $subjects);
@@ -269,7 +269,7 @@ class LiveClassTest extends TestCase
         $this->assertSame(['notified' => 1, 'emailed' => 0], $this->runAt('2027-01-02 19:30'));
         $class->update(['send_email' => false]);
         $this->mailTimes('60', true);
-        $this->assertSame(['notified' => 1, 'emailed' => 0], $this->runAt('2027-01-02 19:55'));
+        $this->assertSame(['notified' => 0, 'emailed' => 0], $this->runAt('2027-01-02 19:55'));
         Mail::assertNothingSent();
     }
 
@@ -290,7 +290,7 @@ class LiveClassTest extends TestCase
         $save(array_map(fn ($n) => $row($n, 'hour'), range(1, 6)))->assertSessionHasErrors('before');
 
         $schedule = app(\App\Services\Live\LiveReminderSchedule::class);
-        $this->assertSame([60], $schedule->before());                            // nothing saved by the refused ones
+        $this->assertSame([30], $schedule->before());                            // nothing saved by the refused ones
         $save([$row(90, 'minute'), $row(2, 'day')], ['at_start' => 1])->assertSessionHasNoErrors()->assertRedirect($page);
         $this->assertSame([2880, 90], $schedule->before());
         $this->assertSame('২ দিন আগে, ১ ঘণ্টা ৩০ মিনিট আগে, ক্লাস শুরু হলে', $schedule->summary());
@@ -324,7 +324,7 @@ class LiveClassTest extends TestCase
     {
         $class = $this->live();
         $student = $this->makeStudent();
-        $this->runAt('2027-01-02 19:00');
+        $this->runAt('2027-01-02 19:30');
         $this->assertSame(1, LiveClassDelivery::query()->count());
 
         app()->setLocale('en');
@@ -333,19 +333,19 @@ class LiveClassTest extends TestCase
         $this->assertSame('লাইভ ক্লাসের সময় পরিবর্তন', $row->title);
         $this->assertMatchesRegularExpression('/৩ \S+ ২০২৭, ৮:০০/u', $row->body);   // Bengali even when staff work in English
         $this->assertSame(0, LiveClassDelivery::query()->count());
-        $this->assertSame(1, $this->runAt('2027-01-03 19:00')['notified']);
+        $this->assertSame(1, $this->runAt('2027-01-03 19:30')['notified']);
     }
 
     public function test_changing_only_the_title_tells_nobody_and_repeats_no_reminder(): void
     {
         $class = $this->live(['starts_at' => '2027-01-02 20:00:38']);
         $this->makeStudent();
-        $this->runAt('2027-01-02 19:30');
+        $this->runAt('2027-01-02 19:31');
         $before = AppNotification::query()->sole()->toArray();
         $this->actingAs($this->makeAdmin())->put(route('admin.live-classes.update', $class), $this->form(['title' => 'নতুন নাম']))->assertSessionHasNoErrors();
         $this->assertSame('নতুন নাম', $class->fresh()->title);
         $this->assertSame($before, AppNotification::query()->sole()->toArray());
-        $this->assertSame(0, $this->runAt('2027-01-02 19:31')['notified']);
+        $this->assertSame(0, $this->runAt('2027-01-02 19:32')['notified']);
     }
 
     public function test_a_change_can_cover_the_rest_of_the_series(): void
@@ -513,5 +513,32 @@ class LiveClassTest extends TestCase
         $this->actingAs($in)->get($list)->assertOk()->assertSee(route('student.live.join', $class), false)->assertDontSee(self::MEET, false);
         $class->update(['ended_at' => now()]);
         $this->get($list)->assertOk()->assertDontSee('প্রথম লাইভ')->assertSee(__('registration.no_lessons_yet'));
+    }
+
+    public function test_the_ustaz_may_start_before_the_set_time(): void
+    {
+        app(SettingService::class)->set(['rtc_app_id' => str_repeat('a', 32), 'rtc_app_secret' => str_repeat('b', 64)]);
+        $course = Course::factory()->create();
+        $lesson = \App\Models\Lesson::factory()->create(['course_id' => $course->id, 'held_on' => '2027-01-03']);
+        $class = $this->live(['mode' => 'audio', 'url' => null, 'lesson_id' => $lesson->id, 'course_id' => $course->id, 'starts_at' => '2027-01-03 20:00', 'ends_at' => '2027-01-03 21:00', 'send_email' => false]);
+        $student = $this->makeStudent();
+        $this->actingAs($student)->put(route('admin.live-classes.start-now', $class))->assertForbidden();
+
+        $admin = $this->makeAdmin();
+        $this->actingAs($admin)->get(route('admin.live-classes.studio', $class))->assertOk()->assertSee(__('live.start_now'));
+        $this->put(route('admin.live-classes.start-now', $class))->assertRedirect(route('admin.live-classes.studio', $class))->assertSessionHas('go_live');
+        $class->refresh();
+        $this->assertSame(['2027-01-02 12:00', 60, 'open'], [$class->starts_at->format('Y-m-d H:i'), $class->durationMinutes(), $class->stateAt()]);
+        $this->assertSame('2027-01-02', $lesson->fresh()->held_on->format('Y-m-d'));
+        $this->assertDatabaseHas('audit_logs', ['action' => 'live_class.started_early']);
+        $this->put(route('admin.live-classes.start-now', $class))->assertSessionHasErrors('live_class');
+
+        // A link class: students hear of it at once, and only once.
+        $meet = $this->live(['starts_at' => '2027-01-02 12:20', 'ends_at' => null, 'send_email' => false]);
+        $this->assertSame(1, $this->runAt('2027-01-02 12:01')['notified']);
+        $this->put(route('admin.live-classes.start-now', $meet))->assertSessionHas('success');
+        $this->assertSame(1, $this->runAt('2027-01-02 12:02')['notified']);
+        $this->assertSame(0, $this->runAt('2027-01-02 12:10')['notified']);
+        $this->assertSame('লাইভ ক্লাস শুরু হচ্ছে', AppNotification::query()->where('user_id', $student->id)->where('subject_id', $meet->id)->sole()->title);
     }
 }

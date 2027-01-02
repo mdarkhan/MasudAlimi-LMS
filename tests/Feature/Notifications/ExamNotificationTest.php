@@ -174,4 +174,27 @@ class ExamNotificationTest extends TestCase
         $this->actingAs($s)->put(route('student.profile.update'), ['phone' => '01700000000', 'notify_by_email' => '1'])->assertRedirect();
         $this->assertTrue($s->fresh()->notify_by_email);
     }
+
+    public function test_nothing_at_publishing_then_a_day_before_and_an_hour_before(): void
+    {
+        Mail::fake();
+        $start = $this->now->addDays(3);
+        $quiz = Quiz::factory()->create(['starts_at' => $start, 'ends_at' => $start->addDay()]);
+        $this->student();
+        $at = fn (CarbonImmutable $when) => app(ExamNotificationService::class)->run($when)['emailed'];
+        $this->assertSame([0, 0, 1, 0, 0, 1, 0], [$at($this->now), $at($start->subHours(25)), $at($start->subHours(24)), $at($start->subHours(5)),
+            $at($start->subMinutes(61)), $at($start->subMinutes(60)), $at($start->subMinutes(10))]);
+        $this->assertSame(['exam_hour', 'exam_soon'], NotificationDelivery::query()->orderBy('kind')->pluck('kind')->all());
+        $this->assertStringContainsString('শুরু', AppNotification::query()->where('type', 'exam_hour')->sole()->body);
+
+        // Put up an hour and a half before: only the last one.
+        $late = Quiz::factory()->create(['starts_at' => $start->addMinutes(90), 'ends_at' => $start->addDay()]);
+        $at($start);
+        $this->assertSame(0, NotificationDelivery::query()->where('quiz_id', $late->id)->count());
+        $at($start->addMinutes(31));
+        $this->assertSame(['exam_hour'], NotificationDelivery::query()->where('quiz_id', $late->id)->pluck('kind')->all());
+
+        app(ExamNotificationService::class)->forgetReminders($quiz);
+        $this->assertSame(0, NotificationDelivery::query()->where('quiz_id', $quiz->id)->count());
+    }
 }

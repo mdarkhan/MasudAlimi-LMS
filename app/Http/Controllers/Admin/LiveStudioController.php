@@ -12,6 +12,7 @@ use App\Services\Live\RealtimeException;
 use App\Services\Live\RealtimeSfu;
 use App\Services\Media\AudioStorageService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
@@ -33,6 +34,15 @@ class LiveStudioController extends Controller
             'people' => $listeners->people($liveClass),
             'hoursLeft' => $recordings->hoursLeft($recordings->kbps()),
         ]);
+    }
+
+    /** Before the set time: the class starts now. Our own audio then goes on air by itself on the page that opens. */
+    public function startNow(LiveClass $liveClass, LiveClassService $live): RedirectResponse
+    {
+        $live->startNow($liveClass);
+
+        return $liveClass->isAudio() ? redirect()->route('admin.live-classes.studio', $liveClass)->with('go_live', true)
+            : back()->with('success', __('live.started_now'));
     }
 
     /** A class set to end on time may go on after all. */

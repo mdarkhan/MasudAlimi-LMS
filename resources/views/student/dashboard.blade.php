@@ -170,7 +170,7 @@
                            class="group flex items-center gap-3 rounded-xl bg-card border border-line px-4 py-3 hover:border-brand/60 transition">
                             <span class="grow min-w-0">
                                 <span class="block font-semibold leading-snug text-ink group-hover:text-brand">{{ $item['lesson']->title }}</span>
-                                <span class="block text-xs text-muted mt-0.5">{{ $item['lesson']->course->title }} · {{ __('presence.card_deadline', ['time' => dt_label($item['deadline'])]) }}@if ($item['percent']) · {{ __('presence.heard', ['n' => bn($item['percent'])]) }}@endif</span>
+                                <span class="block text-xs text-muted mt-0.5">{{ $item['lesson']->course->title }} · {{ __('presence.card_deadline', ['time' => \App\Services\Attendance\PresenceService::deadlineLabel($item['deadline'])]) }}@if ($item['percent']) · {{ __('presence.heard', ['n' => bn($item['percent'])]) }}@endif</span>
                             </span>
                             <x-ui.icon name="chevron" class="w-4 h-4 shrink-0 text-muted" />
                         </a>

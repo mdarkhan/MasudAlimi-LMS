@@ -93,6 +93,7 @@ class LessonController extends Controller
                 ...$this->mediaFields($data),
                 'video_url' => $data['video_url'] ?? null,
                 'is_published' => $request->boolean('is_published'),
+                'presence_on' => $request->boolean('presence_on', true),
                 'sort_order' => (int) ($data['sort_order'] ?? (Lesson::query()->where('course_id', $data['course_id'])->max('sort_order') + 1)),
             ]);
 
@@ -141,6 +142,7 @@ class LessonController extends Controller
                 // Switched to live: a recording it already has stays with it.
                 ...($request->isLive() ? [] : [...$this->mediaFields($data), 'video_url' => $data['video_url'] ?? null]),
                 'is_published' => $request->boolean('is_published'),
+                'presence_on' => $request->boolean('presence_on', $lesson->presence_on),   // a page opened before this box existed changes nothing
                 'sort_order' => (int) ($data['sort_order'] ?? $lesson->sort_order),
             ])->save();
 

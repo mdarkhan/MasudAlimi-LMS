@@ -19,6 +19,7 @@ final class Features
         'email_prompt' => 'mail',
         'lesson_progress' => 'check',
         'presence' => 'checklist',
+        'lesson_notices' => 'bell',
         'certificates' => 'results',
         'review' => 'practice',
         'quran_bookmarks' => 'quran',

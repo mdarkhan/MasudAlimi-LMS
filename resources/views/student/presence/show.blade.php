@@ -30,7 +30,7 @@
                                     <span class="block text-xs text-muted">
                                         {{ date_label($l->presenceDate()) }} ·
                                         @if ($cell['status'] === 'present'){{ __('presence.present_'.($cell['mode'] === 'offline' ? 'offline' : 'online')) }}
-                                        @elseif ($cell['status'] === 'pending'){{ __('presence.card_deadline', ['time' => dt_label($deadlines[$l->id])]) }}
+                                        @elseif ($cell['status'] === 'pending'){{ __('presence.card_deadline', ['time' => \App\Services\Attendance\PresenceService::deadlineLabel($deadlines[$l->id])]) }}
                                         @else{{ __('presence.'.$cell['status']) }}@endif
                                         @if ($cell['heard'] !== null) · {{ __('presence.heard', ['n' => bn($cell['heard'])]) }}@endif
                                     </span>
@@ -51,8 +51,8 @@
                     @foreach ($board as $i => $b)
                         <li class="flex items-center gap-3 px-4 py-2.5 sm:px-5 {{ $b['id'] === $meId ? 'bg-brand/5' : '' }}">
                             <span class="w-7 shrink-0 text-right text-sm tabular-nums text-muted">{{ bn($i + 1) }}</span>
-                            <span class="min-w-0 grow truncate text-sm {{ $b['id'] === $meId ? 'font-bold text-ink' : 'text-ink' }}">
-                                {{ $b['name'] }}@if ($b['id'] === $meId) ({{ __('presence.you') }})@endif
+                            <span class="min-w-0 grow wrap-anywhere text-sm {{ $b['id'] === $meId ? 'font-bold text-ink' : 'text-ink' }}">
+                                {{ $b['name'] }}@if ($b['id'] === $meId) ({{ __('presence.you') }})@endif <span class="text-xs font-normal text-muted">{{ __('presence.roll', ['n' => bn($b['roll'])]) }}</span>
                             </span>
                             <span class="shrink-0 text-sm tabular-nums text-ink">{{ __('presence.present_of', ['present' => bn($b['present']), 'total' => bn($b['counted'])]) }}</span>
                             <span class="w-12 shrink-0 text-right text-sm font-semibold tabular-nums text-ink">{{ $b['percent'] === null ? '–' : bn($b['percent']).'%' }}</span>

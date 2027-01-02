@@ -6,9 +6,13 @@
         ['label' => __('nav.dashboard'), 'group' => 'main', 'href' => route('admin.dashboard'), 'icon' => 'home', 'active' => request()->routeIs('admin.dashboard')],
         ['label' => __('nav.students'), 'group' => 'academic', 'href' => route('admin.students.index'), 'icon' => 'students', 'active' => request()->routeIs('admin.students.*')],
         ['label' => __('nav.points'), 'group' => 'academic', 'href' => route('admin.points.index'), 'icon' => 'points', 'active' => request()->routeIs('admin.points.*')],
-        ['label' => __('nav.courses'), 'group' => 'academic', 'href' => route('admin.courses.index'), 'icon' => 'courses', 'active' => request()->routeIs('admin.courses.*')],
+        ['label' => __('nav.courses'), 'group' => 'academic', 'href' => route('admin.courses.index'), 'icon' => 'courses', 'active' => request()->routeIs('admin.courses.*') && ! request()->routeIs('admin.courses.presence.*')],
         ['label' => __('nav.lessons'), 'group' => 'academic', 'href' => route('admin.lessons.index'), 'icon' => 'lessons', 'active' => request()->routeIs('admin.lessons.*')],
     ];
+
+    if (\App\Support\Features::on('presence') && $user?->hasPermission('presence.manage')) {
+        $nav[] = ['label' => __('nav.presence'), 'group' => 'academic', 'href' => route('admin.presence.index'), 'icon' => 'checklist', 'active' => request()->routeIs('admin.presence.*', 'admin.courses.presence.*')];
+    }
 
     if (\App\Support\Features::on('live_classes') && $user?->hasPermission('lessons.manage')) {
         $nav[] = ['label' => __('nav.live_classes'), 'group' => 'academic', 'href' => route('admin.live-classes.index'), 'icon' => 'video', 'active' => request()->routeIs('admin.live-classes.*')];
