@@ -9,18 +9,29 @@
             @if ($course->requiresEnrollment() && $access !== 'student')
                 {{-- A course that takes registrations (owner 2026-12-20) --}}
                 @php $left = $course->seatsLeft(); $open = $course->registrationOpenAt(); @endphp
-                {{-- Icon and fee on one row; no title or scholarship line (owner 2026-12-22); a countdown to the deadline (owner 2026-12-24) --}}
-                <div class="flex items-center gap-3">
-                    <span class="w-11 h-11 shrink-0 rounded-2xl bg-white/15 ring-1 ring-white/25 grid place-items-center"><x-ui.icon name="user-plus" class="w-6 h-6" /></span>
-                    <h2 class="font-black leading-tight">
-                        @if (! $open)<span class="block text-lg">{{ __('registration.closed_title') }}</span>@endif
-                        @if ($course->hasFee())
-                            <span @class(['block tabular-nums', 'text-3xl' => $open, 'text-xl' => ! $open])>{{ __('registration.fee_amount', ['amount' => bn(number_format($course->fee))]) }}</span>
-                        @elseif ($open)
-                            <span class="block text-lg">{{ __('registration.open_badge') }}</span>
+                {{-- The fee, no icon (owner 2027-01-02): a small caption, the fee large, and with an offer the percent off,
+                     the regular fee struck through and the amount saved. A countdown to the deadline (owner 2026-12-24). --}}
+                @if (! $open)<h2 class="text-lg font-black leading-tight">{{ __('registration.closed_title') }}</h2>@endif
+                @if ($course->hasFee())
+                    @php $off = $course->discountPercent(); @endphp
+                    <div @class(['mt-2' => ! $open])>
+                        <{{ $open ? 'h2' : 'p' }} class="text-sm font-semibold text-white/80">{{ __('registration.course_fee') }}</{{ $open ? 'h2' : 'p' }}>
+                        <p class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <span @class(['font-black leading-none tabular-nums', 'text-4xl' => $open, 'text-2xl' => ! $open])>{{ __('registration.fee_sign', ['amount' => bn(number_format($course->fee))]) }}</span>
+                            @if ($off)
+                                <span class="rounded-full bg-amber-300 px-2.5 py-1 text-sm font-black leading-none text-amber-950">{{ __('registration.discount_off', ['p' => bn($off)]) }}</span>
+                            @endif
+                        </p>
+                        @if ($off)
+                            <p class="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                                <del class="text-2xl font-bold tabular-nums text-white/70 decoration-[3px] decoration-white/80"><span class="sr-only">{{ __('registration.regular_fee') }}</span>{{ __('registration.fee_sign', ['amount' => bn(number_format($course->regular_fee))]) }}</del>
+                                <span class="text-sm font-semibold text-amber-200 tabular-nums">{{ __('registration.you_save', ['amount' => bn(number_format($course->regular_fee - $course->fee))]) }}</span>
+                            </p>
                         @endif
-                    </h2>
-                </div>
+                    </div>
+                @elseif ($open)
+                    <h2 class="text-lg font-black">{{ __('registration.open_badge') }}</h2>
+                @endif
                 @if ($open)
                     @foreach ($course->seatRows() as $row)
                         <div class="mt-4">

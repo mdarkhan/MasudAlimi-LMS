@@ -39,7 +39,15 @@
                     <x-ui.icon name="lessons" class="w-4 h-4" /> {{ __('public.courses_lessons', ['count' => bn($course->lessons_count)]) }}
                 </span>
             @elseif ($regOpen)
-                <span class="text-xs font-medium text-muted">{{ $course->class_starts_on ? __('registration.starts_on', ['date' => date_label($course->class_starts_on)]) : '' }}</span>
+                <span class="min-w-0 text-xs font-medium text-muted">
+                    {{ $course->class_starts_on ? __('registration.starts_on', ['date' => date_label($course->class_starts_on)]) : '' }}
+                    @if ($course->discountPercent())
+                        <span class="mt-0.5 flex flex-wrap items-center gap-x-2">
+                            <span class="text-sm font-bold text-ink tabular-nums">{{ __('registration.fee_amount', ['amount' => bn(number_format($course->fee))]) }}</span>
+                            @include('public.courses._offer', ['class' => ''])
+                        </span>
+                    @endif
+                </span>
             @else
                 <span class="text-xs text-muted">{{ __('public.courses_soon_note') }}</span>
             @endif

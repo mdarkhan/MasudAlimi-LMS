@@ -2,7 +2,8 @@
 @php
     $air = $class->onAir();
     $audioCfg = ['id' => $class->id, 'statusUrl' => route('live.status', $class), 'listenUrl' => route('live.listen', $class), 'onAir' => $air,
-        'title' => $class->title, 'artist' => __('live.service_audio')];
+        'title' => $class->title, 'artist' => __('live.service_audio'),
+        'presenceUrl' => auth()->check() && \App\Support\Features::on('presence') && $class->lesson_id ? route('student.live.presence', $class) : null];
 @endphp
 <div x-data="liveAudio(@js($audioCfg))" class="mt-6 rounded-2xl border border-line bg-surface-raised p-6 text-center">
     <audio x-ref="audio" autoplay playsinline></audio>
@@ -21,6 +22,16 @@
         <span x-show="state === 'removed'" x-cloak class="text-danger">{{ __('live.listen_removed') }}</span>
         <span x-show="state === 'ended'" x-cloak>{{ __('live.is_ended') }}</span>
     </p>
+    {{-- The ustaz's হাজিরা ডাক (owner 2027-01-01): a button for a few minutes, only for this course's students. --}}
+    <div x-show="call" x-cloak class="mx-auto mt-4 max-w-sm rounded-xl border border-brand/40 bg-brand-tint p-4" role="status" aria-live="polite">
+        <template x-if="call && ! call.answered">
+            <div>
+                <p class="text-sm font-semibold text-ink">{{ __('presence.call_prompt') }}</p>
+                <x-ui.button size="lg" class="mt-3 w-full" x-bind:disabled="answering" @click="answerCall()"><x-ui.icon name="check" class="w-5 h-5" /> {{ __('presence.call_button') }}</x-ui.button>
+            </div>
+        </template>
+        <p x-show="call && call.answered" class="text-sm font-bold text-brand-strong">{{ __('presence.call_done') }}</p>
+    </div>
     <div x-show="state === 'playing'" x-cloak class="mx-auto mt-4 max-w-sm">@include('live._wave', ['attrs' => ':class="{ \'is-plain\': plain }"'])</div>
     <div class="mt-4 empty:hidden">
         <x-ui.button size="lg" x-show="['idle', 'failed'].includes(state)" x-cloak @click="listen()"><x-ui.icon name="volume" class="w-5 h-5" /> {{ __('live.listen') }}</x-ui.button>

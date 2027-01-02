@@ -87,6 +87,8 @@ class DashboardController extends Controller
                 ->get(),
             // Open feedback forms not yet answered — shown until submitted or closed.
             'pendingFeedback' => $this->feedback->pendingFormsFor($user),
+            // Classes still waiting for the student's online হাজিরা, nearest deadline first.
+            'presencePending' => app(\App\Services\Attendance\PresenceService::class)->pendingFor($user),
             'recent' => $recent,
             'recentPoints' => $user->pointTransactions()->latest('id')->limit(5)->get(),
             'courses' => $courses,

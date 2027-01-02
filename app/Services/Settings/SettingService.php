@@ -119,6 +119,7 @@ class SettingService
         'feature_email_prompt' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_lesson_progress' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_certificates' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
+        'feature_presence' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_review' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_quran_bookmarks' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],
         'feature_quran_words' => ['default' => true, 'type' => 'boolean', 'group' => 'features'],

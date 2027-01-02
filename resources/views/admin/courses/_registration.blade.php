@@ -74,10 +74,32 @@
             <x-ui.field :label="__('registration.fact_deadline')" name="registration_closes_at" :hint="__('registration.admin_deadline_hint')">
                 <x-ui.input type="datetime-local" name="registration_closes_at" :value="$closes" />
             </x-ui.field>
-            <x-ui.field :label="__('registration.admin_fee')" name="fee" :hint="__('registration.admin_fee_hint')">
-                <x-ui.input type="number" name="fee" min="0" :value="$v('fee')" />
-            </x-ui.field>
         </div>
+
+        {{-- Fee and offer (owner 2027-01-01): type the regular fee, then either a percent or the fee itself; the other one
+             is filled in. Only the regular fee and the fee are saved, the fee being what is charged. --}}
+        <fieldset class="space-y-2" x-data="courseFee(@js((string) $v('regular_fee', '')), @js((string) $v('fee', '')))">
+            <legend class="text-sm font-medium text-ink">{{ __('registration.section_fee') }}</legend>
+            <div class="grid gap-3 sm:grid-cols-3">
+                <x-ui.field :label="__('registration.admin_regular_fee')" name="regular_fee">
+                    <x-ui.input type="number" name="regular_fee" min="0" :value="$v('regular_fee')" x-model="regular" x-on:input="fromRegular()" />
+                </x-ui.field>
+                <x-ui.field :label="__('registration.admin_discount')" name="discount_percent">
+                    <x-ui.input type="number" id="discount_percent" min="0" max="99" step="1" x-model="percent" x-on:input="fromPercent()" />
+                </x-ui.field>
+                <x-ui.field :label="__('registration.admin_fee')" name="fee">
+                    <x-ui.input type="number" name="fee" min="0" :value="$v('fee')" x-model="fee" x-on:input="fromFee()" />
+                </x-ui.field>
+            </div>
+            <p class="text-xs text-muted">{{ __('registration.admin_fee_hint') }} {{ __('registration.admin_offer_hint') }}</p>
+            {{-- Preview of the offer as visitors see it --}}
+            <p class="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-brand-tint px-3 py-2 text-sm text-ink" x-show="offer" x-cloak>
+                <span class="text-muted">{{ __('registration.admin_offer_preview') }}</span>
+                <del class="tabular-nums text-muted" x-text="offer && '{{ __('registration.fee_amount', ['amount' => '__A__']) }}'.replace('__A__', offer.regular.toLocaleString('en-IN'))"></del>
+                <span class="font-bold tabular-nums" x-text="offer && '{{ __('registration.fee_amount', ['amount' => '__A__']) }}'.replace('__A__', offer.fee.toLocaleString('en-IN'))"></span>
+                <span class="rounded-full bg-amber-300 px-2 py-0.5 text-xs font-bold text-amber-950" x-text="offer && '{{ __('registration.discount_off', ['p' => '__P__']) }}'.replace('__P__', offer.percent)"></span>
+            </p>
+        </fieldset>
 
         {{-- Online or offline --}}
         <fieldset class="space-y-2 rounded-xl border border-line p-3">

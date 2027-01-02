@@ -56,6 +56,8 @@
                     </div>
                 @endif
 
+                @if ($presence)@include('student.courses._presence')@endif
+
                 @include('courses._lesson-media')
             </x-ui.card>
 

@@ -132,6 +132,7 @@ class CourseController extends Controller
         $audioUrl = $lesson->playableAudioUrl();
 
         $progressOn = \App\Support\Features::on('lesson_progress');
+        $presenceOn = \App\Support\Features::on('presence');
 
         return view('student.courses.show', [
             'progressOn' => $progressOn,
@@ -139,6 +140,8 @@ class CourseController extends Controller
             'courseProgress' => $progressOn ? $this->progress->courseProgress($request->user(), $lesson->course) : null,
             'lesson' => $lesson,
             'audioUrl' => $audioUrl,
+            'presence' => $presenceOn ? app(\App\Services\Attendance\PresenceService::class)->forLesson($lesson, $request->user()) : null,
+            'listenUrl' => $presenceOn && $lesson->measurableKind() !== null ? route('student.lessons.listen', $lesson) : null,
             'previousLesson' => $this->adjacentLesson($lesson, 'previous'),
             'nextLesson' => $this->adjacentLesson($lesson, 'next'),
         ]);

@@ -171,6 +171,34 @@ class Lesson extends Model
         return $this->hasMany(LessonResource::class)->orderBy('sort_order');
     }
 
+    /** @return HasMany<LessonPresence, $this> */
+    public function presences(): HasMany
+    {
+        return $this->hasMany(LessonPresence::class);
+    }
+
+    /** @return HasMany<MediaProgress, $this> */
+    public function mediaProgress(): HasMany
+    {
+        return $this->hasMany(MediaProgress::class);
+    }
+
+    /** The day this class counts for in হাজিরা: its class date, or the day it was added. */
+    public function presenceDate(): \Carbon\CarbonImmutable
+    {
+        return \Carbon\CarbonImmutable::parse(($this->held_on ?? $this->created_at ?? now())->format('Y-m-d'), config('app.timezone'));
+    }
+
+    /** What the player can measure: 'audio' (our own file), 'video' (YouTube), or null (Drive, a link, nothing). */
+    public function measurableKind(): ?string
+    {
+        if ($this->hasUploadedAudio() || $this->directAudioUrl() !== null) {
+            return 'audio';
+        }
+
+        return $this->youtubeVideoId() !== null ? 'video' : null;
+    }
+
     /** @return HasMany<LessonView, $this> */
     public function views(): HasMany
     {

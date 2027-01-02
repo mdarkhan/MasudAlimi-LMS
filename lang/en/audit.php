@@ -10,6 +10,7 @@ return [
     // What each logged action is called on the audit page (AuditLog::actionLabel). A new action needs a name in both files.
     'actions' => [
         'live_class' => [
+            'presence_call' => 'Attendance call in live class',
             'created' => 'Live class created',
             'updated' => 'Live class changed',
             'cancelled' => 'Live class cancelled',
@@ -63,6 +64,7 @@ return [
             'joined' => 'Joined a free course',
             'left' => 'Left a free course',
             'attendance_changed' => 'Online/offline changed',
+            'presence_settings' => 'Attendance rules changed',
         ],
         'enrollment' => [
             'requested' => 'Enrolment requested',
@@ -101,6 +103,8 @@ return [
             'created' => 'Class added',
             'updated' => 'Class edited',
             'deleted' => 'Class deleted',
+            'presence_rest' => 'Attendance for everyone left',
+            'presence_corrected' => 'Attendance changed',
         ],
         'login' => [
             'two_factor_failed' => 'Wrong two-step login code',

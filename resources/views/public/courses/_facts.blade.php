@@ -45,6 +45,8 @@
                             </span>
                         @else
                             {{ $value }}
+                            {{-- The fee tile also shows the offer --}}
+                            @if ($icon === 'points' && $course->discountPercent())@include('public.courses._offer', ['class' => 'block mt-0.5'])@endif
                         @endif
                     </div>
                 </div>

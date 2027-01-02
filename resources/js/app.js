@@ -12,9 +12,11 @@ import { faqAdmin, faqHelp } from './faq';
 import { scrollRow } from './scroll-row';
 import { gameScreen } from './games';
 import { studentEntry } from './student-entry';
+import { courseFee } from './course-fee';
 import { liveAudio, liveCountdown, liveForm, livePeople, liveStudio } from './live';
 import { liveRecording } from './live-recorder';
 import { liveComments } from './live-comments';
+import { youtubeTracker } from './listen-tracker';
 
 // Theme: honour a stored choice, else the OS preference. Applied in the <head>
 // inline script too, to avoid a flash before this module loads.
@@ -316,6 +318,7 @@ Alpine.data('popMenu', () => ({
 Alpine.data('faqAdmin', faqAdmin);
 Alpine.data('faqHelp', faqHelp);
 Alpine.data('scrollRow', scrollRow);
+Alpine.data('courseFee', courseFee);
 Alpine.data('gameScreen', gameScreen);
 Alpine.data('studentEntry', studentEntry);
 Alpine.data('liveCountdown', liveCountdown);
@@ -325,6 +328,7 @@ Alpine.data('liveStudio', liveStudio);
 Alpine.data('livePeople', livePeople);
 Alpine.data('liveRecording', liveRecording);
 Alpine.data('liveComments', liveComments);
+Alpine.data('youtubeTracker', youtubeTracker);
 
 Alpine.data('amolBoardNote', (cfg) => ({
     open: false,

@@ -222,6 +222,7 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'role:student']
         Route::get('live-classes', [Student\LiveClassController::class, 'index'])->name('student.live.index');
         Route::get('live-classes/{liveClass}', [Student\LiveClassController::class, 'show'])->whereNumber('liveClass')->name('student.live.show');
         Route::get('live-classes/{liveClass}/join', [Student\LiveClassController::class, 'join'])->whereNumber('liveClass')->name('student.live.join');
+        Route::put('live-classes/{liveClass}/presence', [Student\PresenceController::class, 'liveAnswer'])->whereNumber('liveClass')->middleware(['feature:presence', 'throttle:20,1'])->name('student.live.presence');
     });
     Route::get('announcements', [Student\AnnouncementController::class, 'index'])->middleware('feature:announcements')->name('student.announcements.index');
     // Add / change the email: a code to the new address, saved only when typed back.
@@ -246,6 +247,13 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'role:student']
     Route::get('certificates', [Student\CertificateController::class, 'index'])->middleware('feature:certificates')->name('student.certificates.index');
     Route::get('certificates/{code}', [Student\CertificateController::class, 'show'])->middleware('feature:certificates')->name('student.certificates.show');
     Route::post('lessons/{lesson:slug}/done', [Student\CourseController::class, 'done'])->middleware(['feature:lesson_progress', 'throttle:60,1'])->name('student.lessons.done');
+    // হাজিরা (owner 2027-01-01): what the player played, "হাজিরা দিন", and each course's record.
+    Route::middleware('feature:presence')->group(function () {
+        Route::post('lessons/{lesson:slug}/listen', [Student\PresenceController::class, 'listen'])->middleware('throttle:40,1')->name('student.lessons.listen');
+        Route::post('lessons/{lesson:slug}/presence', [Student\PresenceController::class, 'selfMark'])->middleware('throttle:20,1')->name('student.lessons.presence');
+        Route::get('attendance', [Student\PresenceController::class, 'index'])->name('student.presence.index');
+        Route::get('attendance/{course:slug}', [Student\PresenceController::class, 'show'])->name('student.presence.show');
+    });
 
     Route::get('exams', [Student\ExamController::class, 'index'])->name('student.exams.index');
 
@@ -396,6 +404,17 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
         Route::resource('courses', Admin\CourseController::class)->except(['show']);
     });
 
+    // হাজিরা (owner 2027-01-01): the roll call is its own permission, so a teacher can take it without editing courses.
+    Route::middleware(['feature:presence', 'perm:presence.manage'])->group(function () {
+        Route::get('courses/{course}/attendance', [Admin\CoursePresenceController::class, 'index'])->name('courses.presence.index');
+        Route::put('courses/{course}/attendance', [Admin\CoursePresenceController::class, 'settings'])->middleware('perm:courses.manage')->name('courses.presence.settings');
+        Route::get('courses/{course}/attendance/export', [Admin\CoursePresenceController::class, 'export'])->name('courses.presence.export');
+        Route::get('courses/{course}/attendance/classes/{lesson}', [Admin\CoursePresenceController::class, 'lesson'])->name('courses.presence.lesson');
+        Route::post('courses/{course}/attendance/classes/{lesson}/rest', [Admin\CoursePresenceController::class, 'rest'])->name('courses.presence.rest');
+        Route::put('courses/{course}/attendance/classes/{lesson}/students/{student}', [Admin\CoursePresenceController::class, 'mark'])->name('courses.presence.mark');
+        Route::get('courses/{course}/attendance/students/{student}', [Admin\CoursePresenceController::class, 'student'])->name('courses.presence.student');
+    });
+
     // Lessons
     Route::middleware('perm:lessons.manage')->group(function () {
         // Many classes at once (declared before the resource). Each finished recording is saved as one class.
@@ -421,6 +440,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'p
             Route::get('live-classes/{live_class}/listeners', [Admin\LiveListenerController::class, 'index'])->name('live-classes.listeners');
             Route::put('live-classes/{live_class}/listeners/{listener}', [Admin\LiveListenerController::class, 'update'])->middleware('throttle:60,1')->name('live-classes.listeners.update');
             Route::put('live-classes/{live_class}/studio/extend', [Admin\LiveStudioController::class, 'extend'])->name('live-classes.studio.extend');
+            Route::post('live-classes/{live_class}/presence-call', [Admin\CoursePresenceController::class, 'liveCall'])->middleware(['feature:presence', 'throttle:20,1'])->name('live-classes.presence-call');
             Route::post('live-classes/{live_class}/recordings', [Admin\LiveRecordingController::class, 'store'])->middleware('throttle:30,1')->name('live-recordings.store');
             Route::put('live-recordings/{media}/publish', [Admin\LiveRecordingController::class, 'publish'])->name('live-recordings.publish');
             Route::delete('live-recordings/{media}', [Admin\LiveRecordingController::class, 'destroy'])->name('live-recordings.destroy');

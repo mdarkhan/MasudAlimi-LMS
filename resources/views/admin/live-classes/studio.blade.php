@@ -69,6 +69,32 @@
                         <x-ui.button size="lg" variant="secondary" x-show="on" x-cloak @click="mute()"><x-ui.icon name="microphone" class="w-5 h-5" x-show="muted" /><x-ui.icon name="microphone-off" class="w-5 h-5" x-show="! muted" /> <span x-text="muted ? @js(__('live.unmute')) : @js(__('live.mute'))"></span></x-ui.button>
                         <x-ui.button size="lg" variant="danger" x-show="on" x-cloak @click="end()">{{ __('live.end') }}</x-ui.button>
                     </div>
+                    @php
+                        $callCourse = $class->lesson?->course ?? $class->course;
+                        $callOn = \App\Support\Features::on('presence') && $class->lesson_id && $callCourse?->presence_on && $callCourse?->presence_live_call;
+                    @endphp
+                    @if ($callOn)
+                        {{-- হাজিরা ডাক (owner 2027-01-01): listeners get a "হাজিরা দিন" button for a few minutes. --}}
+                        <div x-show="on" x-cloak class="mx-auto mt-5 max-w-sm rounded-xl border border-line bg-surface p-4"
+                             x-data="{ until: @js($class->presence_call_until?->getTimestampMs()), tick: Date.now(), busy: false, failed: false,
+                                       get left() { return this.until ? Math.max(0, Math.ceil((this.until - this.tick) / 1000)) : 0 },
+                                       async call() {
+                                           if (this.busy) return; this.busy = true; this.failed = false;
+                                           try {
+                                               const r = await fetch(@js(route('admin.live-classes.presence-call', $class)), { method: 'POST', credentials: 'same-origin',
+                                                   headers: { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content } });
+                                               if (! r.ok) throw new Error(); this.until = (await r.json()).until;
+                                           } catch { this.failed = true } finally { this.busy = false }
+                                       } }"
+                             x-init="setInterval(() => tick = Date.now(), 1000)">
+                            <p class="text-sm font-semibold text-ink">{{ __('presence.call_studio_title') }}</p>
+                            <p class="mt-1 text-xs text-muted">{{ __('presence.call_studio_hint', ['n' => bn(\App\Services\Attendance\PresenceService::CALL_MINUTES)]) }}</p>
+                            <x-ui.button class="mt-3 w-full" x-show="left === 0" x-bind:disabled="busy" @click="call()"><x-ui.icon name="checklist" class="w-5 h-5" /> {{ __('presence.call_start') }}</x-ui.button>
+                            <p x-show="left > 0" class="mt-3 text-sm font-bold text-brand-strong" role="status"
+                               x-text="$el.dataset.text.replace(':s', String(left).replace(/[0-9]/g, d => @js(app()->getLocale() === 'en') ? d : '০১২৩৪৫৬৭৮৯'[d]))" data-text="{{ __('presence.call_open') }}"></p>
+                            <p x-show="failed" x-cloak class="mt-2 text-sm font-semibold text-danger" role="alert">{{ __('presence.call_failed') }}</p>
+                        </div>
+                    @endif
                     <p x-show="on && ! awake" x-cloak role="alert" class="mt-5 text-sm font-semibold text-danger">{{ __('live.studio_not_awake') }}</p>
                     <p x-show="! on || awake" class="mt-5 text-xs text-muted">{{ __('live.studio_keep_open') }}</p>
                     <form x-ref="end" method="POST" action="{{ route('admin.live-classes.end', $class) }}" class="hidden">@csrf @method('PUT')<input type="hidden" name="to" value="list"></form>

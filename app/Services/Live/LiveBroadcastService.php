@@ -45,6 +45,8 @@ class LiveBroadcastService
 
             return false;
         }
+        // হাজিরা: how long the ustaz has been on air, the measure for a live listener's share.
+        $class->aired_seconds = (int) $class->aired_seconds + \App\Services\Attendance\MediaProgressService::airedStep($class->broadcast_seen_at);
         $class->broadcast_seen_at = now();
         $class->keepOpen();
         $class->save();
